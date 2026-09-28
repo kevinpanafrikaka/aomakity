@@ -109,6 +109,13 @@ rapport quotidien groupé par email à l'heure choisie), **Entreprise** (159 000
 rapport quotidien, export CSV, WhatsApp), **Custom** (bandeau "Nous contacter", pas de prix
 affiché, pour les gros clients).
 
+**Région "National"** (2026-09-28) : valeur posée par `enrichment` quand un AO couvre toute la
+Guinée (`null` = lieu introuvable). Ce n'est PAS une région suivable (absente de
+`/tenders/regions`, ne consomme aucun des 2 emplacements de Pro) : un AO `National` correspond
+à tout abonné qui suit le secteur (`notification/match.ts`, `daily-digest.ts`) et remonte aussi
+quand on filtre sur une région (`tenders/list.ts`, export CSV compris). Pro = 3 secteurs + 2
+régions au choix + AO nationaux inclus (pas de région obligatoire, Conakry compris).
+
 Décision produit importante (2026-09-27) : Entreprise cumule les DEUX mécanismes de
 notification (instantané + rapport quotidien programmable) — ce n'est pas un remplacement,
 c'est un cumul. Voir `workers/notification/src/daily-digest.ts` (couvre Pro ET Entreprise,
