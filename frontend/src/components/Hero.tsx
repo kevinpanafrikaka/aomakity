@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import heroConakry from "../assets/hero-conakry.jpg";
+import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import AnimatedStat from "./AnimatedStat";
 import { fetchTenderCount, fetchSectorCount } from "../lib/api";
@@ -30,6 +30,7 @@ export default function Hero() {
       <img
         src={heroConakry}
         alt=""
+        fetchPriority="high"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
       />
       <div

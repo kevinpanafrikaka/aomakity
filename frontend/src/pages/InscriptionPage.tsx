@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import authConakry from "../assets/auth-conakry.png";
+import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import { checkEmailExists, loginUser, registerUser } from "../lib/api";
@@ -55,7 +55,7 @@ export default function InscriptionPage() {
   return (
     <div className="flex min-h-screen">
       <div className="relative hidden w-1/2 lg:block">
-        <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={authConakry} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-darker/80 via-darker/10 to-transparent" />
         <p className="absolute bottom-12 left-12 right-12 font-head text-2xl font-bold leading-snug text-white">
           Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée

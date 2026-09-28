@@ -1,9 +1,9 @@
 import SectionHeading from "./SectionHeading";
 import Reveal from "./Reveal";
 
-import step1 from "../assets/how-it-works/step1.png";
-import step2 from "../assets/how-it-works/step2.jpg";
-import step3 from "../assets/how-it-works/step3.jpg";
+import step1 from "../assets/how-it-works/step1.webp";
+import step2 from "../assets/how-it-works/step2.webp";
+import step3 from "../assets/how-it-works/step3.webp";
 
 const STEPS = [
   {
@@ -36,7 +36,7 @@ export default function HowItWorks() {
           {STEPS.map((step, i) => (
             <Reveal key={step.number} delayMs={i * 100}>
               <div className="h-[180px] w-full overflow-hidden rounded">
-                <img src={step.img} alt="" className="h-full w-full object-cover" />
+                <img src={step.img} alt="" loading="lazy" className="h-full w-full object-cover" />
               </div>
 
               <div className="mt-5 flex h-10 w-10 items-center justify-center rounded-full bg-lime text-sm font-bold text-white">
