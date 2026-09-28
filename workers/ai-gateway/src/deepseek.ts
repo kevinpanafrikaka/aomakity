@@ -16,6 +16,9 @@ export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> 
       model: MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
+      // Même garde-fou que workers-ai.ts contre une réponse JSON tronquée — voir son
+      // commentaire pour le cas réel qui a révélé le problème.
+      max_tokens: 1024,
     }),
     signal: AbortSignal.timeout(20000),
   });

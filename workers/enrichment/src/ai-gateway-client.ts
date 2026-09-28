@@ -90,7 +90,7 @@ ${buyerContext}
 
 Pour la région, ne te contente pas de remarquer une mention évidente : cherche activement des indices de lieu dans le texte — une adresse, une mention "Lieu d'exécution", "Zone d'intervention", "Préfecture de...", "Direction Régionale/Préfectorale de...", "Mairie de...", ou le siège de l'acheteur. Si le marché est explicitement national ou multi-régions, ou si aucun indice de lieu n'apparaît nulle part dans le texte, réponds null plutôt que de deviner.
 
-Réponds UNIQUEMENT avec un objet JSON valide, sans aucun texte avant ou après, de cette forme exacte :
+Réponds UNIQUEMENT avec un objet JSON valide et complet (n'oublie pas l'accolade fermante), sans aucun texte avant ou après, de cette forme exacte :
 {"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")} si le texte permet de la déterminer, sinon null", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient"${buyerField}}`;
 }
 
