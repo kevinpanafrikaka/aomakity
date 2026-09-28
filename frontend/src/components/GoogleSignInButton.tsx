@@ -50,7 +50,13 @@ export default function GoogleSignInButton({ onSuccess, onError }: GoogleSignInB
         return;
       }
       window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredential });
-      window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", width: 320, text: "continue_with" });
+      // Largeur mesurée sur le conteneur plutôt que codée en dur (320px) : ce <div> est un
+      // bloc sans classe de largeur propre, donc il occupe déjà toute la largeur disponible
+      // au montage (avant que GSI n'y injecte son iframe) — le bouton s'aligne ainsi
+      // exactement sur le champ email et le bouton "Continuer" en dessous, quel que soit
+      // le viewport (renderButton n'accepte qu'une largeur en pixels, pas "100%").
+      const width = Math.round(target.getBoundingClientRect().width) || 320;
+      window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", width, text: "continue_with" });
     }
     tryInit(el);
 

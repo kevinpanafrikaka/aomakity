@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
@@ -10,6 +10,19 @@ import { checkEmailExists, forgotPassword, loginUser, registerUser } from "../li
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
 // "forgot"/"forgot-sent" : réinitialisation de mot de passe, accessible depuis "login".
 type Step = "email" | "login" | "register" | "forgot" | "forgot-sent" | "done";
+
+// Petit repère visuel (kicker) repris sur chaque étape : ancre le regard côté formulaire,
+// qui n'avait jusque-là aucun élément de marque face à la photo pleine de caractère à
+// gauche — feedback direct de Kevin ("rien n'ancre visuellement le côté droit").
+function StepHeading({ title, subtitle, center }: { title: string; subtitle?: ReactNode; center?: boolean }) {
+  return (
+    <div className={center ? "text-center" : undefined}>
+      <span aria-hidden="true" className={`mb-4 block h-1 w-8 rounded-full bg-lime ${center ? "mx-auto" : ""}`} />
+      <h1 className="font-head text-2xl font-bold text-ink">{title}</h1>
+      {subtitle && <p className="mt-2 text-ink-soft">{subtitle}</p>}
+    </div>
+  );
+}
 
 export default function InscriptionPage() {
   const [step, setStep] = useState<Step>("email");
@@ -94,77 +107,76 @@ export default function InscriptionPage() {
         <main className="flex flex-1 items-center justify-center px-6 pb-16">
           <div className="w-full max-w-sm">
             {step === "done" && (
-              <div className="text-center">
-                <h1 className="font-head text-2xl font-bold text-ink">C'est fait !</h1>
-                <p className="mt-3 text-ink-soft">
-                  {doneVia === "google"
-                    ? "Tu es connecté avec Google. Tu peux dès maintenant configurer tes alertes."
-                    : "Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les alertes — en attendant, tu peux déjà naviguer librement."}
-                </p>
-                <Button href="/" className="mt-6">
-                  Retour à l'accueil
-                </Button>
+              <div>
+                <StepHeading
+                  center
+                  title="C'est fait !"
+                  subtitle={
+                    doneVia === "google"
+                      ? "Tu es connecté avec Google. Tu peux dès maintenant configurer tes alertes."
+                      : "Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les alertes — en attendant, tu peux déjà naviguer librement."
+                  }
+                />
+                <div className="mt-6 text-center">
+                  <Button href="/">Retour à l'accueil</Button>
+                </div>
               </div>
             )}
 
             {step === "email" && (
               <>
-                <h1 className="font-head text-2xl font-bold text-ink">Continuer vers Makony</h1>
-                <p className="mt-2 text-ink-soft">Gratuit, aucune carte bancaire requise.</p>
+                <StepHeading title="Continuer vers Makony" subtitle="Gratuit, aucune carte bancaire requise." />
 
-                <div className="mt-8">
+                <div className="mt-6 space-y-6">
                   <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
-                </div>
 
-                <div className="my-6 flex items-center gap-3 text-xs text-ink-soft">
-                  <span className="h-px flex-1 bg-line" />
-                  ou
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-
-                <form onSubmit={handleEmailSubmit} className="space-y-4">
-                  <div>
-                    <label htmlFor="email" className="text-sm font-semibold text-ink">
-                      Email
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      autoFocus
-                      autoComplete="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      aria-describedby={error ? "form-error" : undefined}
-                      className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime focus:ring-2 focus:ring-lime/40"
-                    />
+                  <div className="flex items-center gap-3 text-xs text-ink-soft">
+                    <span className="h-px flex-1 bg-line" />
+                    ou
+                    <span className="h-px flex-1 bg-line" />
                   </div>
 
-                  {error && (
-                    <p id="form-error" role="alert" className="text-sm text-red-600">
-                      {error}
-                    </p>
-                  )}
+                  <form onSubmit={handleEmailSubmit} className="space-y-4">
+                    <div>
+                      <label htmlFor="email" className="text-sm font-semibold text-ink">
+                        Email
+                      </label>
+                      <input
+                        id="email"
+                        type="email"
+                        required
+                        autoFocus
+                        autoComplete="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        aria-describedby={error ? "form-error" : undefined}
+                        className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime focus:ring-2 focus:ring-lime/40"
+                      />
+                    </div>
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {loading ? "Vérification..." : "Continuer"}
-                  </button>
-                </form>
+                    {error && (
+                      <p id="form-error" role="alert" className="text-sm text-red-600">
+                        {error}
+                      </p>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {loading ? "Vérification..." : "Continuer"}
+                    </button>
+                  </form>
+                </div>
               </>
             )}
 
             {(step === "login" || step === "register") && (
               <>
-                <h1 className="font-head text-2xl font-bold text-ink">
-                  {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
-                </h1>
-                <p className="mt-2 text-ink-soft">{email}</p>
+                <StepHeading title={step === "login" ? "Content de te revoir" : "Crée ton mot de passe"} subtitle={email} />
 
-                <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-4">
+                <form onSubmit={handlePasswordSubmit} className="mt-6 space-y-4">
                   <PasswordInput
                     id="password"
                     label="Mot de passe"
@@ -221,12 +233,16 @@ export default function InscriptionPage() {
 
             {step === "forgot" && (
               <>
-                <h1 className="font-head text-2xl font-bold text-ink">Réinitialiser ton mot de passe</h1>
-                <p className="mt-2 text-ink-soft">
-                  On envoie un lien de réinitialisation à <span className="font-semibold text-ink">{email}</span>.
-                </p>
+                <StepHeading
+                  title="Réinitialiser ton mot de passe"
+                  subtitle={
+                    <>
+                      On envoie un lien de réinitialisation à <span className="font-semibold text-ink">{email}</span>.
+                    </>
+                  }
+                />
 
-                <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
+                <form onSubmit={handleForgotSubmit} className="mt-6 space-y-4">
                   {error && (
                     <p role="alert" className="text-sm text-red-600">
                       {error}
@@ -256,12 +272,17 @@ export default function InscriptionPage() {
             )}
 
             {step === "forgot-sent" && (
-              <div className="text-center">
-                <h1 className="font-head text-2xl font-bold text-ink">Vérifie ta boîte mail</h1>
-                <p className="mt-3 text-ink-soft">
-                  Si un compte existe pour <span className="font-semibold text-ink">{email}</span>, un lien de
-                  réinitialisation vient d'être envoyé. Il expire dans 1 heure.
-                </p>
+              <div>
+                <StepHeading
+                  center
+                  title="Vérifie ta boîte mail"
+                  subtitle={
+                    <>
+                      Si un compte existe pour <span className="font-semibold text-ink">{email}</span>, un lien de
+                      réinitialisation vient d'être envoyé. Il expire dans 1 heure.
+                    </>
+                  }
+                />
                 <button
                   type="button"
                   onClick={() => {

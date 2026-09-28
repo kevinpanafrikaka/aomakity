@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -13,7 +13,9 @@
   </head>
   <body>
     <div id="root"></div>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <!-- hl=fr force l'interface en français, sinon Google la déduit du compte/navigateur du
+         visiteur (constaté en anglais lors des tests) — produit 100% francophone (voir CLAUDE.md). -->
+    <script src="https://accounts.google.com/gsi/client?hl=fr" async defer></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
