@@ -16,8 +16,13 @@ emails) sauf demande explicite de Kevin. Le produit s'appelle "Makony", point.
 - Code réel : `C:\Users\Kevin Panafrikaka\Makony` (ce repo, pas OneDrive)
 - Repo GitHub : `github.com/kevinpanafrikaka/makony` (privé) — **pousser après chaque
   changement terminé, sans demander confirmation** (préférence explicite de Kevin)
-- Cahier des Charges Makony (spec complète, éditable) : artefact claude.ai — demander l'URL à
-  Kevin si besoin, ou `action: list` sur le compte propriétaire
+- Cahier des Charges Makony (spec complète, éditable) :
+  https://claude.ai/code/artifact/9db0eebc-e32b-4c39-8efe-4fe08fe77de2
+- Cahier des Réalisations Makony (diagramme d'architecture interactif, suivi d'avancement) :
+  https://claude.ai/code/artifact/31a43aa1-f208-4a00-a7f7-f2327bc67ffa
+  - Si le compte claude.ai qui ouvre ces liens n'est pas celui qui les a publiés, il ne pourra
+    les lire que si Kevin les a partagés (bouton "Partager" sur la page de l'artefact) — et ne
+    pourra jamais les modifier directement (republier sa propre copie à la place).
 - Cahier des Réalisations Makony (diagramme d'architecture interactif, suivi d'avancement) :
   artefact claude.ai séparé, même remarque
 
