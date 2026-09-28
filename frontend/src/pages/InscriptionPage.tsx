@@ -72,6 +72,19 @@ export default function InscriptionPage() {
     setStep("done");
   }
 
+  // "Retour" (en haut à droite) : depuis l'étape mot de passe on revient à l'email ; depuis
+  // l'étape email on remonte dans l'historique, ou vers l'accueil si la page a été ouverte
+  // directement (aucune page précédente dans l'onglet).
+  function handleBack() {
+    if (step === "login" || step === "register") {
+      backToEmail();
+    } else if (window.history.length > 1) {
+      window.history.back();
+    } else {
+      window.location.href = "/";
+    }
+  }
+
   function backToEmail() {
     setStep("email");
     setPassword("");
@@ -96,7 +109,18 @@ export default function InscriptionPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-darker/70 to-transparent" />
         </div>
 
-        <main className="flex flex-1 items-center justify-center px-6 py-12 sm:py-16">
+        <main className="relative flex flex-1 items-center justify-center px-6 py-12 sm:py-16">
+          {step !== "done" && (
+            <button
+              type="button"
+              onClick={handleBack}
+              className="absolute right-6 top-6 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Retour
+            </button>
+          )}
+
           <div key={step} className="animate-step-in w-full max-w-sm">
             {step === "done" && (
               <div className="text-center">
@@ -117,20 +141,10 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur Makony</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Accède aux appels d'offres de Guinée, gratuitement et sans carte bancaire.
+                  Crée ton compte ou connecte-toi : Makony veille pour toi, jour et nuit, afin qu'aucun appel d'offres ne t'échappe.
                 </p>
 
-                <div className="mt-8">
-                  <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
-                </div>
-
-                <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-ink-soft">
-                  <span className="h-px flex-1 bg-line" />
-                  ou
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-
-                <form onSubmit={handleEmailSubmit} className="space-y-4">
+                <form onSubmit={handleEmailSubmit} className="mt-8 space-y-4">
                   <div>
                     <label htmlFor="email" className="text-sm font-semibold text-ink">
                       Email
@@ -163,6 +177,14 @@ export default function InscriptionPage() {
                   </button>
                 </form>
 
+                <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-ink-soft">
+                  <span className="h-px flex-1 bg-line" />
+                  ou
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+
+                <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
+
                 <p className="mt-8 text-center text-[13px] leading-relaxed text-ink-soft">
                   En cliquant sur Continuer ou en te connectant avec Google, tu acceptes les{" "}
                   <a
@@ -185,9 +207,6 @@ export default function InscriptionPage() {
                   .
                 </p>
 
-                <p className="mt-6 border-t border-line pt-5 text-center text-xs text-ink-soft">
-                  4 sources mises à jour chaque heure · 8 régions couvertes
-                </p>
               </>
             )}
 
