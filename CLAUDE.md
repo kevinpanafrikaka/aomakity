@@ -164,6 +164,11 @@ réduction, 19 Mo → 2,9 Mo au total), `loading="lazy"` sur les images hors-éc
 `fetchPriority="high"` sur les images critiques (Hero, page inscription), cache navigateur
 1 an immuable sur les assets hashés via `frontend/public/_headers`.
 
+**Déploiement du frontend** : le `.env` (`VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`) est ignoré par
+git et lu au build, sans valeur de repli. Un build sans lui casse l'auth en prod (incident du
+2026-09-28, rollback). Toujours vérifier après `npm run build` que `dist/assets/index-*.js`
+contient `api-gateway.makony.workers.dev` et `apps.googleusercontent.com` avant `wrangler deploy`.
+
 **Pas encore fait** : page `/mentions-legales` (lien retiré du footer, route inexistante),
 domaine personnalisé, page dashboard/app après connexion (seule la landing page + inscription
 existent), génération d'un vrai logo (juste un wordmark texte "Makony." pour l'instant).
