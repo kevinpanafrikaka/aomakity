@@ -124,7 +124,10 @@ export default function InscriptionPage() {
 
               <p className="mt-6 text-center text-xs leading-relaxed text-ink-soft">
                 En cliquant sur Continuer ou en te connectant avec Google, tu acceptes les
-                conditions d'utilisation de Makony.
+                <a href="/conditions" target="_blank" rel="noreferrer" className="font-semibold underline hover:text-ink">
+                  conditions d'utilisation
+                </a>{" "}
+                de Makony.
               </p>
             </>
           )}
