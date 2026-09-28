@@ -10,7 +10,9 @@ import { enrichTender } from "./enrich";
 //   POST /_debug_retry?before=YYYY-MM-DD%20HH:MM:SS   -> traite le premier AO éligible
 // `before` (UTC) est un repère fixe pour toute la campagne : un AO déjà repris (updated_at >=
 // before) n'est plus éligible, même si sa région reste légitimement vide ensuite.
-// Authentification : Authorization: Bearer <INTERNAL_SECRET>
+// Authentification : Authorization: Bearer <DEBUG_SECRET> — secret dédié à cette route (posé
+// avec `wrangler secret put DEBUG_SECRET`, à supprimer avec elle), pour ne pas dépendre de
+// INTERNAL_SECRET (chiffré, illisible) ni le faire tourner sur tous les workers.
 
 // SQL d'éligibilité. Les AO sans PDF (texte/images déjà OCRisés à l'extraction) sont exclus :
 // il n'y a rien à re-lire pour eux.
@@ -28,7 +30,7 @@ const ELIGIBLE_SQL = `
   ORDER BY created_at`;
 
 export async function handleDebugRetry(request: Request, env: Env): Promise<Response> {
-  if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+  if (!env.DEBUG_SECRET || request.headers.get("Authorization") !== `Bearer ${env.DEBUG_SECRET}`) {
     return new Response("Unauthorized", { status: 401 });
   }
 
