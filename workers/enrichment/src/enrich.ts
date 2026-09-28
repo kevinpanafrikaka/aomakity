@@ -22,15 +22,21 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     return;
   }
 
-  const { summary, region, sector } = await summarizeAndClassify(env, text);
+  const existing = await env.DB.prepare(`SELECT buyer FROM tenders WHERE id = ?`)
+    .bind(message.tenderId)
+    .first<{ buyer: string | null }>();
+
+  const { summary, region, sector, buyer } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
 
   // sector est réécrit sans condition (contrairement à region) : la valeur brute posée par
   // le collecteur/parser n'est pas fiable comme secteur d'activité (voir le commentaire sur
   // SECTORS dans ai-gateway-client.ts) — la classification IA fait autorité une fois connue.
+  // buyer : COALESCE aussi, il n'est extrait par l'IA que quand il manquait déjà (voir
+  // ai-gateway-client.ts) donc ne doit jamais écraser une valeur posée par le collecteur.
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = ?, enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = ?, buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
-    .bind(summary, region, sector, message.tenderId)
+    .bind(summary, region, sector, buyer, message.tenderId)
     .run();
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });

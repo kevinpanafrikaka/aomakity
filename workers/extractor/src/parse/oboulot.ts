@@ -36,7 +36,10 @@ export async function parseOboulot(env: Env, message: ParserQueueMessage): Promi
     id,
     reference: row.reference ?? id,
     title: decodeHtmlEntities(row.titre),
-    description: null,
+    // Avant : null — le texte n'était utilisé qu'une fois pour l'enrichissement puis jamais
+    // sauvegardé, rendant tout ré-enrichissement futur impossible sans retourner chercher le
+    // JSON brut dans R2 (voir la découverte du 28/09/2026 sur les AO O'boulot sans région).
+    description: text || null,
     buyer: row.organisation_nom ? decodeHtmlEntities(row.organisation_nom) : null,
     source: message.sourceId,
     sourceUrl: row.source_url ?? row.lien_externe ?? message.url,
