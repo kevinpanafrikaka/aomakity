@@ -76,7 +76,7 @@ export default function InscriptionPage() {
               <h1 className="font-head text-2xl font-bold text-ink">C'est fait !</h1>
               <p className="mt-3 text-ink-soft">
                 Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les
-                alertes — en attendant, tu peux déjà naviguer librement.
+                alertes. En attendant, tu peux déjà naviguer librement.
               </p>
               <Button href="/" className="mt-6">
                 Retour à l'accueil
