@@ -63,13 +63,7 @@ export default function InscriptionPage() {
       </div>
 
       <div className="flex w-full flex-col lg:w-1/2">
-        <header className="px-6 py-6">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            Makony<span className="text-lime">.</span>
-          </a>
-        </header>
-
-        <main className="flex flex-1 items-center justify-center px-6 pb-16">
+        <main className="flex flex-1 items-center justify-center px-6 py-16">
           <div className="w-full max-w-sm">
             {step === "done" && (
             <div className="text-center">
@@ -86,8 +80,10 @@ export default function InscriptionPage() {
 
           {step === "email" && (
             <>
-              <h1 className="font-head text-2xl font-bold text-ink">Continuer vers Makony</h1>
-              <p className="mt-2 text-ink-soft">Gratuit, aucune carte bancaire requise.</p>
+              <h1 className="font-head text-2xl font-bold text-ink">Bienvenue sur Makony</h1>
+              <p className="mt-2 text-ink-soft">
+                Accède aux appels d'offres de Guinée, gratuitement et sans carte bancaire.
+              </p>
 
               <div className="mt-8">
                 <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
@@ -125,6 +121,11 @@ export default function InscriptionPage() {
                   {loading ? "Vérification..." : "Continuer"}
                 </button>
               </form>
+
+              <p className="mt-6 text-center text-xs leading-relaxed text-ink-soft">
+                En cliquant sur Continuer ou en te connectant avec Google, tu acceptes les
+                conditions d'utilisation de Makony.
+              </p>
             </>
           )}
 
