@@ -18,12 +18,17 @@ ${tender.source_url ? `<p><a href="${tender.source_url}">Voir le document source
   return { subject, emailBody, whatsappText };
 }
 
-export function verificationEmailMessage(verificationUrl: string): { subject: string; emailBody: string } {
-  const subject = "Vérifie ton email Makony";
+// Boîte de code centrée sur fond --color-line (#e7ece3, déjà utilisé comme bordure dans
+// digestEmailMessage) plutôt qu'une nouvelle couleur — cohérent avec les tokens du frontend
+// (frontend/src/index.css) sans dépendre d'images/polices externes qu'un client mail pourrait
+// bloquer. Note de réassurance ajoutée par cohérence avec passwordResetEmailMessage.
+export function verificationEmailMessage(code: string): { subject: string; emailBody: string } {
+  const subject = "Ton code de vérification Makony";
 
   const emailBody = `<h2>Bienvenue sur Makony</h2>
-<p>Clique sur le lien ci-dessous pour vérifier ton adresse email et activer les alertes :</p>
-<p><a href="${verificationUrl}">${verificationUrl}</a></p>`;
+<p>Utilise ce code pour vérifier ton adresse email et activer ton compte :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Ce code expire dans 15 minutes. Si tu n'es pas à l'origine de cette inscription, tu peux ignorer cet email — aucun compte ne sera activé sans ce code.</p>`;
 
   return { subject, emailBody };
 }

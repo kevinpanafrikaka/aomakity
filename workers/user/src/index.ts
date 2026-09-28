@@ -3,7 +3,7 @@ import { authenticate } from "./auth-middleware";
 import { getProfile, updateProfile } from "./profile";
 import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
-import { setPlan } from "./internal";
+import { setPlan, isEmailVerified } from "./internal";
 import { parseJsonBody } from "./parse-json";
 
 export default {
@@ -19,6 +19,17 @@ export default {
       const parsed = await parseJsonBody<SetPlanRequest>(request);
       if (!parsed.ok) return parsed.response;
       return setPlan(env, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/internal/email-verified") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const userId = url.searchParams.get("userId");
+      if (!userId) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId requis" } }, { status: 400 });
+      }
+      return isEmailVerified(env, userId);
     }
 
     const auth = await authenticate(request, env);

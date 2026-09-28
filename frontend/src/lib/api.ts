@@ -90,6 +90,26 @@ export async function resetPassword(token: string, newPassword: string): Promise
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
 }
 
+export async function verifyEmailCode(code: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/verify-code`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+export async function resendVerificationCode(): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/resend-verification`, {
+    method: "POST",
+    credentials: "include",
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
 export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean }> {
   const response = await fetch(`${API_URL}/api/auth/google`, {
     method: "POST",

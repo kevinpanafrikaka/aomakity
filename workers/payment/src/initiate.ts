@@ -11,6 +11,19 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
     return Response.json({ ok: false, error: { code: "bad_request", message: "plan doit être 'pro' ou 'entreprise'" } }, { status: 400 });
   }
 
+  // CDC §5.1 : un abonnement payant ne doit pas s'activer tant que l'email n'est pas
+  // vérifié — payment n'a pas d'accès direct à db-users, d'où cet appel à user.
+  const verifiedRes = await env.USER.fetch(`https://internal/internal/email-verified?userId=${auth.userId}`, {
+    headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
+  });
+  const { verified } = await verifiedRes.json<{ verified: boolean }>();
+  if (!verified) {
+    return Response.json(
+      { ok: false, error: { code: "email_not_verified", message: "Vérifie ton email avant de souscrire un abonnement" } },
+      { status: 403 }
+    );
+  }
+
   const amount = PLAN_PRICES[body.plan];
   // order_id chez ChapChapPay — doit être alphanumérique/-/_, 4-64 caractères ; un UUID
   // convient, et sert aussi à retrouver la transaction depuis le webhook (voir webhook.ts).

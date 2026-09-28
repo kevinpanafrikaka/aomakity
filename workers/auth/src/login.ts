@@ -9,7 +9,7 @@ const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
 export async function login(env: Env, body: LoginRequest): Promise<Response> {
   const user = await env.DB.prepare(
-    `SELECT id, company_id, email, password_hash, email_verified, verification_token, plan FROM users WHERE email = ?`
+    `SELECT id, company_id, email, password_hash, email_verified, plan FROM users WHERE email = ?`
   )
     .bind(body.email)
     .first<UserRow>();

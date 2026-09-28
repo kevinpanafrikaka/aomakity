@@ -24,6 +24,12 @@ export interface UserRow {
   email: string;
   password_hash: string;
   email_verified: number;
-  verification_token: string | null;
+  verification_code_hash: string | null;
+  verification_code_expires_at: string | null;
+  verification_code_attempts: number;
   plan: "free" | "pro" | "entreprise";
+}
+
+export interface VerifyCodeRequest {
+  code: string;
 }

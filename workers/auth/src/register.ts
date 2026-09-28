@@ -1,12 +1,12 @@
 import type { Env, RegisterRequest } from "./types";
 import { hashPassword } from "./password";
-import { generateOpaqueToken, hashToken } from "./tokens";
+import { generateOpaqueToken, generateVerificationCode, hashToken } from "./tokens";
 import { signAccessToken } from "./jwt";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, buildSetCookie } from "./cookies";
 
-const AUTH_PUBLIC_URL = "https://auth.makony.workers.dev";
 const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+export const VERIFICATION_CODE_TTL_SECONDS = 15 * 60;
 
 export async function register(env: Env, body: RegisterRequest): Promise<Response> {
   const existing = await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(body.email).first();
@@ -17,7 +17,9 @@ export async function register(env: Env, body: RegisterRequest): Promise<Respons
   const companyId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const passwordHash = await hashPassword(body.password);
-  const verificationToken = generateOpaqueToken();
+  const verificationCode = generateVerificationCode();
+  const verificationCodeHash = await hashToken(verificationCode);
+  const verificationCodeExpiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_SECONDS * 1000).toISOString();
   // Pas de champ entreprise à l'inscription (décision du 26/09/2026) — nom provisoire
   // invisible pour l'utilisateur, remplacé par le vrai nom au passage à l'Entreprise
   // (voir user/src/company.ts, déjà découplé de l'inscription).
@@ -26,16 +28,15 @@ export async function register(env: Env, body: RegisterRequest): Promise<Respons
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO companies (id, name) VALUES (?, ?)`).bind(companyId, companyName),
     env.DB.prepare(
-      `INSERT INTO users (id, company_id, email, password_hash, email_verified, verification_token, plan)
-       VALUES (?, ?, ?, ?, 0, ?, 'free')`
-    ).bind(userId, companyId, body.email, passwordHash, verificationToken),
+      `INSERT INTO users (id, company_id, email, password_hash, email_verified, verification_code_hash, verification_code_expires_at, plan)
+       VALUES (?, ?, ?, ?, 0, ?, ?, 'free')`
+    ).bind(userId, companyId, body.email, passwordHash, verificationCodeHash, verificationCodeExpiresAt),
   ]);
 
-  const verificationUrl = `${AUTH_PUBLIC_URL}/verify-email?token=${verificationToken}`;
   await env.NOTIFICATION.fetch("https://internal/send-verification-email", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: body.email, verificationUrl }),
+    body: JSON.stringify({ email: body.email, code: verificationCode }),
   });
 
   const accessToken = await signAccessToken(env, { sub: userId, companyId, plan: "free" });
