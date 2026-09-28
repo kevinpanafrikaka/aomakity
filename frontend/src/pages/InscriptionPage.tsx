@@ -131,16 +131,7 @@ export default function InscriptionPage() {
                 />
 
                 <div className="mt-6 space-y-6">
-                  <div>
-                    <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
-                    <p className="mt-2 text-center text-xs text-ink-soft">
-                      En continuant, tu acceptes nos{" "}
-                      <a href="/conditions-utilisation" className="underline hover:text-ink">
-                        conditions d'utilisation
-                      </a>
-                      .
-                    </p>
-                  </div>
+                  <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
 
                   <div className="flex items-center gap-3 text-xs text-ink-soft">
                     <span className="h-px flex-1 bg-line" />
@@ -179,6 +170,14 @@ export default function InscriptionPage() {
                     >
                       {loading ? "Vérification..." : "Continuer"}
                     </button>
+
+                    <p className="text-center text-xs text-ink-soft">
+                      En continuant, tu acceptes nos{" "}
+                      <a href="/conditions-utilisation" className="underline hover:text-ink">
+                        conditions d'utilisation
+                      </a>
+                      .
+                    </p>
                   </form>
                 </div>
               </>
