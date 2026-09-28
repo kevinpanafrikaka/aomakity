@@ -34,7 +34,9 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
     bindings.push(params.sector);
   }
   if (params.region) {
-    conditions.push("region = ?");
+    // Les marchés à couverture nationale (region = 'National', posé par enrichment) concernent
+    // toutes les régions — ils remontent donc aussi quand on filtre sur une région précise.
+    conditions.push("(region = ? OR region = 'National')");
     bindings.push(params.region);
   }
   if (params.marketType) {

@@ -14,6 +14,10 @@ export async function callWorkersAI(env: Env, prompt: string): Promise<AiResult>
   // d'autres (format OpenAI) { choices: [{ message: { content } }] } — on gère les deux.
   const raw = (await env.AI.run(MODEL, {
     messages: [{ role: "user", content: prompt }],
+    // Sans max_tokens explicite, Workers AI plafonne la sortie à ~256 tokens : les réponses
+    // JSON d'enrichment (résumé + région + secteur) étaient coupées en plein milieu
+    // (constaté le 28/09/2026 : résumés "{\"" ou JSON tronqué).
+    max_tokens: 1024,
   })) as {
     response?: string;
     choices?: { message: { content: string } }[];

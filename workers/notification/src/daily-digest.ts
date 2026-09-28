@@ -39,7 +39,8 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   const regionPlaceholders = regions.map(() => "?").join(",");
   const { results: candidates } = await env.DB_TENDERS.prepare(
     `SELECT id, title, summary, buyer, region, sector, deadline_at, source_url FROM tenders
-     WHERE status = 'active' AND sector IN (${sectorPlaceholders}) AND region IN (${regionPlaceholders})`
+     WHERE status = 'active' AND sector IN (${sectorPlaceholders})
+       AND (region IN (${regionPlaceholders}) OR region = 'National')`
   )
     .bind(...sectors, ...regions)
     .all<Tender>();
