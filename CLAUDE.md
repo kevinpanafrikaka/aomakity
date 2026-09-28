@@ -169,8 +169,11 @@ git et lu au build, sans valeur de repli. Un build sans lui casse l'auth en prod
 2026-09-28, rollback). Toujours vérifier après `npm run build` que `dist/assets/index-*.js`
 contient `api-gateway.makony.workers.dev` et `apps.googleusercontent.com` avant `wrangler deploy`.
 
-**Pas encore fait** : page `/mentions-legales` (lien retiré du footer, route inexistante),
-domaine personnalisé, page dashboard/app après connexion (seule la landing page + inscription
+**Pages légales** (2026-09-28) : `/conditions` et `/mentions-legales` existent (première version, à
+faire relire par un juriste). Éditeur = Kevin à titre personnel, ville seulement (Conakry) : PaanaHub
+n'apparaît pas. À mettre à jour dès que la structure juridique est immatriculée.
+
+**Pas encore fait** : domaine personnalisé, page dashboard/app après connexion (seule la landing page + inscription
 existent), génération d'un vrai logo (juste un wordmark texte "Makony." pour l'instant).
 
 ## Notes de test

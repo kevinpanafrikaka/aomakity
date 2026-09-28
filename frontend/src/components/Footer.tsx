@@ -81,7 +81,17 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 border-t border-white/10 pt-6 text-sm text-white/60">© {year} Makony</div>
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
+          <span>© {year} Makony</span>
+          <div className="flex gap-6">
+            <a href="/mentions-legales" className="transition hover:text-white">
+              Mentions légales
+            </a>
+            <a href="/conditions" className="transition hover:text-white">
+              Conditions d'utilisation
+            </a>
+          </div>
+        </div>
       </div>
     </footer>
   );
