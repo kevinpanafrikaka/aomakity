@@ -28,13 +28,21 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   const { summary, region, sector, buyer } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
 
-  // sector est réécrit sans condition (contrairement à region) : la valeur brute posée par
-  // le collecteur/parser n'est pas fiable comme secteur d'activité (voir le commentaire sur
-  // SECTORS dans ai-gateway-client.ts) — la classification IA fait autorité une fois connue.
-  // buyer : COALESCE aussi, il n'est extrait par l'IA que quand il manquait déjà (voir
-  // ai-gateway-client.ts) donc ne doit jamais écraser une valeur posée par le collecteur.
+  if (!summary.trim()) {
+    // Réponse IA totalement vide (upstream a renvoyé "" — vu en pratique lors d'un pic de
+    // retries le 28/09/2026, cause exacte non isolée) : ne jamais écrire ça en base, ça
+    // écraserait un résumé/secteur déjà bons avec du vide. Mieux vaut laisser message.retry()
+    // (catch de l'appelant, voir index.ts) retenter proprement.
+    throw new Error("Réponse IA vide — nouvelle tentative nécessaire.");
+  }
+
+  // sector en COALESCE (comme region et buyer) : si le JSON n'a pas pu être parsé cette
+  // fois-ci, parseResponse renvoie sector=null — sans ce COALESCE, un re-enrichissement raté
+  // écrasait un secteur déjà correctement classé lors d'un passage précédent (trouvé le
+  // 28/09/2026 sur src_jaoguinee_7584 pendant le backfill région). La classification IA reste
+  // autoritaire quand elle réussit, seul l'échec est désormais protégé.
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = ?, buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
     .bind(summary, region, sector, buyer, message.tenderId)
     .run();

@@ -75,7 +75,12 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     }
   }
 
-  await setCached(env, body.prompt, result.text, result.model);
+  // Ne jamais mettre en cache une réponse vide : ai_cache n'écrase jamais une entrée
+  // existante (INSERT OR IGNORE), donc une seule réponse vide mise en cache par erreur
+  // bloquerait ce prompt exact pour toujours, même une fois la vraie cause corrigée.
+  if (result.text.trim()) {
+    await setCached(env, body.prompt, result.text, result.model);
+  }
   await logUsage(env, body.caller, result.model, false, result.promptTokens, result.completionTokens);
   return Response.json({ text: result.text, cached: false, fallback: primaryErr !== undefined });
 }

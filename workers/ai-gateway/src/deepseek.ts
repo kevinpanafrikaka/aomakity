@@ -34,6 +34,13 @@ export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> 
   }>();
 
   const text = data.choices[0]?.message.content ?? "";
+  if (!text.trim()) {
+    // Vu en pratique le 28/09/2026 : DeepSeek répond parfois HTTP 200 avec un tableau
+    // choices vide (filtrage de contenu, throttling silencieux...) sans jamais lever
+    // d'erreur HTTP — sans ce garde-fou, l'appelant traite ça comme un succès et met en
+    // cache une réponse vide pour toujours (ai_cache n'écrase jamais une entrée existante).
+    throw new Error("Réponse DeepSeek vide (choices vide ou content vide)");
+  }
   return {
     text,
     model: data.model ?? MODEL,
