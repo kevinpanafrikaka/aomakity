@@ -1,0 +1,28 @@
+export interface Env {
+  DB: D1Database;
+  NOTIFICATION: Fetcher;
+  JWT_SECRET: string;
+  INTERNAL_SECRET: string;
+  GOOGLE_CLIENT_ID: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  companyName?: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UserRow {
+  id: string;
+  company_id: string;
+  email: string;
+  password_hash: string;
+  email_verified: number;
+  verification_token: string | null;
+  plan: "free" | "pro" | "entreprise";
+}

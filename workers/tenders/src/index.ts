@@ -1,0 +1,59 @@
+import type { Env } from "./types";
+import { authenticate } from "./auth-middleware";
+import { listTenders } from "./list";
+import { getTenderDetail } from "./detail";
+import { getTenderPdf } from "./pdf";
+import { toggleFavorite, listFavorites } from "./favorites";
+import { exportTenders } from "./export";
+import { listSectors, listRegions } from "./taxonomy";
+
+function unauthorized(): Response {
+  return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const segments = url.pathname.split("/").filter(Boolean); // ["tenders", ...]
+
+    if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {
+      return listTenders(env, url);
+    }
+
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "favorites") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return listFavorites(env, auth);
+    }
+
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "export") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return exportTenders(env, auth, url);
+    }
+
+    // Listes fixes pour peupler le formulaire de préférences — voir taxonomy.ts.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "sectors") {
+      return listSectors();
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "regions") {
+      return listRegions();
+    }
+
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders") {
+      return getTenderDetail(env, segments[1] as string);
+    }
+
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "pdf") {
+      return getTenderPdf(env, segments[1] as string);
+    }
+
+    if (request.method === "POST" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "save") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return toggleFavorite(env, auth, segments[1] as string);
+    }
+
+    return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
+  },
+};

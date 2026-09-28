@@ -1,0 +1,38 @@
+import type { Env } from "./types";
+
+export interface RouteMatch {
+  service: Fetcher;
+  path: string;
+  requireAdmin: boolean;
+}
+
+// Table de routage — chemins publics réels (voir §7.5 du CDC, adapté aux routes
+// effectivement construites plutôt qu'au tracé d'origine). Le webhook ChapChapPay n'est
+// PAS routé ici : il tape directement l'URL publique de payment (déjà testé, pas de
+// raison d'ajouter un saut de plus).
+export function matchRoute(env: Env, pathname: string): RouteMatch | null {
+  if (pathname === "/api/admin/health") return { service: env.MONITORING, path: "/health", requireAdmin: true };
+  if (pathname === "/api/admin/events") return { service: env.MONITORING, path: "/events", requireAdmin: true };
+  if (pathname === "/api/admin/stats") return { service: env.MONITORING, path: "/stats", requireAdmin: true };
+  if (pathname === "/api/admin/sources") return { service: env.COLLECTOR, path: "/sources", requireAdmin: true };
+
+  const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
+  if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };
+
+  if (pathname.startsWith("/api/auth/")) {
+    return { service: env.AUTH, path: pathname.slice("/api/auth".length), requireAdmin: false };
+  }
+
+  if (pathname === "/api/users/me") return { service: env.USER, path: "/users/me", requireAdmin: false };
+  if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
+  if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };
+
+  if (pathname === "/api/tenders" || pathname.startsWith("/api/tenders/")) {
+    return { service: env.TENDERS, path: pathname.slice("/api".length), requireAdmin: false };
+  }
+
+  if (pathname === "/api/payment/initiate") return { service: env.PAYMENT, path: "/initiate", requireAdmin: false };
+  if (pathname === "/api/payment/status") return { service: env.PAYMENT, path: "/status", requireAdmin: false };
+
+  return null;
+}

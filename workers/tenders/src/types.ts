@@ -1,0 +1,42 @@
+export interface Env {
+  DB: D1Database;
+  PDFS: R2Bucket;
+  JWT_SECRET: string;
+}
+
+export interface AuthedUser {
+  userId: string;
+  companyId: string;
+  plan: "free" | "pro" | "entreprise";
+}
+
+export interface TenderRow {
+  id: string;
+  reference: string | null;
+  title: string;
+  description: string | null;
+  summary: string | null;
+  buyer: string | null;
+  source: string | null;
+  source_url: string | null;
+  country: string;
+  region: string | null;
+  sector: string | null;
+  market_type: string | null;
+  published_at: string | null;
+  deadline_at: string | null;
+  budget_amount: number | null;
+  budget_currency: string;
+  pdf_url: string | null;
+  status: string;
+  enriched: number;
+}
+
+export interface SearchParams {
+  q: string | null;
+  sector: string | null;
+  region: string | null;
+  marketType: string | null;
+  page: number;
+  pageSize: number;
+}

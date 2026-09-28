@@ -1,0 +1,93 @@
+import { useEffect, useState } from "react";
+import heroConakry from "../assets/hero-conakry.jpg";
+import Button from "./Button";
+import AnimatedStat from "./AnimatedStat";
+import { fetchTenderCount, fetchSectorCount } from "../lib/api";
+
+// "4 sources" et "1h" sont des faits de configuration (nombre de sources actives dans
+// collector, fréquence du cron) — pas des données interrogeables en base, restent en dur.
+const SOURCES_STAT = { value: "4", label: "sources officielles centralisées" };
+const FREQUENCY_STAT = { value: "1h", label: "fréquence de mise à jour" };
+
+export default function Hero() {
+  // Nombre d'AO et de secteurs branchés en direct sur l'API (27/09/2026) — tant que non
+  // chargés, on affiche un texte statique (pas de <AnimatedStat>) pour éviter un compteur
+  // qui repart de zéro une fois la vraie valeur arrivée.
+  const [tenderCount, setTenderCount] = useState<number | null>(null);
+  const [sectorCount, setSectorCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchTenderCount()
+      .then(setTenderCount)
+      .catch(() => {});
+    fetchSectorCount()
+      .then(setSectorCount)
+      .catch(() => {});
+  }, []);
+
+  return (
+    <section className="relative overflow-hidden">
+      <img
+        src={heroConakry}
+        alt=""
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+      />
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(13,19,14,0.65) 0%, rgba(13,19,14,0.3) 42%, rgba(13,19,14,0.1) 100%), linear-gradient(180deg, rgba(13,19,14,0.05) 0%, rgba(13,19,14,0.1) 55%, rgba(10,15,11,0.85) 100%)",
+        }}
+      />
+
+      <div className="relative mx-auto flex max-w-6xl flex-col px-6 pb-12 pt-24 md:pb-16 md:pt-32">
+        <div className="max-w-xl">
+          <h1 className="font-head text-4xl font-bold leading-tight text-white md:text-5xl">
+            Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
+          </h1>
+          <p className="mt-5 text-lg text-white/80">
+            Makony centralise les appels d'offres publics de plusieurs sources et t'alerte
+            dès qu'une opportunité correspond à ton activité.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-4">
+            <Button href="/inscription">Commencer gratuitement</Button>
+            <Button href="#comment-ca-marche" variant="secondary">
+              Voir comment ça marche →
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-16 grid grid-cols-2 gap-8 border-t border-white/20 pt-8 md:grid-cols-4">
+          <div>
+            <div className="font-head text-3xl font-bold text-lime">
+              {tenderCount !== null ? <AnimatedStat value={`${tenderCount}+`} /> : "300+"}
+            </div>
+            <div className="mt-1 text-sm text-white/70">appels d'offres suivis</div>
+          </div>
+
+          <div>
+            <div className="font-head text-3xl font-bold text-lime">
+              <AnimatedStat value={SOURCES_STAT.value} />
+            </div>
+            <div className="mt-1 text-sm text-white/70">{SOURCES_STAT.label}</div>
+          </div>
+
+          <div>
+            <div className="font-head text-3xl font-bold text-lime">
+              {sectorCount !== null ? <AnimatedStat value={`${sectorCount}`} /> : "13"}
+            </div>
+            <div className="mt-1 text-sm text-white/70">secteurs d'activité couverts</div>
+          </div>
+
+          <div>
+            <div className="font-head text-3xl font-bold text-lime">
+              <AnimatedStat value={FREQUENCY_STAT.value} />
+            </div>
+            <div className="mt-1 text-sm text-white/70">{FREQUENCY_STAT.label}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

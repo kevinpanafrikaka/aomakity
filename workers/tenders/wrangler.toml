@@ -1,0 +1,31 @@
+name = "tenders"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "db-tenders"
+database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
+
+[[r2_buckets]]
+binding = "PDFS"
+bucket_name = "makony-pdfs"
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true

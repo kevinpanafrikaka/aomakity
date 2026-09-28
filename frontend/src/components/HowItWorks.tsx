@@ -1,0 +1,53 @@
+import SectionHeading from "./SectionHeading";
+import Reveal from "./Reveal";
+
+import step1 from "../assets/how-it-works/step1.png";
+import step2 from "../assets/how-it-works/step2.jpg";
+import step3 from "../assets/how-it-works/step3.jpg";
+
+const STEPS = [
+  {
+    number: "1",
+    title: "Inscris-toi",
+    description: "Juste un email et un mot de passe, 30 secondes, aucun champ inutile.",
+    img: step1,
+  },
+  {
+    number: "2",
+    title: "Choisis tes secteurs et régions",
+    description: "Dis-nous ce qui t'intéresse : BTP, Santé, Énergie... et où.",
+    img: step2,
+  },
+  {
+    number: "3",
+    title: "Reçois tes alertes",
+    description: "Un nouvel appel d'offres qui te correspond ? Tu le sais en premier, par email.",
+    img: step3,
+  },
+];
+
+export default function HowItWorks() {
+  return (
+    <section id="comment-ca-marche" className="bg-darker px-6 py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHeading badge="Le processus" pre="Comment ça" highlight="marche" dark tone="lime" align="left" />
+
+        <div className="mt-14 grid gap-8 md:grid-cols-3">
+          {STEPS.map((step, i) => (
+            <Reveal key={step.number} delayMs={i * 100}>
+              <div className="h-[180px] w-full overflow-hidden rounded">
+                <img src={step.img} alt="" className="h-full w-full object-cover" />
+              </div>
+
+              <div className="mt-5 flex h-10 w-10 items-center justify-center rounded-full bg-lime text-sm font-bold text-white">
+                {step.number}
+              </div>
+              <h3 className="font-head mt-4 text-xl font-bold text-white">{step.title}</h3>
+              <p className="mt-2 text-white/70">{step.description}</p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}

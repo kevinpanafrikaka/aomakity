@@ -1,0 +1,88 @@
+import type { Env, NotificationQueueMessage } from "./types";
+import { handleNewTender } from "./handle-new-tender";
+import { runDigest } from "./digest";
+import { runDailyDigest } from "./daily-digest";
+import { sendVerificationEmail } from "./send-verification";
+import { sendPasswordResetEmail } from "./send-password-reset";
+import { parseJsonBody } from "./parse-json";
+
+interface SendVerificationRequest {
+  email: string;
+  verificationUrl: string;
+}
+
+interface SendPasswordResetRequest {
+  email: string;
+  resetUrl: string;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    if (request.method !== "POST") {
+      return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
+    }
+    if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+      return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+    }
+
+    if (url.pathname === "/send-verification-email") {
+      const parsed = await parseJsonBody<SendVerificationRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      await sendVerificationEmail(env, parsed.data.email, parsed.data.verificationUrl);
+      return Response.json({ ok: true });
+    }
+
+    if (url.pathname === "/send-password-reset-email") {
+      const parsed = await parseJsonBody<SendPasswordResetRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      await sendPasswordResetEmail(env, parsed.data.email, parsed.data.resetUrl);
+      return Response.json({ ok: true });
+    }
+
+    return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
+  },
+
+  async queue(batch: MessageBatch<NotificationQueueMessage>, env: Env): Promise<void> {
+    for (const message of batch.messages) {
+      try {
+        await handleNewTender(env, message.body);
+        message.ack();
+      } catch (err) {
+        console.log(
+          JSON.stringify({
+            level: "error",
+            worker: "notification",
+            tenderId: message.body.tenderId,
+            message: String(err),
+          })
+        );
+        message.retry();
+      }
+    }
+  },
+
+  async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
+    // Deux crons distincts (voir wrangler.toml) : "0 7 * * *" = rappel J-2 Entreprise (une
+    // fois par jour), "0 * * * *" = rapport quotidien groupé Pro + Entreprise (toutes les
+    // heures, filtré par digest_hour côté daily-digest.ts).
+    if (event.cron === "0 7 * * *") {
+      try {
+        await runDigest(env);
+      } catch (err) {
+        console.log(JSON.stringify({ level: "error", worker: "notification", message: `digest: ${String(err)}` }));
+      }
+      return;
+    }
+
+    if (event.cron === "0 * * * *") {
+      try {
+        const hour = new Date(event.scheduledTime).getUTCHours();
+        await runDailyDigest(env, hour);
+      } catch (err) {
+        console.log(JSON.stringify({ level: "error", worker: "notification", message: `daily-digest: ${String(err)}` }));
+      }
+    }
+  },
+};

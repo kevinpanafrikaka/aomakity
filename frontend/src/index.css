@@ -1,0 +1,60 @@
+@import "tailwindcss";
+/* Polices chargées via <link> dans index.html — pas en @import CSS ici : Tailwind s'étend
+   en plein de règles au build, ce qui repousserait cet import après d'autres règles et le
+   ferait ignorer par le navigateur (@import doit être la toute première règle). */
+
+/* Design tokens Makony — pivot vers l'identité Efficience Globale, décidé avec Kevin le
+   26/09/2026 (remplace le thème sombre Forest Graphite/Acid Mint précédent, voir AGENTS.md
+   à mettre à jour). Valeurs extraites du CSS compilé de
+   https://portfolio.efficienceglobale.workers.dev/. */
+@theme {
+  --color-ink: #1f2a22; /* texte principal */
+  --color-ink-soft: #55654f; /* texte secondaire */
+  --color-lime: #7cb342; /* accent — liens actifs, CTA, chiffres clés */
+  --color-lime-2: #9ccc65; /* 2e nuance lime — alterne avec --color-lime sur les titres */
+  --color-line: #e7ece3; /* bordures/séparateurs */
+  --color-dark: #26362a; /* fond sombre du hero (voile sur la photo) */
+  --color-darker: #16211a; /* fond très sombre — alterné avec le blanc entre sections */
+
+  --font-head: "Fraunces", serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+}
+
+body {
+  background-color: #ffffff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+}
+
+/* Défilement continu (secteurs) — contenu dupliqué dans le DOM, on translate de -50% pour
+   boucler sans coupure visible. Pause au survol/focus (navigation clavier) et désactivée
+   sous prefers-reduced-motion, conformément aux règles d'accessibilité sur les carrousels. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 40s linear infinite;
+}
+
+.animate-marquee:hover,
+.animate-marquee:focus-within {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+}

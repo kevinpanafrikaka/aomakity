@@ -1,0 +1,41 @@
+name = "notification"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+
+[[d1_databases]]
+binding = "DB_USERS"
+database_name = "db-users"
+database_id = "9f74e300-ec59-4cb2-ad04-a40b0d796a9f"
+
+[[d1_databases]]
+binding = "DB_TENDERS"
+database_name = "db-tenders"
+database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
+
+[vars]
+EMAIL_FROM_ADDRESS = "kevinkandet05@gmail.com"
+
+[[queues.consumers]]
+queue = "notification-queue"
+
+[triggers]
+crons = ["0 7 * * *", "0 * * * *"]
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true

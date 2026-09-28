@@ -1,0 +1,51 @@
+name = "api-gateway"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+
+[[services]]
+binding = "AUTH"
+service = "auth"
+
+[[services]]
+binding = "USER"
+service = "user"
+
+[[services]]
+binding = "TENDERS"
+service = "tenders"
+
+[[services]]
+binding = "PAYMENT"
+service = "payment"
+
+[[services]]
+binding = "MONITORING"
+service = "monitoring"
+
+[[services]]
+binding = "COLLECTOR"
+service = "collector"
+
+[vars]
+# Origine de prod + serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution
+# dynamique. Ajouter l'URL Cloudflare Pages ici une fois le frontend déployé.
+ALLOWED_ORIGINS = "https://makony.paanahub.com,http://localhost:5173"
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true

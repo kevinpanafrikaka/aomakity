@@ -1,0 +1,53 @@
+import type { Env, SetPlanRequest, UpdateAlertsRequest, UpdateCompanyRequest, UpdateProfileRequest } from "./types";
+import { authenticate } from "./auth-middleware";
+import { getProfile, updateProfile } from "./profile";
+import { getCompany, updateCompany } from "./company";
+import { getAlerts, updateAlerts } from "./alerts";
+import { setPlan } from "./internal";
+import { parseJsonBody } from "./parse-json";
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Route interne (Service Binding depuis payment) — authentifiée par secret partagé,
+    // pas par le JWT utilisateur, donc traitée avant le middleware d'auth ci-dessous.
+    if (request.method === "POST" && url.pathname === "/internal/set-plan") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<SetPlanRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return setPlan(env, parsed.data);
+    }
+
+    const auth = await authenticate(request, env);
+
+    if (!auth) {
+      return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
+    }
+
+    if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, auth);
+    if (request.method === "PUT" && url.pathname === "/users/me") {
+      const parsed = await parseJsonBody<UpdateProfileRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return updateProfile(env, auth, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/company") return getCompany(env, auth);
+    if (request.method === "PUT" && url.pathname === "/company") {
+      const parsed = await parseJsonBody<UpdateCompanyRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return updateCompany(env, auth, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/alerts") return getAlerts(env, auth);
+    if (request.method === "PUT" && url.pathname === "/alerts") {
+      const parsed = await parseJsonBody<UpdateAlertsRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return updateAlerts(env, auth, parsed.data);
+    }
+
+    return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
+  },
+};

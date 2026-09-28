@@ -1,0 +1,35 @@
+name = "payment"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "db-payments"
+database_id = "cc215f0d-d7ba-4e52-ac08-9e8577d399f0"
+
+[[services]]
+binding = "USER"
+service = "user"
+
+[[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+redact_query_string = false
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+invocation_logs = true
+persist = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 1
+persist = true

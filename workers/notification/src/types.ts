@@ -1,0 +1,32 @@
+export interface Env {
+  DB_USERS: D1Database;
+  DB_TENDERS: D1Database;
+  BREVO_API_KEY: string;
+  EMAIL_FROM_ADDRESS: string;
+  EVOLUTION_API_URL: string;
+  EVOLUTION_API_KEY: string;
+  EVOLUTION_INSTANCE: string;
+  INTERNAL_SECRET: string;
+}
+
+export interface NotificationQueueMessage {
+  tenderId: string;
+}
+
+export interface Tender {
+  id: string;
+  title: string;
+  summary: string | null;
+  buyer: string | null;
+  region: string | null;
+  sector: string | null;
+  deadline_at: string | null;
+  source_url: string | null;
+}
+
+export interface MatchedUser {
+  id: string;
+  email: string;
+  whatsapp_number: string | null;
+  plan: "pro" | "entreprise";
+}
