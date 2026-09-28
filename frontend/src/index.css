@@ -53,8 +53,25 @@ h3 {
   animation-play-state: paused;
 }
 
+/* Entrée douce d'une étape du formulaire d'inscription (fondu + léger glissement). */
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-step-in {
+  animation: step-in 200ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
+  .animate-marquee,
+  .animate-step-in {
     animation: none;
   }
 }

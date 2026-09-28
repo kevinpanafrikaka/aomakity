@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
@@ -9,10 +10,29 @@ import { checkEmailExists, loginUser, registerUser } from "../lib/api";
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
 type Step = "email" | "login" | "register" | "done";
 
+const INPUT_CLASS =
+  "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
+
+const SUBMIT_CLASS =
+  "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
+
+// Sur mobile, autoFocus fait surgir le clavier dès l'arrivée et masque la moitié de la page.
+const IS_DESKTOP = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
+
+function ErrorMessage({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+      {message}
+    </p>
+  );
+}
+
 export default function InscriptionPage() {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,6 +72,13 @@ export default function InscriptionPage() {
     setStep("done");
   }
 
+  function backToEmail() {
+    setStep("email");
+    setPassword("");
+    setShowPassword(false);
+    setError(null);
+  }
+
   return (
     <div className="flex min-h-screen">
       <div className="relative hidden w-1/2 lg:block">
@@ -63,124 +90,177 @@ export default function InscriptionPage() {
       </div>
 
       <div className="flex w-full flex-col lg:w-1/2">
-        <main className="flex flex-1 items-center justify-center px-6 py-16">
-          <div className="w-full max-w-sm">
+        {/* Sur mobile la photo de gauche disparaît : un bandeau garde l'identité visuelle. */}
+        <div className="relative h-36 lg:hidden">
+          <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-darker/70 to-transparent" />
+        </div>
+
+        <main className="flex flex-1 items-center justify-center px-6 py-12 sm:py-16">
+          <div key={step} className="animate-step-in w-full max-w-sm">
             {step === "done" && (
-            <div className="text-center">
-              <h1 className="font-head text-2xl font-bold text-ink">C'est fait !</h1>
-              <p className="mt-3 text-ink-soft">
-                Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les
-                alertes. En attendant, tu peux déjà naviguer librement.
-              </p>
-              <Button href="/" className="mt-6">
-                Retour à l'accueil
-              </Button>
-            </div>
-          )}
-
-          {step === "email" && (
-            <>
-              <h1 className="font-head text-2xl font-bold text-ink">Bienvenue sur Makony</h1>
-              <p className="mt-2 text-ink-soft">
-                Accède aux appels d'offres de Guinée, gratuitement et sans carte bancaire.
-              </p>
-
-              <div className="mt-8">
-                <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
+              <div className="text-center">
+                <CircleCheck className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-2xl font-bold text-ink">C'est fait !</h1>
+                <p className="mt-3 text-ink-soft">
+                  Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les alertes.
+                  En attendant, tu peux déjà naviguer librement.
+                </p>
+                <Button href="/" className="mt-8">
+                  Explorer les appels d'offres
+                </Button>
               </div>
+            )}
 
-              <div className="my-6 flex items-center gap-3 text-xs text-ink-soft">
-                <span className="h-px flex-1 bg-line" />
-                ou
-                <span className="h-px flex-1 bg-line" />
-              </div>
+            {step === "email" && (
+              <>
+                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur Makony</h1>
+                <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
+                  Accède aux appels d'offres de Guinée, gratuitement et sans carte bancaire.
+                </p>
 
-              <form onSubmit={handleEmailSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="email" className="text-sm font-semibold text-ink">
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    autoFocus
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime"
-                  />
+                <div className="mt-8">
+                  <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
                 </div>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Vérification..." : "Continuer"}
-                </button>
-              </form>
-
-              <p className="mt-6 text-center text-xs leading-relaxed text-ink-soft">
-                En cliquant sur Continuer ou en te connectant avec Google, tu acceptes les{" "}
-                <a href="/conditions" target="_blank" rel="noreferrer" className="font-semibold underline hover:text-ink">
-                  conditions d'utilisation
-                </a>{" "}
-                de Makony.
-              </p>
-            </>
-          )}
-
-          {(step === "login" || step === "register") && (
-            <>
-              <h1 className="font-head text-2xl font-bold text-ink">
-                {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
-              </h1>
-              <p className="mt-2 text-ink-soft">{email}</p>
-
-              <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-4">
-                <div>
-                  <label htmlFor="password" className="text-sm font-semibold text-ink">
-                    Mot de passe
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    required
-                    autoFocus
-                    minLength={step === "register" ? 8 : undefined}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime"
-                  />
-                  {step === "register" && <p className="mt-1.5 text-xs text-ink-soft">8 caractères minimum.</p>}
+                <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-ink-soft">
+                  <span className="h-px flex-1 bg-line" />
+                  ou
+                  <span className="h-px flex-1 bg-line" />
                 </div>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                <form onSubmit={handleEmailSubmit} className="space-y-4">
+                  <div>
+                    <label htmlFor="email" className="text-sm font-semibold text-ink">
+                      Email
+                    </label>
+                    <div className="relative mt-1.5">
+                      <Mail
+                        className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        required
+                        autoFocus={IS_DESKTOP}
+                        placeholder="nom@entreprise.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={`${INPUT_CLASS} pl-11`}
+                      />
+                    </div>
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Chargement..." : step === "login" ? "Se connecter" : "Créer mon compte"}
-                </button>
+                  <ErrorMessage message={error} />
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep("email");
-                    setPassword("");
-                    setError(null);
-                  }}
-                  className="w-full cursor-pointer text-center text-sm font-semibold text-ink-soft hover:text-ink"
-                >
-                  ← Utiliser un autre email
-                </button>
-              </form>
-            </>
-          )}
+                  <button type="submit" disabled={loading || email.trim() === ""} className={SUBMIT_CLASS}>
+                    {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Vérification" : "Continuer"}
+                  </button>
+                </form>
+
+                <p className="mt-8 text-center text-[13px] leading-relaxed text-ink-soft">
+                  En cliquant sur Continuer ou en te connectant avec Google, tu acceptes les{" "}
+                  <a
+                    href="/conditions"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime"
+                  >
+                    conditions d'utilisation
+                  </a>{" "}
+                  de Makony. Consulte aussi nos{" "}
+                  <a
+                    href="/mentions-legales"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime"
+                  >
+                    mentions légales
+                  </a>
+                  .
+                </p>
+
+                <p className="mt-6 border-t border-line pt-5 text-center text-xs text-ink-soft">
+                  4 sources mises à jour chaque heure · 8 régions couvertes
+                </p>
+              </>
+            )}
+
+            {(step === "login" || step === "register") && (
+              <>
+                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">
+                  {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
+                </h1>
+
+                <div className="mt-4 inline-flex max-w-full items-center gap-2 rounded-full border border-line bg-white py-1.5 pl-4 pr-2 text-sm text-ink">
+                  <span className="truncate">{email}</span>
+                  <button
+                    type="button"
+                    onClick={backToEmail}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold text-ink-soft hover:bg-line hover:text-ink"
+                  >
+                    <Pencil className="h-3 w-3" aria-hidden="true" />
+                    Modifier
+                  </button>
+                </div>
+
+                <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-4">
+                  <div>
+                    <label htmlFor="password" className="text-sm font-semibold text-ink">
+                      Mot de passe
+                    </label>
+                    <div className="relative mt-1.5">
+                      <input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete={step === "register" ? "new-password" : "current-password"}
+                        required
+                        autoFocus={IS_DESKTOP}
+                        minLength={step === "register" ? 8 : undefined}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className={`${INPUT_CLASS} pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                        className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-line hover:text-ink"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    {step === "register" && <p className="mt-1.5 text-xs text-ink-soft">8 caractères minimum.</p>}
+                  </div>
+
+                  <ErrorMessage message={error} />
+
+                  <button type="submit" disabled={loading || password === ""} className={SUBMIT_CLASS}>
+                    {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Chargement" : step === "login" ? "Se connecter" : "Créer mon compte"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={backToEmail}
+                    className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 text-center text-sm font-semibold text-ink-soft hover:text-ink"
+                  >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Utiliser un autre email
+                  </button>
+                </form>
+              </>
+            )}
           </div>
         </main>
       </div>

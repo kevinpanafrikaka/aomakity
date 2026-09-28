@@ -3,6 +3,10 @@ import { googleAuth } from "../lib/api";
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string;
 
+// Google n'accepte qu'une largeur comprise entre 200 et 400 px pour son bouton.
+const MIN_WIDTH = 200;
+const MAX_WIDTH = 400;
+
 // Le script Google Identity Services (index.html) attache `window.google` de façon globale
 // — pas de types officiels pour ce script chargé hors npm, on ne déclare que ce qu'on utilise.
 interface GoogleIdCredentialResponse {
@@ -49,8 +53,10 @@ export default function GoogleSignInButton({ onSuccess, onError }: GoogleSignInB
         setTimeout(() => tryInit(target), 100);
         return;
       }
+      // Largeur du conteneur (et non 320 figé) pour que le bouton s'aligne sur le champ email.
+      const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(target.clientWidth)));
       window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredential });
-      window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", width: 320, text: "continue_with" });
+      window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", width, text: "continue_with" });
     }
     tryInit(el);
 
@@ -59,5 +65,5 @@ export default function GoogleSignInButton({ onSuccess, onError }: GoogleSignInB
     };
   }, [onSuccess, onError]);
 
-  return <div ref={ref} />;
+  return <div ref={ref} className="w-full" />;
 }
