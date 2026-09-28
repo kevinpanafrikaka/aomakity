@@ -114,7 +114,7 @@ export default function InscriptionPage() {
             <button
               type="button"
               onClick={handleBack}
-              className="absolute right-6 top-6 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
+              className="absolute left-6 top-6 inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Retour
@@ -161,7 +161,7 @@ export default function InscriptionPage() {
                         autoComplete="email"
                         required
                         autoFocus={IS_DESKTOP}
-                        placeholder="nom@entreprise.com"
+                        placeholder="nom@gmail.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className={`${INPUT_CLASS} pl-11`}

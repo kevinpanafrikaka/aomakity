@@ -14,7 +14,10 @@ interface GoogleIdCredentialResponse {
 }
 interface GoogleAccountsId {
   initialize(config: { client_id: string; callback: (response: GoogleIdCredentialResponse) => void }): void;
-  renderButton(parent: HTMLElement, options: { theme: string; size: string; width: number; text: string }): void;
+  renderButton(
+    parent: HTMLElement,
+    options: { theme: string; size: string; width: number; text: string; shape: string; logo_alignment: string }
+  ): void;
 }
 declare global {
   interface Window {
@@ -56,7 +59,16 @@ export default function GoogleSignInButton({ onSuccess, onError }: GoogleSignInB
       // Largeur du conteneur (et non 320 figé) pour que le bouton s'aligne sur le champ email.
       const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(target.clientWidth)));
       window.google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredential });
-      window.google.accounts.id.renderButton(target, { theme: "outline", size: "large", width, text: "continue_with" });
+      // Le bouton est un iframe imposé par Google : seuls ces réglages sont personnalisables.
+      // "signin_with" = "Se connecter avec Google" (le script est chargé avec hl=fr).
+      window.google.accounts.id.renderButton(target, {
+        theme: "outline",
+        size: "large",
+        width,
+        text: "signin_with",
+        shape: "rectangular",
+        logo_alignment: "center",
+      });
     }
     tryInit(el);
 
