@@ -4,6 +4,7 @@ export interface Env {
   JWT_SECRET: string;
   INTERNAL_SECRET: string;
   GOOGLE_CLIENT_ID: string;
+  FRONTEND_URL: string;
 }
 
 export interface RegisterRequest {

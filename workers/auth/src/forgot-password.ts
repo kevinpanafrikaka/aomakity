@@ -1,7 +1,6 @@
 import type { Env } from "./types";
 import { generateOpaqueToken, hashToken } from "./tokens";
 
-const AUTH_PUBLIC_URL = "https://auth.makony.workers.dev";
 const RESET_TOKEN_TTL_SECONDS = 60 * 60; // 1h — plus court que verification_token (sans expiration), car ce jeton permet une prise de contrôle du compte.
 
 export interface ForgotPasswordRequest {
@@ -22,7 +21,7 @@ export async function forgotPassword(env: Env, body: ForgotPasswordRequest): Pro
       .bind(tokenHash, expiresAt, user.id)
       .run();
 
-    const resetUrl = `${AUTH_PUBLIC_URL}/reset-password?token=${token}`;
+    const resetUrl = `${env.FRONTEND_URL}/reinitialiser-mot-de-passe?token=${token}`;
     await env.NOTIFICATION.fetch("https://internal/send-password-reset-email", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },

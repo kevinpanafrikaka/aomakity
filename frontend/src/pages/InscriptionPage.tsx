@@ -2,12 +2,14 @@ import { useState, type FormEvent } from "react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import { checkEmailExists, loginUser, registerUser } from "../lib/api";
+import PasswordInput from "../components/PasswordInput";
+import { checkEmailExists, forgotPassword, loginUser, registerUser } from "../lib/api";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
-type Step = "email" | "login" | "register" | "done";
+// "forgot"/"forgot-sent" : réinitialisation de mot de passe, accessible depuis "login".
+type Step = "email" | "login" | "register" | "forgot" | "forgot-sent" | "done";
 
 export default function InscriptionPage() {
   const [step, setStep] = useState<Step>("email");
@@ -15,6 +17,10 @@ export default function InscriptionPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Un compte Google a toujours email_verified=1 (voir workers/auth/src/google-auth.ts) —
+  // le message "vérifie ta boîte mail" de l'écran final ne doit s'afficher que pour le flux
+  // email/mot de passe, jamais après une connexion Google.
+  const [doneVia, setDoneVia] = useState<"password" | "google">("password");
 
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
@@ -40,6 +46,7 @@ export default function InscriptionPage() {
       } else {
         await registerUser(email, password);
       }
+      setDoneVia("password");
       setStep("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
@@ -48,7 +55,22 @@ export default function InscriptionPage() {
     }
   }
 
+  async function handleForgotSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await forgotPassword(email);
+      setStep("forgot-sent");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function handleGoogleSuccess() {
+    setDoneVia("google");
     setStep("done");
   }
 
@@ -72,111 +94,186 @@ export default function InscriptionPage() {
         <main className="flex flex-1 items-center justify-center px-6 pb-16">
           <div className="w-full max-w-sm">
             {step === "done" && (
-            <div className="text-center">
-              <h1 className="font-head text-2xl font-bold text-ink">C'est fait !</h1>
-              <p className="mt-3 text-ink-soft">
-                Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les
-                alertes — en attendant, tu peux déjà naviguer librement.
-              </p>
-              <Button href="/" className="mt-6">
-                Retour à l'accueil
-              </Button>
-            </div>
-          )}
-
-          {step === "email" && (
-            <>
-              <h1 className="font-head text-2xl font-bold text-ink">Continuer vers Makony</h1>
-              <p className="mt-2 text-ink-soft">Gratuit, aucune carte bancaire requise.</p>
-
-              <div className="mt-8">
-                <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
+              <div className="text-center">
+                <h1 className="font-head text-2xl font-bold text-ink">C'est fait !</h1>
+                <p className="mt-3 text-ink-soft">
+                  {doneVia === "google"
+                    ? "Tu es connecté avec Google. Tu peux dès maintenant configurer tes alertes."
+                    : "Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les alertes — en attendant, tu peux déjà naviguer librement."}
+                </p>
+                <Button href="/" className="mt-6">
+                  Retour à l'accueil
+                </Button>
               </div>
+            )}
 
-              <div className="my-6 flex items-center gap-3 text-xs text-ink-soft">
-                <span className="h-px flex-1 bg-line" />
-                ou
-                <span className="h-px flex-1 bg-line" />
-              </div>
+            {step === "email" && (
+              <>
+                <h1 className="font-head text-2xl font-bold text-ink">Continuer vers Makony</h1>
+                <p className="mt-2 text-ink-soft">Gratuit, aucune carte bancaire requise.</p>
 
-              <form onSubmit={handleEmailSubmit} className="space-y-4">
-                <div>
-                  <label htmlFor="email" className="text-sm font-semibold text-ink">
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    required
-                    autoFocus
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime"
-                  />
+                <div className="mt-8">
+                  <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
                 </div>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                <div className="my-6 flex items-center gap-3 text-xs text-ink-soft">
+                  <span className="h-px flex-1 bg-line" />
+                  ou
+                  <span className="h-px flex-1 bg-line" />
+                </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Vérification..." : "Continuer"}
-                </button>
-              </form>
-            </>
-          )}
+                <form onSubmit={handleEmailSubmit} className="space-y-4">
+                  <div>
+                    <label htmlFor="email" className="text-sm font-semibold text-ink">
+                      Email
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      required
+                      autoFocus
+                      autoComplete="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      aria-describedby={error ? "form-error" : undefined}
+                      className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime focus:ring-2 focus:ring-lime/40"
+                    />
+                  </div>
 
-          {(step === "login" || step === "register") && (
-            <>
-              <h1 className="font-head text-2xl font-bold text-ink">
-                {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
-              </h1>
-              <p className="mt-2 text-ink-soft">{email}</p>
+                  {error && (
+                    <p id="form-error" role="alert" className="text-sm text-red-600">
+                      {error}
+                    </p>
+                  )}
 
-              <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-4">
-                <div>
-                  <label htmlFor="password" className="text-sm font-semibold text-ink">
-                    Mot de passe
-                  </label>
-                  <input
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? "Vérification..." : "Continuer"}
+                  </button>
+                </form>
+              </>
+            )}
+
+            {(step === "login" || step === "register") && (
+              <>
+                <h1 className="font-head text-2xl font-bold text-ink">
+                  {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
+                </h1>
+                <p className="mt-2 text-ink-soft">{email}</p>
+
+                <form onSubmit={handlePasswordSubmit} className="mt-8 space-y-4">
+                  <PasswordInput
                     id="password"
-                    type="password"
-                    required
-                    autoFocus
-                    minLength={step === "register" ? 8 : undefined}
+                    label="Mot de passe"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1.5 w-full rounded border border-line px-4 py-2.5 text-[15px] text-ink outline-none focus:border-lime"
+                    onChange={setPassword}
+                    autoComplete={step === "register" ? "new-password" : "current-password"}
+                    minLength={step === "register" ? 8 : undefined}
+                    helperText={step === "register" ? "8 caractères minimum." : undefined}
+                    autoFocus
+                    errorId={error ? "form-error" : undefined}
                   />
-                  {step === "register" && <p className="mt-1.5 text-xs text-ink-soft">8 caractères minimum.</p>}
-                </div>
 
-                {error && <p className="text-sm text-red-600">{error}</p>}
+                  {step === "login" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setError(null);
+                        setStep("forgot");
+                      }}
+                      className="block cursor-pointer text-left text-sm font-semibold text-ink-soft hover:text-ink"
+                    >
+                      Mot de passe oublié ?
+                    </button>
+                  )}
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {loading ? "Chargement..." : step === "login" ? "Se connecter" : "Créer mon compte"}
-                </button>
+                  {error && (
+                    <p id="form-error" role="alert" className="text-sm text-red-600">
+                      {error}
+                    </p>
+                  )}
 
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? "Chargement..." : step === "login" ? "Se connecter" : "Créer mon compte"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("email");
+                      setPassword("");
+                      setError(null);
+                    }}
+                    className="w-full cursor-pointer rounded py-2 text-center text-sm font-semibold text-ink-soft hover:text-ink"
+                  >
+                    ← Utiliser un autre email
+                  </button>
+                </form>
+              </>
+            )}
+
+            {step === "forgot" && (
+              <>
+                <h1 className="font-head text-2xl font-bold text-ink">Réinitialiser ton mot de passe</h1>
+                <p className="mt-2 text-ink-soft">
+                  On envoie un lien de réinitialisation à <span className="font-semibold text-ink">{email}</span>.
+                </p>
+
+                <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
+                  {error && (
+                    <p role="alert" className="text-sm text-red-600">
+                      {error}
+                    </p>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="inline-flex w-full cursor-pointer items-center justify-center rounded bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {loading ? "Envoi..." : "Envoyer le lien de réinitialisation"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("login");
+                      setError(null);
+                    }}
+                    className="w-full cursor-pointer rounded py-2 text-center text-sm font-semibold text-ink-soft hover:text-ink"
+                  >
+                    ← Retour à la connexion
+                  </button>
+                </form>
+              </>
+            )}
+
+            {step === "forgot-sent" && (
+              <div className="text-center">
+                <h1 className="font-head text-2xl font-bold text-ink">Vérifie ta boîte mail</h1>
+                <p className="mt-3 text-ink-soft">
+                  Si un compte existe pour <span className="font-semibold text-ink">{email}</span>, un lien de
+                  réinitialisation vient d'être envoyé. Il expire dans 1 heure.
+                </p>
                 <button
                   type="button"
                   onClick={() => {
-                    setStep("email");
-                    setPassword("");
+                    setStep("login");
                     setError(null);
                   }}
-                  className="w-full cursor-pointer text-center text-sm font-semibold text-ink-soft hover:text-ink"
+                  className="mt-6 w-full cursor-pointer rounded py-2 text-center text-sm font-semibold text-ink-soft hover:text-ink"
                 >
-                  ← Utiliser un autre email
+                  ← Retour à la connexion
                 </button>
-              </form>
-            </>
-          )}
+              </div>
+            )}
           </div>
         </main>
       </div>
