@@ -9,6 +9,10 @@ export interface NormalizedTenderBase {
   buyer: string | null;
   source: string;
   sourceUrl: string;
+  // Rempli seulement quand la source fournit elle-même une localisation fiable (ex: champ
+  // "localisation" d'O'boulot, voir parse/oboulot.ts) — sinon laissé à null, à déterminer
+  // plus tard par l'IA (enrichment, COALESCE, ne l'écrase jamais si déjà posé ici).
+  region: string | null;
   sector: string | null;
   marketType: string | null;
   publishedAt: string | null;
@@ -42,8 +46,8 @@ async function insertTenderRow(
 ): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO tenders
-      (id, reference, title, description, buyer, source, source_url, sector, market_type, published_at, pdf_url, pdf_hash, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
+      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, pdf_url, pdf_hash, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
   )
     .bind(
       tender.id,
@@ -53,6 +57,7 @@ async function insertTenderRow(
       tender.buyer,
       tender.source,
       tender.sourceUrl,
+      tender.region,
       tender.sector,
       tender.marketType,
       tender.publishedAt,

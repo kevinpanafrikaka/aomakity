@@ -84,6 +84,7 @@ export async function parse224Business(env: Env, message: ParserQueueMessage): P
     buyer: extractRecapValue(html, "Organisme"),
     source: message.sourceId,
     sourceUrl: message.url,
+    region: null,
     sector: extractRecapValue(html, "Secteur"),
     marketType: "appel_offres",
     publishedAt: frDateToIso(extractRecapValue(html, "Publié le")),

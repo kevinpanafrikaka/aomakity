@@ -45,6 +45,7 @@ export async function parseArmp(env: Env, message: ParserQueueMessage): Promise<
     buyer: null,
     source: message.sourceId,
     sourceUrl: file.linkdownload,
+    region: null,
     sector: SECTOR_BY_CATID[file.catid] ?? file.cattitle ?? null,
     marketType: file.catid === "47" ? "attribution" : "appel_offres",
     publishedAt: file.created_time,
