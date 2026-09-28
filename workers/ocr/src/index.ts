@@ -16,7 +16,12 @@ export default {
             message: String(err),
           })
         );
-        message.retry();
+        // Quota Workers AI (10 000 neurons/jour, plan Free) épuisé : réessayer tout de suite
+        // ne fait que brûler les tentatives de la file — on attend plusieurs heures (le quota
+        // se remet à zéro chaque jour à 00:00 UTC). Sinon, backoff exponentiel court.
+        const quotaExhausted = String(err).includes("daily free allocation");
+        const delaySeconds = quotaExhausted ? 3 * 3600 : Math.min(60 * 2 ** message.attempts, 3600);
+        message.retry({ delaySeconds });
       }
     }
   },
