@@ -2,9 +2,9 @@ import type { Env } from "./types";
 import { hashPassword } from "./password";
 import { hashToken } from "./tokens";
 
-// Pas encore de frontend — sert un formulaire minimal directement depuis le worker, comme
-// verify-email.ts. À remplacer par un lien vers le frontend une fois qu'il existe (le
-// endpoint POST ci-dessous restera identique, réutilisable tel quel).
+// Formulaire minimal servi par le worker : conservé uniquement pour les anciens emails déjà
+// envoyés. Les nouveaux liens pointent vers la page /reinitialiser du frontend, qui appelle le
+// même endpoint POST ci-dessous.
 export function resetPasswordForm(token: string | null): Response {
   if (!token) {
     return new Response("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Lien invalide</title></head><body><h1>Lien invalide</h1><p>Ce lien de réinitialisation est invalide.</p></body></html>", {

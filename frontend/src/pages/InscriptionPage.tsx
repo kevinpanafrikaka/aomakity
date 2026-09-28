@@ -3,12 +3,12 @@ import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from 
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import { checkEmailExists, loginUser, registerUser } from "../lib/api";
+import { checkEmailExists, forgotPassword, loginUser, registerUser } from "../lib/api";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
-type Step = "email" | "login" | "register" | "done";
+type Step = "email" | "login" | "register" | "forgot" | "forgot_sent" | "done";
 
 const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
@@ -68,6 +68,20 @@ export default function InscriptionPage() {
     }
   }
 
+  async function handleForgotSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await forgotPassword(email);
+      setStep("forgot_sent");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+    } finally {
+      setLoading(false);
+    }
+  }
+
   function handleGoogleSuccess() {
     setStep("done");
   }
@@ -76,7 +90,10 @@ export default function InscriptionPage() {
   // l'étape email on remonte dans l'historique, ou vers l'accueil si la page a été ouverte
   // directement (aucune page précédente dans l'onglet).
   function handleBack() {
-    if (step === "login" || step === "register") {
+    if (step === "forgot") {
+      setError(null);
+      setStep("login");
+    } else if (step === "login" || step === "register" || step === "forgot_sent") {
       backToEmail();
     } else if (window.history.length > 1) {
       window.history.back();
@@ -210,6 +227,67 @@ export default function InscriptionPage() {
               </>
             )}
 
+            {step === "forgot" && (
+              <>
+                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Mot de passe oublié ?</h1>
+                <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
+                  Pas de souci. On t'envoie un lien pour choisir un nouveau mot de passe.
+                </p>
+
+                <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
+                  <div>
+                    <label htmlFor="forgot-email" className="text-sm font-semibold text-ink">
+                      Email
+                    </label>
+                    <div className="relative mt-1.5">
+                      <Mail
+                        className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="forgot-email"
+                        type="email"
+                        inputMode="email"
+                        autoComplete="email"
+                        required
+                        autoFocus={IS_DESKTOP}
+                        placeholder="nom@gmail.com"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className={`${INPUT_CLASS} pl-11`}
+                      />
+                    </div>
+                  </div>
+
+                  <ErrorMessage message={error} />
+
+                  <button type="submit" disabled={loading || email.trim() === ""} className={SUBMIT_CLASS}>
+                    {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Envoi" : "Envoyer le lien"}
+                  </button>
+                </form>
+              </>
+            )}
+
+            {step === "forgot_sent" && (
+              <div className="text-center">
+                <Mail className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-2xl font-bold text-ink">Vérifie ta boîte mail</h1>
+                <p className="mt-3 text-ink-soft">
+                  Si un compte existe pour {email}, un lien de réinitialisation vient d'être envoyé. Il est
+                  valable 1 heure. Pense à regarder tes courriers indésirables.
+                </p>
+                <button
+                  type="button"
+                  onClick={backToEmail}
+                  className="mt-8 inline-flex cursor-pointer items-center justify-center rounded-md border border-line px-6 py-3 text-[15px] font-semibold text-ink hover:bg-line"
+                >
+                  Retour à la connexion
+                </button>
+              </div>
+            )}
+
             {(step === "login" || step === "register") && (
               <>
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
@@ -260,6 +338,18 @@ export default function InscriptionPage() {
                       </button>
                     </div>
                     {step === "register" && <p className="mt-1.5 text-xs text-ink-soft">8 caractères minimum.</p>}
+                    {step === "login" && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setStep("forgot");
+                        }}
+                        className="mt-2 cursor-pointer text-sm font-semibold text-ink-soft underline decoration-lime decoration-2 underline-offset-2 hover:text-ink"
+                      >
+                        Mot de passe oublié ?
+                      </button>
+                    )}
                   </div>
 
                   <ErrorMessage message={error} />
