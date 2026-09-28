@@ -131,14 +131,6 @@ export default function InscriptionPage() {
                 />
 
                 <div className="mt-6 space-y-6">
-                  <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
-
-                  <div className="flex items-center gap-3 text-xs text-ink-soft">
-                    <span className="h-px flex-1 bg-line" />
-                    ou
-                    <span className="h-px flex-1 bg-line" />
-                  </div>
-
                   <form onSubmit={handleEmailSubmit} className="space-y-4">
                     <div>
                       <label htmlFor="email" className="text-sm font-semibold text-ink">
@@ -170,6 +162,16 @@ export default function InscriptionPage() {
                     >
                       {loading ? "Vérification..." : "Continuer"}
                     </button>
+                  </form>
+
+                  <div className="flex items-center gap-3 text-xs text-ink-soft">
+                    <span className="h-px flex-1 bg-line" />
+                    ou
+                    <span className="h-px flex-1 bg-line" />
+                  </div>
+
+                  <div className="space-y-4">
+                    <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={setError} />
 
                     <p className="text-center text-xs text-ink-soft">
                       En continuant, tu acceptes nos{" "}
@@ -178,7 +180,7 @@ export default function InscriptionPage() {
                       </a>
                       .
                     </p>
-                  </form>
+                  </div>
                 </div>
               </>
             )}
