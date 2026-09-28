@@ -1,0 +1,154 @@
+# Makony
+
+Plateforme d'agrégation d'appels d'offres (publics et privés) pour la Guinée. Centralise les
+AO de plusieurs sources officielles, les résume par IA, et alerte les entreprises abonnées
+quand une opportunité correspond à leur secteur/région (email, WhatsApp pour Entreprise).
+
+Développé par **Kevin** (fondateur solo, ~15-20h/semaine disponibles) sous la société
+**PaanaHub** (domaine `paanahub.com`, pas encore acheté). Construit en binôme avec Claude
+depuis fin septembre 2026.
+
+**Règle stricte** : ne jamais mentionner "PaanaHub" dans le frontend/UI (footer, pages,
+emails) sauf demande explicite de Kevin. Le produit s'appelle "Makony", point.
+
+## Où trouver les choses
+
+- Code réel : `C:\Users\Kevin Panafrikaka\Makony` (ce repo, pas OneDrive)
+- Repo GitHub : `github.com/kevinpanafrikaka/makony` (privé) — **pousser après chaque
+  changement terminé, sans demander confirmation** (préférence explicite de Kevin)
+- Cahier des Charges Makony (spec complète, éditable) : artefact claude.ai — demander l'URL à
+  Kevin si besoin, ou `action: list` sur le compte propriétaire
+- Cahier des Réalisations Makony (diagramme d'architecture interactif, suivi d'avancement) :
+  artefact claude.ai séparé, même remarque
+
+## Architecture
+
+Monorepo pnpm (`pnpm-workspace.yaml`) : 12 Cloudflare Workers (`workers/*`) + 1 frontend
+(`frontend/`, React/Vite/Tailwind).
+
+**Workers** (tous déployés, tous sans préfixe `makony-` dans leur nom Cloudflare) :
+`api-gateway` (façade publique unique, CORS, routage), `auth` (inscription/connexion/JWT),
+`user` (profil/entreprise/alertes), `tenders` (recherche/détail/favoris/export CSV),
+`collector` (scraping/API des 4 sources actives), `extractor` (normalisation + stockage PDF),
+`enrichment` (résumé IA + classification région), `ocr` (transcription des PDF scannés),
+`ai-gateway` (seul point d'accès aux fournisseurs IA), `notification` (emails/WhatsApp,
+digests), `payment` (ChapChapPay), `monitoring` (health checks + Tail Worker).
+
+**5 bases D1** : `db-users`, `db-tenders`, `db-payments`, `db-monitoring`, `db-ai` — **jamais
+de JOIN cross-DB**, la logique de croisement (ex: alertes) se fait côté application.
+
+**2 buckets R2** : `makony-raw` (JSON brut collecté), `makony-pdfs` (PDF téléchargés).
+
+**Décision d'architecture tranchée, ne pas re-proposer un monolithe** : Kevin a explicitement
+choisi de garder les 12 workers en microservices malgré la complexité pour un solo dev
+pré-revenue. Concentre l'aide sur bien l'implémenter, pas sur la remettre en question.
+
+### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
+
+La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,
+utilisé par ses 3 autres projets — **ne jamais toucher**) et `CLOUDFLARE_API_TOKEN_MAKONY`
+(compte Makony, id `ff46e79027ba725b8f03a77008f4db26`, où vivent toutes les ressources
+réelles). **Toujours** invoquer wrangler avec le bon mapping dans la même commande :
+```
+export CLOUDFLARE_API_TOKEN="$CLOUDFLARE_API_TOKEN_MAKONY" && npx wrangler <cmd>
+```
+Piège additionnel : wrangler cache le dernier compte résolu dans
+`node_modules/.cache/wrangler/wrangler-account.json` (par dossier de worker) — ce cache ne
+s'invalide PAS automatiquement en changeant de token. Si une erreur "binding not found" ou
+"Authentication error" semble louche, supprimer ce fichier avant de réessayer.
+
+**Autre piège fréquent** : les commandes `wrangler deploy`/`d1 execute` timeout souvent côté
+CLI (2 min) alors que l'opération a réellement réussi côté serveur — toujours vérifier par un
+appel de lecture réel (curl l'endpoint déployé, `wrangler deployments list`, requête D1
+directe) plutôt que de faire confiance au code de sortie du CLI.
+
+## Paiement : ChapChapPay (pas Lengo Pay)
+
+Pivot du 2026-09-24 : Lengo Pay exigeait un RCCM (immatriculation d'entreprise) que PaanaHub
+n'a pas encore. **ChapChapPay** (`chapchappay.com/api`) ne l'exige pas et offre un vrai
+sandbox (contrairement à Lengo Pay). Auth sortante : header `CCP-Api-Key` seul. Webhook
+entrant : header `CCP-HMAC-Signature` = HMAC-SHA256(encryptionPassword, corps BRUT) — vérifier
+sur les bytes bruts AVANT tout `JSON.parse`. `order_id` = notre propre `transactionId`.
+Idempotent (un webhook `success` ne peut jamais être écrasé). Testé de bout en bout avec le
+vrai sandbox, aucune zone d'incertitude restante côté code — juste en attente du passage en
+mode Production (clé API différente, même intégration).
+
+**Formaliser PaanaHub reste utile en parallèle** (débloquerait Lengo Pay comme option future) :
+entreprise individuelle via APIP-Guinée, ~212 500 GNF, contact info@apip.gov.gn.
+
+## Sources de collecte (4 actives sur 5 retenues)
+
+- **ARMP** — vraie API JSON WordPress (`wp-admin/admin-ajax.php?action=wpfd`), la plus fiable.
+- **224 Business** — scraping HTML, `data-id` stable pour dédup. Trois types de documents
+  coexistent (PDF réel / galerie d'images JPG / texte déjà en clair dans le HTML) —
+  `extractor` gère les trois sans passer par `ocr` pour les deux derniers cas.
+- **JAO Guinée** — scraping HTML, PDF réel standard.
+- **O'boulot** — vraie API REST Supabase (clé "anon" trouvée dans le bundle JS du site,
+  légitime — ces clés sont conçues pour être publiques, protégées par RLS côté serveur).
+  Agrège aussi le contenu de DigiJob Guinée automatiquement (`source: "digijobguinee"` observé
+  dans leurs données).
+- **DGCMP — abandonnée définitivement**, protégée par l'anti-bot "sgcaptcha" de SiteGround qui
+  cible spécifiquement les IP sortantes de Cloudflare Workers (curl local ≠ comportement réel
+  en prod). Code présent mais désactivé (`active=0`). **Ne jamais tenter de contourner un
+  CAPTCHA, ligne rouge absolue** — ne retenter que si DGCMP change réellement son système.
+
+Limite Workers Free (50 sous-requêtes/invocation) gérée via `MAX_NEW_ITEMS_PER_RUN = 20` dans
+les collecteurs HTML (224 Business, JAO Guinée) — le reste est repris au cycle horaire suivant.
+
+## Tarification (verrouillée)
+
+Quatre forfaits : **Free** (0 GNF, recherche/résumés IA illimités, pas d'alertes réelles),
+**Pro** (79 000 GNF/mois, 869 000 GNF/an = 1 mois offert — 3 secteurs + 2 régions suivis,
+rapport quotidien groupé par email à l'heure choisie), **Entreprise** (159 000 GNF/mois,
+1 749 000 GNF/an — secteurs/régions illimités, alertes email **instantanées** EN PLUS du
+rapport quotidien, export CSV, WhatsApp), **Custom** (bandeau "Nous contacter", pas de prix
+affiché, pour les gros clients).
+
+Décision produit importante (2026-09-27) : Entreprise cumule les DEUX mécanismes de
+notification (instantané + rapport quotidien programmable) — ce n'est pas un remplacement,
+c'est un cumul. Voir `workers/notification/src/daily-digest.ts` (couvre Pro ET Entreprise,
+`handle-new-tender.ts` (alertes instantanées, Entreprise uniquement).
+
+Un tender ne déclenche une alerte que si secteur ET région matchent tous les deux (pas de
+logique OU) — évite le bruit pour qui suivrait Conakry sans restriction de secteur.
+
+## Frontend
+
+Vite + React 19 + TypeScript + React Router + Tailwind v4. Déployé en **Cloudflare Workers
+avec assets statiques** (pas Cloudflare Pages — approche unifiée moderne), config dans
+`frontend/wrangler.toml`. URL actuelle : `https://frontend.makony.workers.dev` (domaine
+personnalisé `makony.paanahub.com` prévu mais pas encore branché — DNS pas fait).
+
+**Design system** : palette reprise du site perso de Kevin (Efficience Globale) — accent lime
+`#7CB342`/`#9CCC65`, fond sombre `#1F2A22`/`#16211A`, polices Fraunces (titres) + Source
+Sans 3 (texte). Voir `frontend/src/index.css` pour les tokens `@theme`.
+
+**Règle imagerie stricte** : jamais de clichés "pauvreté africaine" (aide humanitaire,
+subsistance rurale) — toujours moderne, digne, professionnel/tech. Kevin a explicitement
+recadré des prompts d'image sectorielles là-dessus.
+
+**Auth frontend** : flux "un seul champ email, l'app décide" — l'utilisateur tape son email,
+`POST /api/auth/check-email` (endpoint dédié, révèle volontairement l'existence du compte,
+contrairement à `/login` qui reste générique) détermine si on affiche l'étape connexion ou
+création de mot de passe. Plus bouton Google Sign-In (Google Identity Services, script chargé
+dans `index.html`, `VITE_GOOGLE_CLIENT_ID` dans `.env`).
+
+**Cookies cross-site** : `SameSite=None` (pas `Lax`) sur les cookies d'auth
+(`workers/auth/src/cookies.ts`) — nécessaire car frontend et `api-gateway` sont deux domaines
+différents, un cookie `Lax` n'est jamais envoyé sur une requête fetch() cross-site.
+
+**Médias optimisés** (2026-09-28) : toutes les images en WebP redimensionné (~85% de
+réduction, 19 Mo → 2,9 Mo au total), `loading="lazy"` sur les images hors-écran,
+`fetchPriority="high"` sur les images critiques (Hero, page inscription), cache navigateur
+1 an immuable sur les assets hashés via `frontend/public/_headers`.
+
+**Pas encore fait** : page `/mentions-legales` (lien retiré du footer, route inexistante),
+domaine personnalisé, page dashboard/app après connexion (seule la landing page + inscription
+existent), génération d'un vrai logo (juste un wordmark texte "Makony." pour l'instant).
+
+## Notes de test
+
+Pattern établi : pour tester un endpoint sensible en conditions réelles, ajouter une route de
+debug temporaire (`/_debug_xxx`), tester, **toujours nettoyer les données de test créées en
+base après** (comptes, transactions, etc.), puis retirer la route et redéployer avant de
+considérer la tâche terminée.
