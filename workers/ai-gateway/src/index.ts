@@ -5,6 +5,7 @@ import { callDeepseek } from "./deepseek";
 import { logUsage } from "./usage";
 import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
+import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
 
 interface GenerateRequest {
@@ -51,25 +52,29 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     return Response.json({ text: cached.response, cached: true });
   }
 
-  // Workers AI (gratuit, même compte Cloudflare) en priorité ; DeepSeek officiel
-  // (payant, compte séparé) uniquement si le premier échoue.
+  // Workers AI (gratuit, même compte Cloudflare) en priorité ; puis le renfort Efficience
+  // Globale (second quota gratuit) ; DeepSeek officiel (payant, compte séparé) en dernier.
   let result;
-  let primaryErr: unknown;
+  const errors: string[] = [];
   try {
     result = await callWorkersAI(env, body.prompt);
   } catch (err) {
-    primaryErr = err;
+    errors.push(`Workers AI: ${String(err)}`);
+  }
+  if (!result && remoteConfigured(env)) {
+    try {
+      result = await callRemoteGenerate(env, body.prompt);
+    } catch (err) {
+      errors.push(`Renfort EF: ${String(err)}`);
+    }
+  }
+  if (!result) {
     try {
       result = await callDeepseek(env, body.prompt);
-    } catch (fallbackErr) {
+    } catch (err) {
+      errors.push(`DeepSeek: ${String(err)}`);
       return Response.json(
-        {
-          ok: false,
-          error: {
-            code: "upstream_error",
-            message: `Workers AI: ${String(primaryErr)} — DeepSeek: ${String(fallbackErr)}`,
-          },
-        },
+        { ok: false, error: { code: "upstream_error", message: errors.join(" — ") } },
         { status: 502 }
       );
     }
@@ -77,7 +82,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
 
   await setCached(env, body.prompt, result.text, result.model);
   await logUsage(env, body.caller, result.model, false, result.promptTokens, result.completionTokens);
-  return Response.json({ text: result.text, cached: false, fallback: primaryErr !== undefined });
+  return Response.json({ text: result.text, cached: false, fallback: errors.length > 0 });
 }
 
 async function handleExtractPdf(request: Request, env: Env): Promise<Response> {
@@ -114,6 +119,19 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
     const text = await ocrImage(env, body.imageBase64);
     return Response.json({ text });
   } catch (err) {
+    // L'OCR par modèle vision est le plus gros consommateur du quota gratuit : en cas d'échec
+    // local (quota épuisé...), on tente le renfort Efficience Globale avant d'abandonner.
+    if (remoteConfigured(env)) {
+      try {
+        const text = await callRemoteOcr(env, body.imageBase64);
+        return Response.json({ text, fallback: true });
+      } catch (remoteErr) {
+        return Response.json(
+          { ok: false, error: { code: "ocr_error", message: `${String(err)} — Renfort EF: ${String(remoteErr)}` } },
+          { status: 502 }
+        );
+      }
+    }
     return Response.json({ ok: false, error: { code: "ocr_error", message: String(err) } }, { status: 502 });
   }
 }

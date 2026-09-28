@@ -7,6 +7,11 @@ binding = "DB"
 database_name = "db-ai"
 database_id = "860eda89-9ec3-44d8-bd41-b532c49baadd"
 
+# Renfort sur le compte Efficience Globale (workers/ai-gateway-ef). Le secret
+# REMOTE_GATEWAY_SECRET se pose avec `wrangler secret put` (jamais dans ce fichier).
+[vars]
+REMOTE_GATEWAY_URL = "https://ai-gateway-ef.efficienceglobale.workers.dev"
+
 [ai]
 binding = "AI"
 

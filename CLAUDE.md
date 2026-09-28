@@ -48,6 +48,16 @@ de JOIN cross-DB**, la logique de croisement (ex: alertes) se fait côté applic
 choisi de garder les 12 workers en microservices malgré la complexité pour un solo dev
 pré-revenue. Concentre l'aide sur bien l'implémenter, pas sur la remettre en question.
 
+### Renfort IA sur le compte Efficience Globale
+
+`workers/ai-gateway-ef` est déployé sur le compte **Efficience Globale** (id `855c2132…`,
+token `CLOUDFLARE_API_TOKEN_EFFICIENCE`, `account_id` épinglé dans son `wrangler.toml`) — pas
+sur Makony. Le quota gratuit Workers AI (10 000 neurons/jour) est par compte : `ai-gateway`
+(Makony) essaie d'abord son Workers AI local, puis ce renfort en HTTPS (secret partagé
+`REMOTE_GATEWAY_SECRET` côté Makony = `SHARED_SECRET` côté EF, posés via `wrangler secret put`),
+puis DeepSeek. Couvre `/generate` et `/ocr-image` (le gros consommateur). Ce worker n'est PAS
+l'un des 12 workers Makony. Sans le plan Workers Paid, ça double seulement le quota.
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,

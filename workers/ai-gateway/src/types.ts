@@ -4,6 +4,9 @@ export interface Env {
   PDFS: R2Bucket;
   DEEPSEEK_API_KEY: string;
   INTERNAL_SECRET: string;
+  // Renfort sur le compte Efficience Globale (voir remote.ts) — optionnels : sans eux, pas de repli.
+  REMOTE_GATEWAY_URL?: string;
+  REMOTE_GATEWAY_SECRET?: string;
 }
 
 // Forme commune renvoyée par chaque fournisseur (Workers AI ou DeepSeek officiel),
