@@ -17,16 +17,11 @@ interface RenderResult {
   error?: string;
 }
 
-// btoa() seul déborde sur des fichiers de plusieurs centaines de Ko (limite d'arguments de
-// String.fromCharCode) — on chunk la conversion.
+// Conversion native (Buffer, nodejs_compat) : une boucle String.fromCharCode + btoa sur un PDF de plusieurs
+// centaines de Ko coûte assez de temps de calcul pour dépasser la limite CPU du plan Free (constaté sur
+// ocr-render-ef : "Worker exceeded CPU time limit").
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  const chunkSize = 8192;
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
+  return Buffer.from(buffer).toString("base64");
 }
 
 // Browser Rendering (plan Free) n'autorise qu'un nouveau navigateur toutes les 20 secondes : un lancement

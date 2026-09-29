@@ -16,11 +16,19 @@ export async function renderPdfPagesRemote(env: Env, pdf: ArrayBuffer, maxPages:
     body: pdf,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
-  const data = await response
-    .json<{ ok: boolean; pages?: string[]; error?: { message: string } }>()
-    .catch(() => null);
-  if (!response.ok || !data?.ok || !data.pages?.length) {
-    throw new Error(`Rendu distant : HTTP ${response.status} — ${data?.error?.message ?? "réponse invalide"}`);
+  if (!response.ok) {
+    throw new Error(`Rendu distant : HTTP ${response.status} — ${(await response.text().catch(() => "")).slice(0, 200)}`);
   }
-  return data.pages.map((page) => Buffer.from(page, "base64"));
+  const lengths = (response.headers.get("X-Page-Lengths") ?? "").split(",").map(Number).filter((n) => n > 0);
+  const body = Buffer.from(await response.arrayBuffer());
+  if (lengths.length === 0 || lengths.reduce((a, b) => a + b, 0) !== body.length) {
+    throw new Error("Rendu distant : réponse invalide");
+  }
+  const pages: Buffer[] = [];
+  let offset = 0;
+  for (const length of lengths) {
+    pages.push(body.subarray(offset, offset + length));
+    offset += length;
+  }
+  return pages;
 }

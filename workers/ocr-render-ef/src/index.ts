@@ -2,6 +2,7 @@
 // gratuit (10 min/jour, 1 nouveau navigateur / 20 s) est par compte, donc ce worker en fournit un second
 // quand celui de Makony refuse. Sans état : il reçoit un PDF, renvoie les pages en PNG (base64). Appelé en
 // HTTPS (pas de service binding entre comptes), protégé par un secret partagé.
+import { Buffer } from "node:buffer";
 import { renderPdfPages } from "../../ocr/src/render-pdf";
 
 interface Env {
@@ -27,12 +28,6 @@ async function isAuthorized(request: Request, env: Env): Promise<boolean> {
   return diff === 0;
 }
 
-function toBase64(buffer: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < buffer.length; i += 8192) binary += String.fromCharCode(...buffer.subarray(i, i + 8192));
-  return btoa(binary);
-}
-
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -52,7 +47,11 @@ export default {
 
     try {
       const pages = await renderPdfPages(env, pdf, max);
-      return Response.json({ ok: true, pages: pages.map((p) => toBase64(new Uint8Array(p))) });
+      // Réponse binaire (pages PNG collées bout à bout, longueurs dans X-Page-Lengths) : aucun encodage base64,
+      // qui dépasserait la limite CPU du plan Free.
+      return new Response(Buffer.concat(pages), {
+        headers: { "Content-Type": "application/octet-stream", "X-Page-Lengths": pages.map((p) => p.length).join(",") },
+      });
     } catch (err) {
       // Le message est relayé tel quel : ocr y reconnaît "Rate limit exceeded" / "time limit exceeded for today".
       return Response.json({ ok: false, error: { code: "render_failed", message: String(err) } }, { status: 502 });
