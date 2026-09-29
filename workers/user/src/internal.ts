@@ -46,3 +46,14 @@ export async function isEmailVerified(env: Env, userId: string): Promise<Respons
     .first<{ email_verified: number }>();
   return Response.json({ ok: true, verified: user?.email_verified === 1 });
 }
+
+// Appelé par payment pour l'email de confirmation de paiement : payment n'a pas accès à db-users.
+export async function getUserContact(env: Env, userId: string): Promise<Response> {
+  const row = await env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
+    .bind(userId)
+    .first<{ email: string; first_name: string | null }>();
+  if (!row) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
+  // Premier mot seulement, comme partout où on salue l'utilisateur.
+  const firstName = row.first_name?.trim().split(/\s+/)[0] || null;
+  return Response.json({ ok: true, email: row.email, firstName });
+}

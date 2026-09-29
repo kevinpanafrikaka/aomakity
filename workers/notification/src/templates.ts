@@ -89,3 +89,51 @@ ${tender.source_url ? `<p><a href="${tender.source_url}">Voir le document source
 
   return { subject, emailBody, whatsappText };
 }
+
+export interface PaymentReceipt {
+  firstName: string | null;
+  plan: "pro" | "entreprise";
+  period: "monthly" | "annual";
+  amount: number;
+  periodEnd: string; // ISO
+  reference: string; // identifiant de la transaction
+  paidAt: string; // ISO
+}
+
+// Le prénom vient d'un formulaire libre : on l'échappe avant de l'insérer dans du HTML.
+function escapeHtml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+// Confirmation de paiement et reçu. Aucun lien de connexion (règle du projet pour les emails d'authentification) :
+// un seul lien vers l'application. Vert forêt #16211A et lime #7CB342, les couleurs de la marque, en styles inline
+// (un client mail ignore les feuilles de style externes).
+export function paymentConfirmationEmailMessage(receipt: PaymentReceipt): { subject: string; emailBody: string } {
+  const planName = receipt.plan === "pro" ? "Pro" : "Entreprise";
+  const periodName = receipt.period === "annual" ? "annuel" : "mensuel";
+  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const amount = `${receipt.amount.toLocaleString("fr-FR")} GNF`;
+  const greeting = receipt.firstName ? `Bonjour ${escapeHtml(receipt.firstName)},` : "Bonjour,";
+  const ref = escapeHtml(receipt.reference.slice(0, 8).toUpperCase());
+
+  const subject = `Paiement confirmé : forfait ${planName} Makony`;
+
+  const row = (label: string, value: string, strong = false) =>
+    `<tr><td style="padding:10px 0;border-bottom:1px solid #e7ece3;color:#55654f;">${label}</td><td style="padding:10px 0;border-bottom:1px solid #e7ece3;text-align:right;color:#1f2a22;${strong ? "font-weight:700;" : ""}">${value}</td></tr>`;
+
+  const emailBody = `<div style="max-width:520px;margin:0 auto;font-family:Arial,Helvetica,sans-serif;color:#1f2a22;">
+<h2 style="margin:0 0 4px;font-family:Georgia,serif;color:#16211a;">Paiement confirmé</h2>
+<p style="margin:0 0 20px;color:#55654f;">${greeting} merci, ton forfait <strong>${planName}</strong> est actif.</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;font-size:15px;">
+${row("Forfait", `${planName} · ${periodName}`)}
+${row("Actif jusqu'au", fmtDate(receipt.periodEnd))}
+${row("Date du paiement", fmtDate(receipt.paidAt))}
+${row("Référence", ref)}
+${row("Montant payé", amount, true)}
+</table>
+<p style="margin:24px 0;"><a href="https://frontend.makony.workers.dev/app" style="display:inline-block;padding:13px 26px;background:#7cb342;color:#16211a;font-weight:700;text-decoration:none;border-radius:4px;">Ouvrir Makony</a></p>
+<p style="margin:0;font-size:13px;color:#55654f;">Ce message sert de reçu de paiement. Garde-le si tu en as besoin pour ta comptabilité. Si tu n'es pas à l'origine de ce paiement, réponds à cet email.</p>
+</div>`;
+
+  return { subject, emailBody };
+}

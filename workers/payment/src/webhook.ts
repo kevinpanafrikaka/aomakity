@@ -17,7 +17,7 @@ async function logRawWebhook(env: Env, rawBody: string): Promise<void> {
     .run();
 }
 
-async function activateSubscription(env: Env, transaction: TransactionRow): Promise<void> {
+async function activateSubscription(env: Env, transaction: TransactionRow): Promise<string> {
   // Renouvellement du même forfait encore actif : la nouvelle période s'ajoute à la fin de la précédente (le
   // client ne perd pas les jours restants). Changement de forfait ou abonnement expiré : elle part de maintenant.
   const existing = await env.DB.prepare(`SELECT plan, status, current_period_end FROM subscriptions WHERE user_id = ?`)
@@ -41,6 +41,38 @@ async function activateSubscription(env: Env, transaction: TransactionRow): Prom
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
     body: JSON.stringify({ userId: transaction.user_id, plan: transaction.plan }),
   });
+
+  return currentPeriodEnd;
+}
+
+// Email de confirmation et reçu. Le paiement est déjà encaissé et le forfait activé : un échec d'envoi ne doit
+// jamais faire échouer le webhook (ChapChapPay le rejouerait), on le journalise seulement.
+async function sendReceipt(env: Env, transaction: TransactionRow, periodEnd: string): Promise<void> {
+  try {
+    const contactRes = await env.USER.fetch(`https://internal/internal/user-contact?userId=${transaction.user_id}`, {
+      headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
+    });
+    if (!contactRes.ok) throw new Error(`user-contact : HTTP ${contactRes.status}`);
+    const contact = await contactRes.json<{ email: string; firstName: string | null }>();
+
+    const mailRes = await env.NOTIFICATION.fetch("https://internal/send-payment-confirmation", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: contact.email,
+        firstName: contact.firstName,
+        plan: transaction.plan,
+        period: transaction.period ?? "monthly",
+        amount: transaction.amount,
+        periodEnd,
+        reference: transaction.id,
+        paidAt: new Date().toISOString(),
+      }),
+    });
+    if (!mailRes.ok) throw new Error(`send-payment-confirmation : HTTP ${mailRes.status}`);
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", worker: "payment", transactionId: transaction.id, message: `Reçu non envoyé : ${String(err)}` }));
+  }
 }
 
 // Important : la signature HMAC se calcule sur les bytes bruts du corps HTTP — on lit le
@@ -79,7 +111,9 @@ export async function handleWebhook(env: Env, request: Request): Promise<Respons
     await env.DB.prepare(`UPDATE transactions SET status = 'success', provider_ref = ?, updated_at = datetime('now') WHERE id = ?`)
       .bind(payload.operation_id, transaction.id)
       .run();
-    await activateSubscription(env, { ...transaction, status: "success" });
+    const activated = { ...transaction, status: "success" as const };
+    const periodEnd = await activateSubscription(env, activated);
+    await sendReceipt(env, activated, periodEnd);
   } else if (FAILURE_CODES.has(statusCode)) {
     await env.DB.prepare(`UPDATE transactions SET status = 'failed', updated_at = datetime('now') WHERE id = ?`)
       .bind(transaction.id)

@@ -4,6 +4,8 @@ import { runDigest } from "./digest";
 import { runDailyDigest } from "./daily-digest";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
+import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
+import type { PaymentReceipt } from "./templates";
 import { parseJsonBody } from "./parse-json";
 
 interface SendVerificationRequest {
@@ -14,6 +16,10 @@ interface SendVerificationRequest {
 interface SendPasswordResetRequest {
   email: string;
   code: string;
+}
+
+interface SendPaymentConfirmationRequest extends PaymentReceipt {
+  email: string;
 }
 
 export default {
@@ -38,6 +44,17 @@ export default {
       const parsed = await parseJsonBody<SendPasswordResetRequest>(request);
       if (!parsed.ok) return parsed.response;
       await sendPasswordResetEmail(env, parsed.data.email, parsed.data.code);
+      return Response.json({ ok: true });
+    }
+
+    if (url.pathname === "/send-payment-confirmation") {
+      const parsed = await parseJsonBody<SendPaymentConfirmationRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, ...receipt } = parsed.data;
+      if (!email || !receipt.plan || !receipt.amount || !receipt.periodEnd || !receipt.reference) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "Champs du reçu manquants" } }, { status: 400 });
+      }
+      await sendPaymentConfirmationEmail(env, email, receipt);
       return Response.json({ ok: true });
     }
 

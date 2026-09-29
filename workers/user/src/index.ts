@@ -5,7 +5,7 @@ import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
 import { submitProfile } from "./onboarding";
 import { getOrganisation, updateOrganisation } from "./organisation";
-import { setPlan, isEmailVerified, isOrganisationComplete } from "./internal";
+import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
 import { parseJsonBody } from "./parse-json";
 
 export default {
@@ -32,6 +32,17 @@ export default {
         return Response.json({ ok: false, error: { code: "bad_request", message: "userId requis" } }, { status: 400 });
       }
       return isEmailVerified(env, userId);
+    }
+
+    if (request.method === "GET" && url.pathname === "/internal/user-contact") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const userId = url.searchParams.get("userId");
+      if (!userId) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId requis" } }, { status: 400 });
+      }
+      return getUserContact(env, userId);
     }
 
     if (request.method === "GET" && url.pathname === "/internal/organisation-complete") {

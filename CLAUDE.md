@@ -108,7 +108,16 @@ Piège : la limite CPU du plan Free (« exceeded CPU time limit », 503) interdi
   exigé par `payment/initiate` avant paiement. « Ville » = préfecture (Conakry : 13 communes, choix de Kevin, sources
   contradictoires sur Kagbélen/Sanoyah/Manéah). Migration 013. Les choix complets restent dans `profile_*` ; les
   alertes (`alert_*`) sont rognées à 3 secteurs / 2 régions au passage à Pro (`user/internal.ts`).
-- Pas encore fait : écran Organisation dans le frontend, tableau de bord « Pour toi » (score de recommandation).
+- Tunnel de paiement (29/09/2026) : `/abonnement` (forfait, durée mensuel/annuel, profil Organisation intégré pour
+  Entreprise) → ChapChapPay → `/paiement/retour` (interroge `/status`, le webhook peut arriver quelques secondes plus
+  tard). `payment` : prix mensuel/annuel dans `plans.ts`, renouvellement du même forfait = ajout à la fin de la
+  période en cours, cron quotidien `0 3 * * *` qui expire les abonnements écoulés (`subscription.ts`, renvoie le
+  compte en Free), migration 014 (`transactions.period`). Email de confirmation/reçu envoyé par le webhook
+  (`notification/send-payment-confirmation`, échec journalisé sans faire échouer le webhook). L'expéditeur des emails
+  est encore `kevinkandet05@gmail.com` (Brevo) : les réponses arrivent chez Kevin. WhatsApp n'est PAS encore
+  disponible pour Entreprise (reporté) : ne pas l'annoncer comme actif.
+- Pas encore fait : tableau de bord « Pour toi » plus poussé (score de recommandation), résiliation et historique des
+  paiements, passage de ChapChapPay en Production (autre clé API).
 
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
