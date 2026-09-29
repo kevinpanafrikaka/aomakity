@@ -8,18 +8,19 @@ import {
   forgotPassword,
   loginUser,
   registerUser,
-  resendVerificationCode,
   resetPassword,
-  verifyEmailCode,
+  sendSignupCode,
+  verifySignupCode,
 } from "../lib/api";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
-// "verify_code" : après l'inscription uniquement (Google et connexion n'en ont pas besoin, voir
-// google-auth.ts : email_verified=1 d'office). Code à 6 chiffres tapé à la main plutôt qu'un lien,
-// pour qu'un scanner de sécurité (Outlook Safe Links...) ne consomme pas le lien avant l'utilisateur.
-type Step = "email" | "login" | "register" | "verify_code" | "forgot" | "reset_code" | "reset_done" | "done";
+// "signup_code" : email NOUVEAU uniquement, AVANT la création du mot de passe (Google et les
+// comptes existants n'en ont pas besoin). L'email est vérifié par un code à 6 chiffres tapé à la
+// main plutôt qu'un lien, pour qu'un scanner de sécurité (Outlook Safe Links...) ne consomme pas
+// le lien avant l'utilisateur. Aucun compte n'existe tant que le code n'est pas validé.
+type Step = "email" | "login" | "register" | "signup_code" | "forgot" | "reset_code" | "reset_done" | "done";
 type DoneKind = "google" | "login" | "verified";
 
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -27,7 +28,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
 const DONE_MESSAGES: Record<DoneKind, string> = {
   google: "Ton compte Google est connecté. Tu peux naviguer librement.",
   login: "Content de te revoir. Tu peux naviguer librement.",
-  verified: "Ton adresse email est vérifiée : tu peux maintenant activer tes alertes.",
+  verified: "Ton compte est créé et ton adresse email est vérifiée : tu peux maintenant activer tes alertes.",
 };
 
 const INPUT_CLASS =
@@ -56,6 +57,8 @@ export default function InscriptionPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  // Ticket remis par verifySignupCode : preuve que l'email a été vérifié, exigée à la création du compte.
+  const [ticket, setTicket] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [doneKind, setDoneKind] = useState<DoneKind>("login");
 
@@ -71,7 +74,16 @@ export default function InscriptionPage() {
     setLoading(true);
     try {
       const exists = await checkEmailExists(email);
-      setStep(exists ? "login" : "register");
+      if (exists) {
+        setStep("login");
+      } else {
+        // Email nouveau : on vérifie qu'il est bien à l'utilisateur avant de lui laisser
+        // choisir un mot de passe.
+        await sendSignupCode(email);
+        setCode("");
+        setResendCooldown(RESEND_COOLDOWN_SECONDS);
+        setStep("signup_code");
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     } finally {
@@ -89,9 +101,10 @@ export default function InscriptionPage() {
         setDoneKind("login");
         setStep("done");
       } else {
-        await registerUser(email, password);
-        setCode("");
-        setStep("verify_code");
+        await registerUser(email, password, ticket);
+        setTicket("");
+        setDoneKind("verified");
+        setStep("done");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
@@ -151,9 +164,10 @@ export default function InscriptionPage() {
     setError(null);
     setLoading(true);
     try {
-      await verifyEmailCode(code);
-      setDoneKind("verified");
-      setStep("done");
+      setTicket(await verifySignupCode(email, code));
+      setPassword("");
+      setShowPassword(false);
+      setStep("register");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     } finally {
@@ -165,7 +179,7 @@ export default function InscriptionPage() {
     setError(null);
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
     try {
-      await resendVerificationCode();
+      await sendSignupCode(email);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     }
@@ -186,7 +200,7 @@ export default function InscriptionPage() {
     } else if (step === "reset_code") {
       setError(null);
       setStep("forgot");
-    } else if (step === "login" || step === "register" || step === "verify_code" || step === "reset_done") {
+    } else if (step === "login" || step === "register" || step === "signup_code" || step === "reset_done") {
       backToEmail();
     } else if (window.history.length > 1) {
       window.history.back();
@@ -197,6 +211,7 @@ export default function InscriptionPage() {
 
   function backToEmail() {
     setStep("email");
+    setTicket("");
     setPassword("");
     setShowPassword(false);
     setError(null);
@@ -317,7 +332,7 @@ export default function InscriptionPage() {
               </>
             )}
 
-            {step === "verify_code" && (
+            {step === "signup_code" && (
               <>
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Vérifie ton adresse email</h1>

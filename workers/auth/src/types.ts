@@ -10,6 +10,8 @@ export interface Env {
 export interface RegisterRequest {
   email: string;
   password: string;
+  // Ticket remis par /signup/verify-code une fois l'email vérifié (voir signup.ts).
+  ticket?: string;
   companyName?: string;
 }
 
@@ -28,8 +30,4 @@ export interface UserRow {
   verification_code_expires_at: string | null;
   verification_code_attempts: number;
   plan: "free" | "pro" | "entreprise";
-}
-
-export interface VerifyCodeRequest {
-  code: string;
 }

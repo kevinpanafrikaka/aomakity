@@ -34,12 +34,15 @@ export async function fetchSectorCount(): Promise<number> {
 // credentials: "include" est nécessaire pour que le navigateur accepte/envoie les cookies
 // httpOnly posés par auth malgré le cross-site frontend/api-gateway (voir SameSite=None,
 // workers/auth/src/cookies.ts).
-export async function registerUser(email: string, password: string): Promise<void> {
+// "Kevin@Gmail.com " et "kevin@gmail.com" sont le même compte : l'email part toujours normalisé.
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+export async function registerUser(email: string, password: string, ticket: string): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/register`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email: normalizeEmail(email), password, ticket }),
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -50,7 +53,7 @@ export async function loginUser(email: string, password: string): Promise<void> 
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email: normalizeEmail(email), password }),
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -62,7 +65,7 @@ export async function checkEmailExists(email: string): Promise<boolean> {
   const response = await fetch(`${API_URL}/api/auth/check-email`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email: normalizeEmail(email) }),
   });
   const data = (await response.json()) as { ok: boolean; exists?: boolean; error?: { message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -75,7 +78,7 @@ export async function forgotPassword(email: string): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email: normalizeEmail(email) }),
   });
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }
@@ -84,30 +87,34 @@ export async function resetPassword(email: string, code: string, newPassword: st
   const response = await fetch(`${API_URL}/api/auth/reset-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, code, newPassword }),
+    body: JSON.stringify({ email: normalizeEmail(email), code, newPassword }),
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
 }
 
-export async function verifyEmailCode(code: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/auth/verify-code`, {
+// Inscription en trois temps (28/09/2026) : 1) sendSignupCode envoie un code à un email qui n'a
+// pas encore de compte ; 2) verifySignupCode le contrôle et remet un ticket ; 3) registerUser
+// crée le compte avec ce ticket. Aucun compte n'existe tant que l'email n'est pas vérifié.
+export async function sendSignupCode(email: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/signup/send-code`, {
     method: "POST",
-    credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ email: normalizeEmail(email) }),
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
 }
 
-export async function resendVerificationCode(): Promise<void> {
-  const response = await fetch(`${API_URL}/api/auth/resend-verification`, {
+export async function verifySignupCode(email: string, code: string): Promise<string> {
+  const response = await fetch(`${API_URL}/api/auth/signup/verify-code`, {
     method: "POST",
-    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: normalizeEmail(email), code }),
   });
-  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  const data = (await response.json()) as { ok: boolean; ticket?: string; error?: { code: string; message: string } };
+  if (!data.ok || !data.ticket) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.ticket;
 }
 
 export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean }> {

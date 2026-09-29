@@ -1,4 +1,5 @@
-import type { Env, LoginRequest, RegisterRequest, VerifyCodeRequest } from "./types";
+import type { Env, LoginRequest, RegisterRequest } from "./types";
+import type { SendSignupCodeRequest, VerifySignupCodeRequest } from "./signup";
 import type { GoogleAuthRequest } from "./google-auth";
 import type { ForgotPasswordRequest } from "./forgot-password";
 import type { ResetPasswordRequest } from "./reset-password";
@@ -9,8 +10,7 @@ import { googleAuth } from "./google-auth";
 import { checkEmail } from "./check-email";
 import { logout } from "./logout";
 import { refresh } from "./refresh";
-import { verifyCode } from "./verify-code";
-import { resendVerification } from "./resend-verification";
+import { sendSignupCode, verifySignupCode } from "./signup";
 import { forgotPassword } from "./forgot-password";
 import { resetPassword } from "./reset-password";
 import { parseJsonBody } from "./parse-json";
@@ -64,14 +64,25 @@ export default {
       return refresh(env, request);
     }
 
-    if (request.method === "POST" && url.pathname === "/verify-code") {
-      const parsed = await parseJsonBody<VerifyCodeRequest>(request);
+    // Inscription : l'email est vérifié par code AVANT la création du compte (voir signup.ts).
+    // send-code déclenche un vrai envoi d'email : limité par IP et par adresse ciblée (une IP
+    // partagée en CGNAT ne doit pas bloquer tout le monde, mais une adresse ne doit pas non plus
+    // pouvoir être inondée de codes).
+    if (request.method === "POST" && url.pathname === "/signup/send-code") {
+      const parsed = await parseJsonBody<SendSignupCodeRequest>(request);
       if (!parsed.ok) return parsed.response;
-      return verifyCode(env, request, parsed.data);
+      if (!(await checkRateLimit(env, `signup-send:ip:${ip}`, 10, 3600))) return tooManyRequests();
+      if (!(await checkRateLimit(env, `signup-send:email:${String(parsed.data.email).trim().toLowerCase()}`, 3, 3600))) {
+        return tooManyRequests();
+      }
+      return sendSignupCode(env, parsed.data);
     }
 
-    if (request.method === "POST" && url.pathname === "/resend-verification") {
-      return resendVerification(env, request);
+    if (request.method === "POST" && url.pathname === "/signup/verify-code") {
+      if (!(await checkRateLimit(env, `signup-verify:ip:${ip}`, 30, 900))) return tooManyRequests();
+      const parsed = await parseJsonBody<VerifySignupCodeRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return verifySignupCode(env, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/forgot-password") {

@@ -1,43 +1,62 @@
 import type { Env, RegisterRequest } from "./types";
 import { hashPassword } from "./password";
-import { generateOpaqueToken, generateVerificationCode, hashToken } from "./tokens";
+import { generateOpaqueToken, hashToken } from "./tokens";
+import { normalizeSignupEmail } from "./signup";
 import { signAccessToken } from "./jwt";
 import { ACCESS_TOKEN_COOKIE, REFRESH_TOKEN_COOKIE, buildSetCookie } from "./cookies";
 
 const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
-export const VERIFICATION_CODE_TTL_SECONDS = 15 * 60;
 
+// L'email doit avoir été vérifié AVANT : /signup/send-code puis /signup/verify-code remettent un
+// ticket à usage unique, exigé ici. Sans lui, n'importe qui pourrait créer un compte pour un email
+// qui n'est pas le sien.
 export async function register(env: Env, body: RegisterRequest): Promise<Response> {
-  const existing = await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(body.email).first();
+  // Email enregistré en minuscules et sans espaces : "Kevin@Gmail.com" et "kevin@gmail.com" sont
+  // le même compte (le frontend normalise aussi avant chaque appel).
+  const email = normalizeSignupEmail(body.email ?? "");
+  const existing = await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first();
   if (existing) {
     return Response.json({ ok: false, error: { code: "email_taken", message: "Cet email est déjà utilisé" } }, { status: 409 });
+  }
+
+  const ticketHash = body.ticket ? await hashToken(body.ticket) : null;
+  const pending = ticketHash
+    ? await env.DB.prepare(`SELECT 1 AS ok FROM pending_signups WHERE email = ? AND ticket_hash = ? AND ticket_expires_at > ?`)
+        .bind(email, ticketHash, new Date().toISOString())
+        .first()
+    : null;
+  if (!pending) {
+    return Response.json(
+      {
+        ok: false,
+        error: {
+          code: "verification_required",
+          message: "Ta vérification a expiré ou n'a pas eu lieu. Recommence depuis ton email.",
+        },
+      },
+      { status: 401 }
+    );
   }
 
   const companyId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const passwordHash = await hashPassword(body.password);
-  const verificationCode = generateVerificationCode();
-  const verificationCodeHash = await hashToken(verificationCode);
-  const verificationCodeExpiresAt = new Date(Date.now() + VERIFICATION_CODE_TTL_SECONDS * 1000).toISOString();
-  // Pas de champ entreprise à l'inscription (décision du 26/09/2026) — nom provisoire
+  // Pas de champ entreprise à l'inscription (décision du 26/09/2026) : nom provisoire
   // invisible pour l'utilisateur, remplacé par le vrai nom au passage à l'Entreprise
   // (voir user/src/company.ts, déjà découplé de l'inscription).
-  const companyName = body.companyName ?? body.email.split("@")[0];
+  const companyName = body.companyName ?? email.split("@")[0];
 
+  // email_verified = 1 d'office : le ticket prouve que l'email a été vérifié. Le ticket est brûlé
+  // dans la même transaction (usage unique).
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO companies (id, name) VALUES (?, ?)`).bind(companyId, companyName),
     env.DB.prepare(
-      `INSERT INTO users (id, company_id, email, password_hash, email_verified, verification_code_hash, verification_code_expires_at, plan)
-       VALUES (?, ?, ?, ?, 0, ?, ?, 'free')`
-    ).bind(userId, companyId, body.email, passwordHash, verificationCodeHash, verificationCodeExpiresAt),
+      `INSERT INTO users (id, company_id, email, password_hash, email_verified, plan)
+       VALUES (?, ?, ?, ?, 1, 'free')`
+    ).bind(userId, companyId, email, passwordHash),
+    env.DB.prepare(`DELETE FROM pending_signups WHERE email = ?`).bind(email),
   ]);
-
-  await env.NOTIFICATION.fetch("https://internal/send-verification-email", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email: body.email, code: verificationCode }),
-  });
 
   const accessToken = await signAccessToken(env, { sub: userId, companyId, plan: "free" });
   const refreshToken = generateOpaqueToken();
