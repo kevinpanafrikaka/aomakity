@@ -13,7 +13,9 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
-import authConakry from "../assets/auth-conakry.webp";
+import step1Image from "../assets/profil/step1.webp";
+import step2Image from "../assets/profil/step2.webp";
+import step3Image from "../assets/profil/step3.webp";
 import Button from "../components/Button";
 import {
   fetchMatchCount,
@@ -44,6 +46,15 @@ const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
 const SUBMIT_CLASS =
   "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
+
+// Photo du volet gauche (desktop) et du bandeau (mobile) par étape ; l'écran de fin reprend la vue de nuit.
+// `focus` = point d'intérêt (visages) pour le recadrage du bandeau mobile, qui n'affiche qu'une bande.
+const STEP_IMAGES: Record<1 | 2 | 3 | 4, { src: string; focus: string }> = {
+  1: { src: step1Image, focus: "50% 30%" },
+  2: { src: step2Image, focus: "50% 32%" },
+  3: { src: step3Image, focus: "50% 40%" },
+  4: { src: step3Image, focus: "50% 40%" },
+};
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
 const STEP_INFO: Record<1 | 2 | 3, { icon: LucideIcon; title: string; text: string }> = {
@@ -303,48 +314,63 @@ export default function ProfilPage() {
     <div className="flex min-h-screen bg-white">
       {/* Volet gauche (desktop) : identité + message de l'étape */}
       <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
-        <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/75 to-darker/40" />
+        {([1, 2, 3] as const).map((n) => (
+          <img
+            key={n}
+            src={STEP_IMAGES[n].src}
+            alt=""
+            fetchPriority={n === 1 ? "high" : undefined}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${(step === 4 ? 3 : step) === n ? "opacity-100" : "opacity-0"}`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <span className="font-head text-2xl font-bold text-white">
+          <span className="font-head text-2xl font-bold text-white drop-shadow">
             Makony<span className="text-lime">.</span>
           </span>
-          <div key={step} className="animate-step-in">
-            {info ? (
-              <>
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40">
-                  <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
-                </span>
-                <h2 className="mt-6 font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
-                <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/75">{info.text}</p>
-              </>
-            ) : (
-              <h2 className="font-head text-3xl font-bold leading-tight text-white">
-                Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
-              </h2>
-            )}
+          <div>
+            <div key={step} className="animate-step-in">
+              {info ? (
+                <>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
+                    <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
+                  </span>
+                  <h2 className="mt-5 font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                  <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/80">{info.text}</p>
+                </>
+              ) : (
+                <h2 className="font-head text-3xl font-bold leading-tight text-white">
+                  Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
+                </h2>
+              )}
+            </div>
+            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+              {[
+                [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
+                ["4", "sources collectées"],
+                ["8", "régions couvertes"],
+              ].map(([value, label]) => (
+                <div key={label}>
+                  <dt className="sr-only">{label}</dt>
+                  <dd className="font-head text-3xl font-bold text-lime">{value}</dd>
+                  <dd className="mt-0.5 text-xs text-white/70">{label}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-          <dl className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-            {[
-              [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
-              ["4", "sources collectées"],
-              ["8", "régions couvertes"],
-            ].map(([value, label]) => (
-              <div key={label}>
-                <dt className="sr-only">{label}</dt>
-                <dd className="font-head text-3xl font-bold text-lime">{value}</dd>
-                <dd className="mt-0.5 text-xs text-white/65">{label}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col bg-[#fafbf8]">
         {/* Bandeau mobile : garde l'identité visuelle quand le volet gauche disparaît */}
-        <div className="relative h-28 overflow-hidden lg:hidden">
-          <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/60 to-darker/40" />
+        <div className="relative h-40 overflow-hidden lg:hidden">
+          <img
+            src={STEP_IMAGES[step].src}
+            alt=""
+            style={{ objectPosition: STEP_IMAGES[step].focus }}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
           <div className="relative flex h-full items-end justify-between px-5 pb-4">
             <span className="font-head text-xl font-bold text-white">
               Makony<span className="text-lime">.</span>
