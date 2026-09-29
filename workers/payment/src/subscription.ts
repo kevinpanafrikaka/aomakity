@@ -94,3 +94,16 @@ export async function expireSubscriptions(env: Env): Promise<number> {
   }
   return expired;
 }
+
+// Un paiement « pending » depuis plus de 24 h ne se confirmera plus : le lien de paiement ChapChapPay expire, et un
+// échec ou une annulation peut ne jamais nous être notifié (constaté le 29/09/2026 : opération en « Échec » chez eux,
+// toujours « pending » chez nous). On le passe en « failed » pour que l'historique ne reste pas bloqué. Sans risque
+// pour un paiement tardif : webhook.ts n'ignore que les transactions déjà en « success », donc une notification de
+// succès qui arriverait après coup ré-active bien l'abonnement.
+export async function failStalePayments(env: Env): Promise<number> {
+  const result = await env.DB.prepare(
+    `UPDATE transactions SET status = 'failed', updated_at = datetime('now')
+     WHERE status = 'pending' AND created_at < datetime('now', '-24 hours')`
+  ).run();
+  return result.meta.changes ?? 0;
+}

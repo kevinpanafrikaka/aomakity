@@ -4,7 +4,7 @@ import { initiate } from "./initiate";
 import { getStatus } from "./status";
 import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
-import { cancelSubscription, expireSubscriptions, getSubscription, listTransactions, resumeSubscription } from "./subscription";
+import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -59,6 +59,7 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
     const expired = await expireSubscriptions(env);
-    console.log(JSON.stringify({ level: "info", worker: "payment", message: `Abonnements expirés : ${expired}` }));
+    const stale = await failStalePayments(env);
+    console.log(JSON.stringify({ level: "info", worker: "payment", message: `Abonnements expirés : ${expired} ; paiements en attente clos : ${stale}` }));
   },
 };
