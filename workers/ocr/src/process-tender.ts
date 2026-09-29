@@ -1,5 +1,6 @@
 import type { EnrichmentRequeueMessage, Env, OcrQueueMessage } from "./types";
 import { renderPdfPages } from "./render-pdf";
+import { remoteRenderConfigured, renderPdfPagesRemote } from "./remote-render";
 import { extractEmbeddedJpegs } from "./extract-images";
 import { ocrImage } from "./ai-gateway-client";
 
@@ -8,6 +9,22 @@ import { ocrImage } from "./ai-gateway-client";
 // document exceptionnellement long qui ferait exploser le temps de traitement et le coût
 // (chaque page = un rendu + un appel au modèle vision).
 const MAX_PAGES = 3;
+
+// Navigateur local d'abord ; s'il refuse (429, quota du jour) et que le renfort Efficience Globale est configuré,
+// on lui confie le rendu. Si les deux échouent, l'erreur du navigateur local est relancée (index.ts s'en sert).
+async function renderWithFallback(env: Env, pdfBytes: ArrayBuffer): Promise<Buffer[]> {
+  try {
+    return await renderPdfPages(env, pdfBytes, MAX_PAGES);
+  } catch (localError) {
+    if (!remoteRenderConfigured(env)) throw localError;
+    console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Navigateur local refusé, renfort EF : ${localError}` }));
+    try {
+      return await renderPdfPagesRemote(env, pdfBytes, MAX_PAGES);
+    } catch (remoteError) {
+      throw new Error(`${localError} | ${remoteError}`);
+    }
+  }
+}
 
 export async function processTender(env: Env, message: OcrQueueMessage): Promise<void> {
   const pdfObject = await env.PDFS.get(message.pdfKey);
@@ -23,7 +40,7 @@ export async function processTender(env: Env, message: OcrQueueMessage): Promise
   const pages: Array<{ image: Uint8Array; mime: "image/png" | "image/jpeg" }> =
     jpegs.length > 0
       ? jpegs.map((image) => ({ image, mime: "image/jpeg" as const }))
-      : (await renderPdfPages(env, pdfBytes, MAX_PAGES)).map((image) => ({ image, mime: "image/png" as const }));
+      : (await renderWithFallback(env, pdfBytes)).map((image) => ({ image, mime: "image/png" as const }));
 
   const pageTexts: string[] = [];
   for (const page of pages) {

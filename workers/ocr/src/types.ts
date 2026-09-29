@@ -3,6 +3,8 @@ export interface Env {
   PDFS: R2Bucket;
   AI_GATEWAY: Fetcher; // Service Binding vers ai-gateway
   ENRICHMENT_QUEUE: Queue<EnrichmentRequeueMessage>;
+  REMOTE_RENDER_URL?: string; // renfort navigateur (ocr-render-ef, compte Efficience Globale)
+  REMOTE_RENDER_SECRET?: string;
   INTERNAL_SECRET: string; // même valeur que le secret INTERNAL_SECRET d'ai-gateway
 }
 

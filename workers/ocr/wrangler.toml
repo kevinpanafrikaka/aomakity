@@ -6,6 +6,10 @@ compatibility_flags = ["nodejs_compat"]
 [browser]
 binding = "BROWSER"
 
+[vars]
+# Renfort navigateur sur le compte Efficience Globale (workers/ocr-render-ef) ; le secret REMOTE_RENDER_SECRET est posé via wrangler secret put.
+REMOTE_RENDER_URL = "https://ocr-render-ef.efficienceglobale.workers.dev"
+
 [[r2_buckets]]
 binding = "PDFS"
 bucket_name = "makony-pdfs"

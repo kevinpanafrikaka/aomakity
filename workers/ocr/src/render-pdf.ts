@@ -1,5 +1,8 @@
 import puppeteer from "@cloudflare/puppeteer";
-import type { Env } from "./types";
+// Ne dépend que du binding navigateur : ce module est aussi utilisé par ocr-render-ef (compte Efficience Globale).
+export interface BrowserEnv {
+  BROWSER: Fetcher;
+}
 
 // Déclarations pures-types : ce code s'exécute réellement dans le navigateur piloté par
 // Puppeteer (page.evaluate sérialise la fonction et l'exécute côté Chrome), pas dans le
@@ -34,7 +37,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 const LAUNCH_ATTEMPTS = 2;
 const LAUNCH_WAIT_MS = 22000;
 
-async function launchBrowser(env: Env) {
+async function launchBrowser(env: BrowserEnv) {
   for (let attempt = 1; ; attempt++) {
     try {
       return await puppeteer.launch(env.BROWSER);
@@ -51,7 +54,7 @@ async function launchBrowser(env: Env) {
 // Rendering (bug connu, cloudflare/workers-sdk#7301 : net::ERR_ABORTED en navigation
 // directe, page blanche via <embed>). Une seule session de navigateur pour tout le
 // document (plus économe que d'en relancer une par page).
-export async function renderPdfPages(env: Env, pdfBytes: ArrayBuffer, maxPages: number): Promise<Buffer[]> {
+export async function renderPdfPages(env: BrowserEnv, pdfBytes: ArrayBuffer, maxPages: number): Promise<Buffer[]> {
   const pdfBase64 = arrayBufferToBase64(pdfBytes);
 
   const html = `<!DOCTYPE html><html><body style="margin:0">
