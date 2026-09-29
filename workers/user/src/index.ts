@@ -1,9 +1,11 @@
-import type { Env, SetPlanRequest, UpdateAlertsRequest, UpdateCompanyRequest, UpdateProfileRequest } from "./types";
+import type { Env, ProfileFormRequest, SetPlanRequest, UpdateAlertsRequest, UpdateCompanyRequest, UpdateOrganisationRequest, UpdateProfileRequest } from "./types";
 import { authenticate } from "./auth-middleware";
 import { getProfile, updateProfile } from "./profile";
 import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
-import { setPlan, isEmailVerified } from "./internal";
+import { submitProfile } from "./onboarding";
+import { getOrganisation, updateOrganisation } from "./organisation";
+import { setPlan, isEmailVerified, isOrganisationComplete } from "./internal";
 import { parseJsonBody } from "./parse-json";
 
 export default {
@@ -32,6 +34,17 @@ export default {
       return isEmailVerified(env, userId);
     }
 
+    if (request.method === "GET" && url.pathname === "/internal/organisation-complete") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const userId = url.searchParams.get("userId");
+      if (!userId) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId requis" } }, { status: 400 });
+      }
+      return isOrganisationComplete(env, userId);
+    }
+
     const auth = await authenticate(request, env);
 
     if (!auth) {
@@ -43,6 +56,19 @@ export default {
       const parsed = await parseJsonBody<UpdateProfileRequest>(request);
       if (!parsed.ok) return parsed.response;
       return updateProfile(env, auth, parsed.data);
+    }
+
+    if (request.method === "PUT" && url.pathname === "/users/me/profile") {
+      const parsed = await parseJsonBody<ProfileFormRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return submitProfile(env, auth, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/organisation") return getOrganisation(env, auth);
+    if (request.method === "PUT" && url.pathname === "/organisation") {
+      const parsed = await parseJsonBody<UpdateOrganisationRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return updateOrganisation(env, auth, parsed.data);
     }
 
     if (request.method === "GET" && url.pathname === "/company") return getCompany(env, auth);

@@ -24,6 +24,8 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   }
 
   if (pathname === "/api/users/me") return { service: env.USER, path: "/users/me", requireAdmin: false };
+  if (pathname === "/api/users/me/profile") return { service: env.USER, path: "/users/me/profile", requireAdmin: false };
+  if (pathname === "/api/organisation") return { service: env.USER, path: "/organisation", requireAdmin: false };
   if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
   if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };
 

@@ -6,6 +6,7 @@ import { getTenderPdf } from "./pdf";
 import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
+import { countMatching } from "./count";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -38,6 +39,9 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "regions") {
       return listRegions();
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
+      return countMatching(env, url);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "procurement-types") {
       return listProcurementTypes();

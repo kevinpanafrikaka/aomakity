@@ -25,6 +25,16 @@ export interface UserProfileRow {
   age: number | null;
   profession: string | null;
   referral_source: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  job_role: string | null;
+  usage_mode: string | null;
+  market_size: string | null;
+  experience: string | null;
+  city_region: string | null;
+  city: string | null;
+  free_description: string | null;
+  profile_completed_at: string | null;
 }
 
 export interface CompanyRow {
@@ -54,4 +64,35 @@ export interface UpdateAlertsRequest {
   // Heure UTC (0-23) du rapport quotidien groupé — Pro et Entreprise. Optionnel : ignoré
   // pour Free (aucun envoi réel).
   digestHour?: number;
+}
+
+// Formulaire de profil complet (voir onboarding.ts et docs/formulaire-profil.md).
+export interface ProfileFormRequest {
+  firstName: string;
+  lastName: string;
+  jobRole: string;
+  usageMode: string;
+  sectors: string[];
+  regions: string[];
+  allRegions?: boolean; // « Toute la Guinée » : équivaut aux 8 régions
+  marketTypes: string[];
+  marketSize: string;
+  experience: string;
+  cityRegion: string;
+  city: string;
+  freeDescription?: string | null;
+  whatsappNumber?: string | null;
+  referralSource: string;
+}
+
+export interface UpdateOrganisationRequest {
+  name?: string;
+  orgType?: string;
+  sector?: string;
+  cityRegion?: string;
+  city?: string;
+  companySize?: string;
+  registrationNumber?: string | null;
+  website?: string | null;
+  billingName?: string;
 }

@@ -2,13 +2,31 @@ import type { AuthedUser, Env, UpdateProfileRequest, UserProfileRow } from "./ty
 
 export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> {
   const user = await env.DB.prepare(
-    `SELECT id, email, whatsapp_number, plan, email_verified, full_name, age, profession, referral_source FROM users WHERE id = ?`
+    `SELECT id, email, whatsapp_number, plan, email_verified, full_name, age, profession, referral_source,
+       first_name, last_name, job_role, usage_mode, market_size, experience, city_region, city, free_description,
+       profile_completed_at FROM users WHERE id = ?`
   )
     .bind(auth.userId)
     .first<UserProfileRow>();
 
   if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
-  return Response.json({ ok: true, user });
+
+  const [sectors, regions, marketTypes] = await Promise.all([
+    env.DB.prepare(`SELECT sector FROM profile_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
+    env.DB.prepare(`SELECT region FROM profile_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
+    env.DB.prepare(`SELECT market_type FROM user_market_types WHERE user_id = ?`).bind(auth.userId).all<{ market_type: string }>(),
+  ]);
+
+  return Response.json({
+    ok: true,
+    user,
+    profileCompleted: user.profile_completed_at !== null,
+    profile: {
+      sectors: sectors.results.map((r) => r.sector),
+      regions: regions.results.map((r) => r.region),
+      marketTypes: marketTypes.results.map((r) => r.market_type),
+    },
+  });
 }
 
 // Formulaire d'onboarding (après vérification d'email, voir notification/décision du

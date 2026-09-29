@@ -6,7 +6,33 @@ export async function setPlan(env: Env, body: SetPlanRequest): Promise<Response>
   await env.DB.prepare(`UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?`)
     .bind(body.plan, body.userId)
     .run();
+
+  // Le formulaire de profil enregistre tous les choix d'un compte Free dans alert_sectors / alert_regions (sans
+  // limite, aucune alerte n'est envoyée en Free). Au passage à Pro, on n'active que 3 secteurs et 2 régions —
+  // les premiers choisis ; le profil (profile_sectors / profile_regions) garde tout.
+  if (body.plan === "pro") {
+    await env.DB.batch([
+      env.DB.prepare(
+        `DELETE FROM alert_sectors WHERE user_id = ? AND rowid NOT IN
+           (SELECT rowid FROM alert_sectors WHERE user_id = ? ORDER BY rowid LIMIT 3)`
+      ).bind(body.userId, body.userId),
+      env.DB.prepare(
+        `DELETE FROM alert_regions WHERE user_id = ? AND rowid NOT IN
+           (SELECT rowid FROM alert_regions WHERE user_id = ? ORDER BY rowid LIMIT 2)`
+      ).bind(body.userId, body.userId),
+    ]);
+  }
   return Response.json({ ok: true });
+}
+
+// Appelé par payment avant d'initier un abonnement Entreprise : le profil Organisation doit être complet.
+export async function isOrganisationComplete(env: Env, userId: string): Promise<Response> {
+  const row = await env.DB.prepare(
+    `SELECT c.profile_completed_at AS done FROM users u JOIN companies c ON c.id = u.company_id WHERE u.id = ?`
+  )
+    .bind(userId)
+    .first<{ done: string | null }>();
+  return Response.json({ ok: true, complete: row?.done != null });
 }
 
 // Appelé par payment via Service Binding avant d'initier un abonnement — CDC §5.1 : "mon

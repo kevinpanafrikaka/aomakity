@@ -24,6 +24,20 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
     );
   }
 
+  // Forfait Entreprise : le profil Organisation doit être complet (docs/formulaire-profil.md).
+  if (body.plan === "entreprise") {
+    const orgRes = await env.USER.fetch(`https://internal/internal/organisation-complete?userId=${auth.userId}`, {
+      headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
+    });
+    const { complete } = await orgRes.json<{ complete: boolean }>();
+    if (!complete) {
+      return Response.json(
+        { ok: false, error: { code: "organisation_incomplete", message: "Décris ton organisation avant de souscrire le forfait Entreprise" } },
+        { status: 403 }
+      );
+    }
+  }
+
   const amount = PLAN_PRICES[body.plan];
   // order_id chez ChapChapPay — doit être alphanumérique/-/_, 4-64 caractères ; un UUID
   // convient, et sert aussi à retrouver la transaction depuis le webhook (voir webhook.ts).
