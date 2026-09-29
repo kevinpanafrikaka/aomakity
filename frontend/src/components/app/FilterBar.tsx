@@ -19,7 +19,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-10 max-w-[200px] cursor-pointer rounded-full border px-3 text-sm font-semibold focus:outline-2 focus:outline-lime ${
+        className={`h-10 max-w-[170px] cursor-pointer rounded-full border px-2.5 text-sm font-semibold focus:outline-2 focus:outline-lime ${
           value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft"
         }`}
       >
@@ -33,7 +33,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const active = filters.sector || filters.region || filters.type || filters.deadline || filters.sort !== "auto";
   return (
-    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filtres">
+    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filtres">
       <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
         <option value="">Secteur</option>
         {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -43,7 +43,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
         {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
       </Select>
       <Select label="Type de marché" value={filters.type} onChange={(v) => set("type", v)}>
-        <option value="">Type de marché</option>
+        <option value="">Type</option>
         {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
       </Select>
       <Select label="Échéance" value={filters.deadline} onChange={(v) => set("deadline", v as FeedFilters["deadline"])}>

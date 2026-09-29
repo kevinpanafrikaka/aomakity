@@ -14,6 +14,7 @@ export default function AppLayout({
   onSearch,
   onLogout,
   right,
+  alertBadge = 0,
   children,
 }: {
   me: MyProfile;
@@ -23,6 +24,7 @@ export default function AppLayout({
   onSearch: (value: string) => void;
   onLogout: () => void;
   right: ReactNode;
+  alertBadge?: number; // pastille de la cloche : nouveaux AO dans les sources suivies
   children: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,63 +53,113 @@ export default function AppLayout({
   return (
     <div className="min-h-screen bg-[#f0f3ee]">
       <header className="sticky top-0 z-40 border-b border-line bg-white">
-        <div className="mx-auto flex h-14 max-w-[1240px] items-center gap-3 px-4">
-          <a href="/" className="font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            AOMakity<span className="text-lime">.</span>
-          </a>
-          <label className="relative ml-auto flex-1 sm:ml-4 sm:max-w-md">
-            <span className="sr-only">Rechercher un appel d'offres</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-            <input
-              ref={inputRef}
-              type="search"
-              value={search}
-              onChange={(event) => onSearch(event.target.value)}
-              placeholder="Rechercher"
-              className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
-            />
-            {search && (
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+          <div className="flex min-w-0 items-center gap-3">
+            <a href="/" className="font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
+              AOMakity<span className="text-lime">.</span>
+            </a>
+            <label className="relative flex-1 sm:max-w-xs">
+              <span className="sr-only">Rechercher un appel d'offres</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <input
+                ref={inputRef}
+                type="search"
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                placeholder="Rechercher"
+                className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => onSearch("")}
+                  aria-label="Effacer la recherche"
+                  className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:text-ink"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </label>
+          </div>
+
+          <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
+            {[
+              { label: "Accueil", Icon: House, active: tab === "pour-toi" || tab === "tous", onClick: () => onTab("pour-toi") },
+              { label: "Mes sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
+              { label: "Enregistrés", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
+            ].map(({ label, Icon, active, onClick }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={onClick}
+                title={label}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex w-24 cursor-pointer items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${active ? "text-lime" : "text-ink-soft"}`}
+              >
+                <Icon className="h-7 w-7" aria-hidden="true" />
+                {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
+              </button>
+            ))}
+            <a href="/alertes" title="Mes alertes" aria-label="Mes alertes" className="relative flex w-24 items-center justify-center text-ink-soft hover:bg-[#f0f3ee] xl:w-28">
+              <Bell className="h-7 w-7" aria-hidden="true" />
+            </a>
+          </nav>
+
+          <div className="flex items-center justify-end gap-2">
+            <a
+              href="/alertes"
+              aria-label={alertBadge > 0 ? `Mes alertes, ${alertBadge} nouveautés` : "Mes alertes"}
+              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f3ee] text-ink hover:bg-line"
+            >
+              <Bell className="h-5 w-5" aria-hidden="true" />
+              {alertBadge > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white">
+                  {alertBadge > 99 ? "99+" : alertBadge}
+                </span>
+              )}
+            </a>
+            <div className="relative">
               <button
                 type="button"
-                onClick={() => onSearch("")}
-                aria-label="Effacer la recherche"
-                className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:text-ink"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMenuOpen((open) => !open);
+                }}
+                aria-label="Menu du compte"
+                aria-expanded={menuOpen}
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-darker font-bold text-white"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
+                {initial}
               </button>
-            )}
-          </label>
-          <div className="relative">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setMenuOpen((open) => !open);
-              }}
-              aria-label="Menu du compte"
-              aria-expanded={menuOpen}
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-darker font-bold text-white"
-            >
-              {initial}
-            </button>
-            {menuOpen && (
-              <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
-                <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
-                <a href="/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
-                <a href="/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
-                <a href="/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
-                <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
-                  <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
-                </button>
-              </div>
-            )}
+              {menuOpen && (
+                <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+                  <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
+                  <a href="/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
+                  <a href="/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
+                  <a href="/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
+                  <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
+                    <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1240px] gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:pb-10 xl:grid-cols-[220px_minmax(0,680px)_320px] xl:justify-center">
+      <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
         <nav aria-label="Raccourcis" className="hidden lg:block">
-          <ul className="sticky top-[72px] space-y-1">
+          <ul className="sticky top-[72px] space-y-1 xl:ml-auto xl:w-[260px]">
+            <li>
+              <a href="/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-darker text-sm font-bold text-white">{initial}</span>
+                <span className="min-w-0">
+                  <span className="block truncate text-[15px] font-bold text-ink">{me.firstName ?? "Mon profil"}</span>
+                  <span className="block text-xs font-semibold capitalize text-ink-soft">Forfait {me.plan}</span>
+                </span>
+              </a>
+            </li>
             {shortcuts.map(({ tab: value, label, Icon }) => (
               <li key={value}>
                 <button
@@ -144,7 +196,7 @@ export default function AppLayout({
         <main className="min-w-0">{children}</main>
 
         <aside className="hidden xl:block" aria-label="Suggestions">
-          <div className="sticky top-[72px] space-y-4">{right}</div>
+          <div className="sticky top-[72px] w-full max-w-[340px] space-y-4">{right}</div>
         </aside>
       </div>
 

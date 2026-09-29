@@ -6,6 +6,7 @@ import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/Filte
 import RightRail from "../components/app/RightRail";
 import SourcesRail from "../components/app/SourcesRail";
 import TenderItem from "../components/TenderItem";
+import { CalendarClock, Bell } from "lucide-react";
 import {
   fetchFavorites,
   fetchFollowedSlugs,
@@ -47,6 +48,7 @@ export default function AppPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const [soonCount, setSoonCount] = useState<number | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 350);
@@ -73,6 +75,14 @@ export default function AppPage() {
       cancelled = true;
     };
   }, [navigate]);
+
+  // Résumé du haut de fil : combien d'AO du profil se terminent dans la semaine.
+  useEffect(() => {
+    if (!me) return;
+    fetchTenders(1, 1, { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes }, undefined, { deadlineWithin: 7 })
+      .then((result) => setSoonCount(result.total))
+      .catch(() => undefined);
+  }, [me]);
 
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
@@ -202,6 +212,7 @@ export default function AppPage() {
       search={search}
       onSearch={setSearch}
       onLogout={handleLogout}
+      alertBadge={sources.reduce((sum, source) => sum + (source.new_count ?? 0), 0)}
       right={
         <RightRail
           me={me}
@@ -234,7 +245,7 @@ export default function AppPage() {
 
       <SourcesRail sources={sources} selected={sourceFilter} onSelect={selectSource} />
 
-      <div role="tablist" aria-label="Affichage" className="mt-4 flex overflow-x-auto rounded-lg bg-line p-1 lg:hidden">
+      <div role="tablist" aria-label="Affichage" className="mt-4 flex overflow-x-auto rounded-lg bg-line p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
         {TABS.map(([value, label]) => (
           <button
             key={value}
@@ -260,13 +271,40 @@ export default function AppPage() {
         </div>
       )}
 
-      <div className="mt-4">
-        <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
-        <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
-        <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
-          {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
-        </p>
-      </div>
+      {tab === "pour-toi" && !query ? (
+        <section className="mt-4 rounded-xl border border-line bg-white p-4 sm:p-5">
+          <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
+          <p className="mt-1 text-[15px] text-ink-soft" aria-live="polite">
+            {loading && tenders.length === 0
+              ? "Chargement…"
+              : `${total} ${total > 1 ? "appels d'offres correspondent" : "appel d'offres correspond"} à ton profil${
+                  soonCount ? `, dont ${soonCount} ${soonCount > 1 ? "se terminent" : "se termine"} cette semaine.` : "."
+                }`}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {!!soonCount && (
+              <button
+                type="button"
+                onClick={() => setFilters({ ...filters, sort: "deadline", deadline: "7" })}
+                className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-[#f0f3ee] px-4 text-sm font-semibold text-ink hover:bg-line"
+              >
+                <CalendarClock className="h-4 w-4 text-lime" aria-hidden="true" /> Voir ceux qui se terminent
+              </button>
+            )}
+            <a href="/alertes" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f0f3ee] px-4 text-sm font-semibold text-ink hover:bg-line">
+              <Bell className="h-4 w-4 text-lime" aria-hidden="true" /> Régler mes alertes
+            </a>
+          </div>
+        </section>
+      ) : (
+        <div className="mt-4">
+          <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>
+          <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
+            {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
+          </p>
+        </div>
+      )}
 
       <div className="mt-3 space-y-4">
         {tenders.map((tender) => (

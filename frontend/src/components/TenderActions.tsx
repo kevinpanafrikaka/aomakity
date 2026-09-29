@@ -25,7 +25,7 @@ export function StatsRow({ stats }: { stats: TenderStats }) {
   );
 }
 
-export function SaveButton({ tenderId, saved, onChange }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void }) {
+export function SaveButton({ tenderId, saved, onChange, bar = false }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void; bar?: boolean }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
@@ -52,7 +52,9 @@ export function SaveButton({ tenderId, saved, onChange }: { tenderId: string; sa
       type="button"
       onClick={handleClick}
       aria-pressed={saved}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold hover:text-lime ${saved ? "text-lime" : "text-ink"}`}
+      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${
+        bar ? "flex-1 justify-center rounded-md hover:bg-[#f0f3ee]" : "rounded-md px-2 hover:text-lime"
+      } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
       <SavesIcon className="h-5 w-5" />
       {saved ? "Enregistré" : "Enregistrer"}
@@ -60,7 +62,7 @@ export function SaveButton({ tenderId, saved, onChange }: { tenderId: string; sa
   );
 }
 
-export function ShareButton({ tenderId, title }: { tenderId: string; title: string }) {
+export function ShareButton({ tenderId, title, bar = false }: { tenderId: string; title: string; bar?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function handleClick() {
@@ -92,7 +94,9 @@ export function ShareButton({ tenderId, title }: { tenderId: string; title: stri
     <button
       type="button"
       onClick={handleClick}
-      className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink hover:text-lime"
+      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
+        bar ? "flex-1 justify-center rounded-md hover:bg-[#f0f3ee]" : "rounded-md px-2 hover:text-lime"
+      }`}
     >
       <SharesIcon className="h-5 w-5" />
       {copied ? "Lien copié" : "Partager"}
