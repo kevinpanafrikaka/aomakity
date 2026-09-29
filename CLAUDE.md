@@ -16,6 +16,16 @@ emails) sauf demande explicite de Kevin. Le produit s'appelle "Makony", point.
 - Code réel : `C:\Users\Kevin Panafrikaka\Makony` (ce repo, pas OneDrive)
 - Repo GitHub : `github.com/kevinpanafrikaka/makony` (privé) — **pousser après chaque
   changement terminé, sans demander confirmation** (préférence explicite de Kevin)
+- **Déploiement Cloudflare automatique** (préférence explicite de Kevin, 28/09/2026) : dès
+  qu'un changement touchant un worker ou le frontend est poussé sur GitHub, le déployer
+  aussi sur Cloudflare dans la foulée (`wrangler deploy` avec le bon mapping de token, voir
+  gotcha ci-dessous), sans attendre de confirmation — sauf si `CLOUDFLARE_API_TOKEN_MAKONY`
+  n'est pas disponible dans la session (cas des sessions cloud fraîches), auquel cas le
+  signaler et pousser quand même sur GitHub. Toujours vérifier le déploiement par un appel
+  réel (curl sur l'URL déployée) plutôt que de faire confiance au seul code de sortie de
+  `wrangler`. Pour le frontend, reconstruire avec les vraies variables de prod
+  (`VITE_API_URL=https://api-gateway.makony.workers.dev`, `VITE_GOOGLE_CLIENT_ID` — demander
+  la valeur si elle n'est pas déjà connue de la session) avant `wrangler deploy`.
 - Cahier des Charges Makony (spec complète, éditable) :
   https://claude.ai/code/artifact/9db0eebc-e32b-4c39-8efe-4fe08fe77de2
 - Cahier des Réalisations Makony (diagramme d'architecture interactif, suivi d'avancement) :

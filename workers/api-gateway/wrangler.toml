@@ -27,9 +27,10 @@ binding = "COLLECTOR"
 service = "collector"
 
 [vars]
-# Origine de prod + serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution
-# dynamique. Ajouter l'URL Cloudflare Pages ici une fois le frontend déployé.
-ALLOWED_ORIGINS = "https://makony.paanahub.com,http://localhost:5173"
+# Origine de prod (URL Workers réelle tant que makony.paanahub.com n'a pas de DNS) + futur
+# domaine personnalisé + serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution
+# dynamique.
+ALLOWED_ORIGINS = "https://frontend.makony.workers.dev,https://makony.paanahub.com,http://localhost:5173"
 
 [[tail_consumers]]
 service = "monitoring"

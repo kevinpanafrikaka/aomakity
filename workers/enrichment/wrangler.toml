@@ -13,6 +13,11 @@ service = "ai-gateway"
 
 [[queues.consumers]]
 queue = "enrichment-queue"
+# Sans réglage explicite, Cloudflare ne monte la concurrence que progressivement — trop lent
+# face à un pic ponctuel (ex: backfill de ~200 messages d'un coup, observé le 28/09/2026 :
+# ~25 messages traités en 1h). max_concurrency force un parallélisme plus élevé dès le départ.
+max_batch_size = 10
+max_concurrency = 10
 
 [[queues.producers]]
 queue = "ocr-queue"

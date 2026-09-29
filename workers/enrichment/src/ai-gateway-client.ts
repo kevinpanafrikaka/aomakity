@@ -6,7 +6,7 @@ const REGIONS = ["Conakry", "Boké", "Kindia", "Mamou", "Labé", "Faranah", "Kan
 
 // Valeur spéciale (décision du 28/09/2026) : marché à couverture nationale (ministère, projet
 // sur toute la Guinée...). Volontairement PAS dans REGIONS ni dans /tenders/regions : ce n'est
-// pas une région qu'un abonné peut suivre (ne consomme pas un des 2 emplacements du plan Pro) —
+// pas une région qu'un abonné peut suivre (ne consomme pas un des 2 emplacements du plan Pro) :
 // notification/match.ts et tenders/list.ts la traitent comme correspondant à toute région.
 // null reste réservé au cas "lieu introuvable / l'IA ne sait pas".
 const NATIONAL = "National";
@@ -60,57 +60,76 @@ export interface SummaryResult {
   summary: string;
   region: string | null;
   sector: string | null;
+  // Rempli seulement quand existingBuyer était déjà connu (null sinon) — voir buildPrompt.
+  buyer: string | null;
 }
 
-export async function summarizeAndClassify(env: Env, text: string): Promise<SummaryResult> {
-  const prompt = buildPrompt(text);
+// existingBuyer : passé par enrich.ts depuis tenders.buyer. Sert de contexte pour la région
+// (le nom d'un acheteur régional le mentionne souvent, ex. "Direction Préfectorale de la
+// Santé de Kindia") et, s'il est déjà connu, évite de redemander son extraction à l'IA.
+export async function summarizeAndClassify(env: Env, text: string, existingBuyer: string | null): Promise<SummaryResult> {
+  const prompt = buildPrompt(text, existingBuyer);
   const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
-  return parseResponse(data.text);
+  return parseResponse(data.text, existingBuyer);
 }
 
-function buildPrompt(text: string): string {
+function buildPrompt(text: string, existingBuyer: string | null): string {
   // Texte tronqué pour rester sous MAX_PROMPT_LENGTH côté ai-gateway (20 000 caractères) —
   // laisse de la marge pour le reste du prompt.
+  const truncated = text.slice(0, 15000);
+
+  const buyerContext = existingBuyer
+    ? `L'acheteur de ce marché est déjà connu : "${existingBuyer}". Utilise ce nom pour t'aider à déterminer la région (un acheteur régional le mentionne souvent dans son nom, ex. "Direction Préfectorale de la Santé de Kindia").`
+    : `L'acheteur de ce marché n'est pas encore connu — cherche son nom dans le texte (maître d'ouvrage, autorité contractante, ministère, direction, mairie...) et inclus-le dans ta réponse.`;
+
+  const buyerField = existingBuyer
+    ? ""
+    : `, "buyer": "nom de l'acheteur/autorité contractante trouvé dans le texte, sinon null"`;
+
   return `Tu es un assistant qui aide de petites entreprises guinéennes à comprendre rapidement un appel d'offres public.
 
 Voici le texte extrait d'un document d'appel d'offres publié en Guinée :
 """
-${text.slice(0, 15000)}
+${truncated}
 """
 
-Réponds UNIQUEMENT avec un objet JSON valide, sans aucun texte avant ou après, de cette forme exacte :
-{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient"}
+${buyerContext}
 
-Règles :
-- N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé.
-- region : la région précise si le document la donne. "${NATIONAL}" si le marché couvre explicitement toute la Guinée ou plusieurs régions sans en désigner une. null si le document ne permet pas de savoir.`;
+Pour la région, ne te contente pas de remarquer une mention évidente : cherche activement des indices de lieu dans le texte — une adresse, une mention "Lieu d'exécution", "Zone d'intervention", "Préfecture de...", "Direction Régionale/Préfectorale de...", "Mairie de...", ou le siège de l'acheteur. Si le marché couvre explicitement toute la Guinée, ou plusieurs régions sans en désigner une, réponds "${NATIONAL}". Si aucun indice de lieu n'apparaît nulle part dans le texte, réponds null plutôt que de deviner.
+
+N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé.
+
+Le champ "summary" ne doit jamais être vide, même si le texte source est difficile à résumer — décris au minimum l'objet du marché en une phrase.
+
+Réponds UNIQUEMENT avec un objet JSON valide et complet (n'oublie pas l'accolade fermante), sans aucun texte avant ou après, de cette forme exacte :
+{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient"${buyerField}}`;
 }
 
-// Un résumé de texte à trous ("[produit/service]") signale une hallucination du modèle —
+// Un résumé de texte à trous ("[produit/service]") signale une hallucination du modèle,
 // constaté sur 5 AO ARMP le 28/09/2026.
 const PLACEHOLDER_PATTERN = /\[[^\]\d]{3,40}\]/;
 
-function parseResponse(raw: string): SummaryResult {
+function parseResponse(raw: string, existingBuyer: string | null): SummaryResult {
   // Certains modèles encadrent leur JSON de balises ```json ou d'une phrase d'intro ("Voici
-  // l'objet JSON correspondant :") malgré la consigne — on isole le premier objet {...}.
+  // l'objet JSON correspondant :") malgré la consigne : on isole le premier objet {...}.
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");
   if (start === -1 || end <= start) {
     throw new Error(`Réponse IA sans objet JSON : ${raw.slice(0, 120)}`);
   }
 
-  let parsed: { summary?: unknown; region?: unknown; sector?: unknown };
+  let parsed: { summary?: unknown; region?: unknown; sector?: unknown; buyer?: unknown };
   try {
     parsed = JSON.parse(raw.slice(start, end + 1));
   } catch {
-    // JSON invalide ou tronqué — on échoue (la file réessaie) plutôt que d'enregistrer du JSON
-    // brut comme résumé et de perdre région/secteur en silence, comme avant le 28/09/2026.
+    // JSON invalide ou tronqué : on échoue (la file réessaie) plutôt que d'enregistrer du JSON
+    // brut comme résumé et de perdre région/secteur en silence (28/09/2026 : 31 AO touchés).
     throw new Error(`Réponse IA : JSON invalide ou tronqué : ${raw.slice(0, 120)}`);
   }
 
   const summary = String(parsed.summary ?? "").trim();
-  if (!summary || PLACEHOLDER_PATTERN.test(summary)) {
-    throw new Error(`Réponse IA : résumé vide ou texte à trous : ${summary.slice(0, 120)}`);
+  if (summary && PLACEHOLDER_PATTERN.test(summary)) {
+    throw new Error(`Réponse IA : texte à trous : ${summary.slice(0, 120)}`);
   }
 
   const region =
@@ -118,5 +137,11 @@ function parseResponse(raw: string): SummaryResult {
       ? parsed.region
       : null;
   const sector = typeof parsed.sector === "string" && SECTORS.includes(parsed.sector) ? parsed.sector : null;
-  return { summary, region, sector };
+  // Pas de liste fixe pour buyer (texte libre) : juste un garde-fou de longueur contre une
+  // hallucination verbeuse. Seulement pertinent quand existingBuyer était null (voir buildPrompt).
+  const extractedBuyer =
+    !existingBuyer && typeof parsed.buyer === "string" && parsed.buyer.trim().length > 0 && parsed.buyer.trim().length <= 200
+      ? parsed.buyer.trim()
+      : null;
+  return { summary, region, sector, buyer: extractedBuyer };
 }

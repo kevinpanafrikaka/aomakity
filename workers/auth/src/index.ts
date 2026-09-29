@@ -1,4 +1,4 @@
-import type { Env, LoginRequest, RegisterRequest } from "./types";
+import type { Env, LoginRequest, RegisterRequest, VerifyCodeRequest } from "./types";
 import type { GoogleAuthRequest } from "./google-auth";
 import type { ForgotPasswordRequest } from "./forgot-password";
 import type { ResetPasswordRequest } from "./reset-password";
@@ -9,10 +9,10 @@ import { googleAuth } from "./google-auth";
 import { checkEmail } from "./check-email";
 import { logout } from "./logout";
 import { refresh } from "./refresh";
-import { verifyEmail } from "./verify-email";
+import { verifyCode } from "./verify-code";
 import { resendVerification } from "./resend-verification";
 import { forgotPassword } from "./forgot-password";
-import { resetPasswordForm, resetPassword } from "./reset-password";
+import { resetPassword } from "./reset-password";
 import { parseJsonBody } from "./parse-json";
 import { checkRateLimit, clientIp, tooManyRequests } from "./rate-limit";
 
@@ -64,8 +64,10 @@ export default {
       return refresh(env, request);
     }
 
-    if (request.method === "GET" && url.pathname === "/verify-email") {
-      return verifyEmail(env, url.searchParams.get("token"));
+    if (request.method === "POST" && url.pathname === "/verify-code") {
+      const parsed = await parseJsonBody<VerifyCodeRequest>(request);
+      if (!parsed.ok) return parsed.response;
+      return verifyCode(env, request, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/resend-verification") {
@@ -78,13 +80,6 @@ export default {
       if (!(await checkRateLimit(env, `forgot-password:ip:${ip}`, 3, 3600))) return tooManyRequests();
       if (!(await checkRateLimit(env, `forgot-password:email:${parsed.data.email}`, 3, 3600))) return tooManyRequests();
       return forgotPassword(env, parsed.data);
-    }
-
-    // GET sert le formulaire (lien cliqué depuis l'email), POST le traite — voir
-    // reset-password.ts pour le détail (pas encore de frontend, formulaire minimal servi
-    // directement ici, remplaçable par un lien frontend plus tard sans toucher au POST).
-    if (request.method === "GET" && url.pathname === "/reset-password") {
-      return resetPasswordForm(url.searchParams.get("token"));
     }
 
     if (request.method === "POST" && url.pathname === "/reset-password") {

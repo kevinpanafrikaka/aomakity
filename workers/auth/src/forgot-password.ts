@@ -1,10 +1,7 @@
 import type { Env } from "./types";
 import { generateOpaqueToken, hashToken } from "./tokens";
 
-// Page de réinitialisation du frontend (route /reinitialiser). À changer avec le domaine
-// personnalisé (makony.paanahub.com) quand il sera branché.
-const FRONTEND_PUBLIC_URL = "https://frontend.makony.workers.dev";
-const RESET_TOKEN_TTL_SECONDS = 60 * 60; // 1h — plus court que verification_token (sans expiration), car ce jeton permet une prise de contrôle du compte.
+const RESET_TOKEN_TTL_SECONDS = 60 * 60; // 1h — ce jeton permet une prise de contrôle du compte, donc plus court que le code de vérification email (15 min, voir register.ts) serait trop court à taper depuis un lien reçu par email.
 
 export interface ForgotPasswordRequest {
   email: string;
@@ -24,7 +21,7 @@ export async function forgotPassword(env: Env, body: ForgotPasswordRequest): Pro
       .bind(tokenHash, expiresAt, user.id)
       .run();
 
-    const resetUrl = `${FRONTEND_PUBLIC_URL}/reinitialiser?token=${token}`;
+    const resetUrl = `${env.FRONTEND_URL}/reinitialiser-mot-de-passe?token=${token}`;
     await env.NOTIFICATION.fetch("https://internal/send-password-reset-email", {
       method: "POST",
       headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },

@@ -12,11 +12,13 @@ const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
 export async function callWorkersAI(env: Env, prompt: string): Promise<AiResult> {
   // Les modèles Workers AI ne renvoient pas tous la même forme : certains { response, usage },
   // d'autres (format OpenAI) { choices: [{ message: { content } }] } — on gère les deux.
+  // max_tokens explicite : sans lui, le défaut du modèle (bas, ~256) tronque la réponse JSON
+  // en plein milieu (souvent juste après "buyer") — parseResponse (côté appelant) échoue alors
+  // à parser et renvoie tout à null, y compris des champs que le modèle avait correctement
+  // déterminés avant d'être coupé. Découvert le 28/09/2026 en testant le backfill région sur
+  // un vrai tender ARMP (src_armp_30009) dont la réponse s'arrêtait juste avant le "}" final.
   const raw = (await env.AI.run(MODEL, {
     messages: [{ role: "user", content: prompt }],
-    // Sans max_tokens explicite, Workers AI plafonne la sortie à ~256 tokens : les réponses
-    // JSON d'enrichment (résumé + région + secteur) étaient coupées en plein milieu
-    // (constaté le 28/09/2026 : résumés "{\"" ou JSON tronqué).
     max_tokens: 1024,
   })) as {
     response?: string;

@@ -11,6 +11,11 @@ database_id = "9f74e300-ec59-4cb2-ad04-a40b0d796a9f"
 binding = "NOTIFICATION"
 service = "notification"
 
+[vars]
+# URL Workers réelle tant que makony.paanahub.com n'a pas de DNS — utilisée pour construire
+# le lien de réinitialisation de mot de passe envoyé par email (voir forgot-password.ts).
+FRONTEND_URL = "https://frontend.makony.workers.dev"
+
 [[tail_consumers]]
 service = "monitoring"
 

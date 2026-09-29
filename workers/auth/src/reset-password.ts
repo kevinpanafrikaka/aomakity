@@ -2,43 +2,6 @@ import type { Env } from "./types";
 import { hashPassword } from "./password";
 import { hashToken } from "./tokens";
 
-// Formulaire minimal servi par le worker : conservé uniquement pour les anciens emails déjà
-// envoyés. Les nouveaux liens pointent vers la page /reinitialiser du frontend, qui appelle le
-// même endpoint POST ci-dessous.
-export function resetPasswordForm(token: string | null): Response {
-  if (!token) {
-    return new Response("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>Lien invalide</title></head><body><h1>Lien invalide</h1><p>Ce lien de réinitialisation est invalide.</p></body></html>", {
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
-  }
-
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Nouveau mot de passe</title></head><body>
-<h1>Choisis un nouveau mot de passe</h1>
-<form id="f">
-  <input type="password" id="password" placeholder="Nouveau mot de passe" minlength="8" required><br>
-  <button type="submit">Valider</button>
-</form>
-<p id="msg"></p>
-<script>
-document.getElementById('f').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const password = document.getElementById('password').value;
-  const res = await fetch('/reset-password', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token: ${JSON.stringify(token)}, newPassword: password }),
-  });
-  const data = await res.json();
-  document.getElementById('msg').textContent = data.ok
-    ? 'Mot de passe changé. Tu peux fermer cette page et te reconnecter.'
-    : (data.error && data.error.message) || 'Une erreur est survenue.';
-});
-</script>
-</body></html>`;
-
-  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8" } });
-}
-
 export interface ResetPasswordRequest {
   token: string;
   newPassword: string;

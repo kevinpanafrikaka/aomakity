@@ -8,7 +8,7 @@ import { parseJsonBody } from "./parse-json";
 
 interface SendVerificationRequest {
   email: string;
-  verificationUrl: string;
+  code: string;
 }
 
 interface SendPasswordResetRequest {
@@ -30,7 +30,7 @@ export default {
     if (url.pathname === "/send-verification-email") {
       const parsed = await parseJsonBody<SendVerificationRequest>(request);
       if (!parsed.ok) return parsed.response;
-      await sendVerificationEmail(env, parsed.data.email, parsed.data.verificationUrl);
+      await sendVerificationEmail(env, parsed.data.email, parsed.data.code);
       return Response.json({ ok: true });
     }
 

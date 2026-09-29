@@ -1,14 +1,33 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
-import { checkEmailExists, forgotPassword, loginUser, registerUser } from "../lib/api";
+import {
+  checkEmailExists,
+  forgotPassword,
+  loginUser,
+  registerUser,
+  resendVerificationCode,
+  verifyEmailCode,
+} from "../lib/api";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
 // existant → login) soit "crée ton mot de passe" (nouveau compte → register).
-type Step = "email" | "login" | "register" | "forgot" | "forgot_sent" | "done";
+// "verify_code" : après l'inscription uniquement (Google et connexion n'en ont pas besoin, voir
+// google-auth.ts : email_verified=1 d'office). Code à 6 chiffres tapé à la main plutôt qu'un lien,
+// pour qu'un scanner de sécurité (Outlook Safe Links...) ne consomme pas le lien avant l'utilisateur.
+type Step = "email" | "login" | "register" | "verify_code" | "forgot" | "forgot_sent" | "done";
+type DoneKind = "google" | "login" | "verified";
+
+const RESEND_COOLDOWN_SECONDS = 30;
+
+const DONE_MESSAGES: Record<DoneKind, string> = {
+  google: "Ton compte Google est connecté. Tu peux naviguer librement.",
+  login: "Content de te revoir. Tu peux naviguer librement.",
+  verified: "Ton adresse email est vérifiée : tu peux maintenant activer tes alertes.",
+};
 
 const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
@@ -35,6 +54,15 @@ export default function InscriptionPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [doneKind, setDoneKind] = useState<DoneKind>("login");
+
+  useEffect(() => {
+    if (resendCooldown === 0) return;
+    const timer = setInterval(() => setResendCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
 
   async function handleEmailSubmit(e: FormEvent) {
     e.preventDefault();
@@ -57,10 +85,13 @@ export default function InscriptionPage() {
     try {
       if (step === "login") {
         await loginUser(email, password);
+        setDoneKind("login");
+        setStep("done");
       } else {
         await registerUser(email, password);
+        setCode("");
+        setStep("verify_code");
       }
-      setStep("done");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     } finally {
@@ -82,7 +113,33 @@ export default function InscriptionPage() {
     }
   }
 
+  async function handleVerifyCodeSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await verifyEmailCode(code);
+      setDoneKind("verified");
+      setStep("done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendCode() {
+    setError(null);
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    try {
+      await resendVerificationCode();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+    }
+  }
+
   function handleGoogleSuccess() {
+    setDoneKind("google");
     setStep("done");
   }
 
@@ -93,7 +150,7 @@ export default function InscriptionPage() {
     if (step === "forgot") {
       setError(null);
       setStep("login");
-    } else if (step === "login" || step === "register" || step === "forgot_sent") {
+    } else if (step === "login" || step === "register" || step === "verify_code" || step === "forgot_sent") {
       backToEmail();
     } else if (window.history.length > 1) {
       window.history.back();
@@ -143,10 +200,7 @@ export default function InscriptionPage() {
               <div className="text-center">
                 <CircleCheck className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-2xl font-bold text-ink">C'est fait !</h1>
-                <p className="mt-3 text-ink-soft">
-                  Si tu viens de créer ton compte, vérifie ta boîte mail pour activer les alertes.
-                  En attendant, tu peux déjà naviguer librement.
-                </p>
+                <p className="mt-3 text-ink-soft">{DONE_MESSAGES[doneKind]}</p>
                 <Button href="/" className="mt-8">
                   Explorer les appels d'offres
                 </Button>
@@ -224,6 +278,53 @@ export default function InscriptionPage() {
                   .
                 </p>
 
+              </>
+            )}
+
+            {step === "verify_code" && (
+              <>
+                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Vérifie ton adresse email</h1>
+                <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
+                  On a envoyé un code à 6 chiffres à <span className="font-semibold text-ink">{email}</span>. Pense à
+                  regarder tes courriers indésirables.
+                </p>
+
+                <form onSubmit={handleVerifyCodeSubmit} className="mt-8 space-y-4">
+                  <div>
+                    <label htmlFor="code" className="text-sm font-semibold text-ink">
+                      Code à 6 chiffres
+                    </label>
+                    <input
+                      id="code"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="one-time-code"
+                      required
+                      autoFocus={IS_DESKTOP}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      className={`${INPUT_CLASS} mt-1.5 text-center text-lg font-semibold tracking-[0.5em]`}
+                    />
+                  </div>
+
+                  <ErrorMessage message={error} />
+
+                  <button type="submit" disabled={loading || code.length !== 6} className={SUBMIT_CLASS}>
+                    {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Vérification" : "Vérifier"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResendCode}
+                    disabled={resendCooldown > 0}
+                    className="inline-flex w-full cursor-pointer items-center justify-center text-center text-sm font-semibold text-ink-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {resendCooldown > 0 ? `Renvoyer le code dans ${resendCooldown} s` : "Renvoyer le code"}
+                  </button>
+                </form>
               </>
             )}
 

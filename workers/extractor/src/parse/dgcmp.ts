@@ -93,6 +93,7 @@ export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise
     buyer: null, // pas de champ organisme distinct exposé par l'API WordPress de DGCMP
     source: message.sourceId,
     sourceUrl: post.link,
+    region: null,
     sector: null, // les catégories DGCMP décrivent le type d'avis, pas un secteur métier
     marketType: marketTypeFromCategories(post.categories),
     publishedAt: post.date.slice(0, 10),

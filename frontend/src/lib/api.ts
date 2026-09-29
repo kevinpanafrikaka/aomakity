@@ -69,6 +69,47 @@ export async function checkEmailExists(email: string): Promise<boolean> {
   return data.exists ?? false;
 }
 
+// Toujours résolu sans erreur : le backend répond { ok: true } que l'email existe ou non
+// (anti-énumération de comptes), donc le message affiché doit rester générique.
+export async function forgotPassword(email: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email }),
+  });
+  if (!response.ok) throw new Error(`Erreur API (${response.status})`);
+}
+
+export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/reset-password`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token, newPassword }),
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+export async function verifyEmailCode(code: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/verify-code`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+export async function resendVerificationCode(): Promise<void> {
+  const response = await fetch(`${API_URL}/api/auth/resend-verification`, {
+    method: "POST",
+    credentials: "include",
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
 export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean }> {
   const response = await fetch(`${API_URL}/api/auth/google`, {
     method: "POST",

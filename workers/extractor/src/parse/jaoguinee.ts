@@ -68,6 +68,7 @@ export async function parseJaoGuinee(env: Env, message: ParserQueueMessage): Pro
     buyer: null,
     source: message.sourceId,
     sourceUrl: message.url,
+    region: null,
     sector: extractSector(html),
     marketType: "appel_offres",
     publishedAt: extractPublishedAt(html),
