@@ -80,11 +80,11 @@ export async function forgotPassword(email: string): Promise<void> {
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }
 
-export async function resetPassword(token: string, newPassword: string): Promise<void> {
+export async function resetPassword(email: string, code: string, newPassword: string): Promise<void> {
   const response = await fetch(`${API_URL}/api/auth/reset-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, newPassword }),
+    body: JSON.stringify({ email, code, newPassword }),
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);

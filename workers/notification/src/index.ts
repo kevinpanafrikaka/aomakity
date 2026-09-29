@@ -13,7 +13,7 @@ interface SendVerificationRequest {
 
 interface SendPasswordResetRequest {
   email: string;
-  resetUrl: string;
+  code: string;
 }
 
 export default {
@@ -37,7 +37,7 @@ export default {
     if (url.pathname === "/send-password-reset-email") {
       const parsed = await parseJsonBody<SendPasswordResetRequest>(request);
       if (!parsed.ok) return parsed.response;
-      await sendPasswordResetEmail(env, parsed.data.email, parsed.data.resetUrl);
+      await sendPasswordResetEmail(env, parsed.data.email, parsed.data.code);
       return Response.json({ ok: true });
     }
 

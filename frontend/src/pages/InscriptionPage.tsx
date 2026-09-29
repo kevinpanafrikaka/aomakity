@@ -9,6 +9,7 @@ import {
   loginUser,
   registerUser,
   resendVerificationCode,
+  resetPassword,
   verifyEmailCode,
 } from "../lib/api";
 
@@ -18,7 +19,7 @@ import {
 // "verify_code" : après l'inscription uniquement (Google et connexion n'en ont pas besoin, voir
 // google-auth.ts : email_verified=1 d'office). Code à 6 chiffres tapé à la main plutôt qu'un lien,
 // pour qu'un scanner de sécurité (Outlook Safe Links...) ne consomme pas le lien avant l'utilisateur.
-type Step = "email" | "login" | "register" | "verify_code" | "forgot" | "forgot_sent" | "done";
+type Step = "email" | "login" | "register" | "verify_code" | "forgot" | "reset_code" | "reset_done" | "done";
 type DoneKind = "google" | "login" | "verified";
 
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -105,11 +106,43 @@ export default function InscriptionPage() {
     setLoading(true);
     try {
       await forgotPassword(email);
-      setStep("forgot_sent");
+      setCode("");
+      setPassword("");
+      setShowPassword(false);
+      setResendCooldown(RESEND_COOLDOWN_SECONDS);
+      setStep("reset_code");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Réinitialisation par code (28/09/2026) : le code reçu par email + le nouveau mot de passe
+  // dans le même écran, sans lien à ouvrir.
+  async function handleResetSubmit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      await resetPassword(email, code, password);
+      setPassword("");
+      setCode("");
+      setStep("reset_done");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleResendResetCode() {
+    setError(null);
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    try {
+      await forgotPassword(email);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue");
     }
   }
 
@@ -150,7 +183,10 @@ export default function InscriptionPage() {
     if (step === "forgot") {
       setError(null);
       setStep("login");
-    } else if (step === "login" || step === "register" || step === "verify_code" || step === "forgot_sent") {
+    } else if (step === "reset_code") {
+      setError(null);
+      setStep("forgot");
+    } else if (step === "login" || step === "register" || step === "verify_code" || step === "reset_done") {
       backToEmail();
     } else if (window.history.length > 1) {
       window.history.back();
@@ -371,20 +407,102 @@ export default function InscriptionPage() {
               </>
             )}
 
-            {step === "forgot_sent" && (
-              <div className="text-center">
-                <Mail className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
-                <h1 className="mt-5 font-head text-2xl font-bold text-ink">Vérifie ta boîte mail</h1>
-                <p className="mt-3 text-ink-soft">
-                  Si un compte existe pour {email}, un lien de réinitialisation vient d'être envoyé. Il est
-                  valable 1 heure. Pense à regarder tes courriers indésirables.
+            {step === "reset_code" && (
+              <>
+                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Entre ton code</h1>
+                <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
+                  Si un compte existe pour <span className="font-semibold text-ink">{email}</span>, un code à 6 chiffres
+                  vient d'être envoyé. Il est valable 10 minutes. Pense à regarder tes courriers indésirables.
                 </p>
+
+                <form onSubmit={handleResetSubmit} className="mt-8 space-y-4">
+                  <div>
+                    <label htmlFor="reset-code" className="text-sm font-semibold text-ink">
+                      Code à 6 chiffres
+                    </label>
+                    <input
+                      id="reset-code"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      autoComplete="one-time-code"
+                      required
+                      autoFocus={IS_DESKTOP}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      className={`${INPUT_CLASS} mt-1.5 text-center text-lg font-semibold tracking-[0.5em]`}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="reset-password" className="text-sm font-semibold text-ink">
+                      Nouveau mot de passe
+                    </label>
+                    <div className="relative mt-1.5">
+                      <input
+                        id="reset-password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        minLength={8}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className={`${INPUT_CLASS} pr-12`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                        className="absolute right-2 top-1/2 inline-flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-ink-soft hover:bg-line hover:text-ink"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" />
+                        ) : (
+                          <Eye className="h-[18px] w-[18px]" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <p className="mt-1.5 text-xs text-ink-soft">8 caractères minimum.</p>
+                  </div>
+
+                  <ErrorMessage message={error} />
+
+                  <button
+                    type="submit"
+                    disabled={loading || code.length !== 6 || password.length < 8}
+                    className={SUBMIT_CLASS}
+                  >
+                    {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {loading ? "Enregistrement" : "Changer mon mot de passe"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleResendResetCode}
+                    disabled={resendCooldown > 0}
+                    className="inline-flex w-full cursor-pointer items-center justify-center text-center text-sm font-semibold text-ink-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {resendCooldown > 0 ? `Renvoyer le code dans ${resendCooldown} s` : "Renvoyer le code"}
+                  </button>
+                </form>
+              </>
+            )}
+
+            {step === "reset_done" && (
+              <div className="text-center">
+                <CircleCheck className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
+                <h1 className="mt-5 font-head text-2xl font-bold text-ink">Mot de passe changé</h1>
+                <p className="mt-3 text-ink-soft">Tu peux maintenant te connecter avec ton nouveau mot de passe.</p>
                 <button
                   type="button"
-                  onClick={backToEmail}
-                  className="mt-8 inline-flex cursor-pointer items-center justify-center rounded-md border border-line px-6 py-3 text-[15px] font-semibold text-ink hover:bg-line"
+                  onClick={() => {
+                    setError(null);
+                    setStep("login");
+                  }}
+                  className={`${SUBMIT_CLASS} mt-8`}
                 >
-                  Retour à la connexion
+                  Se connecter
                 </button>
               </div>
             )}

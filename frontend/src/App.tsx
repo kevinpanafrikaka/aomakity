@@ -3,7 +3,6 @@ import LandingPage from "./pages/LandingPage";
 import InscriptionPage from "./pages/InscriptionPage";
 import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
 
 function App() {
   return (
@@ -15,7 +14,9 @@ function App() {
         {/* Ancienne route des conditions (autre branche) : redirigée vers la page unique. */}
         <Route path="/conditions-utilisation" element={<Navigate to="/conditions" replace />} />
         <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
-        <Route path="/reinitialiser-mot-de-passe" element={<ResetPasswordPage />} />
+        {/* Ancien lien de réinitialisation (emails déjà envoyés) : la réinitialisation se fait maintenant
+            par code dans la page de connexion. */}
+        <Route path="/reinitialiser-mot-de-passe" element={<Navigate to="/inscription" replace />} />
       </Routes>
     </BrowserRouter>
   );

@@ -33,13 +33,13 @@ export function verificationEmailMessage(code: string): { subject: string; email
   return { subject, emailBody };
 }
 
-export function passwordResetEmailMessage(resetUrl: string): { subject: string; emailBody: string } {
-  const subject = "Réinitialise ton mot de passe Makony";
+export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
+  const subject = "Ton code de réinitialisation Makony";
 
   const emailBody = `<h2>Réinitialisation de mot de passe</h2>
-<p>Clique sur le lien ci-dessous pour choisir un nouveau mot de passe (valable 1 heure) :</p>
-<p><a href="${resetUrl}">${resetUrl}</a></p>
-<p>Si tu n'es pas à l'origine de cette demande, ignore cet email — ton mot de passe reste inchangé.</p>`;
+<p>Utilise ce code pour choisir un nouveau mot de passe :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet email : ton mot de passe reste inchangé.</p>`;
 
   return { subject, emailBody };
 }
