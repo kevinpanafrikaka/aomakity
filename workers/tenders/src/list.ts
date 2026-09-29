@@ -29,6 +29,7 @@ function parseSearchParams(url: URL): SearchParams {
     sectors: listParam(url, "sectors"),
     regions: listParam(url, "regions"),
     procurementTypes: listParam(url, "procurementTypes"),
+    sources: listParam(url, "sources"),
     page,
     pageSize,
   };
@@ -69,6 +70,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   if (params.procurementTypes && params.procurementTypes.length > 0) {
     conditions.push(`procurement_type IN (${marks(params.procurementTypes.length)})`);
     bindings.push(...params.procurementTypes);
+  }
+  if (params.sources && params.sources.length > 0) {
+    conditions.push(`source IN (SELECT id FROM sources WHERE slug IN (${marks(params.sources.length)}))`);
+    bindings.push(...params.sources);
   }
   if (params.procurementType) {
     conditions.push("procurement_type = ?");

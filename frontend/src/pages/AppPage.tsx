@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Calendar, ExternalLink, LoaderCircle, LogOut, MapPin, Sparkles, Tag, X } from "lucide-react";
+import { LoaderCircle, LogOut, Sparkles, X } from "lucide-react";
+import TenderItem from "../components/TenderItem";
+import { SourceAvatar } from "../components/SourceBadge";
 import {
   fetchMyProfile,
+  fetchSources,
   fetchTenders,
   logoutUser,
   type MyProfile,
+  type SourceProfile,
   type TenderCard,
 } from "../lib/api";
 
@@ -14,57 +18,6 @@ import {
 
 const PAGE_SIZE = 10;
 type Tab = "pour-toi" | "tous";
-
-const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-
-function formatDate(value: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : DATE_FORMAT.format(date);
-}
-
-function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
-      <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
-function TenderItem({ tender }: { tender: TenderCard }) {
-  const published = formatDate(tender.published_at);
-  const deadline = formatDate(tender.deadline_at);
-  return (
-    <article className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] transition-shadow hover:shadow-[0_6px_24px_rgba(22,33,26,0.08)] sm:p-6">
-      <div className="flex flex-wrap gap-2">
-        {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
-        {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
-        {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
-      </div>
-      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{tender.title}</h3>
-      {tender.buyer && <p className="mt-1 text-sm font-semibold text-ink-soft">{tender.buyer}</p>}
-      {tender.summary && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{tender.summary}</p>}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-        <p className="flex items-center gap-1.5 text-xs text-ink-soft">
-          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-          {deadline ? `Date limite : ${deadline}` : published ? `Publié le ${published}` : "Date non précisée"}
-        </p>
-        {tender.source_url && (
-          <a
-            href={tender.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink underline-offset-4 hover:text-lime hover:underline"
-          >
-            Voir l'annonce
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-        )}
-      </div>
-    </article>
-  );
-}
 
 export default function AppPage() {
   const navigate = useNavigate();
@@ -76,6 +29,12 @@ export default function AppPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [bannerOpen, setBannerOpen] = useState(true);
+  const [sources, setSources] = useState<SourceProfile[]>([]);
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchSources().then(setSources).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +62,8 @@ export default function AppPage() {
         const result = await fetchTenders(
           nextPage,
           PAGE_SIZE,
-          tab === "pour-toi" ? { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes } : undefined
+          tab === "pour-toi" ? { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes } : undefined,
+          sourceFilter ? [sourceFilter] : undefined
         );
         setTenders((current) => (replace ? result.tenders : [...current, ...result.tenders]));
         setTotal(result.total);
@@ -114,7 +74,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [me, tab]
+    [me, tab, sourceFilter]
   );
 
   useEffect(() => {
@@ -225,13 +185,42 @@ export default function AppPage() {
           ))}
         </div>
 
+        {sources.length > 0 && (
+          <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filtrer par source">
+            <button
+              type="button"
+              aria-pressed={sourceFilter === null}
+              onClick={() => setSourceFilter(null)}
+              className={`min-h-11 cursor-pointer rounded-full border px-4 text-sm font-semibold ${
+                sourceFilter === null ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-lime"
+              }`}
+            >
+              Toutes les sources
+            </button>
+            {sources.map((source) => (
+              <button
+                key={source.slug}
+                type="button"
+                aria-pressed={sourceFilter === source.slug}
+                onClick={() => setSourceFilter(sourceFilter === source.slug ? null : source.slug)}
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1.5 pr-4 text-sm font-semibold ${
+                  sourceFilter === source.slug ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-lime"
+                }`}
+              >
+                <SourceAvatar source={source} size={26} />
+                {source.name}
+              </button>
+            ))}
+          </div>
+        )}
+
         <p className="mt-5 text-sm font-semibold text-ink-soft" aria-live="polite">
           {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
         </p>
 
         <div className="mt-4 space-y-4">
           {tenders.map((tender) => (
-            <TenderItem key={tender.id} tender={tender} />
+            <TenderItem key={tender.id} tender={tender} source={sources.find((s) => s.id === tender.source)} />
           ))}
         </div>
 

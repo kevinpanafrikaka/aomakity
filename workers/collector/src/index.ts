@@ -6,6 +6,7 @@ import { collectOboulot } from "./sources/oboulot";
 import { collectDgcmp } from "./sources/dgcmp";
 import { listSources } from "./handlers/listSources";
 import { toggleSource } from "./handlers/toggleSource";
+import { ensureSourceProfile } from "./ensure-profile";
 
 // Une source est traitée par le module de src/sources/ portant son id (voir
 // migrations/002-tenders.sql + les seeds ajoutés en septembre 2026).
@@ -23,6 +24,11 @@ async function runActiveSources(env: Env): Promise<void> {
   ).all<Source>();
 
   for (const source of results) {
+    try {
+      await ensureSourceProfile(env, source);
+    } catch (err) {
+      console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `fiche source : ${String(err)}` }));
+    }
     const collect = COLLECTORS[source.id];
     if (!collect) continue; // source configurée en base mais pas encore de module collecteur
 

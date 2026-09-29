@@ -7,6 +7,7 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
+import { getSourceProfile, listSourceProfiles } from "./sources";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -39,6 +40,13 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "regions") {
       return listRegions();
+    }
+    // Fiches des sources — avant la route de détail d'un AO (/tenders/:id), qui accepterait « sources » comme identifiant.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "sources") {
+      return listSourceProfiles(env);
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "sources") {
+      return getSourceProfile(env, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
       return countMatching(env, url);

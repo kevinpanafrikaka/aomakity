@@ -220,6 +220,7 @@ export interface TenderCard {
   published_at: string | null;
   deadline_at: string | null;
   source_url: string | null;
+  source: string;
 }
 
 export interface TenderPage {
@@ -232,9 +233,11 @@ export interface TenderPage {
 export async function fetchTenders(
   page: number,
   pageSize: number,
-  filters?: { sectors: string[]; regions: string[]; marketTypes: string[] }
+  filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
+  sources?: string[]
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (filters) {
     if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
     if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
@@ -244,6 +247,36 @@ export async function fetchTenders(
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { tenders: TenderCard[]; pagination: { total: number } };
   return { tenders: data.tenders, total: data.pagination.total };
+}
+
+// Fiche publique d'une source (« compte » dédié, créé et géré par Makony).
+export interface SourceProfile {
+  id: string;
+  slug: string;
+  name: string;
+  description: string | null;
+  url: string | null;
+  accent_color: string | null;
+  initials: string | null;
+  managed_by: "makony" | "source";
+  last_success_at: string | null;
+  tender_count: number;
+  latest_at: string | null;
+}
+
+export async function fetchSources(): Promise<SourceProfile[]> {
+  const response = await fetch(`${API_URL}/api/tenders/sources`);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { sources: SourceProfile[] };
+  return data.sources;
+}
+
+export async function fetchSource(slug: string): Promise<SourceProfile | null> {
+  const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}`);
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { source: SourceProfile };
+  return data.source;
 }
 
 export async function logoutUser(): Promise<void> {

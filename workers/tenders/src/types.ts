@@ -43,6 +43,7 @@ export interface SearchParams {
   sectors?: string[];
   regions?: string[];
   procurementTypes?: string[];
+  sources?: string[]; // slugs de sources (fiches publiques)
   page: number;
   pageSize: number;
 }

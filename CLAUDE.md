@@ -123,6 +123,17 @@ Piège : la limite CPU du plan Free (« exceeded CPU time limit », 503) interdi
 - Pas encore fait : tableau de bord « Pour toi » plus poussé (score de recommandation), passage de ChapChapPay en
   Production (autre clé API), email de confirmation de résiliation.
 
+### Fiches-sources (29/09/2026)
+
+Chaque source de collecte a une **fiche publique** (« compte » dédié, ni email ni mot de passe) : colonnes `slug`,
+`description`, `accent_color`, `initials`, `managed_by` (`makony` | `source`), `handover_note`, `profile_public` sur
+`db-tenders.sources` (migration 016). Décision de Kevin : **toute nouvelle source reçoit une fiche** (créée par défaut
+par `collector/src/ensure-profile.ts` avant la collecte, à compléter ensuite à la main) ; Makony les crée et les gère,
+et en cas de litige on pourrait proposer à la source de reprendre sa fiche (`managed_by` passe à `source`). Pastilles
+de couleur + initiales, pas de logo tant qu'une source n'a pas donné son accord. API : `GET /tenders/sources`,
+`GET /tenders/sources/:slug`, filtre `sources=slug1,slug2` sur `/tenders`. Frontend : `/sources`, `/sources/:slug`
+(publiques), pastille sur chaque AO et filtre par source dans `/app`.
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,

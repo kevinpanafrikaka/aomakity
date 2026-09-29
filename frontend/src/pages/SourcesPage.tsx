@@ -1,0 +1,207 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
+import { ExternalLink, LoaderCircle } from "lucide-react";
+import TenderItem, { formatDate } from "../components/TenderItem";
+import { SourceAvatar } from "../components/SourceBadge";
+import { fetchSource, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
+
+// Fiches publiques des sources : chaque source de Makony a la sienne (créée et gérée par Makony, sans compte
+// utilisateur). Pas de connexion requise : la provenance d'un appel d'offres n'est pas un secret.
+
+const CONTACT = "kevinkandet05@gmail.com";
+const PAGE_SIZE = 10;
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-[#f7f9f5]">
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
+          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
+            Makony<span className="text-lime">.</span>
+          </a>
+          <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
+            Mon espace
+          </a>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-5 pb-20 pt-8">{children}</main>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="flex justify-center py-20">
+      <LoaderCircle className="h-8 w-8 animate-spin text-lime" aria-label="Chargement" />
+    </div>
+  );
+}
+
+export function SourcesListPage() {
+  const [sources, setSources] = useState<SourceProfile[] | null>(null);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    fetchSources().then(setSources).catch(() => setError(true));
+  }, []);
+
+  return (
+    <Shell>
+      <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
+      <p className="mt-1.5 text-ink-soft">
+        Makony rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
+      </p>
+      {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
+      {!sources && !error && <Loading />}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {sources?.map((source) => (
+          <a
+            key={source.slug}
+            href={`/sources/${source.slug}`}
+            className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] transition-shadow hover:shadow-[0_6px_24px_rgba(22,33,26,0.08)]"
+          >
+            <div className="flex items-center gap-3">
+              <SourceAvatar source={source} size={44} />
+              <div>
+                <p className="font-head text-lg font-bold text-ink">{source.name}</p>
+                <p className="text-xs font-semibold text-ink-soft">
+                  {source.tender_count} {source.tender_count > 1 ? "appels d'offres" : "appel d'offres"}
+                </p>
+              </div>
+            </div>
+            {source.description && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-soft">{source.description}</p>}
+          </a>
+        ))}
+      </div>
+    </Shell>
+  );
+}
+
+export function SourceDetailPage() {
+  const { slug = "" } = useParams();
+  const [source, setSource] = useState<SourceProfile | null | undefined>(undefined);
+  const [tenders, setTenders] = useState<TenderCard[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function load(nextPage: number) {
+    setLoading(true);
+    try {
+      const result = await fetchTenders(nextPage, PAGE_SIZE, undefined, [slug]);
+      setTenders((current) => (nextPage === 1 ? result.tenders : [...current, ...result.tenders]));
+      setTotal(result.total);
+      setPage(nextPage);
+    } catch {
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    setSource(undefined);
+    fetchSource(slug)
+      .then((found) => {
+        if (cancelled) return;
+        setSource(found);
+        if (found) void load(1);
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug]);
+
+  if (source === null) {
+    return (
+      <Shell>
+        <h1 className="font-head text-2xl font-bold text-ink">Source introuvable</h1>
+        <a href="/sources" className="mt-3 inline-block font-semibold text-ink underline underline-offset-4 hover:text-lime">
+          Voir toutes les sources
+        </a>
+      </Shell>
+    );
+  }
+  if (source === undefined) {
+    return <Shell>{error ? <p role="alert" className="text-ink-soft">Impossible de charger cette source.</p> : <Loading />}</Shell>;
+  }
+
+  const updated = formatDate(source.last_success_at);
+  return (
+    <Shell>
+      <a href="/sources" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-lime hover:underline">
+        ← Toutes les sources
+      </a>
+      <section className="mt-4 rounded-xl border border-line bg-white p-5 sm:p-6">
+        <div className="flex items-center gap-4">
+          <SourceAvatar source={source} size={56} />
+          <div>
+            <h1 className="font-head text-2xl font-bold text-ink">{source.name}</h1>
+            <p className="text-sm text-ink-soft">
+              {source.managed_by === "makony" ? "Fiche gérée par Makony" : "Fiche gérée par la source"}
+            </p>
+          </div>
+        </div>
+        {source.description && <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{source.description}</p>}
+        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
+          <div>
+            <dt className="text-ink-soft">Appels d'offres actifs</dt>
+            <dd className="font-head text-xl font-bold text-ink">{source.tender_count}</dd>
+          </div>
+          <div>
+            <dt className="text-ink-soft">Dernière collecte</dt>
+            <dd className="font-semibold text-ink">{updated ?? "—"}</dd>
+          </div>
+        </dl>
+        {source.url && (
+          <a
+            href={source.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline underline-offset-4 hover:text-lime"
+          >
+            Visiter le site de la source
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        )}
+      </section>
+
+      <h2 className="mt-8 font-head text-xl font-bold text-ink">Appels d'offres de cette source</h2>
+      <div className="mt-4 space-y-4">
+        {tenders.map((tender) => (
+          <TenderItem key={tender.id} tender={tender} />
+        ))}
+      </div>
+      {loading && <Loading />}
+      {error && <p role="alert" className="mt-4 text-sm text-red-700">Impossible de charger les appels d'offres.</p>}
+      {!loading && tenders.length < total && (
+        <div className="mt-6 text-center">
+          <button
+            type="button"
+            onClick={() => void load(page + 1)}
+            className="min-h-11 cursor-pointer rounded-md border border-line bg-white px-6 text-[15px] font-semibold text-ink hover:border-lime"
+          >
+            Voir plus
+          </button>
+        </div>
+      )}
+
+      <p className="mt-10 rounded-xl bg-[#eef3e8] p-4 text-sm text-ink-soft">
+        Vous représentez cette source ?{" "}
+        <a
+          href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Reprise de la fiche ${source.name}`)}`}
+          className="font-semibold text-ink underline underline-offset-4 hover:text-lime"
+        >
+          Contactez-nous
+        </a>{" "}
+        pour en reprendre la gestion.
+      </p>
+    </Shell>
+  );
+}
