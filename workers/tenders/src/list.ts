@@ -18,7 +18,7 @@ function listParam(url: URL, name: string): string[] {
 }
 
 function parseSort(value: string | null): SearchParams["sort"] {
-  return value === "deadline" || value === "popular" ? value : "recent";
+  return value === "deadline" || value === "popular" || value === "relevance" ? value : "recent";
 }
 
 function parseDeadlineWithin(value: string | null): number | undefined {
@@ -108,14 +108,31 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
   const { where, bindings } = buildSearchQuery(params);
   const offset = (params.page - 1) * params.pageSize;
 
-  // Populaires = le plus de vues sur les 7 derniers jours (voir tender_events).
-  const orderBy =
-    params.sort === "deadline"
-      ? "deadline_at ASC, published_at DESC"
-      : params.sort === "popular"
-        ? "(SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?) DESC, published_at DESC"
-        : "published_at DESC";
-  const orderBindings = params.sort === "popular" ? [new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)] : [];
+  // Tris. « popular » = le plus de vues sur les 7 derniers jours (tender_events). « relevance » (onglet Pour toi) :
+  // les filtres du profil ont déjà écarté ce qui ne correspond pas ; le score ordonne ce qui reste : source suivie
+  // (+3), échéance proche (+3 dans 3 jours, +1,5 dans 7), fraîcheur (+2 sous 3 jours, +1 sous 7), succès récent
+  // (+0,5 par vue sur 7 jours, plafonné à 2).
+  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  let orderBy = "published_at DESC";
+  let orderBindings: unknown[] = [];
+  if (params.sort === "deadline") {
+    orderBy = "deadline_at ASC, published_at DESC";
+  } else if (params.sort === "popular") {
+    orderBy = "(SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?) DESC, published_at DESC";
+    orderBindings = [weekAgo];
+  } else if (params.sort === "relevance") {
+    const followed = auth
+      ? (await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>()).results.map((r) => r.source_id)
+      : [];
+    const followedScore = followed.length > 0 ? `(CASE WHEN source IN (${followed.map(() => "?").join(",")}) THEN 3 ELSE 0 END)` : "0";
+    orderBy = `${followedScore}
+      + (CASE WHEN deadline_at IS NOT NULL AND date(deadline_at) BETWEEN date('now') AND date('now', '+3 days') THEN 3
+              WHEN deadline_at IS NOT NULL AND date(deadline_at) BETWEEN date('now') AND date('now', '+7 days') THEN 1.5 ELSE 0 END)
+      + (CASE WHEN date(published_at) >= date('now', '-3 days') THEN 2 WHEN date(published_at) >= date('now', '-7 days') THEN 1 ELSE 0 END)
+      + MIN(2, 0.5 * (SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?))
+      DESC, published_at DESC`;
+    orderBindings = [...followed, weekAgo];
+  }
 
   const [rows, count] = await Promise.all([
     env.DB.prepare(

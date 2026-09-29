@@ -2,6 +2,12 @@ import type { Env, Tender } from "./types";
 import { sendEmail } from "./channels/email";
 import { digestEmailMessage } from "./templates";
 
+// Un rapport ne couvre que les AO arrivés récemment et encore ouverts, au plus DIGEST_MAX_TENDERS : sans cette
+// borne, le premier rapport d'un nouvel abonné aurait déversé tout l'arriéré (et dépassé la limite de 100 paramètres
+// d'une requête D1 dans la vérification notifications_sent ci-dessous). 30/09/2026.
+const DIGEST_WINDOW_DAYS = 2;
+const DIGEST_MAX_TENDERS = 40;
+
 interface DigestUser {
   id: string;
   email: string;
@@ -40,7 +46,10 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   const { results: candidates } = await env.DB_TENDERS.prepare(
     `SELECT id, title, summary, buyer, region, sector, deadline_at, source_url FROM tenders
      WHERE status = 'active' AND sector IN (${sectorPlaceholders})
-       AND (region IN (${regionPlaceholders}) OR region = 'National')`
+       AND (region IN (${regionPlaceholders}) OR region = 'National')
+       AND created_at >= datetime('now', '-${DIGEST_WINDOW_DAYS} days')
+       AND (deadline_at IS NULL OR date(deadline_at) >= date('now'))
+     ORDER BY published_at DESC LIMIT ${DIGEST_MAX_TENDERS}`
   )
     .bind(...sectors, ...regions)
     .all<Tender>();

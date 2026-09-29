@@ -5,10 +5,10 @@ export interface FeedFilters {
   region: string;
   type: string;
   deadline: "" | "7" | "30";
-  sort: "recent" | "deadline" | "popular";
+  sort: "auto" | "recent" | "deadline" | "popular"; // auto = recommandés dans « Pour toi », récents ailleurs
 }
 
-export const NO_FILTERS: FeedFilters = { sector: "", region: "", type: "", deadline: "", sort: "recent" };
+export const NO_FILTERS: FeedFilters = { sector: "", region: "", type: "", deadline: "", sort: "auto" };
 
 const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
@@ -31,7 +31,7 @@ function Select({ label, value, onChange, children }: { label: string; value: st
 
 export default function FilterBar({ filters, onChange }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void }) {
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
-  const active = filters.sector || filters.region || filters.type || filters.deadline || filters.sort !== "recent";
+  const active = filters.sector || filters.region || filters.type || filters.deadline || filters.sort !== "auto";
   return (
     <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filtres">
       <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
@@ -51,8 +51,9 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
         <option value="7">Dans 7 jours</option>
         <option value="30">Dans 30 jours</option>
       </Select>
-      <Select label="Trier par" value={filters.sort === "recent" ? "" : filters.sort} onChange={(v) => set("sort", (v || "recent") as FeedFilters["sort"])}>
-        <option value="">Plus récents</option>
+      <Select label="Trier par" value={filters.sort === "auto" ? "" : filters.sort} onChange={(v) => set("sort", (v || "auto") as FeedFilters["sort"])}>
+        <option value="">Recommandés</option>
+        <option value="recent">Plus récents</option>
         <option value="deadline">Bientôt clôturés</option>
         <option value="popular">Populaires</option>
       </Select>

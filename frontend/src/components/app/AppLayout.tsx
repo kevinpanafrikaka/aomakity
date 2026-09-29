@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bookmark, House, LogOut, Rss, Search, User, Users, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, House, LogOut, Rss, Search, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 export type Tab = "pour-toi" | "tous" | "mes-sources" | "enregistres";
@@ -93,6 +93,7 @@ export default function AppLayout({
             {menuOpen && (
               <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                 <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
+                <a href="/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
                 <a href="/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
                 <a href="/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
                 <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
@@ -125,6 +126,11 @@ export default function AppLayout({
             <li className="pt-2">
               <a href="/sources" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
                 <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
+              </a>
+            </li>
+            <li>
+              <a href="/alertes" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                <Bell className="h-5 w-5 text-lime" aria-hidden="true" /> Mes alertes
               </a>
             </li>
             <li>

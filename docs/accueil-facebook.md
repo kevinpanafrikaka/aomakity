@@ -27,3 +27,7 @@ source). **Limite connue (traitée ensuite, voir CLAUDE.md)** : `tenders.deadlin
 `extractor` ni `enrichment`, 0 AO sur 374). Badges d'échéance, filtre « Échéance », tri « Bientôt clôturés » et carte
 « Se terminent bientôt » sont prêts mais restent vides tant que l'IA n'extrait pas la date limite (à faire : champ dans
 le prompt d'enrichment + rattrapage `classifyOnly`). Étape 4 (score de pertinence, alertes) à faire.
+
+**Étape 4 (30/09/2026)** : classement par pertinence dans « Pour toi » (`sort=relevance`) et écran « Mes alertes »
+(`/alertes`) réalisés ; rapport quotidien borné (2 jours, 40 AO, AO encore ouverts). Reste : notifications par source
+suivie (instantané / quotidien / jamais).

@@ -244,7 +244,7 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular"; deadlineWithin?: number }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
@@ -378,6 +378,31 @@ export async function fetchFollowedSlugs(): Promise<string[]> {
   if (response.status === 401) return [];
   if (!response.ok) throw new Error(`API ${response.status}`);
   return ((await response.json()) as { slugs: string[] }).slugs;
+}
+
+export interface AlertsSettings {
+  sectors: string[];
+  regions: string[];
+  digestHour: number;
+}
+
+export async function fetchAlerts(): Promise<AlertsSettings> {
+  const response = await fetch(`${API_URL}/api/alerts`, { credentials: "include" });
+  const data = (await response.json()) as { ok: boolean; alerts?: AlertsSettings; error?: { message: string } };
+  if (!data.ok || !data.alerts) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.alerts;
+}
+
+export async function saveAlerts(settings: AlertsSettings): Promise<AlertsSettings> {
+  const response = await fetch(`${API_URL}/api/alerts`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+  const data = (await response.json()) as { ok: boolean; alerts?: AlertsSettings; error?: { message: string } };
+  if (!data.ok || !data.alerts) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.alerts;
 }
 
 export async function logoutUser(): Promise<void> {

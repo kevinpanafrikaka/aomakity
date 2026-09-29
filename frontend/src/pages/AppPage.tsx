@@ -97,7 +97,8 @@ export default function AppPage() {
         };
         const extra = {
           q: query || undefined,
-          sort: filters.sort,
+          // Recommandés : classement par pertinence dans « Pour toi » (hors recherche), récents ailleurs.
+          sort: filters.sort === "auto" ? (fromProfile ? ("relevance" as const) : ("recent" as const)) : filters.sort,
           deadlineWithin: filters.deadline ? Number(filters.deadline) : undefined,
         };
 
