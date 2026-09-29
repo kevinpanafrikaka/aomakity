@@ -1,12 +1,188 @@
-// Phrases d'accueil de la carte du haut. Pas d'IA : des gabarits à variantes, avec de vrais chiffres tirés de la base
-// (exacts, instantanés, gratuits). La variante change chaque jour (graine = date + prénom) mais reste la même pendant
-// la journée, pour que la page ne « clignote » pas d'une visite à l'autre.
+// Message d'accueil de la carte du haut de /app. Pas d'IA : des messages écrits d'avance, rangés en 5 moments de la
+// journée, avec au moins 10 salutations et 10 phrases d'ambiance par moment. La variante change chaque jour (graine =
+// date + prénom) mais reste la même pendant toute la journée, pour que la page ne « clignote » pas d'une visite à
+// l'autre. Ton : tutoiement, sobre, professionnel. `{name}` est remplacé par le prénom, ou retiré s'il est inconnu.
+//
+// Règle d'affichage : une échéance proche (≤ 3 jours) prend la place de la phrase d'ambiance, car c'est l'information
+// utile ; sinon on montre la phrase d'ambiance du moment.
+export type DaySlot = "tot-matin" | "matinee" | "midi" | "fin-apres-midi" | "soiree";
+
+interface SlotMessages {
+  salutations: string[];
+  ambiance: string[];
+}
+
+export const MESSAGES: Record<DaySlot, SlotMessages> = {
+  // 5h – 9h
+  "tot-matin": {
+    salutations: [
+      "Bonjour {name}",
+      "Bon matin {name}",
+      "Bien le bonjour, {name}",
+      "Belle matinée à toi, {name}",
+      "Déjà debout, {name} ?",
+      "Bonne journée, {name}",
+      "Content de te retrouver, {name}",
+      "Une nouvelle journée commence, {name}",
+      "Salut {name}",
+      "Heureux de te voir, {name}",
+      "Belle journée qui s'annonce, {name}",
+      "Bienvenue, {name}",
+    ],
+    ambiance: [
+      "Une bonne journée commence par un bon appel d'offres.",
+      "Prends une minute pour voir ce qui est arrivé depuis hier soir.",
+      "Les opportunités du jour t'attendent déjà.",
+      "Commence la journée avec une longueur d'avance.",
+      "Un café, et un coup d'œil sur les nouveautés ?",
+      "Les nouvelles annonces sont déjà en ligne.",
+      "Le bon appel d'offres se repère de bon matin.",
+      "Une journée bien organisée commence par la veille.",
+      "Vois ce qui a été publié depuis hier soir.",
+      "Prends de l'avance dès ce matin.",
+      "Le marché ne s'arrête jamais, et toi tu es déjà là.",
+      "Bonne énergie pour cette journée !",
+    ],
+  },
+  // 9h – 12h
+  matinee: {
+    salutations: [
+      "Bonjour {name}",
+      "Belle matinée, {name}",
+      "Bonne matinée, {name}",
+      "Heureux de te retrouver, {name}",
+      "Bienvenue, {name}",
+      "Bonjour {name}, prêt pour la journée ?",
+      "Content de te voir, {name}",
+      "Salut {name}",
+      "Bonne journée à toi, {name}",
+      "Toujours au rendez-vous, {name}",
+      "Ravi de te revoir, {name}",
+      "Une matinée productive t'attend, {name}",
+    ],
+    ambiance: [
+      "C'est le bon moment pour repérer ce qui te concerne.",
+      "Fais ton tri pendant que la matinée est devant toi.",
+      "Les annonces du jour sont à portée de clic.",
+      "Prends le temps de lire les détails : c'est là que tout se joue.",
+      "Une matinée bien utilisée, c'est un dossier bien préparé.",
+      "Regarde ce qui correspond à ton activité.",
+      "Garde un œil sur les dates limites.",
+      "Chaque annonce lue est une chance de plus.",
+      "Enregistre les annonces qui t'intéressent pour y revenir.",
+      "Un bon dossier commence par la bonne information.",
+      "Reste concentré : les meilleures offres se préparent tôt.",
+      "Voici de quoi nourrir tes projets.",
+    ],
+  },
+  // 12h – 15h
+  midi: {
+    salutations: [
+      "Bon après-midi, {name}",
+      "Bonne pause, {name}",
+      "Bon appétit, {name}",
+      "Salut {name}",
+      "Bonjour {name}",
+      "Content de te voir, {name}",
+      "Heureux de te retrouver, {name}",
+      "Petite pause, {name} ?",
+      "L'après-midi commence, {name}",
+      "Bienvenue, {name}",
+      "Ravi de te revoir, {name}",
+      "Bonne reprise, {name}",
+    ],
+    ambiance: [
+      "Une pause, et un coup d'œil sur les nouveautés ?",
+      "Profite de ta pause pour voir ce qui est arrivé.",
+      "Le temps d'un café, jette un œil à tes opportunités.",
+      "Midi passé : les annonces de la matinée sont en ligne.",
+      "Quelques minutes suffisent pour rester à jour.",
+      "Rien de tel qu'une pause pour repérer une bonne opportunité.",
+      "L'après-midi est encore long : de quoi préparer un dossier.",
+      "Fais le point sur les dates limites de la semaine.",
+      "Un petit tour d'horizon avant de reprendre le travail.",
+      "Reprends en douceur avec ce qui vient d'être publié.",
+      "Les bonnes opportunités n'attendent pas la fin de la pause.",
+      "Garde le rythme, tu es sur la bonne voie.",
+    ],
+  },
+  // 15h – 19h
+  "fin-apres-midi": {
+    salutations: [
+      "Bon après-midi, {name}",
+      "Bonne fin de journée, {name}",
+      "Bonne fin d'après-midi, {name}",
+      "Bonjour {name}",
+      "Content de te voir, {name}",
+      "Salut {name}",
+      "Heureux de te retrouver, {name}",
+      "Toujours là, {name} ?",
+      "La journée avance, {name}",
+      "Bienvenue, {name}",
+      "Ravi de te revoir, {name}",
+      "Encore un peu de temps, {name}",
+    ],
+    ambiance: [
+      "Il te reste du temps avant la fin de la journée.",
+      "Un dernier tour d'horizon avant de terminer ?",
+      "Fais le point sur ce qui est arrivé aujourd'hui.",
+      "Avant de partir, note les échéances à venir.",
+      "Bien finir la journée, c'est bien préparer demain.",
+      "Enregistre les annonces à traiter demain.",
+      "Les nouveautés de la journée sont là.",
+      "Il n'est pas trop tard pour repérer une bonne opportunité.",
+      "Quelques minutes maintenant, et demain sera plus léger.",
+      "Regarde ce qui se termine bientôt avant de fermer le bureau.",
+      "Une bonne fin de journée passe par un bon suivi.",
+      "La journée n'est pas finie : les annonces continuent d'arriver.",
+    ],
+  },
+  // 19h – 5h
+  soiree: {
+    salutations: [
+      "Bonsoir {name}",
+      "Bonne soirée, {name}",
+      "Bienvenue, {name}",
+      "Content de te retrouver, {name}",
+      "Bonsoir {name}, encore debout ?",
+      "Belle soirée à toi, {name}",
+      "Heureux de te voir, {name}",
+      "Bon retour, {name}",
+      "Toujours au travail, {name} ?",
+      "La soirée est calme, {name}",
+      "Ravi de te revoir, {name}",
+      "Salut {name}",
+    ],
+    ambiance: [
+      "Prends le temps de préparer ta journée de demain.",
+      "Le calme du soir est idéal pour lire les annonces en détail.",
+      "Un dernier coup d'œil avant de te reposer ?",
+      "Repère ce qui mérite ton attention demain matin.",
+      "Enregistre tes favoris et repose-toi bien.",
+      "Les annonces de la journée sont toutes là.",
+      "Rien ne presse : prends ton temps.",
+      "Une soirée bien utilisée fait gagner du temps demain.",
+      "Fais le point tranquillement, sans interruption.",
+      "Les opportunités continuent d'arriver, même quand tu te reposes.",
+      "Bonne soirée, et bonne préparation !",
+      "Regarde les échéances de la semaine avant de conclure ta journée.",
+    ],
+  },
+};
+
+export function daySlot(hour: number): DaySlot {
+  if (hour >= 5 && hour < 9) return "tot-matin";
+  if (hour >= 9 && hour < 12) return "matinee";
+  if (hour >= 12 && hour < 15) return "midi";
+  if (hour >= 15 && hour < 19) return "fin-apres-midi";
+  return "soiree";
+}
+
 export interface GreetingInput {
   firstName: string | null;
   hour: number; // heure locale, 0–23
   forYou: number; // AO correspondant au profil
   soon: number; // dont ceux qui se terminent dans la semaine
-  today: number; // publiés aujourd'hui
   nearestDays: number | null; // jours avant l'échéance la plus proche (0 = aujourd'hui)
   date?: Date;
 }
@@ -17,81 +193,39 @@ function whenLabel(days: number): string {
   return days <= 0 ? "aujourd'hui" : days === 1 ? "demain" : `dans ${days} jours`;
 }
 
-function pick<T>(options: T[], seed: number): T {
-  return options[seed % options.length] as T;
-}
-
-export function partOfDay(hour: number): "matin" | "apres-midi" | "soir" {
-  return hour < 12 ? "matin" : hour < 18 ? "apres-midi" : "soir";
+// Insère le prénom, ou retire proprement l'emplacement s'il est inconnu (« Bonjour {name} » → « Bonjour »).
+export function withName(template: string, name: string | null): string {
+  if (name) return template.replaceAll("{name}", name);
+  return template.replace(/,?\s*\{name\}/g, "").replace(/\s+\?/g, " ?").replace(/\s{2,}/g, " ").trim();
 }
 
 export function buildGreeting(input: GreetingInput): { title: string; sentence: string } {
   const date = input.date ?? new Date();
   const dayNumber = Math.floor(date.getTime() / 86_400_000);
   const seed = dayNumber + (input.firstName?.charCodeAt(0) ?? 0);
+  const slot = MESSAGES[daySlot(input.hour)];
 
-  const salutation = input.hour >= 18 || input.hour < 5 ? "Bonsoir" : "Bonjour";
-  const title = input.firstName ? `${salutation} ${input.firstName}` : salutation;
+  // Deux indices différents pour que salutation et phrase ne tournent pas au même rythme.
+  const title = withName(slot.salutations[seed % slot.salutations.length] as string, input.firstName);
+  const ambiance = slot.ambiance[(seed * 7 + 3) % slot.ambiance.length] as string;
 
-  const { forYou, soon, today, nearestDays } = input;
+  const { forYou, soon, nearestDays } = input;
 
   if (forYou === 0) {
     return { title, sentence: "Aucun appel d'offres ne correspond encore à ton profil. Élargis tes secteurs ou tes régions pour en voir davantage." };
   }
 
+  // Échéance proche : l'information utile passe avant l'ambiance.
   if (soon > 0 && nearestDays !== null && nearestDays <= 3) {
     const when = whenLabel(nearestDays);
     const s = `${soon} ${plural(soon, "appel d'offres se termine", "appels d'offres se terminent")} cette semaine`;
-    return {
-      title,
-      sentence: pick(
-        [
-          `${s}, le plus proche ${when}.`,
-          `Ne tarde pas : ${soon} ${plural(soon, "échéance", "échéances")} cette semaine, dont une ${when}.`,
-          `Cette semaine, ${soon} ${plural(soon, "appel d'offres arrive", "appels d'offres arrivent")} à échéance. Le plus urgent : ${when}.`,
-        ],
-        seed
-      ),
-    };
+    const variants = [
+      `${s}, le plus proche ${when}.`,
+      `Ne tarde pas : ${soon} ${plural(soon, "échéance", "échéances")} cette semaine, dont une ${when}.`,
+      `Cette semaine, ${soon} ${plural(soon, "appel d'offres arrive", "appels d'offres arrivent")} à échéance. Le plus urgent : ${when}.`,
+    ];
+    return { title, sentence: variants[seed % variants.length] as string };
   }
 
-  if (today > 0) {
-    const n = `${today} ${plural(today, "nouvelle annonce", "nouvelles annonces")}`;
-    return {
-      title,
-      sentence: pick(
-        [
-          `${n} ${plural(today, "correspond", "correspondent")} à ton profil aujourd'hui.`,
-          `Du nouveau : ${n} publiée${today > 1 ? "s" : ""} aujourd'hui pour toi.`,
-          `${today} ${plural(today, "nouveauté t'attend", "nouveautés t'attendent")} aujourd'hui.`,
-        ],
-        seed
-      ),
-    };
-  }
-
-  if (soon > 0) {
-    return {
-      title,
-      sentence: pick(
-        [
-          `${soon} ${plural(soon, "appel d'offres se termine", "appels d'offres se terminent")} cette semaine.`,
-          `Pense à ${soon > 1 ? `tes ${soon} échéances` : "ton échéance"} de la semaine.`,
-        ],
-        seed
-      ),
-    };
-  }
-
-  return {
-    title,
-    sentence: pick(
-      [
-        `${forYou} ${plural(forYou, "appel d'offres correspond", "appels d'offres correspondent")} à ton profil.`,
-        `Voici les ${forYou} ${plural(forYou, "appel d'offres", "appels d'offres")} qui te concernent.`,
-        `${forYou} ${plural(forYou, "opportunité t'attend", "opportunités t'attendent")} sur AOMakity.`,
-      ],
-      seed
-    ),
-  };
+  return { title, sentence: ambiance };
 }

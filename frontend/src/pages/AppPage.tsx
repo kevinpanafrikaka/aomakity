@@ -6,7 +6,7 @@ import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/Filte
 import RightRail from "../components/app/RightRail";
 import TenderItem from "../components/TenderItem";
 import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
-import { buildGreeting, partOfDay } from "../lib/greeting";
+import { buildGreeting, daySlot } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
   fetchFavorites,
@@ -34,8 +34,8 @@ const TABS: Array<[Tab, string]> = [
 ];
 
 function DayIcon({ hour }: { hour: number }) {
-  const part = partOfDay(hour);
-  const Icon = part === "matin" ? Sun : part === "apres-midi" ? Sunset : Moon;
+  const slot = daySlot(hour);
+  const Icon = slot === "soiree" ? Moon : slot === "fin-apres-midi" ? Sunset : Sun;
   return <Icon className="h-4 w-4 text-lime" aria-hidden="true" />;
 }
 
@@ -196,7 +196,6 @@ export default function AppPage() {
     hour: new Date().getHours(),
     forYou: counts?.forYou ?? 0,
     soon: counts?.soon ?? 0,
-    today: counts?.today ?? 0,
     nearestDays: counts?.nearestDays ?? null,
   });
 
