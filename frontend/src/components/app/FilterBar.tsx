@@ -14,12 +14,12 @@ const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
 function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
   return (
-    <label className="shrink-0">
+    <label className="min-w-0 shrink-0 sm:shrink">
       <span className="sr-only">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`h-10 max-w-[170px] cursor-pointer rounded-full border px-2.5 text-sm font-semibold focus:outline-2 focus:outline-lime ${
+        className={`h-10 w-full cursor-pointer truncate rounded-full border px-2.5 text-sm font-semibold focus:outline-2 focus:outline-lime ${
           value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft"
         }`}
       >
@@ -33,7 +33,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const active = filters.sector || filters.region || filters.type || filters.deadline || filters.sort !== "auto";
   return (
-    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" role="group" aria-label="Filtres">
+    <div className="-mx-3 grid auto-cols-[150px] grid-flow-col items-center gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:auto-cols-fr sm:overflow-visible sm:px-0" role="group" aria-label="Filtres">
       <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
         <option value="">Secteur</option>
         {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -52,9 +52,9 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
         <option value="30">Dans 30 jours</option>
       </Select>
       <Select label="Trier par" value={filters.sort === "auto" ? "" : filters.sort} onChange={(v) => set("sort", (v || "auto") as FeedFilters["sort"])}>
-        <option value="">Recommandés</option>
-        <option value="recent">Plus récents</option>
-        <option value="deadline">Bientôt clôturés</option>
+        <option value="">Pertinence</option>
+        <option value="recent">Récents</option>
+        <option value="deadline">Clôture proche</option>
         <option value="popular">Populaires</option>
       </Select>
       {active && (

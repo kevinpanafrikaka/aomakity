@@ -260,7 +260,7 @@ export default function AppPage() {
         ))}
       </div>
 
-      {tab !== "enregistres" && (
+      {tab !== "enregistres" && !(tab === "pour-toi" && !query) && (
         <div className="mt-3">
           <FilterBar filters={filters} onChange={setFilters} />
         </div>
@@ -289,6 +289,9 @@ export default function AppPage() {
             <a href="/alertes" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f0f3ee] px-4 text-sm font-semibold text-ink hover:bg-line">
               <Bell className="h-4 w-4 text-lime" aria-hidden="true" /> Régler mes alertes
             </a>
+          </div>
+          <div className="mt-4 border-t border-line pt-4">
+            <FilterBar filters={filters} onChange={setFilters} />
           </div>
         </section>
       ) : (
