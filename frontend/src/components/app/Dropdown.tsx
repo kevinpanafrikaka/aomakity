@@ -122,7 +122,7 @@ export default function Dropdown({
         <>
           <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 sm:w-max sm:min-w-[11rem] sm:max-w-[16rem] sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
+            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 ${variant === "plain" ? "sm:w-max sm:min-w-[9rem]" : "sm:w-full"} sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
               align === "right" ? "sm:right-0" : "sm:left-0"
             }`}
           >
@@ -144,7 +144,7 @@ export default function Dropdown({
                     aria-selected={isSelected}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(option.value)}
-                    className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 text-sm sm:min-h-8 sm:text-[13px] ${
+                    className={`flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1 text-sm leading-tight sm:min-h-8 sm:text-[13px] ${
                       index === active ? "bg-[#f0f3ee]" : ""
                     } ${isSelected ? "font-bold text-ink" : option.value === "" ? "font-semibold text-ink-soft" : "font-medium text-ink"}`}
                   >

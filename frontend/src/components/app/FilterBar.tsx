@@ -38,13 +38,13 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
           </button>
         </div>
         <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-0 sm:grid sm:grid-cols-[1.5fr_1fr_1fr_1fr]`}>
-          <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous les secteurs" value={filters.sector} onChange={(v) => set("sector", v)} options={SECTORS.map((v) => ({ value: v, label: v }))} />
-          <Dropdown label="Région" placeholder="Région" clearLabel="Toutes les régions" value={filters.region} onChange={(v) => set("region", v)} options={REGIONS.map((v) => ({ value: v, label: v }))} />
-          <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous les types" value={filters.type} onChange={(v) => set("type", v)} options={TYPES.map((v) => ({ value: v, label: v }))} />
+          <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous" value={filters.sector} onChange={(v) => set("sector", v)} options={SECTORS.map((v) => ({ value: v, label: v }))} />
+          <Dropdown label="Région" placeholder="Région" clearLabel="Toutes" value={filters.region} onChange={(v) => set("region", v)} options={REGIONS.map((v) => ({ value: v, label: v }))} />
+          <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous" value={filters.type} onChange={(v) => set("type", v)} options={TYPES.map((v) => ({ value: v, label: v }))} />
           <Dropdown
             label="Échéance"
             placeholder="Échéance"
-            clearLabel="Toutes les échéances"
+            clearLabel="Toutes"
             value={filters.deadline}
             onChange={(v) => set("deadline", v as FeedFilters["deadline"])}
             options={[
