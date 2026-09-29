@@ -95,14 +95,14 @@ export default function InscriptionPage() {
   }
 
   // Après une connexion ou une création de compte réussie : un profil pas encore rempli mène au formulaire
-  // (/profil) ; sinon on affiche l'écran de confirmation habituel. Si la lecture du profil échoue, on ne bloque
+  // (/profil), un profil rempli à l'espace connecté (/app) ; l'écran de confirmation ne sert que de repli. Si la lecture du profil échoue, on ne bloque
   // pas l'utilisateur : le formulaire lui sera proposé à sa prochaine connexion.
   async function finishAuth(kind: DoneKind) {
     setDoneKind(kind);
     try {
       const profile = await fetchMyProfile();
-      if (profile && !profile.profileCompleted) {
-        navigate("/profil", { replace: true });
+      if (profile) {
+        navigate(profile.profileCompleted ? "/app" : "/profil", { replace: true });
         return;
       }
     } catch {

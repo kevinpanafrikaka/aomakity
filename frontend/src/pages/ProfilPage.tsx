@@ -1,9 +1,23 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CircleCheck, LoaderCircle } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Bell,
+  Check,
+  Compass,
+  LoaderCircle,
+  MapPin,
+  SlidersHorizontal,
+  Target,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
+import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import {
   fetchMatchCount,
+  fetchTenderCount,
   fetchMyProfile,
   submitProfile,
   type MyProfile,
@@ -30,6 +44,25 @@ const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
 const SUBMIT_CLASS =
   "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
+
+// Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
+const STEP_INFO: Record<1 | 2 | 3, { icon: LucideIcon; title: string; text: string }> = {
+  1: {
+    icon: UserRound,
+    title: "Faisons connaissance",
+    text: "Quelques informations pour que Makony te parle comme à un professionnel de ton métier.",
+  },
+  2: {
+    icon: Target,
+    title: "Les bons appels d'offres, sans bruit",
+    text: "Secteurs, régions, types de marché : on ne te montre que ce qui te concerne.",
+  },
+  3: {
+    icon: SlidersHorizontal,
+    title: "Des recommandations plus justes",
+    text: "Plus on te connaît, plus les appels d'offres proposés te correspondent.",
+  },
+};
 
 const EMPTY: ProfileForm = {
   firstName: "",
@@ -58,12 +91,17 @@ function toggle(list: string[], value: string): string[] {
 function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="text-sm font-semibold text-ink">{legend}</legend>
-      {hint && <p className="mt-0.5 text-xs text-ink-soft">{hint}</p>}
-      <div className="mt-2.5">{children}</div>
+      <legend className="text-[15px] font-semibold text-ink">{legend}</legend>
+      {hint && <p className="mt-0.5 text-[13px] text-ink-soft">{hint}</p>}
+      <div className="mt-3">{children}</div>
     </fieldset>
   );
 }
+
+const OPTION_BASE =
+  "cursor-pointer rounded-lg border text-left transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30";
+const OPTION_ON = "border-lime bg-lime/10 text-ink shadow-[0_0_0_1px_var(--color-lime)]";
+const OPTION_OFF = "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink";
 
 function Chips({
   options,
@@ -87,10 +125,9 @@ function Chips({
             aria-pressed={on}
             disabled={disabled}
             onClick={() => onToggle(option)}
-            className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-left text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-              on ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-            }`}
+            className={`${OPTION_BASE} inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${on ? OPTION_ON : OPTION_OFF}`}
           >
+            {on && <Check className="h-4 w-4 text-lime" strokeWidth={3} aria-hidden="true" />}
             {option}
           </button>
         );
@@ -101,7 +138,7 @@ function Chips({
 
 function Choice({ options, value, onChange }: { options: Option[]; value: string; onChange: (value: string) => void }) {
   return (
-    <div className="grid gap-2">
+    <div role="radiogroup" className="grid gap-2">
       {options.map((option) => {
         const on = value === option.value;
         return (
@@ -111,10 +148,14 @@ function Choice({ options, value, onChange }: { options: Option[]; value: string
             role="radio"
             aria-checked={on}
             onClick={() => onChange(option.value)}
-            className={`min-h-11 cursor-pointer rounded-md border px-4 py-2.5 text-left text-sm font-semibold transition-colors ${
-              on ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-            }`}
+            className={`${OPTION_BASE} flex min-h-12 items-center gap-3 px-4 py-2.5 text-sm font-semibold ${on ? OPTION_ON : OPTION_OFF}`}
           >
+            <span
+              aria-hidden="true"
+              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-lime bg-lime" : "border-line"}`}
+            >
+              {on && <span className="h-2 w-2 rounded-full bg-white" />}
+            </span>
             {option.label}
           </button>
         );
@@ -132,8 +173,14 @@ function ErrorMessage({ message }: { message: string | null }) {
   );
 }
 
-function plural(n: number, one: string, many: string): string {
-  return n > 1 ? many : one;
+// Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
+function StepBadge({ n }: { n: 1 | 2 | 3 }) {
+  const Icon = STEP_INFO[n].icon;
+  return (
+    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
+      <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
+    </span>
+  );
 }
 
 export default function ProfilPage() {
@@ -145,6 +192,7 @@ export default function ProfilPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
+  const [totalTenders, setTotalTenders] = useState<number | null>(null);
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -158,6 +206,10 @@ export default function ProfilPage() {
       setMatchCount(null);
     }
   }
+
+  useEffect(() => {
+    fetchTenderCount().then(setTotalTenders).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -245,43 +297,97 @@ export default function ProfilPage() {
     );
   }
 
-  return (
-    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 pb-16 pt-8">
-      <div className="flex items-center justify-between">
-        <span className="font-head text-xl font-bold text-ink">
-          Makony<span className="text-lime">.</span>
-        </span>
-        {step > 1 && step < 4 && (
-          <button
-            type="button"
-            onClick={() => {
-              setError(null);
-              setStep((step - 1) as 1 | 2);
-            }}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Retour
-          </button>
-        )}
-      </div>
+  const info = step === 4 ? null : STEP_INFO[step];
 
-      {step < 4 && (
-        <div className="mt-8" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label={`Étape ${step} sur 3`}>
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Étape {step} sur 3</p>
-          <div className="mt-2 flex gap-1.5">
-            {[1, 2, 3].map((n) => (
-              <span key={n} className={`h-1.5 flex-1 rounded-full ${n <= step ? "bg-lime" : "bg-line"}`} />
+  return (
+    <div className="flex min-h-screen bg-white">
+      {/* Volet gauche (desktop) : identité + message de l'étape */}
+      <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
+        <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/75 to-darker/40" />
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <span className="font-head text-2xl font-bold text-white">
+            Makony<span className="text-lime">.</span>
+          </span>
+          <div key={step} className="animate-step-in">
+            {info ? (
+              <>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40">
+                  <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
+                </span>
+                <h2 className="mt-6 font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/75">{info.text}</p>
+              </>
+            ) : (
+              <h2 className="font-head text-3xl font-bold leading-tight text-white">
+                Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
+              </h2>
+            )}
+          </div>
+          <dl className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
+            {[
+              [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
+              ["4", "sources collectées"],
+              ["8", "régions couvertes"],
+            ].map(([value, label]) => (
+              <div key={label}>
+                <dt className="sr-only">{label}</dt>
+                <dd className="font-head text-3xl font-bold text-lime">{value}</dd>
+                <dd className="mt-0.5 text-xs text-white/65">{label}</dd>
+              </div>
             ))}
+          </dl>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col bg-[#fafbf8]">
+        {/* Bandeau mobile : garde l'identité visuelle quand le volet gauche disparaît */}
+        <div className="relative h-28 overflow-hidden lg:hidden">
+          <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/60 to-darker/40" />
+          <div className="relative flex h-full items-end justify-between px-5 pb-4">
+            <span className="font-head text-xl font-bold text-white">
+              Makony<span className="text-lime">.</span>
+            </span>
+            {step < 4 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 3</span>}
           </div>
         </div>
-      )}
 
-      <div key={step} className="animate-step-in mt-8">
+        <main className="mx-auto w-full max-w-lg flex-1 px-5 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12">
+          <div className="min-h-11">
+            {step > 1 && step < 4 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError(null);
+                  setStep((step - 1) as 1 | 2);
+                }}
+                className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Retour
+              </button>
+            )}
+          </div>
+
+          {step < 4 && (
+            <div className="mt-2" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label={`Étape ${step} sur 3`}>
+              <p className="hidden text-xs font-semibold uppercase tracking-wide text-ink-soft lg:block">Étape {step} sur 3</p>
+              <div className="mt-2 flex gap-1.5">
+                {[1, 2, 3].map((n) => (
+                  <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className={step < 4 ? "mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
+            <div key={step} className="animate-step-in">
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
-              <h1 className="font-head text-2xl font-bold text-ink">Qui es-tu ?</h1>
+              <StepBadge n={1} />
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Qui es-tu ?</h1>
               <p className="mt-1.5 text-sm text-ink-soft">Quelques informations pour personnaliser Makony.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -300,15 +406,21 @@ export default function ProfilPage() {
             <Fieldset legend="Tu utilises Makony pour…">
               <Choice options={USAGE_MODES} value={form.usageMode} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
-            <ErrorMessage message={error} />
-            <button type="submit" className={SUBMIT_CLASS}>Continuer</button>
+            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <ErrorMessage message={error} />
+              <button type="submit" className={SUBMIT_CLASS}>
+                Continuer
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </form>
         )}
 
         {step === 2 && (
           <form onSubmit={handleNext} className="space-y-7" noValidate>
             <div>
-              <h1 className="font-head text-2xl font-bold text-ink">Que cherches-tu ?</h1>
+              <StepBadge n={2} />
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Que cherches-tu ?</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
                 Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
               </p>
@@ -352,15 +464,21 @@ export default function ProfilPage() {
                 })}
               </div>
             </Fieldset>
-            <ErrorMessage message={error} />
-            <button type="submit" className={SUBMIT_CLASS}>Continuer</button>
+            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <ErrorMessage message={error} />
+              <button type="submit" className={SUBMIT_CLASS}>
+                Continuer
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </form>
         )}
 
         {step === 3 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
-              <h1 className="font-head text-2xl font-bold text-ink">Pour affiner</h1>
+              <StepBadge n={3} />
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour affiner</h1>
               <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : elle rend tes recommandations plus précises.</p>
             </div>
             <Fieldset legend="Quelle taille de marché te convient ?">
@@ -417,25 +535,29 @@ export default function ProfilPage() {
             <Fieldset legend="Comment as-tu connu Makony ?">
               <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
-            <ErrorMessage message={error} />
-            <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
-              {saving ? (
-                <>
-                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Enregistrement
-                </>
-              ) : (
-                "Terminer"
-              )}
-            </button>
+            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <ErrorMessage message={error} />
+              <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
+                {saving ? (
+                  <>
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Enregistrement
+                  </>
+                ) : (
+                  "Terminer"
+                )}
+              </button>
+            </div>
           </form>
         )}
+            </div>
 
         {step === 4 && <ProfileDone plan={me?.plan ?? "free"} firstName={me?.firstName ?? null} matchCount={matchCount} sectors={me?.sectors ?? form.sectors} regions={me?.regions ?? []} />}
+          </div>
+          {step === 4 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
+        </main>
       </div>
-
-      {step === 4 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
-    </main>
+    </div>
   );
 }
 
@@ -463,9 +585,9 @@ function ProfileDone({
     } else if (matchCount === 0) {
       body = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
     } else if (matchCount === 1) {
-      body = "1 appel d'offres actif correspond à ce que tu cherches. Avec Free, tu le retrouves en cherchant dans Makony. Avec Pro, on te prévient dès qu'un nouveau arrive.";
+      body = "appel d'offres actif correspond à ce que tu cherches. Avec Free, tu le retrouves en cherchant dans Makony. Avec Pro, on te prévient dès qu'un nouveau arrive.";
     } else {
-      body = `${matchCount} appels d'offres actifs correspondent à ce que tu cherches. Avec Free, tu les retrouves en cherchant dans Makony. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.`;
+      body = "appels d'offres actifs correspondent à ce que tu cherches. Avec Free, tu les retrouves en cherchant dans Makony. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
     }
   } else if (plan === "pro") {
     body = `Tes alertes portent sur ${list(sectors.slice(0, 3))} et ${list(regions.slice(0, 2))}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
@@ -473,27 +595,56 @@ function ProfileDone({
     body = "Alertes instantanées, rapport quotidien, export CSV et WhatsApp sont actifs pour tous tes secteurs et toutes tes régions.";
   }
 
+  const showCount = plan === "free" && matchCount !== null && matchCount > 0;
+
   return (
-    <div className="text-center">
-      <CircleCheck className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
-      <h1 className="mt-5 font-head text-2xl font-bold text-ink">{title}</h1>
-      <p className="mx-auto mt-3 max-w-md text-ink-soft">{body}</p>
+    <div className="animate-step-in text-center">
+      <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-lime/15">
+        <span className="absolute inset-0 rounded-full ring-1 ring-lime/30" aria-hidden="true" />
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime">
+          <Check className="h-7 w-7 text-white" strokeWidth={3} aria-hidden="true" />
+        </span>
+      </span>
+      <h1 className="mt-6 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+
+      {showCount ? (
+        <div className="mx-auto mt-6 max-w-sm rounded-2xl bg-darker p-6 text-left text-white shadow-[0_8px_32px_rgba(22,33,26,0.18)]">
+          <p className="flex items-baseline gap-3">
+            <span className="font-head text-6xl font-bold leading-none text-lime">{matchCount}</span>
+            <span className="text-[15px] leading-snug text-white/85">{body}</span>
+          </p>
+        </div>
+      ) : (
+        <p className="mx-auto mt-4 max-w-md text-[17px] leading-relaxed text-ink-soft">{body}</p>
+      )}
+
       {plan === "pro" && sectors.length > 3 && (
-        <p className="mx-auto mt-3 max-w-md text-sm text-ink-soft">
-          Tu as choisi {sectors.length} {plural(sectors.length, "secteur", "secteurs")} : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
+        <p className="mx-auto mt-4 max-w-md text-sm text-ink-soft">
+          Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
         </p>
       )}
+
       <div className="mt-8 flex flex-col items-center gap-3">
         {plan === "free" ? (
           <>
-            <Button href="/#tarifs" className="w-full sm:w-auto">Activer mes alertes (Pro, 79 000 GNF/mois)</Button>
-            <a href="/" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline">
+            <Button href="/#tarifs" className="w-full gap-2 sm:w-auto">
+              <Bell className="h-4 w-4" aria-hidden="true" />
+              Activer mes alertes (Pro, 79 000 GNF/mois)
+            </Button>
+            <a
+              href="/app"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-4 text-[15px] font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline"
+            >
+              <Compass className="h-4 w-4" aria-hidden="true" />
               Continuer avec Free
             </a>
-            <p className="text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.</p>
+            <p className="flex items-center gap-1.5 text-xs text-ink-soft">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.
+            </p>
           </>
         ) : (
-          <Button href="/" className="w-full sm:w-auto">Ouvrir Makony</Button>
+          <Button href="/app" className="w-full sm:w-auto">Ouvrir Makony</Button>
         )}
       </div>
     </div>

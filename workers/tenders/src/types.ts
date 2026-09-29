@@ -39,6 +39,10 @@ export interface SearchParams {
   region: string | null;
   marketType: string | null;
   procurementType: string | null;
+  // Filtres multiples (« Pour toi ») : OU à l'intérieur d'une dimension, ET entre dimensions.
+  sectors?: string[];
+  regions?: string[];
+  procurementTypes?: string[];
   page: number;
   pageSize: number;
 }

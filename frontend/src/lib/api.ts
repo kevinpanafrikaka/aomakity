@@ -207,3 +207,44 @@ export async function fetchMatchCount(sectors: string[], regions: string[], type
   const data = (await response.json()) as { total: number };
   return data.total;
 }
+
+export interface TenderCard {
+  id: string;
+  title: string;
+  summary: string | null;
+  buyer: string | null;
+  region: string | null;
+  sector: string | null;
+  procurement_type: string | null;
+  published_at: string | null;
+  deadline_at: string | null;
+  source_url: string | null;
+}
+
+export interface TenderPage {
+  tenders: TenderCard[];
+  total: number;
+}
+
+// « Pour toi » : les filtres viennent du profil (OU dans une dimension, ET entre dimensions ; les AO nationaux
+// remontent pour toute région). Sans filtre : tous les appels d'offres actifs.
+export async function fetchTenders(
+  page: number,
+  pageSize: number,
+  filters?: { sectors: string[]; regions: string[]; marketTypes: string[] }
+): Promise<TenderPage> {
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (filters) {
+    if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
+    if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
+    if (filters.marketTypes.length > 0) params.set("procurementTypes", filters.marketTypes.join(","));
+  }
+  const response = await fetch(`${API_URL}/api/tenders?${params}`);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { tenders: TenderCard[]; pagination: { total: number } };
+  return { tenders: data.tenders, total: data.pagination.total };
+}
+
+export async function logoutUser(): Promise<void> {
+  await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
+}
