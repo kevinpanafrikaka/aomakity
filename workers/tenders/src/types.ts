@@ -46,6 +46,7 @@ export interface SearchParams {
   sources?: string[]; // slugs de sources (fiches publiques)
   sort?: "recent" | "deadline" | "popular" | "relevance";
   deadlineWithin?: number; // jours
+  publishedWithin?: number; // jours (0 = aujourd'hui)
   page: number;
   pageSize: number;
 }

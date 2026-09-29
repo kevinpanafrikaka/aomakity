@@ -5,7 +5,7 @@ import AppLayout, { type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
 import TenderItem from "../components/TenderItem";
-import { CalendarClock, Bell } from "lucide-react";
+import { Bell } from "lucide-react";
 import {
   fetchFavorites,
   fetchFollowedSlugs,
@@ -47,7 +47,7 @@ export default function AppPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [soonCount, setSoonCount] = useState<number | null>(null);
+  const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 350);
@@ -75,11 +75,16 @@ export default function AppPage() {
     };
   }, [navigate]);
 
-  // Résumé du haut de fil : combien d'AO du profil se terminent dans la semaine.
+  // Chiffres de la carte du haut : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
   useEffect(() => {
     if (!me) return;
-    fetchTenders(1, 1, { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes }, undefined, { deadlineWithin: 7 })
-      .then((result) => setSoonCount(result.total))
+    const profile = { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
+    Promise.all([
+      fetchTenders(1, 1, profile),
+      fetchTenders(1, 1, profile, undefined, { deadlineWithin: 7 }),
+      fetchTenders(1, 1, profile, undefined, { publishedWithin: 0 }),
+    ])
+      .then(([forYou, soon, today]) => setCounts({ forYou: forYou.total, soon: soon.total, today: today.total }))
       .catch(() => undefined);
   }, [me]);
 
@@ -109,6 +114,7 @@ export default function AppPage() {
           // Recommandés : classement par pertinence dans « Pour toi » (hors recherche), récents ailleurs.
           sort: filters.sort === "auto" ? (fromProfile ? ("relevance" as const) : ("recent" as const)) : filters.sort,
           deadlineWithin: filters.deadline ? Number(filters.deadline) : undefined,
+          publishedWithin: filters.published === "today" ? 0 : undefined,
         };
 
         let slugs: string[] | undefined = sourceFilter ? [sourceFilter] : undefined;
@@ -268,31 +274,65 @@ export default function AppPage() {
 
       {tab === "pour-toi" && !query ? (
         <section className="mt-4 rounded-xl border border-line bg-white p-4 sm:p-5">
-          <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
-          <p className="mt-1 text-[15px] text-ink-soft" aria-live="polite">
-            {loading && tenders.length === 0
-              ? "Chargement…"
-              : `${total} ${total > 1 ? "appels d'offres correspondent" : "appel d'offres correspond"} à ton profil${
-                  soonCount ? `, dont ${soonCount} ${soonCount > 1 ? "se terminent" : "se termine"} cette semaine.` : "."
-                }`}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {!!soonCount && (
-              <button
-                type="button"
-                onClick={() => setFilters({ ...filters, sort: "deadline", deadline: "7" })}
-                className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full bg-[#f0f3ee] px-4 text-sm font-semibold text-ink hover:bg-line"
-              >
-                <CalendarClock className="h-4 w-4 text-lime" aria-hidden="true" /> Voir ceux qui se terminent
-              </button>
-            )}
-            <a href="/alertes" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#f0f3ee] px-4 text-sm font-semibold text-ink hover:bg-line">
-              <Bell className="h-4 w-4 text-lime" aria-hidden="true" /> Régler mes alertes
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[13px] font-semibold text-ink-soft first-letter:uppercase">
+                {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
+              </p>
+              <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
+            </div>
+            <a
+              href={me.plan === "free" ? "/abonnement?plan=pro" : "/alertes"}
+              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-[#f0f3ee] hover:text-ink"
+            >
+              <Bell className="h-4 w-4 text-lime" aria-hidden="true" />
+              {me.plan === "free" ? "Activer les alertes" : "Mes alertes"}
             </a>
           </div>
-          <div className="mt-4 border-t border-line pt-4">
+
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
+            {(
+              [
+                { key: "you", value: counts?.forYou, label: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS },
+                {
+                  key: "soon",
+                  value: counts?.soon,
+                  label: "se terminent cette semaine",
+                  active: filters.deadline === "7" && filters.sort === "deadline",
+                  apply: { ...NO_FILTERS, deadline: "7", sort: "deadline" } as FeedFilters,
+                },
+                {
+                  key: "today",
+                  value: counts?.today,
+                  label: "nouveaux aujourd'hui",
+                  active: filters.published === "today",
+                  apply: { ...NO_FILTERS, published: "today" } as FeedFilters,
+                },
+              ] as const
+            ).map((tile) => (
+              <button
+                key={tile.key}
+                type="button"
+                onClick={() => setFilters(tile.apply)}
+                aria-pressed={tile.active}
+                className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
+                  tile.active ? "border-lime bg-lime/10" : "border-line bg-[#f7f9f5] hover:border-lime"
+                }`}
+              >
+                <span className="block font-head text-2xl font-bold leading-none text-ink sm:text-3xl">{tile.value ?? "–"}</span>
+                <span className="mt-1.5 block text-xs font-semibold leading-tight text-ink-soft sm:text-[13px]">{tile.label}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-4 border-t border-line pt-3">
             <FilterBar filters={filters} onChange={setFilters} />
           </div>
+          {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
+            <p className="mt-3 text-sm font-semibold text-ink-soft" aria-live="polite">
+              {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
+            </p>
+          )}
         </section>
       ) : (
         <div className="mt-4">

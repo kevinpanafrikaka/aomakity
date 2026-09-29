@@ -26,6 +26,12 @@ function parseDeadlineWithin(value: string | null): number | undefined {
   return Number.isInteger(days) && days >= 1 && days <= 365 ? days : undefined;
 }
 
+function parsePublishedWithin(value: string | null): number | undefined {
+  if (value === null || value === "") return undefined;
+  const days = Number(value);
+  return Number.isInteger(days) && days >= 0 && days <= 30 ? days : undefined;
+}
+
 function parseSearchParams(url: URL): SearchParams {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(url.searchParams.get("pageSize") ?? String(DEFAULT_PAGE_SIZE)) || DEFAULT_PAGE_SIZE));
@@ -42,6 +48,7 @@ function parseSearchParams(url: URL): SearchParams {
     sources: listParam(url, "sources"),
     sort: parseSort(url.searchParams.get("sort")),
     deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
+    publishedWithin: parsePublishedWithin(url.searchParams.get("publishedWithin")),
     page,
     pageSize,
   };
@@ -94,6 +101,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
     bindings.push(`+${params.deadlineWithin} days`);
   } else if (params.sort === "deadline") {
     conditions.push("deadline_at IS NOT NULL AND date(deadline_at) >= date('now')");
+  }
+  if (params.publishedWithin !== undefined) {
+    conditions.push("date(published_at) >= date('now', ?)");
+    bindings.push(`-${params.publishedWithin} days`);
   }
   if (params.procurementType) {
     conditions.push("procurement_type = ?");
