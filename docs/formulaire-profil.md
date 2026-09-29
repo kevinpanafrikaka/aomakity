@@ -10,7 +10,7 @@ pas de mots-clés libres ; « ville » = préfecture (Conakry détaillé par com
 ### Écran 1 — Qui es-tu ? (obligatoire)
 - Prénom, nom (texte)
 - Fonction (choix unique) : Dirigeant ou gérant · Responsable commercial · Responsable des marchés publics · Consultant indépendant · Autre
-- Tu utilises Makony pour… (choix unique) : Répondre aux AO au nom d'une entreprise · en indépendant · pour une ONG ou un cabinet · Surveiller le marché seulement
+- Tu utilises AOMakity pour… (choix unique) : Répondre aux AO au nom d'une entreprise · en indépendant · pour une ONG ou un cabinet · Surveiller le marché seulement
 
 ### Écran 2 — Que cherches-tu ? (obligatoire)
 - Secteurs (cases) : les 13 secteurs de `workers/tenders/src/taxonomy.ts`
@@ -23,7 +23,7 @@ pas de mots-clés libres ; « ville » = préfecture (Conakry détaillé par com
 - Ville (voir liste ci-dessous) : région, puis préfecture (ou commune pour Conakry)
 - En une phrase, que fais-tu ou vends-tu ? (facultatif, 150 caractères ; l'IA en tirera des mots-clés propres)
 - Numéro WhatsApp (facultatif)
-- Comment as-tu connu Makony ? : Réseaux sociaux · Bouche à oreille · Recherche internet · Autre
+- Comment as-tu connu AOMakity ? : Réseaux sociaux · Bouche à oreille · Recherche internet · Autre
 
 ## Profil Organisation (forfait Entreprise, avant le paiement)
 Nom (obligatoire) · Type : Société / ONG / Cabinet ou bureau d'études / Coopérative ou association / Entreprise

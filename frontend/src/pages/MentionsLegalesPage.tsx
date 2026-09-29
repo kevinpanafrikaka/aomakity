@@ -9,7 +9,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "Éditeur du site",
     paragraphs: [
-      "Makony est édité par Kevin Panafrikaka, à titre individuel.",
+      "AOMakity est édité par Kevin Panafrikaka, à titre individuel.",
       "Statut : entrepreneur individuel, immatriculation non encore effectuée.",
       "Localisation : Conakry, Guinée.",
       "Email : kevinkandet05@gmail.com. Téléphone : +224 629 536 227.",
@@ -28,20 +28,20 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "Prestataires techniques",
     paragraphs: [
-      "Le paiement des abonnements est traité par ChapChapPay, un prestataire de paiement externe. Makony ne conserve pas tes données de carte ou de paiement mobile.",
+      "Le paiement des abonnements est traité par ChapChapPay, un prestataire de paiement externe. AOMakity ne conserve pas tes données de carte ou de paiement mobile.",
       "La connexion avec Google repose sur le service Google Identity Services. Les résumés et classements automatiques sont produits par des modèles d'intelligence artificielle hébergés par des fournisseurs tiers.",
     ],
   },
   {
     title: "Origine des informations",
     paragraphs: [
-      "Les appels d'offres affichés proviennent de sources publiques et officielles. Ils restent la propriété de leurs éditeurs. Makony ajoute des résumés, des régions et des secteurs générés automatiquement, qui sont indicatifs et peuvent contenir des erreurs : consulte toujours le document officiel avant de soumissionner.",
+      "Les appels d'offres affichés proviennent de sources publiques et officielles. Ils restent la propriété de leurs éditeurs. AOMakity ajoute des résumés, des régions et des secteurs générés automatiquement, qui sont indicatifs et peuvent contenir des erreurs : consulte toujours le document officiel avant de soumissionner.",
     ],
   },
   {
     title: "Propriété intellectuelle",
     paragraphs: [
-      "Le nom Makony, l'identité visuelle, les textes, les images et le code du site sont protégés. Toute reproduction ou réutilisation sans autorisation écrite est interdite, sauf pour un usage strictement personnel.",
+      "Le nom AOMakity, l'identité visuelle, les textes, les images et le code du site sont protégés. Toute reproduction ou réutilisation sans autorisation écrite est interdite, sauf pour un usage strictement personnel.",
     ],
   },
   {

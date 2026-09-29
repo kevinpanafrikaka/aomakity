@@ -180,7 +180,7 @@ export default function AbonnementPage() {
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            Makony<span className="text-lime">.</span>
+            AOMakity<span className="text-lime">.</span>
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -383,7 +383,7 @@ export default function AbonnementPage() {
             </button>
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
-              Tu seras redirigé vers la page de paiement sécurisée de notre partenaire ChapChapPay. Makony ne voit ni ne conserve tes informations de paiement.
+              Tu seras redirigé vers la page de paiement sécurisée de notre partenaire ChapChapPay. AOMakity ne voit ni ne conserve tes informations de paiement.
             </p>
           </section>
         </form>

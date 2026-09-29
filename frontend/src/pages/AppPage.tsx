@@ -105,7 +105,7 @@ export default function AppPage() {
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            Makony<span className="text-lime">.</span>
+            AOMakity<span className="text-lime">.</span>
           </a>
           <div className="flex items-center gap-3">
             <a
@@ -160,7 +160,7 @@ export default function AppPage() {
         <p className="mt-1.5 text-ink-soft">
           {tab === "pour-toi"
             ? "Les appels d'offres actifs qui correspondent à ton profil."
-            : "Tous les appels d'offres actifs collectés par Makony."}
+            : "Tous les appels d'offres actifs collectés par AOMakity."}
         </p>
 
         <div role="tablist" aria-label="Affichage" className="mt-6 inline-flex rounded-lg bg-line p-1">

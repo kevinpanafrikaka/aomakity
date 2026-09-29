@@ -9,7 +9,7 @@ export async function sendEmail(env: Env, to: string, subject: string, html: str
       Accept: "application/json",
     },
     body: JSON.stringify({
-      sender: { name: "Makony", email: env.EMAIL_FROM_ADDRESS },
+      sender: { name: "AOMakity", email: env.EMAIL_FROM_ADDRESS },
       to: [{ email: to }],
       subject,
       htmlContent: html,

@@ -1,4 +1,4 @@
-# Makony, réseau social des appels d'offres (chantier en attente)
+# AOMakity, réseau social des appels d'offres (chantier en attente)
 
 Décision de Kevin (29/09/2026) : les idées ci-dessous sont **validées mais mises en attente**. Kevin traite d'abord un
 chantier plus grand, puis demandera de les réaliser. Ne rien construire de cette liste sans son feu vert.

@@ -27,10 +27,10 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
           <div>
             <span className="font-head text-2xl font-bold text-white">
-              Makony<span className="text-lime">.</span>
+              AOMakity<span className="text-lime">.</span>
             </span>
             <p className="mt-4 max-w-sm text-sm text-white/60">
-              Makony centralise les appels d'offres publics et privés en Guinée et t'alerte dès
+              AOMakity centralise les appels d'offres publics et privés en Guinée et t'alerte dès
               qu'une opportunité correspond à ton activité.
             </p>
             <div className="mt-6 flex gap-4">
@@ -82,7 +82,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
-          <span>© {year} Makony</span>
+          <span>© {year} AOMakity</span>
           <div className="flex gap-6">
             <a href="/mentions-legales" className="transition hover:text-white">
               Mentions légales

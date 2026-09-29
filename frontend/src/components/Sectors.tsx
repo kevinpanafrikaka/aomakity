@@ -59,7 +59,7 @@ export default function Sectors() {
         />
         <p className="mt-5 max-w-2xl text-left text-white/70">
           Du BTP à la santé, en passant par l'agriculture et la finance. Quel que soit ton
-          domaine d'activité, Makony surveille les appels d'offres qui te concernent.
+          domaine d'activité, AOMakity surveille les appels d'offres qui te concernent.
         </p>
       </div>
 

@@ -81,7 +81,7 @@ export default function PaiementRetourPage() {
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            Makony<span className="text-lime">.</span>
+            AOMakity<span className="text-lime">.</span>
           </a>
         </div>
       </header>
@@ -115,7 +115,7 @@ export default function PaiementRetourPage() {
               </div>
             </dl>
             <Button href="/app" className="mt-8 w-full gap-2">
-              Ouvrir Makony
+              Ouvrir AOMakity
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Button>
           </>

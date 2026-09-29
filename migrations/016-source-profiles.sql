@@ -1,5 +1,5 @@
--- Fiches publiques des sources (« comptes » dédiés, créés et gérés par Makony, sans email ni mot de passe).
--- Décision de Kevin (29/09/2026) : chaque source de Makony a sa fiche ; si un litige survenait, on pourrait proposer
+-- Fiches publiques des sources (« comptes » dédiés, créés et gérés par AOMakity, sans email ni mot de passe).
+-- Décision de Kevin (29/09/2026) : chaque source de AOMakity a sa fiche ; si un litige survenait, on pourrait proposer
 -- à la source de reprendre la gestion de sa fiche (managed_by passerait de 'makony' à 'source').
 -- À appliquer sur db-tenders. Toute nouvelle source reçoit une fiche par défaut (collector/src/ensure-profile.ts).
 ALTER TABLE sources ADD COLUMN slug TEXT;

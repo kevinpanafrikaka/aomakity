@@ -25,7 +25,7 @@ export default function Sources() {
           align="left"
         />
         <p className="mt-5 max-w-2xl text-ink-soft">
-          On ne réinvente pas la roue : Makony s'appuie sur les vraies plateformes déjà
+          On ne réinvente pas la roue : AOMakity s'appuie sur les vraies plateformes déjà
           utilisées par les acheteurs publics et privés en Guinée, et centralise leurs
           annonces automatiquement.
         </p>

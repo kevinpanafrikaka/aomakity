@@ -1,4 +1,4 @@
-# Skills design — frontend Makony
+# Skills design — frontend AOMakity
 
 Équipe de skills utilisée pour construire le frontend (React + Vite + React Router,
 déploiement Cloudflare Pages). Décidé avec Kevin le 26/09/2026.
@@ -37,14 +37,14 @@ déploiement Cloudflare Pages). Décidé avec Kevin le 26/09/2026.
   tardif une fois qu'il y a du volume.
 - **`animation-vocabulary`** — glossaire de secours pour nommer un effet précis.
 
-Philosophie retenue : Makony est un outil B2B sérieux (appels d'offres, argent, documents
+Philosophie retenue : AOMakity est un outil B2B sérieux (appels d'offres, argent, documents
 officiels) — l'animation communique un état (chargement, succès, erreur), elle ne divertit
 pas. Rester sobre par défaut.
 
 ## Mobile
 
 - **`mobile-native`** — ajustements pour qu'un site web se sente natif sur téléphone
-  (essentiel : l'audience Makony est majoritairement mobile).
+  (essentiel : l'audience AOMakity est majoritairement mobile).
 
 ## Composants
 

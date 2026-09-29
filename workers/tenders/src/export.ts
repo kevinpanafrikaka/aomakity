@@ -44,7 +44,7 @@ export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promi
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="makony-tenders-${Date.now()}.csv"`,
+      "Content-Disposition": `attachment; filename="aomakity-tenders-${Date.now()}.csv"`,
     },
   });
 }

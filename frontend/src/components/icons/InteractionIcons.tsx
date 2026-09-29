@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-// Icônes d'interaction propres à Makony : trait arrondi (currentColor) + un détail en vert lime.
+// Icônes d'interaction propres à AOMakity : trait arrondi (currentColor) + un détail en vert lime.
 // Dessinées sur une grille 24×24 ; la taille se règle avec className (ex. « h-4 w-4 »).
 const LIME = "#7CB342";
 

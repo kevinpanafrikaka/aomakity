@@ -9,8 +9,8 @@ function hash(text: string): number {
   return h;
 }
 
-// Règle de Kevin (29/09/2026) : chaque source de Makony a sa fiche dédiée. Quand une source est ajoutée (ligne dans
-// `sources`) sans fiche, on lui en crée une par défaut, gérée par Makony (managed_by = 'makony') ; le texte de
+// Règle de Kevin (29/09/2026) : chaque source de AOMakity a sa fiche dédiée. Quand une source est ajoutée (ligne dans
+// `sources`) sans fiche, on lui en crée une par défaut, gérée par AOMakity (managed_by = 'makony') ; le texte de
 // présentation et la couleur peuvent ensuite être affinés par migration. Ne touche jamais une fiche déjà remplie.
 export async function ensureSourceProfile(env: Env, source: Source & { slug?: string | null }): Promise<void> {
   if (source.slug) return;

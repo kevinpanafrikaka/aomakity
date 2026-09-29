@@ -23,9 +23,9 @@ ${tender.source_url ? `<p><a href="${tender.source_url}">Voir le document source
 // (frontend/src/index.css) sans dépendre d'images/polices externes qu'un client mail pourrait
 // bloquer. Note de réassurance ajoutée par cohérence avec passwordResetEmailMessage.
 export function verificationEmailMessage(code: string): { subject: string; emailBody: string } {
-  const subject = "Ton code de vérification Makony";
+  const subject = "Ton code de vérification AOMakity";
 
-  const emailBody = `<h2>Bienvenue sur Makony</h2>
+  const emailBody = `<h2>Bienvenue sur AOMakity</h2>
 <p>Utilise ce code pour vérifier ton adresse email et créer ton compte :</p>
 <p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
 <p>Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, tu peux ignorer cet email : aucun compte ne sera créé sans ce code.</p>`;
@@ -34,7 +34,7 @@ export function verificationEmailMessage(code: string): { subject: string; email
 }
 
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
-  const subject = "Ton code de réinitialisation Makony";
+  const subject = "Ton code de réinitialisation AOMakity";
 
   const emailBody = `<h2>Réinitialisation de mot de passe</h2>
 <p>Utilise ce code pour choisir un nouveau mot de passe :</p>
@@ -50,8 +50,8 @@ export function passwordResetEmailMessage(code: string): { subject: string; emai
 export function digestEmailMessage(tenders: Tender[]): { subject: string; emailBody: string } {
   const subject =
     tenders.length === 1
-      ? "Ton rapport quotidien Makony : 1 nouvel appel d'offres"
-      : `Ton rapport quotidien Makony : ${tenders.length} nouveaux appels d'offres`;
+      ? "Ton rapport quotidien AOMakity : 1 nouvel appel d'offres"
+      : `Ton rapport quotidien AOMakity : ${tenders.length} nouveaux appels d'offres`;
 
   const items = tenders
     .map((tender) => {
@@ -116,7 +116,7 @@ export function paymentConfirmationEmailMessage(receipt: PaymentReceipt): { subj
   const greeting = receipt.firstName ? `Bonjour ${escapeHtml(receipt.firstName)},` : "Bonjour,";
   const ref = escapeHtml(receipt.reference.slice(0, 8).toUpperCase());
 
-  const subject = `Paiement confirmé : forfait ${planName} Makony`;
+  const subject = `Paiement confirmé : forfait ${planName} AOMakity`;
 
   const row = (label: string, value: string, strong = false) =>
     `<tr><td style="padding:10px 0;border-bottom:1px solid #e7ece3;color:#55654f;">${label}</td><td style="padding:10px 0;border-bottom:1px solid #e7ece3;text-align:right;color:#1f2a22;${strong ? "font-weight:700;" : ""}">${value}</td></tr>`;
@@ -131,7 +131,7 @@ ${row("Date du paiement", fmtDate(receipt.paidAt))}
 ${row("Référence", ref)}
 ${row("Montant payé", amount, true)}
 </table>
-<p style="margin:24px 0;"><a href="https://frontend.makony.workers.dev/app" style="display:inline-block;padding:13px 26px;background:#7cb342;color:#16211a;font-weight:700;text-decoration:none;border-radius:4px;">Ouvrir Makony</a></p>
+<p style="margin:24px 0;"><a href="https://frontend.makony.workers.dev/app" style="display:inline-block;padding:13px 26px;background:#7cb342;color:#16211a;font-weight:700;text-decoration:none;border-radius:4px;">Ouvrir AOMakity</a></p>
 <p style="margin:0;font-size:13px;color:#55654f;">Ce message sert de reçu de paiement. Garde-le si tu en as besoin pour ta comptabilité. Si tu n'es pas à l'origine de ce paiement, réponds à cet email.</p>
 </div>`;
 

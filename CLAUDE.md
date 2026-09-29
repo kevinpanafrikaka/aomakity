@@ -1,4 +1,12 @@
-# Makony
+# AOMakity (anciennement Makony)
+
+**Renommage du 29/09/2026** : le produit s'appelle désormais **AOMakity** (« Makity » = marché en soussou, décision de
+Kevin). Tout ce que voient les utilisateurs (site, emails, pages légales, reçu, CSV) dit AOMakity. **Noms techniques
+volontairement conservés** « makony » : comptes/ressources Cloudflare (workers, `*.makony.workers.dev`, D1, R2
+`makony-raw`/`makony-pdfs`, files), cookies `makony_*_token`, clés sessionStorage `makony:*`, valeur `managed_by='makony'`
+en base, dépôt GitHub. Le domaine `aomakity.com` (libre le 29/09/2026) sera acheté **quand l'app sera finie** (Kevin) :
+d'ici là le site reste sur `frontend.makony.workers.dev`. Les tests de prononciation soussou, la vérification de marque
+(OAPI) et des comptes sociaux restent à faire. Dans ce fichier, « Makony » désigne l'ancien nom ou le compte Cloudflare.
 
 Plateforme d'agrégation d'appels d'offres (publics et privés) pour la Guinée. Centralise les
 AO de plusieurs sources officielles, les résume par IA, et alerte les entreprises abonnées
@@ -9,7 +17,7 @@ Développé par **Kevin** (fondateur solo, ~15-20h/semaine disponibles) sous la 
 depuis fin septembre 2026.
 
 **Règle stricte** : ne jamais mentionner "PaanaHub" dans le frontend/UI (footer, pages,
-emails) sauf demande explicite de Kevin. Le produit s'appelle "Makony", point.
+emails) sauf demande explicite de Kevin. Le produit s'appelle "AOMakity", point.
 
 ## Où trouver les choses
 

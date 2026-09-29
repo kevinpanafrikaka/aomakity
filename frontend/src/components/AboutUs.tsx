@@ -5,7 +5,7 @@ const POINTS = [
     icon: FileSearch,
     text: (
       <>
-        Makony se distingue par sa <span className="font-semibold text-lime">couverture complète</span> des
+        AOMakity se distingue par sa <span className="font-semibold text-lime">couverture complète</span> des
         appels d'offres publics, centralisés depuis plusieurs sources officielles en Guinée.
       </>
     ),
@@ -48,7 +48,7 @@ export default function AboutUs() {
           </h2>
 
           <p className="mt-5 text-ink-soft">
-            Fondée pour apporter des solutions concrètes et innovantes, Makony est ta
+            Fondée pour apporter des solutions concrètes et innovantes, AOMakity est ta
             plateforme de veille pour ne plus jamais rater un appel d'offres en Guinée. Elle
             t'alerte en temps réel afin d'optimiser ton temps et ton énergie.
           </p>

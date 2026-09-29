@@ -5,7 +5,7 @@ import TenderItem, { formatDate } from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import { fetchSource, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
 
-// Fiches publiques des sources : chaque source de Makony a la sienne (créée et gérée par Makony, sans compte
+// Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
 // utilisateur). Pas de connexion requise : la provenance d'un appel d'offres n'est pas un secret.
 
 const CONTACT = "kevinkandet05@gmail.com";
@@ -17,7 +17,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            Makony<span className="text-lime">.</span>
+            AOMakity<span className="text-lime">.</span>
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Mon espace
@@ -49,7 +49,7 @@ export function SourcesListPage() {
     <Shell>
       <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
       <p className="mt-1.5 text-ink-soft">
-        Makony rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
+        AOMakity rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
       </p>
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
@@ -144,7 +144,7 @@ export function SourceDetailPage() {
           <div>
             <h1 className="font-head text-2xl font-bold text-ink">{source.name}</h1>
             <p className="text-sm text-ink-soft">
-              {source.managed_by === "makony" ? "Fiche gérée par Makony" : "Fiche gérée par la source"}
+              {source.managed_by === "makony" ? "Fiche gérée par AOMakity" : "Fiche gérée par la source"}
             </p>
           </div>
         </div>

@@ -57,7 +57,7 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
       env,
       amount,
       transactionId,
-      `Abonnement Makony — Plan ${body.plan} (${PERIOD_LABELS[period]})`,
+      `Abonnement AOMakity — Plan ${body.plan} (${PERIOD_LABELS[period]})`,
       CALLBACK_URL,
       // Le client revient sur le site : la page de retour interroge /status avec cet identifiant.
       `${env.FRONTEND_URL}/paiement/retour?transactionId=${transactionId}`,

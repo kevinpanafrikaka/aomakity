@@ -1,7 +1,7 @@
 # Annonces après le formulaire de profil — textes à valider
 
 Version de travail, à relire par Kevin. Les textes entre `{accolades}` sont remplis par le code avec des valeurs réelles
-(jamais inventées). Règles : « Makony » seulement ; chiffres exacts tirés de la base ; une seule action principale par
+(jamais inventées). Règles : « AOMakity » seulement ; chiffres exacts tirés de la base ; une seule action principale par
 annonce ; ton direct et poli, en « tu » comme sur le site ; aucune promesse chiffrée qu'on ne peut pas tenir.
 
 Variables : `{prenom}`, `{n_ao}` (AO actifs correspondant au profil), `{secteurs}`, `{regions}`, `{heure}` (heure du
@@ -13,14 +13,14 @@ rapport quotidien), `{titre_ao}`, `{region_ao}`, `{n_secteurs}`, `{n_regions}`.
 
 ### 1.1 Free, au moins un AO correspondant
 - Titre : **Ton profil est prêt, {prenom}**
-- Corps : {n_ao} appels d'offres actifs correspondent à ce que tu cherches. Avec Free, tu les retrouves en cherchant dans Makony. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.
+- Corps : {n_ao} appels d'offres actifs correspondent à ce que tu cherches. Avec Free, tu les retrouves en cherchant dans AOMakity. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.
 - Bouton principal : **Activer mes alertes (Pro, 79 000 GNF/mois)**
 - Bouton secondaire : Continuer avec Free
 - Petite ligne : Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.
 
 ### 1.2 Free, un seul AO correspondant (accord au singulier)
 - Titre : **Ton profil est prêt, {prenom}**
-- Corps : 1 appel d'offres actif correspond à ce que tu cherches. Avec Free, tu le retrouves en cherchant dans Makony. Avec Pro, on te prévient dès qu'un nouveau arrive.
+- Corps : 1 appel d'offres actif correspond à ce que tu cherches. Avec Free, tu le retrouves en cherchant dans AOMakity. Avec Pro, on te prévient dès qu'un nouveau arrive.
 - Boutons : identiques à 1.1
 
 ### 1.3 Free, aucun AO correspondant pour l'instant
@@ -32,7 +32,7 @@ rapport quotidien), `{titre_ao}`, `{region_ao}`, `{n_secteurs}`, `{n_regions}`.
 ### 1.4 Pro
 - Titre : **Ton profil est prêt, {prenom}**
 - Corps : Tes alertes portent sur {secteurs} et {regions}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain à {heure}.
-- Bouton principal : **Ouvrir Makony**
+- Bouton principal : **Ouvrir AOMakity**
 
 ### 1.5 Pro, avec plus de choix que la limite du forfait
 - Ajouter sous le corps de 1.4 : Tu as choisi {n_secteurs} secteurs et {n_regions} régions. Ton forfait en suit 3 et 2. Les autres restent enregistrés dans ton profil. Avec Entreprise, ils sont tous actifs.
@@ -41,7 +41,7 @@ rapport quotidien), `{titre_ao}`, `{region_ao}`, `{n_secteurs}`, `{n_regions}`.
 ### 1.6 Entreprise
 - Titre : **Ton profil est prêt, {prenom}**
 - Corps : Alertes instantanées, rapport quotidien, export CSV et WhatsApp sont actifs pour tous tes secteurs et toutes tes régions.
-- Bouton principal : **Ouvrir Makony**
+- Bouton principal : **Ouvrir AOMakity**
 
 ---
 
@@ -70,10 +70,10 @@ rapport quotidien), `{titre_ao}`, `{region_ao}`, `{n_secteurs}`, `{n_regions}`.
 
 ## 3. Emails de bienvenue (sans lien de connexion ; un seul lien vers l'application)
 
-Expéditeur et pied de page : Makony.
+Expéditeur et pied de page : AOMakity.
 
 ### 3.1 Free
-- Objet : Ton profil Makony est prêt
+- Objet : Ton profil AOMakity est prêt
 - Corps :
   Bonjour {prenom},
 
@@ -81,31 +81,31 @@ Expéditeur et pied de page : Makony.
 
   Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Pour être prévenu chaque jour, sans avoir à chercher, passe en Pro.
 
-  Ouvrir Makony
+  Ouvrir AOMakity
 
-  L'équipe Makony
+  L'équipe AOMakity
 
 ### 3.2 Pro
-- Objet : Tes alertes Makony sont actives
+- Objet : Tes alertes AOMakity sont actives
 - Corps :
   Bonjour {prenom},
 
   Tes alertes portent sur {secteurs} et {regions} (les appels d'offres nationaux sont inclus). Ton premier rapport arrive demain à {heure}.
 
-  Ouvrir Makony
+  Ouvrir AOMakity
 
-  L'équipe Makony
+  L'équipe AOMakity
 
 ### 3.3 Entreprise
-- Objet : Bienvenue sur Makony Entreprise
+- Objet : Bienvenue sur AOMakity Entreprise
 - Corps :
   Bonjour {prenom},
 
   Ton organisation {organisation} est enregistrée. Tu reçois les alertes instantanées et le rapport quotidien pour tous tes secteurs et toutes tes régions, avec export CSV et WhatsApp.
 
-  Ouvrir Makony
+  Ouvrir AOMakity
 
-  L'équipe Makony
+  L'équipe AOMakity
 
 ---
 
@@ -119,7 +119,7 @@ Expéditeur et pied de page : Makony.
 ### 4.2 Après le paiement
 - Titre : **Ton forfait Entreprise est actif**
 - Corps : Tes alertes instantanées, ton rapport quotidien, l'export CSV et WhatsApp sont maintenant disponibles.
-- Bouton : Ouvrir Makony
+- Bouton : Ouvrir AOMakity
 
 ---
 

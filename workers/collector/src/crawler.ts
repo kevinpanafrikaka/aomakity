@@ -1,6 +1,6 @@
 import { proxiedFetch } from "./proxy";
 
-const USER_AGENT = "Makony/1.0 (+https://makony.paanahub.com; contact: kevinkandet05@gmail.com)";
+const USER_AGENT = "AOMakity/1.0 (+https://makony.paanahub.com; contact: kevinkandet05@gmail.com)";
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
 

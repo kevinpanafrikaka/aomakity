@@ -39,7 +39,7 @@ export default function Regions() {
             />
             <p className="mt-6 text-ink-soft">
               De Conakry aux hauts plateaux du Fouta Djallon jusqu'à la forêt de
-              Nzérékoré, Makony couvre les 8 régions administratives du pays. Où que soit
+              Nzérékoré, AOMakity couvre les 8 régions administratives du pays. Où que soit
               ton entreprise, tu ne rates aucune opportunité locale.
             </p>
           </div>

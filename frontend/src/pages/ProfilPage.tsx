@@ -68,7 +68,7 @@ const STEP_INFO: Record<1 | 2 | 3, { icon: LucideIcon; title: string; text: stri
   1: {
     icon: UserRound,
     title: "Faisons connaissance",
-    text: "Quelques informations pour que Makony te parle comme à un professionnel de ton métier.",
+    text: "Quelques informations pour que AOMakity te parle comme à un professionnel de ton métier.",
   },
   2: {
     icon: Target,
@@ -270,7 +270,7 @@ export default function ProfilPage() {
     if (current === 1) {
       if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires pour continuer.";
       if (!form.jobRole) return "Choisis ta fonction.";
-      if (!form.usageMode) return "Dis-nous pourquoi tu utilises Makony.";
+      if (!form.usageMode) return "Dis-nous pourquoi tu utilises AOMakity.";
     }
     if (current === 2) {
       if (form.sectors.length === 0) return "Choisis au moins un secteur.";
@@ -281,7 +281,7 @@ export default function ProfilPage() {
       if (!form.marketSize) return "Choisis la taille de marché qui te convient.";
       if (!form.experience) return "Indique ton expérience des marchés publics.";
       if (!form.cityRegion || !form.city) return "Choisis ta région, puis ta ville.";
-      if (!form.referralSource) return "Dis-nous comment tu as connu Makony.";
+      if (!form.referralSource) return "Dis-nous comment tu as connu AOMakity.";
     }
     return null;
   }
@@ -342,7 +342,7 @@ export default function ProfilPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <span className="font-head text-2xl font-bold text-white drop-shadow">
-            Makony<span className="text-lime">.</span>
+            AOMakity<span className="text-lime">.</span>
           </span>
           <div>
             <div key={step} className="animate-step-in">
@@ -389,7 +389,7 @@ export default function ProfilPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
           <div className="relative flex h-full items-end justify-between px-5 pb-4">
             <span className="font-head text-xl font-bold text-white">
-              Makony<span className="text-lime">.</span>
+              AOMakity<span className="text-lime">.</span>
             </span>
             {step < 4 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 3</span>}
           </div>
@@ -430,7 +430,7 @@ export default function ProfilPage() {
             <div>
               <StepBadge n={1} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Qui es-tu ?</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Quelques informations pour personnaliser Makony.</p>
+              <p className="mt-1.5 text-sm text-ink-soft">Quelques informations pour personnaliser AOMakity.</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -445,7 +445,7 @@ export default function ProfilPage() {
             <Fieldset legend="Quelle est ta fonction ?">
               <Choice options={JOB_ROLES} value={form.jobRole} onChange={(v) => update("jobRole", v)} />
             </Fieldset>
-            <Fieldset legend="Tu utilises Makony pour…">
+            <Fieldset legend="Tu utilises AOMakity pour…">
               <Choice options={USAGE_MODES} value={form.usageMode} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
@@ -574,7 +574,7 @@ export default function ProfilPage() {
               </label>
               <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappNumber} onChange={(e) => update("whatsappNumber", e.target.value)} placeholder="+224 6XX XX XX XX" className={`${INPUT_CLASS} mt-1.5`} />
             </div>
-            <Fieldset legend="Comment as-tu connu Makony ?">
+            <Fieldset legend="Comment as-tu connu AOMakity ?">
               <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
@@ -614,7 +614,7 @@ export default function ProfilPage() {
 }
 
 // Annonce de fin de formulaire — textes de docs/annonces-onboarding.md §1. Vert forêt (#16211A) et vert lime
-// (#7CB342), les deux couleurs de Makony. Les blocs apparaissent l'un après l'autre.
+// (#7CB342), les deux couleurs de AOMakity. Les blocs apparaissent l'un après l'autre.
 const FREE_FEATURES = ["Recherche dans tous les appels d'offres", "Résumés IA illimités", "Pas d'alertes"];
 const PRO_FEATURES = ["Rapport quotidien par email", "3 secteurs et 2 régions suivis", "Appels d'offres nationaux inclus"];
 
@@ -689,7 +689,7 @@ function ProfileDone({
   } else if (matchCount === 0) {
     lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans Makony. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
   }
 
   return (
@@ -700,7 +700,7 @@ function ProfileDone({
           <Check className="h-9 w-9 text-lime" strokeWidth={3} aria-hidden="true" />
         </span>
         <h1 className="mt-6 font-head text-[30px] font-bold leading-tight text-ink">{title}</h1>
-        <p className="mt-1.5 text-ink-soft">Voici ce que Makony a déjà trouvé pour toi.</p>
+        <p className="mt-1.5 text-ink-soft">Voici ce que AOMakity a déjà trouvé pour toi.</p>
       </Reveal>
 
       {/* Carte principale : le chiffre, en grand */}
@@ -806,7 +806,7 @@ function ProfileDone({
             </p>
           )}
           <Button href="/app" className="w-full gap-2 sm:w-auto sm:min-w-72">
-            Ouvrir Makony
+            Ouvrir AOMakity
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Button>
         </Reveal>

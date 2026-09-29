@@ -281,9 +281,9 @@ export default function InscriptionPage() {
             {step === "email" && (
               <>
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
-                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur Makony</h1>
+                <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur AOMakity</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Crée ton compte ou connecte-toi : Makony veille pour toi, jour et nuit, afin qu'aucun appel d'offres ne t'échappe.
+                  Crée ton compte ou connecte-toi : AOMakity veille pour toi, jour et nuit, afin qu'aucun appel d'offres ne t'échappe.
                 </p>
 
                 <form onSubmit={handleEmailSubmit} className="mt-8 space-y-4">
@@ -337,7 +337,7 @@ export default function InscriptionPage() {
                   >
                     conditions d'utilisation
                   </a>{" "}
-                  de Makony. Consulte aussi nos{" "}
+                  de AOMakity. Consulte aussi nos{" "}
                   <a
                     href="/mentions-legales"
                     target="_blank"

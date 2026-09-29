@@ -47,7 +47,7 @@ export default function Hero() {
             Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
           </h1>
           <p className="mt-5 text-lg text-white/80">
-            Makony centralise les appels d'offres publics de plusieurs sources et t'alerte
+            AOMakity centralise les appels d'offres publics de plusieurs sources et t'alerte
             dès qu'une opportunité correspond à ton activité.
           </p>
 

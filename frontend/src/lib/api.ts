@@ -249,7 +249,7 @@ export async function fetchTenders(
   return { tenders: data.tenders, total: data.pagination.total };
 }
 
-// Fiche publique d'une source (« compte » dédié, créé et géré par Makony).
+// Fiche publique d'une source (« compte » dédié, créé et géré par AOMakity).
 export interface SourceProfile {
   id: string;
   slug: string;
