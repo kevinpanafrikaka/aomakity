@@ -31,7 +31,7 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 // Plutôt que d'échouer et de brûler une tentative de la file, on attend un peu et on relance dans la même
 // invocation (l'attente est du temps d'horloge, pas du temps de calcul). Le quota journalier (10 min/jour)
 // renvoie un autre message ("time limit exceeded for today") : on ne réessaie pas ici, voir index.ts.
-const LAUNCH_ATTEMPTS = 4;
+const LAUNCH_ATTEMPTS = 2;
 const LAUNCH_WAIT_MS = 22000;
 
 async function launchBrowser(env: Env) {
