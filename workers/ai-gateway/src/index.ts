@@ -60,6 +60,9 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     result = await callWorkersAI(env, body.prompt);
   } catch (err) {
     errors.push(`Workers AI: ${String(err)}`);
+    // Trace de la cause : sans elle, on ne peut pas distinguer un quota épuisé (AiError 4006) d'une
+    // autre panne quand le renfort prend le relais (constaté le 29/09/2026).
+    console.log(JSON.stringify({ level: "log", worker: "ai-gateway", message: `Workers AI local échoué : ${String(err).slice(0, 200)}` }));
   }
   if (!result && remoteConfigured(env)) {
     try {
