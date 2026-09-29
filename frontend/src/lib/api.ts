@@ -121,24 +121,3 @@ export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean 
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return { isNewUser: data.isNewUser ?? false };
 }
-
-// Toujours { ok: true } côté serveur, que l'email existe ou non (pas d'énumération de comptes).
-export async function forgotPassword(email: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/auth/forgot-password`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-  });
-  const data = (await response.json()) as { ok: boolean; error?: { message: string } };
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-}
-
-export async function resetPassword(token: string, newPassword: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/auth/reset-password`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, newPassword }),
-  });
-  const data = (await response.json()) as { ok: boolean; error?: { message: string } };
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-}
