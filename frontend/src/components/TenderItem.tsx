@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Building2, Calendar, ExternalLink, MapPin, Tag } from "lucide-react";
+import { Building2, Calendar, ExternalLink, Globe, MapPin, Tag } from "lucide-react";
 import type { SourceProfile, TenderCard } from "../lib/api";
-import SourceBadge from "./SourceBadge";
+import { SourceAvatar } from "./SourceBadge";
 import { SaveButton, ShareButton, StatsRow } from "./TenderActions";
 import { daysUntil, deadlineLabel, isRecent, timeAgo } from "../lib/dates";
 
@@ -32,18 +32,31 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
 
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
-      {source && <div className="h-1" style={{ backgroundColor: source.accent_color ?? "transparent" }} aria-hidden="true" />}
-
       <div className="px-4 pt-3 sm:px-5">
-        <div className="flex items-center justify-between gap-2">
-          {source ? <SourceBadge source={source} /> : <span />}
-          <span className="flex items-center gap-2 text-xs text-ink-soft">
-            {isRecent(tender.published_at) && <span className="rounded-full bg-lime/15 px-2 py-0.5 font-bold text-[#4f7a22]">Nouveau</span>}
-            {timeAgo(tender.published_at)}
-          </span>
+        <div className="flex items-center gap-3">
+          {source && (
+            <a href={`/sources/${source.slug}`} aria-label={`Fiche de ${source.name}`} className="shrink-0">
+              <SourceAvatar source={source} size={40} />
+            </a>
+          )}
+          <div className="min-w-0 leading-tight">
+            {source && (
+              <a href={`/sources/${source.slug}`} className="block truncate text-[15px] font-bold text-ink hover:underline">
+                {source.name}
+              </a>
+            )}
+            <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+              {timeAgo(tender.published_at)}
+              <span aria-hidden="true">·</span>
+              <Globe className="h-3.5 w-3.5" aria-label="Public" />
+              {isRecent(tender.published_at) && (
+                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
+              )}
+            </span>
+          </div>
         </div>
 
-        <h3 className="mt-1 !font-sans text-[19px] font-bold leading-snug text-ink">
+        <h3 className="mt-3 !font-sans text-[19px] font-bold leading-snug text-ink">
           <a href={`/ao/${encodeURIComponent(tender.id)}`} className="hover:text-lime">
             {tender.title}
           </a>
