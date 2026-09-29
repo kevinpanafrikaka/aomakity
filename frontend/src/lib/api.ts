@@ -448,22 +448,6 @@ export async function deleteProfileImage(target: "avatar" | "logo"): Promise<voi
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }
 
-export interface ActivityDay {
-  date: string; // AAAA-MM-JJ
-  count: number;
-}
-
-// Arrivées des 7 derniers jours pour les filtres du profil (graphique de la carte du haut de l'accueil).
-export async function fetchActivity(filters: { sectors: string[]; regions: string[]; marketTypes: string[] }): Promise<ActivityDay[]> {
-  const params = new URLSearchParams();
-  if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
-  if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
-  if (filters.marketTypes.length > 0) params.set("procurementTypes", filters.marketTypes.join(","));
-  const response = await fetch(`${API_URL}/api/tenders/activity?${params}`);
-  if (!response.ok) throw new Error(`API ${response.status}`);
-  return ((await response.json()) as { days: ActivityDay[] }).days;
-}
-
 export async function logoutUser(): Promise<void> {
   setSessionHint(false);
   await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
