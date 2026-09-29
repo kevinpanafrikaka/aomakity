@@ -128,3 +128,82 @@ export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean 
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return { isNewUser: data.isNewUser ?? false };
 }
+
+export type Plan = "free" | "pro" | "entreprise";
+
+export interface MyProfile {
+  plan: Plan;
+  firstName: string | null;
+  profileCompleted: boolean;
+  sectors: string[];
+  regions: string[];
+  marketTypes: string[];
+}
+
+// 401 → null (pas connecté) : la page /profil renvoie alors vers /inscription.
+export async function fetchMyProfile(): Promise<MyProfile | null> {
+  const response = await fetch(`${API_URL}/api/users/me`, { credentials: "include" });
+  if (response.status === 401) return null;
+  const data = (await response.json()) as {
+    ok: boolean;
+    user?: { plan: Plan; first_name: string | null };
+    profileCompleted?: boolean;
+    profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
+    error?: { message: string };
+  };
+  if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return {
+    plan: data.user.plan,
+    firstName: data.user.first_name,
+    profileCompleted: data.profileCompleted ?? false,
+    sectors: data.profile?.sectors ?? [],
+    regions: data.profile?.regions ?? [],
+    marketTypes: data.profile?.marketTypes ?? [],
+  };
+}
+
+export interface ProfileForm {
+  firstName: string;
+  lastName: string;
+  jobRole: string;
+  usageMode: string;
+  sectors: string[];
+  regions: string[];
+  allRegions: boolean;
+  marketTypes: string[];
+  marketSize: string;
+  experience: string;
+  cityRegion: string;
+  city: string;
+  freeDescription: string;
+  whatsappNumber: string;
+  referralSource: string;
+}
+
+export async function submitProfile(form: ProfileForm): Promise<void> {
+  const response = await fetch(`${API_URL}/api/users/me/profile`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...form,
+      freeDescription: form.freeDescription.trim() || null,
+      whatsappNumber: form.whatsappNumber.trim() || null,
+    }),
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+// Nombre d'AO actifs correspondant au profil (écran de fin du formulaire).
+export async function fetchMatchCount(sectors: string[], regions: string[], types: string[]): Promise<number> {
+  const params = new URLSearchParams({
+    sectors: sectors.join(","),
+    regions: regions.join(","),
+    procurementTypes: types.join(","),
+  });
+  const response = await fetch(`${API_URL}/api/tenders/count?${params}`);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { total: number };
+  return data.total;
+}

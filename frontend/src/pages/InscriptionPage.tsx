@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
 import {
   checkEmailExists,
+  fetchMyProfile,
   forgotPassword,
   loginUser,
   registerUser,
@@ -50,6 +52,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 }
 
 export default function InscriptionPage() {
+  const navigate = useNavigate();
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -91,6 +94,23 @@ export default function InscriptionPage() {
     }
   }
 
+  // Après une connexion ou une création de compte réussie : un profil pas encore rempli mène au formulaire
+  // (/profil) ; sinon on affiche l'écran de confirmation habituel. Si la lecture du profil échoue, on ne bloque
+  // pas l'utilisateur : le formulaire lui sera proposé à sa prochaine connexion.
+  async function finishAuth(kind: DoneKind) {
+    setDoneKind(kind);
+    try {
+      const profile = await fetchMyProfile();
+      if (profile && !profile.profileCompleted) {
+        navigate("/profil", { replace: true });
+        return;
+      }
+    } catch {
+      // repli : écran de confirmation
+    }
+    setStep("done");
+  }
+
   async function handlePasswordSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -98,13 +118,11 @@ export default function InscriptionPage() {
     try {
       if (step === "login") {
         await loginUser(email, password);
-        setDoneKind("login");
-        setStep("done");
+        await finishAuth("login");
       } else {
         await registerUser(email, password, ticket);
         setTicket("");
-        setDoneKind("verified");
-        setStep("done");
+        await finishAuth("verified");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
@@ -185,9 +203,8 @@ export default function InscriptionPage() {
     }
   }
 
-  function handleGoogleSuccess() {
-    setDoneKind("google");
-    setStep("done");
+  async function handleGoogleSuccess() {
+    await finishAuth("google");
   }
 
   // "Retour" (en haut à droite) : depuis l'étape mot de passe on revient à l'email ; depuis
