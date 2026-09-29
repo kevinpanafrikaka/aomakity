@@ -51,9 +51,13 @@ export default function Hero() {
             dès qu'une opportunité correspond à ton activité.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button href="/inscription">Commencer gratuitement</Button>
-            <Button href="#comment-ca-marche" variant="secondary">
+          {/* Mobile : empilés, même largeur et même hauteur (avant, le texte plus long du 2e bouton
+              les rendait inégaux). À partir de sm : côte à côte, largeur naturelle. */}
+          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Button href="/inscription" className="w-full text-center sm:w-auto">
+              Commencer gratuitement
+            </Button>
+            <Button href="#comment-ca-marche" variant="secondary" className="w-full text-center sm:w-auto">
               Voir comment ça marche →
             </Button>
           </div>

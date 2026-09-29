@@ -126,7 +126,7 @@ export default function InscriptionPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-darker/70 to-transparent" />
         </div>
 
-        <main className="relative flex flex-1 items-center justify-center px-6 py-12 sm:py-16">
+        <main className="relative flex flex-1 items-center justify-center px-6 pb-12 pt-20 sm:py-16">
           {step !== "done" && (
             <button
               type="button"
