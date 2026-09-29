@@ -95,7 +95,7 @@ export default function Dropdown({
 
   const trigger =
     variant === "plain"
-      ? "h-9 gap-1 rounded-lg px-1 text-[13px] font-bold text-ink hover:bg-[#f0f3ee]"
+      ? "h-9 min-w-[7.5rem] gap-1 rounded-lg px-2 text-[13px] font-bold text-ink hover:bg-[#f0f3ee]"
       : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
           hasValue ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-lime"
         }`;
@@ -122,7 +122,7 @@ export default function Dropdown({
         <>
           <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 ${variant === "plain" ? "sm:w-max sm:min-w-[9rem]" : "sm:w-full"} sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
+            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 sm:w-full sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
               align === "right" ? "sm:right-0" : "sm:left-0"
             }`}
           >
