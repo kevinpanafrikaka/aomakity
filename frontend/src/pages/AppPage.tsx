@@ -5,7 +5,9 @@ import AppLayout, { type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
 import TenderItem from "../components/TenderItem";
-import { Bell } from "lucide-react";
+import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { buildGreeting, partOfDay } from "../lib/greeting";
+import { daysUntil } from "../lib/dates";
 import {
   fetchFavorites,
   fetchFollowedSlugs,
@@ -31,6 +33,12 @@ const TABS: Array<[Tab, string]> = [
   ["enregistres", "Enregistrés"],
 ];
 
+function DayIcon({ hour }: { hour: number }) {
+  const part = partOfDay(hour);
+  const Icon = part === "matin" ? Sun : part === "apres-midi" ? Sunset : Moon;
+  return <Icon className="h-4 w-4 text-lime" aria-hidden="true" />;
+}
+
 export default function AppPage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
@@ -47,7 +55,7 @@ export default function AppPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number } | null>(null);
+  const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number; nearestDays: number | null } | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 350);
@@ -83,8 +91,11 @@ export default function AppPage() {
       fetchTenders(1, 1, profile),
       fetchTenders(1, 1, profile, undefined, { deadlineWithin: 7 }),
       fetchTenders(1, 1, profile, undefined, { publishedWithin: 0 }),
+      fetchTenders(1, 1, profile, undefined, { sort: "deadline", deadlineWithin: 30 }),
     ])
-      .then(([forYou, soon, today]) => setCounts({ forYou: forYou.total, soon: soon.total, today: today.total }))
+      .then(([forYou, soon, today, nearest]) =>
+        setCounts({ forYou: forYou.total, soon: soon.total, today: today.total, nearestDays: daysUntil(nearest.tenders[0]?.deadline_at ?? null) })
+      )
       .catch(() => undefined);
   }, [me]);
 
@@ -174,6 +185,15 @@ export default function AppPage() {
     await logoutUser().catch(() => undefined);
     navigate("/", { replace: true });
   }
+
+  const greeting = buildGreeting({
+    firstName: me?.firstName ?? null,
+    hour: new Date().getHours(),
+    forYou: counts?.forYou ?? 0,
+    soon: counts?.soon ?? 0,
+    today: counts?.today ?? 0,
+    nearestDays: counts?.nearestDays ?? null,
+  });
 
   const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
 
@@ -273,66 +293,86 @@ export default function AppPage() {
       )}
 
       {tab === "pour-toi" && !query ? (
-        <section className="mt-4 rounded-xl border border-line bg-white p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-[13px] font-semibold text-ink-soft first-letter:uppercase">
-                {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
+        <section className="mt-4 overflow-hidden rounded-xl border border-line bg-white">
+          <div className="bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5">
+            <div className="flex items-start justify-between gap-3">
+              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft first-letter:uppercase">
+                <DayIcon hour={new Date().getHours()} />
+                <span className="first-letter:uppercase">
+                  {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
+                </span>
               </p>
-              <h1 className="font-head text-2xl font-bold text-ink">{heading}</h1>
-            </div>
-            <a
-              href={me.plan === "free" ? "/abonnement?plan=pro" : "/alertes"}
-              className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-[#f0f3ee] hover:text-ink"
-            >
-              <Bell className="h-4 w-4 text-lime" aria-hidden="true" />
-              {me.plan === "free" ? "Activer les alertes" : "Mes alertes"}
-            </a>
-          </div>
-
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:gap-3">
-            {(
-              [
-                { key: "you", value: counts?.forYou, label: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS },
-                {
-                  key: "soon",
-                  value: counts?.soon,
-                  label: "se terminent cette semaine",
-                  active: filters.deadline === "7" && filters.sort === "deadline",
-                  apply: { ...NO_FILTERS, deadline: "7", sort: "deadline" } as FeedFilters,
-                },
-                {
-                  key: "today",
-                  value: counts?.today,
-                  label: "nouveaux aujourd'hui",
-                  active: filters.published === "today",
-                  apply: { ...NO_FILTERS, published: "today" } as FeedFilters,
-                },
-              ] as const
-            ).map((tile) => (
-              <button
-                key={tile.key}
-                type="button"
-                onClick={() => setFilters(tile.apply)}
-                aria-pressed={tile.active}
-                className={`cursor-pointer rounded-xl border p-3 text-left transition-colors ${
-                  tile.active ? "border-lime bg-lime/10" : "border-line bg-[#f7f9f5] hover:border-lime"
-                }`}
+              <a
+                href={me.plan === "free" ? "/abonnement?plan=pro" : "/alertes"}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink"
               >
-                <span className="block font-head text-2xl font-bold leading-none text-ink sm:text-3xl">{tile.value ?? "–"}</span>
-                <span className="mt-1.5 block text-xs font-semibold leading-tight text-ink-soft sm:text-[13px]">{tile.label}</span>
-              </button>
-            ))}
+                <Bell className="h-4 w-4 text-lime" aria-hidden="true" />
+                {me.plan === "free" ? "Activer les alertes" : "Mes alertes"}
+              </a>
+            </div>
+            <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
+            <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
+              {counts ? greeting.sentence : "Chargement de ton résumé…"}
+            </p>
           </div>
 
-          <div className="mt-4 border-t border-line pt-3">
-            <FilterBar filters={filters} onChange={setFilters} />
+          <div className="px-4 pb-4 sm:px-5">
+            <div className="-mt-1 grid grid-cols-3 gap-2 sm:gap-3">
+              {(
+                [
+                  { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS, urgent: false },
+                  {
+                    key: "soon",
+                    icon: CalendarClock,
+                    value: counts?.soon,
+                    label: "se terminent cette semaine",
+                    active: filters.deadline === "7" && filters.sort === "deadline",
+                    apply: { ...NO_FILTERS, deadline: "7", sort: "deadline" } as FeedFilters,
+                    urgent: !!counts && counts.soon > 0 && counts.nearestDays !== null && counts.nearestDays <= 3,
+                  },
+                  {
+                    key: "today",
+                    icon: Spark,
+                    value: counts?.today,
+                    label: "nouveaux aujourd'hui",
+                    active: filters.published === "today",
+                    apply: { ...NO_FILTERS, published: "today" } as FeedFilters,
+                    urgent: false,
+                  },
+                ] as const
+              ).map((tile) => {
+                const Icon = tile.icon;
+                return (
+                  <button
+                    key={tile.key}
+                    type="button"
+                    onClick={() => setFilters(tile.apply)}
+                    aria-pressed={tile.active}
+                    className={`cursor-pointer rounded-xl border bg-white p-3 text-left shadow-[0_1px_2px_rgba(22,33,26,0.05)] transition hover:-translate-y-px hover:shadow-md ${
+                      tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
+                    }`}
+                  >
+                    <span className="flex items-center justify-between">
+                      <span className={`font-head text-2xl font-bold leading-none sm:text-3xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
+                      <span className={`inline-flex h-8 w-8 items-center justify-center rounded-full ${tile.urgent ? "bg-red-50 text-red-600" : "bg-lime/15 text-[#4f7a22]"}`}>
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                    </span>
+                    <span className="mt-2 block text-xs font-semibold leading-tight text-ink-soft sm:text-[13px]">{tile.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-4 border-t border-line pt-3">
+              <FilterBar filters={filters} onChange={setFilters} />
+            </div>
+            {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
+              <p className="mt-3 text-sm font-semibold text-ink-soft" aria-live="polite">
+                {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
+              </p>
+            )}
           </div>
-          {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
-            <p className="mt-3 text-sm font-semibold text-ink-soft" aria-live="polite">
-              {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
-            </p>
-          )}
         </section>
       ) : (
         <div className="mt-4">
