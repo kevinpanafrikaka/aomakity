@@ -32,7 +32,7 @@ function parsePublishedWithin(value: string | null): number | undefined {
   return Number.isInteger(days) && days >= 0 && days <= 30 ? days : undefined;
 }
 
-function parseSearchParams(url: URL): SearchParams {
+export function parseSearchParams(url: URL): SearchParams {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(url.searchParams.get("pageSize") ?? String(DEFAULT_PAGE_SIZE)) || DEFAULT_PAGE_SIZE));
 

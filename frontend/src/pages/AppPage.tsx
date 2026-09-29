@@ -3,12 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
+import ActivityChart from "../components/app/ActivityChart";
 import RightRail from "../components/app/RightRail";
 import TenderItem from "../components/TenderItem";
-import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { Bell, CalendarClock, ChevronRight, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
 import { buildGreeting, partOfDay } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
+  fetchActivity,
   fetchFavorites,
   fetchFollowedSlugs,
   fetchMyProfile,
@@ -16,6 +18,7 @@ import {
   fetchTenders,
   logoutUser,
   markSourceSeen,
+  type ActivityDay,
   type MyProfile,
   type SourceProfile,
   type TenderCard,
@@ -55,7 +58,8 @@ export default function AppPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number; nearestDays: number | null } | null>(null);
+  const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number; nearestDays: number | null; nearest: { id: string; title: string } | null } | null>(null);
+  const [activity, setActivity] = useState<ActivityDay[] | null>(null);
 
   useEffect(() => {
     const timer = setTimeout(() => setQuery(search.trim()), 350);
@@ -94,9 +98,16 @@ export default function AppPage() {
       fetchTenders(1, 1, profile, undefined, { sort: "deadline", deadlineWithin: 30 }),
     ])
       .then(([forYou, soon, today, nearest]) =>
-        setCounts({ forYou: forYou.total, soon: soon.total, today: today.total, nearestDays: daysUntil(nearest.tenders[0]?.deadline_at ?? null) })
+        setCounts({
+          forYou: forYou.total,
+          soon: soon.total,
+          today: today.total,
+          nearestDays: daysUntil(nearest.tenders[0]?.deadline_at ?? null),
+          nearest: nearest.tenders[0] ? { id: nearest.tenders[0].id, title: nearest.tenders[0].title } : null,
+        })
       )
       .catch(() => undefined);
+    fetchActivity(profile).then(setActivity).catch(() => undefined);
   }, [me]);
 
   const load = useCallback(
@@ -310,14 +321,37 @@ export default function AppPage() {
                 {me.plan === "free" ? "Activer les alertes" : "Mes alertes"}
               </a>
             </div>
-            <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
-            <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
-              {counts ? greeting.sentence : "Chargement de ton résumé…"}
-            </p>
+            <div className="mt-1 grid gap-4 md:grid-cols-[minmax(0,1fr)_230px] md:items-end">
+              <div>
+                <h1 className="font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
+                <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
+                  {counts ? greeting.sentence : "Chargement de ton résumé…"}
+                </p>
+              </div>
+              {activity && <ActivityChart days={activity} />}
+            </div>
           </div>
 
           <div className="px-4 pb-4 sm:px-5">
-            <div className="-mt-1 grid grid-cols-3 gap-2 sm:gap-3">
+            {counts?.nearest && counts.nearestDays !== null && counts.nearestDays <= 7 && (
+              <a
+                href={`/ao/${encodeURIComponent(counts.nearest.id)}`}
+                className="mb-3 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 hover:border-red-300"
+              >
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-red-600">
+                  <CalendarClock className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs font-bold uppercase tracking-wide text-red-700">
+                    Prochaine échéance · {counts.nearestDays <= 0 ? "aujourd'hui" : counts.nearestDays === 1 ? "demain" : `dans ${counts.nearestDays} jours`}
+                  </span>
+                  <span className="block truncate text-sm font-semibold text-ink">{counts.nearest.title}</span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-red-400" aria-hidden="true" />
+              </a>
+            )}
+
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {(
                 [
                   { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS, urgent: false },
@@ -364,7 +398,29 @@ export default function AppPage() {
               })}
             </div>
 
-            <div className="mt-4 border-t border-line pt-3">
+            {me.sectors.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-ink-soft">Tes secteurs</span>
+                {me.sectors.slice(0, 6).map((sector) => {
+                  const active = filters.sector === sector;
+                  return (
+                    <button
+                      key={sector}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setFilters({ ...filters, sector: active ? "" : sector })}
+                      className={`min-h-9 cursor-pointer rounded-full border px-3 text-sm font-semibold transition-colors ${
+                        active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+                      }`}
+                    >
+                      {sector}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-3 border-t border-line pt-3">
               <FilterBar filters={filters} onChange={setFilters} />
             </div>
             {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (

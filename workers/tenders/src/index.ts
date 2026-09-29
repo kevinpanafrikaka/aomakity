@@ -7,6 +7,7 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
+import { recentActivity } from "./activity";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen } from "./sources";
 import { recordEvent } from "./stats";
 
@@ -63,6 +64,9 @@ export default {
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
       return toggleFollow(env, auth, segments[2] as string);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "activity") {
+      return recentActivity(env, url);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
       return countMatching(env, url);

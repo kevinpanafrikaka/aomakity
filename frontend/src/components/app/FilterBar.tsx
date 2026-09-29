@@ -43,7 +43,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" role="group" aria-label="Filtres et tri">
       <div className="min-w-0 sm:flex-1">
-        <div className="flex items-center gap-2">
+        <div className={`items-center gap-2 ${anyActive ? "flex" : "flex sm:hidden"}`}>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -53,14 +53,13 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
             <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
             Filtres{activeCount > 0 && ` (${activeCount})`}
           </button>
-          <span className="hidden text-sm font-semibold text-ink-soft sm:inline">Affiner</span>
           {anyActive && (
             <button type="button" onClick={() => onChange(NO_FILTERS)} className="ml-auto min-h-10 cursor-pointer px-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime sm:ml-1">
               Tout effacer
             </button>
           )}
         </div>
-        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-2 sm:grid sm:grid-cols-4`}>
+        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:grid sm:grid-cols-4 ${anyActive ? "" : "sm:mt-0"}`}>
           <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
             <option value="">Secteur</option>
             {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
