@@ -1,5 +1,5 @@
 import type { Env, TransactionRow } from "./types";
-import { CURRENT_PERIOD_DAYS } from "./plans";
+import { PERIOD_DAYS } from "./plans";
 import { verifySignature } from "./hmac";
 
 interface ChapChapPayWebhookPayload {
@@ -18,7 +18,16 @@ async function logRawWebhook(env: Env, rawBody: string): Promise<void> {
 }
 
 async function activateSubscription(env: Env, transaction: TransactionRow): Promise<void> {
-  const currentPeriodEnd = new Date(Date.now() + CURRENT_PERIOD_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // Renouvellement du même forfait encore actif : la nouvelle période s'ajoute à la fin de la précédente (le
+  // client ne perd pas les jours restants). Changement de forfait ou abonnement expiré : elle part de maintenant.
+  const existing = await env.DB.prepare(`SELECT plan, status, current_period_end FROM subscriptions WHERE user_id = ?`)
+    .bind(transaction.user_id)
+    .first<{ plan: string; status: string; current_period_end: string }>();
+  const now = Date.now();
+  const previousEnd = existing ? Date.parse(existing.current_period_end) : NaN;
+  const renewing = existing?.status === "active" && existing.plan === transaction.plan && previousEnd > now;
+  const start = renewing ? previousEnd : now;
+  const currentPeriodEnd = new Date(start + PERIOD_DAYS[transaction.period ?? "monthly"] * 24 * 60 * 60 * 1000).toISOString();
 
   await env.DB.prepare(
     `INSERT INTO subscriptions (id, user_id, plan, status, current_period_end) VALUES (?, ?, ?, 'active', ?)

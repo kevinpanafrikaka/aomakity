@@ -6,6 +6,7 @@ export interface Env {
   CHAPCHAPPAY_ENCRYPTION_PASSWORD: string;
   INTERNAL_SECRET: string;
   JWT_SECRET: string;
+  FRONTEND_URL: string; // adresse du site, pour les pages de retour après paiement
 }
 
 export interface AuthedUser {
@@ -15,9 +16,11 @@ export interface AuthedUser {
 }
 
 export type Plan = "pro" | "entreprise";
+export type Period = "monthly" | "annual";
 
 export interface InitiateRequest {
   plan: Plan;
+  period?: Period; // « monthly » par défaut
 }
 
 export interface TransactionRow {
@@ -25,6 +28,7 @@ export interface TransactionRow {
   user_id: string;
   company_id: string;
   plan: Plan;
+  period: Period;
   amount: number;
   currency: string;
   status: "pending" | "success" | "failed";

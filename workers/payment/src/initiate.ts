@@ -1,10 +1,8 @@
 import type { AuthedUser, Env, InitiateRequest } from "./types";
-import { PLAN_PRICES } from "./plans";
+import { PERIOD_LABELS, PLAN_PRICES } from "./plans";
 import { createEcommerceOperation } from "./chapchappay-client";
 
 const CALLBACK_URL = "https://payment.makony.workers.dev/webhooks/chapchappay";
-// Placeholder — à remplacer par la vraie page de retour une fois le frontend construit.
-const RETURN_URL = "https://makony.paanahub.com/payment/return";
 
 export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest): Promise<Response> {
   if (body.plan !== "pro" && body.plan !== "entreprise") {
@@ -38,15 +36,20 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
     }
   }
 
-  const amount = PLAN_PRICES[body.plan];
+  const period = body.period ?? "monthly";
+  if (period !== "monthly" && period !== "annual") {
+    return Response.json({ ok: false, error: { code: "bad_request", message: "period doit être 'monthly' ou 'annual'" } }, { status: 400 });
+  }
+
+  const amount = PLAN_PRICES[body.plan][period];
   // order_id chez ChapChapPay — doit être alphanumérique/-/_, 4-64 caractères ; un UUID
   // convient, et sert aussi à retrouver la transaction depuis le webhook (voir webhook.ts).
   const transactionId = crypto.randomUUID();
 
   await env.DB.prepare(
-    `INSERT INTO transactions (id, user_id, company_id, plan, amount, currency, status) VALUES (?, ?, ?, ?, ?, 'GNF', 'pending')`
+    `INSERT INTO transactions (id, user_id, company_id, plan, period, amount, currency, status) VALUES (?, ?, ?, ?, ?, ?, 'GNF', 'pending')`
   )
-    .bind(transactionId, auth.userId, auth.companyId, body.plan, amount)
+    .bind(transactionId, auth.userId, auth.companyId, body.plan, period, amount)
     .run();
 
   try {
@@ -54,10 +57,11 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
       env,
       amount,
       transactionId,
-      `Abonnement Makony — Plan ${body.plan}`,
+      `Abonnement Makony — Plan ${body.plan} (${PERIOD_LABELS[period]})`,
       CALLBACK_URL,
-      RETURN_URL,
-      RETURN_URL
+      // Le client revient sur le site : la page de retour interroge /status avec cet identifiant.
+      `${env.FRONTEND_URL}/paiement/retour?transactionId=${transactionId}`,
+      `${env.FRONTEND_URL}/abonnement?plan=${body.plan}&period=${period}&annule=1`
     );
 
     await env.DB.prepare(`UPDATE transactions SET provider_ref = ?, updated_at = datetime('now') WHERE id = ?`)

@@ -2,6 +2,14 @@ name = "payment"
 main = "src/index.ts"
 compatibility_date = "2026-09-24"
 
+[vars]
+# Adresse du site : les pages de retour après paiement en dépendent (initiate.ts).
+FRONTEND_URL = "https://frontend.makony.workers.dev"
+
+[triggers]
+# Expire chaque jour les abonnements dont la période est écoulée (subscription.ts).
+crons = ["0 3 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "db-payments"

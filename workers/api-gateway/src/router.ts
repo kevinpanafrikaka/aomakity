@@ -34,6 +34,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   }
 
   if (pathname === "/api/payment/initiate") return { service: env.PAYMENT, path: "/initiate", requireAdmin: false };
+  if (pathname === "/api/payment/subscription") return { service: env.PAYMENT, path: "/subscription", requireAdmin: false };
   if (pathname === "/api/payment/status") return { service: env.PAYMENT, path: "/status", requireAdmin: false };
 
   return null;

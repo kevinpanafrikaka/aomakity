@@ -4,6 +4,7 @@ import { initiate } from "./initiate";
 import { getStatus } from "./status";
 import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
+import { expireSubscriptions, getSubscription } from "./subscription";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -35,6 +36,17 @@ export default {
       return getStatus(env, auth, transactionId);
     }
 
+    if (request.method === "GET" && url.pathname === "/subscription") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return getSubscription(env, auth);
+    }
+
     return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
+  },
+
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    const expired = await expireSubscriptions(env);
+    console.log(JSON.stringify({ level: "info", worker: "payment", message: `Abonnements expirés : ${expired}` }));
   },
 };
