@@ -55,6 +55,7 @@ export default function AppPage() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
   const sentinelRef = useRef<HTMLDivElement>(null);
+  const feedRef = useRef<HTMLDivElement>(null);
   const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number; nearestDays: number | null } | null>(null);
 
   useEffect(() => {
@@ -185,6 +186,16 @@ export default function AppPage() {
     fresh.forEach((source) => markSourceSeen(source.slug));
     setSources((all) => all.map((source) => (source.following ? { ...source, new_count: 0 } : source)));
   }, [tab, sources]);
+
+  // Clic sur une tuile : applique son filtre ; un second clic sur une tuile déjà active le retire (sauf « pour toi », qui
+  // est l'état normal). Si les filtres et le fil sont loin sous l'écran (mobile), on y amène doucement : les filtres, « Tout effacer » et les premiers résultats restent visibles.
+  function selectTile(key: string, active: boolean, apply: FeedFilters) {
+    setFilters(active && key !== "you" ? NO_FILTERS : apply);
+    const feed = feedRef.current;
+    if (feed && feed.getBoundingClientRect().top > window.innerHeight * 0.55) {
+      feed.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
 
   async function handleLogout() {
     await logoutUser().catch(() => undefined);
@@ -350,7 +361,7 @@ export default function AppPage() {
                   <button
                     key={tile.key}
                     type="button"
-                    onClick={() => setFilters(tile.apply)}
+                    onClick={() => selectTile(tile.key, tile.active, tile.apply)}
                     aria-pressed={tile.active}
                     className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-left transition hover:border-lime ${
                       tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
@@ -364,12 +375,19 @@ export default function AppPage() {
               })}
             </div>
 
-            <div className="mt-3 border-t border-line pt-3">
+            <div ref={feedRef} className="mt-3 scroll-mt-16 border-t border-line pt-3">
               <FilterBar filters={filters} onChange={setFilters} />
             </div>
             {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
-              <p className="mt-3 text-sm font-semibold text-ink-soft" aria-live="polite">
-                {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
+              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-ink-soft" aria-live="polite">
+                <span>{loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}</span>
+                <button
+                  type="button"
+                  onClick={() => setFilters(NO_FILTERS)}
+                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#f0f3ee] px-3 text-ink hover:bg-line"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" /> Tout effacer
+                </button>
               </p>
             )}
           </div>

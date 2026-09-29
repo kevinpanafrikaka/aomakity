@@ -38,28 +38,22 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
   const [open, setOpen] = useState(false);
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const activeCount = [filters.sector, filters.region, filters.type, filters.deadline, filters.published].filter(Boolean).length;
-  const anyActive = activeCount > 0 || filters.sort !== "auto";
 
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" role="group" aria-label="Filtres et tri">
       <div className="min-w-0 sm:flex-1">
-        <div className={`items-center gap-2 ${anyActive ? "flex" : "flex sm:hidden"}`}>
+        <div className="flex items-center gap-2 sm:hidden">
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink"
           >
             <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
             Filtres{activeCount > 0 && ` (${activeCount})`}
           </button>
-          {anyActive && (
-            <button type="button" onClick={() => onChange(NO_FILTERS)} className="ml-auto min-h-10 cursor-pointer px-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime sm:ml-1">
-              Tout effacer
-            </button>
-          )}
         </div>
-        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:grid sm:grid-cols-4 ${anyActive ? "" : "sm:mt-0"}`}>
+        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-0 sm:grid sm:grid-cols-4`}>
           <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
             <option value="">Secteur</option>
             {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
