@@ -116,8 +116,12 @@ Piège : la limite CPU du plan Free (« exceeded CPU time limit », 503) interdi
   (`notification/send-payment-confirmation`, échec journalisé sans faire échouer le webhook). L'expéditeur des emails
   est encore `kevinkandet05@gmail.com` (Brevo) : les réponses arrivent chez Kevin. WhatsApp n'est PAS encore
   disponible pour Entreprise (reporté) : ne pas l'annoncer comme actif.
-- Pas encore fait : tableau de bord « Pour toi » plus poussé (score de recommandation), résiliation et historique des
-  paiements, passage de ChapChapPay en Production (autre clé API).
+- Abonnement (`/compte`, 29/09/2026) : historique des paiements (`GET /payment/transactions`) et résiliation
+  (`POST /payment/cancel`, réversible par `/payment/resume`, migration 015). Pas de prélèvement automatique : résilier =
+  marquer l'abonnement `cancelled`, l'accès reste jusqu'à `current_period_end`, puis le cron le fait expirer. Pas de
+  politique de remboursement définie (à écrire dans les CGU).
+- Pas encore fait : tableau de bord « Pour toi » plus poussé (score de recommandation), passage de ChapChapPay en
+  Production (autre clé API), email de confirmation de résiliation.
 
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 

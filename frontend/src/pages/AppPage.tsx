@@ -148,7 +148,12 @@ export default function AppPage() {
             Makony<span className="text-lime">.</span>
           </a>
           <div className="flex items-center gap-3">
-            {me.firstName && <span className="hidden text-sm font-semibold text-ink-soft sm:inline">{me.firstName}</span>}
+            <a
+              href="/compte"
+              className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
+            >
+              Mon abonnement
+            </a>
             <button
               type="button"
               onClick={handleLogout}

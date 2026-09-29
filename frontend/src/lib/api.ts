@@ -324,6 +324,7 @@ export interface SubscriptionInfo {
   plan: PaidPlan;
   status: "active" | "expired" | "cancelled";
   current_period_end: string;
+  cancelled_at?: string | null;
 }
 
 export async function fetchSubscription(): Promise<SubscriptionInfo | null> {
@@ -354,3 +355,30 @@ export function takeNext(): string | null {
     return null;
   }
 }
+
+export interface PaymentRecord {
+  id: string;
+  plan: PaidPlan;
+  period: Period;
+  amount: number;
+  currency: string;
+  status: "pending" | "success" | "failed";
+  created_at: string;
+}
+
+export async function fetchPayments(): Promise<PaymentRecord[]> {
+  const response = await fetch(`${API_URL}/api/payment/transactions`, { credentials: "include" });
+  const data = await readJson<{ transactions: PaymentRecord[] }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.transactions;
+}
+
+async function changeCancellation(action: "cancel" | "resume"): Promise<SubscriptionInfo | null> {
+  const response = await fetch(`${API_URL}/api/payment/${action}`, { method: "POST", credentials: "include" });
+  const data = await readJson<{ subscription: SubscriptionInfo | null }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.subscription;
+}
+
+export const cancelSubscription = () => changeCancellation("cancel");
+export const resumeSubscription = () => changeCancellation("resume");
