@@ -25,13 +25,14 @@ async function activateSubscription(env: Env, transaction: TransactionRow): Prom
     .first<{ plan: string; status: string; current_period_end: string }>();
   const now = Date.now();
   const previousEnd = existing ? Date.parse(existing.current_period_end) : NaN;
-  const renewing = existing?.status === "active" && existing.plan === transaction.plan && previousEnd > now;
+  // Un abonnement résilié mais encore dans sa période est renouvelé (et donc réactivé) comme un actif.
+  const renewing = (existing?.status === "active" || existing?.status === "cancelled") && existing.plan === transaction.plan && previousEnd > now;
   const start = renewing ? previousEnd : now;
   const currentPeriodEnd = new Date(start + PERIOD_DAYS[transaction.period ?? "monthly"] * 24 * 60 * 60 * 1000).toISOString();
 
   await env.DB.prepare(
     `INSERT INTO subscriptions (id, user_id, plan, status, current_period_end) VALUES (?, ?, ?, 'active', ?)
-     ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', current_period_end = excluded.current_period_end, updated_at = datetime('now')`
+     ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', cancelled_at = NULL, current_period_end = excluded.current_period_end, updated_at = datetime('now')`
   )
     .bind(crypto.randomUUID(), transaction.user_id, transaction.plan, currentPeriodEnd)
     .run();

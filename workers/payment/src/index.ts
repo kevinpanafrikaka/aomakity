@@ -4,7 +4,7 @@ import { initiate } from "./initiate";
 import { getStatus } from "./status";
 import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
-import { expireSubscriptions, getSubscription } from "./subscription";
+import { cancelSubscription, expireSubscriptions, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -34,6 +34,18 @@ export default {
         return Response.json({ ok: false, error: { code: "bad_request", message: "transactionId requis" } }, { status: 400 });
       }
       return getStatus(env, auth, transactionId);
+    }
+
+    if (request.method === "GET" && url.pathname === "/transactions") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return listTransactions(env, auth);
+    }
+
+    if (request.method === "POST" && (url.pathname === "/cancel" || url.pathname === "/resume")) {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return url.pathname === "/cancel" ? cancelSubscription(env, auth) : resumeSubscription(env, auth);
     }
 
     if (request.method === "GET" && url.pathname === "/subscription") {
