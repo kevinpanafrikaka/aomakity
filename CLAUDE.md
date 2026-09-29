@@ -89,6 +89,27 @@ compte (`/signup/send-code`, `/signup/verify-code`, table `pending_signups`), pu
 remis. Réinitialisation du mot de passe : code à 6 chiffres aussi (`password_reset_*`, migration 010). Plus aucun
 lien dans les emails d'authentification. Emails normalisés en minuscules.
 
+### Renfort navigateur (29/09/2026)
+
+`workers/ocr-render-ef` (compte Efficience Globale, secret partagé `REMOTE_RENDER_SECRET` côté Makony / `SHARED_SECRET`
+côté EF) rend les PDF en images quand Browser Rendering de Makony refuse (429, quota du jour). Sert aux scans à couches
+(image CCITT/JBIG2 pour le texte + JPEG de fond) : `extract-images.ts` renvoie alors `[]` pour laisser le navigateur
+faire, car lire seulement le JPEG donnerait un fond vide. Les JPEG enveloppés en `/FlateDecode` sont décompressés.
+Piège : la limite CPU du plan Free (« exceeded CPU time limit », 503) interdit les boucles base64 en JS — utiliser
+`Buffer` et des réponses binaires.
+
+### Type de marché et profil utilisateur (29/09/2026)
+
+- `tenders.procurement_type` (migration 012) : Fournitures / Travaux / Services / Consultance, posé par `enrichment`
+  (≠ `market_type`, qui vaut `appel_offres` ou `attribution`). Rattrapage : message `classifyOnly` sur enrichment-queue
+  (ni PDF, ni notification). Filtre `procurementType` et `GET /tenders/procurement-types`, `GET /tenders/count`.
+- Formulaire de profil (`/profil`, spec dans `docs/formulaire-profil.md`, textes dans `docs/annonces-onboarding.md`) :
+  profil utilisateur pour tous les forfaits, profil Organisation (`/api/organisation`) seulement pour Entreprise et
+  exigé par `payment/initiate` avant paiement. « Ville » = préfecture (Conakry : 13 communes, choix de Kevin, sources
+  contradictoires sur Kagbélen/Sanoyah/Manéah). Migration 013. Les choix complets restent dans `profile_*` ; les
+  alertes (`alert_*`) sont rognées à 3 secteurs / 2 régions au passage à Pro (`user/internal.ts`).
+- Pas encore fait : écran Organisation dans le frontend, tableau de bord « Pour toi » (score de recommandation).
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,
