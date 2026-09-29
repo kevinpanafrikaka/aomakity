@@ -4,7 +4,6 @@ import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
-import SourcesRail from "../components/app/SourcesRail";
 import TenderItem from "../components/TenderItem";
 import { CalendarClock, Bell } from "lucide-react";
 import {
@@ -156,16 +155,14 @@ export default function AppPage() {
     return () => observer.disconnect();
   }, [hasMore, loading, error, load, page]);
 
-  function selectSource(slug: string | null) {
-    setSourceFilter(slug);
-    if (slug) {
-      const source = sources.find((s) => s.slug === slug);
-      if (source?.following && (source.new_count ?? 0) > 0) {
-        markSourceSeen(slug);
-        setSources((all) => all.map((s) => (s.slug === slug ? { ...s, new_count: 0 } : s)));
-      }
-    }
-  }
+  // Ouvrir « Mes sources » = avoir vu les nouveautés : la pastille de la cloche repart à zéro.
+  useEffect(() => {
+    if (tab !== "mes-sources") return;
+    const fresh = sources.filter((source) => source.following && (source.new_count ?? 0) > 0);
+    if (fresh.length === 0) return;
+    fresh.forEach((source) => markSourceSeen(source.slug));
+    setSources((all) => all.map((source) => (source.following ? { ...source, new_count: 0 } : source)));
+  }, [tab, sources]);
 
   async function handleLogout() {
     await logoutUser().catch(() => undefined);
@@ -242,8 +239,6 @@ export default function AppPage() {
           </button>
         </div>
       )}
-
-      <SourcesRail sources={sources} selected={sourceFilter} onSelect={selectSource} />
 
       <div role="tablist" aria-label="Affichage" className="mt-4 flex overflow-x-auto rounded-lg bg-line p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
         {TABS.map(([value, label]) => (
