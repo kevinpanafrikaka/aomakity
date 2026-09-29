@@ -153,6 +153,18 @@ Idempotent (un webhook `success` ne peut jamais être écrasé). Testé de bout 
 vrai sandbox, aucune zone d'incertitude restante côté code — juste en attente du passage en
 mode Production (clé API différente, même intégration).
 
+**À corriger (29/09/2026)** : la phrase « testé de bout en bout » n'est pas confirmée — `webhooks_log` était vide
+et un vrai paiement test n'a produit aucune notification. Faits relevés dans le guide (chapchappay.com/guide) :
+- Le guide d'ouverture de compte liste « registre de commerce, pièce d'identité du dirigeant, coordonnées bancaires »
+  (KYC) : **contredit l'idée que ChapChapPay n'exige pas de RCCM** — à confirmer auprès de sales@chapchappay.com
+  avant de compter sur la Production.
+- Webhooks : URL par défaut dans la configuration E-Commerce du tableau de bord, ou `callback_url` par opération ;
+  réponse HTTP 200 attendue sous 20 s ; **les 4xx/5xx ne sont pas retentés** (seulement erreurs réseau/timeouts, 5 fois) ;
+  statuts `success`, `failed`, `canceled`, `expired`, `error` ; plusieurs notifications possibles par opération.
+- Chaque opération du tableau de bord a un bouton **Webhook** (code HTTP renvoyé par nous, URL appelée) et
+  **« Renvoyer le webhook »**. Aucun endpoint de lecture du statut d'une opération n'est documenté.
+- En mode test, un paiement Orange Money peut échouer par simulation (« solde insuffisant »).
+
 **Formaliser PaanaHub reste utile en parallèle** (débloquerait Lengo Pay comme option future) :
 entreprise individuelle via APIP-Guinée, ~212 500 GNF, contact info@apip.gov.gn.
 
