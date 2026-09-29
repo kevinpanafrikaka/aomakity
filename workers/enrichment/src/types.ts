@@ -4,7 +4,6 @@ export interface Env {
   OCR_QUEUE: Queue<EnrichmentQueueMessage>;
   NOTIFICATION_QUEUE: Queue<NotificationQueueMessage>;
   INTERNAL_SECRET: string; // même valeur que le secret INTERNAL_SECRET d'ai-gateway
-  DEBUG_SECRET?: string; // TEMPORAIRE — route /_debug_retry (debug-retry.ts)
 }
 
 // Doit rester identique à extractor/src/store.ts — c'est le contrat du message posté sur

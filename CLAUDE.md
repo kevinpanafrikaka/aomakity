@@ -68,6 +68,27 @@ sur Makony. Le quota gratuit Workers AI (10 000 neurons/jour) est par compte : `
 puis DeepSeek. Couvre `/generate` et `/ocr-image` (le gros consommateur). Ce worker n'est PAS
 l'un des 12 workers Makony. Sans le plan Workers Paid, ça double seulement le quota.
 
+### OCR des PDF scannés (29/09/2026)
+
+Chemin : `enrichment` (texte < 200 caractères) → `ocr-queue` → `ocr` → `ai-gateway /ocr-image` → `enrichment-queue`.
+- `ocr` extrait d'abord les **photos JPEG déjà contenues dans le PDF** (`extract-images.ts`, filtre
+  `/DCTDecode`, fenêtre de 4 Mo, pages de plus de 60 Ko, 3 pages max), sans navigateur. Vérifié sur 7 PDF
+  réels d'ARMP et JAO Guinée : 6 sur 7. Sinon repli sur le rendu par navigateur (Browser Rendering).
+- Browser Rendering en plan Free : **10 min/jour, 3 navigateurs simultanés, 1 nouveau navigateur / 20 s**
+  (429 « Rate limit exceeded » ou « Browser time limit exceeded for today »). File `ocr-queue` : 1 message à la
+  fois, 20 tentatives, attente croissante.
+- `ai-gateway /ocr-image` : Workers AI local → renfort Efficience Globale → **DeepSeek** (`deepseek-flash`,
+  qui accepte les images : `image_url` en data URL, JPEG/PNG/GIF/WebP, pas de PDF). Usage journalisé sous
+  `deepseek-flash@ocr`. Le modèle vision de Meta exige d'accepter sa licence sur **chaque** compte Cloudflare
+  (erreur 5016) : non fait sur Efficience Globale, donc le renfort ne peut pas faire d'OCR.
+- Le compteur « neurones » du tableau de bord Cloudflare (0/10k) n'a pas correspondu au refus 4006 constaté le
+  29/09/2026 sur Makony : ne pas s'y fier pour déduire que Workers AI local répond.
+
+**Auth** (29/09/2026) : email **nouveau** → code à 6 chiffres (10 min, 5 essais) envoyé AVANT la création du
+compte (`/signup/send-code`, `/signup/verify-code`, table `pending_signups`), puis `/register` exige le ticket
+remis. Réinitialisation du mot de passe : code à 6 chiffres aussi (`password_reset_*`, migration 010). Plus aucun
+lien dans les emails d'authentification. Emails normalisés en minuscules.
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,
