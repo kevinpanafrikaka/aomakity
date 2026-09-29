@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Building2, Calendar, ExternalLink, Globe, MapPin, Tag } from "lucide-react";
+import { Building2, Calendar, ExternalLink, MapPin, Tag } from "lucide-react";
 import type { SourceProfile, TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
+import VerifiedBadge from "./icons/VerifiedBadge";
 import { SaveButton, ShareButton, StatsRow } from "./TenderActions";
 import { daysUntil, deadlineLabel, isRecent, timeAgo } from "../lib/dates";
 
@@ -41,14 +42,13 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
           )}
           <div className="min-w-0 leading-tight">
             {source && (
-              <a href={`/sources/${source.slug}`} className="block truncate text-[15px] font-bold text-ink hover:underline">
-                {source.name}
+              <a href={`/sources/${source.slug}`} className="flex items-center gap-1 text-[15px] font-bold text-ink hover:underline">
+                <span className="truncate">{source.name}</span>
+                {source.verified === 1 && <VerifiedBadge />}
               </a>
             )}
             <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
               {timeAgo(tender.published_at)}
-              <span aria-hidden="true">·</span>
-              <Globe className="h-3.5 w-3.5" aria-label="Public" />
               {isRecent(tender.published_at) && (
                 <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
               )}

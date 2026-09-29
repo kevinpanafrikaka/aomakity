@@ -3,6 +3,7 @@ import { useParams } from "react-router-dom";
 import { ExternalLink, LoaderCircle } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
+import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import { useNavigate } from "react-router-dom";
@@ -64,7 +65,10 @@ export function SourcesListPage() {
             <div className="flex items-center gap-3">
               <SourceAvatar source={source} size={44} />
               <div>
-                <p className="font-head text-lg font-bold text-ink">{source.name}</p>
+                <p className="flex items-center gap-1.5 font-head text-lg font-bold text-ink">
+                  {source.name}
+                  {source.verified === 1 && <VerifiedBadge className="h-5 w-5" />}
+                </p>
                 <p className="text-xs font-semibold text-ink-soft">
                   {source.tender_count} {source.tender_count > 1 ? "appels d'offres" : "appel d'offres"}
                   {source.follower_count >= MIN_COUNT_DISPLAY && ` · ${source.follower_count} abonnés`}
@@ -169,7 +173,10 @@ export function SourceDetailPage() {
         <div className="flex items-center gap-4">
           <SourceAvatar source={source} size={56} />
           <div>
-            <h1 className="font-head text-2xl font-bold text-ink">{source.name}</h1>
+            <h1 className="flex items-center gap-2 font-head text-2xl font-bold text-ink">
+              {source.name}
+              {source.verified === 1 && <VerifiedBadge className="h-6 w-6" />}
+            </h1>
             <p className="text-sm text-ink-soft">
               {source.managed_by === "makony" ? "Fiche gérée par AOMakity" : "Fiche gérée par la source"}
             </p>

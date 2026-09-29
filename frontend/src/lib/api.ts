@@ -272,6 +272,7 @@ export interface SourceProfile {
   accent_color: string | null;
   initials: string | null;
   managed_by: "makony" | "source";
+  verified: number; // 1 = source vérifiée par AOMakity (badge)
   last_success_at: string | null;
   tender_count: number;
   latest_at: string | null;

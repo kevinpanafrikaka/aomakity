@@ -5,7 +5,7 @@ import type { AuthedUser, Env } from "./types";
 // Abonnés et totaux de vues/téléchargements : sous-requêtes (quelques sources seulement ; à réévaluer si elles se
 // comptent par centaines).
 const PROFILE_FIELDS = `s.id, s.slug, s.name, s.description, s.url, s.accent_color, s.initials, s.managed_by,
-  s.last_success_at, COALESCE(t.n, 0) AS tender_count, t.latest AS latest_at,
+  s.verified, s.last_success_at, COALESCE(t.n, 0) AS tender_count, t.latest AS latest_at,
   (SELECT COUNT(*) FROM source_follows f WHERE f.source_id = s.id) AS follower_count,
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'view') AS total_views,
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'download') AS total_downloads`;

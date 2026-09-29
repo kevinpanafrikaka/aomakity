@@ -1,4 +1,5 @@
 import type { SourceProfile } from "../lib/api";
+import VerifiedBadge from "./icons/VerifiedBadge";
 
 // Pastille de couleur + initiales : on n'utilise pas les logos des sources sans leur accord.
 export function SourceAvatar({ source, size = 28 }: { source: Pick<SourceProfile, "accent_color" | "initials" | "name">; size?: number }) {
@@ -22,6 +23,7 @@ export default function SourceBadge({ source }: { source: SourceProfile }) {
     >
       <SourceAvatar source={source} />
       <span>{source.name}</span>
+      {source.verified === 1 && <VerifiedBadge />}
     </a>
   );
 }
