@@ -1,12 +1,40 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
-import { classifyProcurementType, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
+import { classifyProcurementType, extractDeadline, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
 // comme un AO légitimement très court.
 const MIN_TEXT_LENGTH = 200;
 
+// Une date limite antérieure ou égale à la publication est une erreur de lecture (mauvaise année, autre date) : on l'ignore.
+function plausibleDeadline(deadline: string | null, publishedAt: string | null): string | null {
+  if (!deadline) return null;
+  if (publishedAt && deadline <= publishedAt.slice(0, 10)) return null;
+  return deadline;
+}
+
 export async function enrichTender(env: Env, message: EnrichmentQueueMessage): Promise<void> {
+  if (message.deadlineOnly) {
+    // Rattrapage de deadline_at : texte déjà en base ; le PDF n'est lu que si ce texte est court (ARMP, JAO Guinée).
+    const row = await env.DB.prepare(`SELECT title, summary, description, published_at, deadline_at FROM tenders WHERE id = ?`)
+      .bind(message.tenderId)
+      .first<{ title: string; summary: string | null; description: string | null; published_at: string | null; deadline_at: string | null }>();
+    if (!row || row.deadline_at) return;
+    let text = [row.title, row.summary ?? "", row.description ?? ""].join("\n");
+    if ((row.description ?? "").length < 400 && message.pdfKey) {
+      try {
+        text += "\n" + (await extractPdfText(env, message.pdfKey)).slice(0, 12000);
+      } catch {
+        // PDF illisible : on tente quand même avec le titre et le résumé
+      }
+    }
+    const deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at);
+    if (deadline) {
+      await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
+    }
+    return;
+  }
+
   if (message.classifyOnly) {
     // Rattrapage de procurement_type : ni PDF, ni OCR, ni notification (l'AO a déjà été enrichi).
     const row = await env.DB.prepare(`SELECT title, summary FROM tenders WHERE id = ?`)
@@ -35,11 +63,11 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     return;
   }
 
-  const existing = await env.DB.prepare(`SELECT buyer FROM tenders WHERE id = ?`)
+  const existing = await env.DB.prepare(`SELECT buyer, published_at FROM tenders WHERE id = ?`)
     .bind(message.tenderId)
-    .first<{ buyer: string | null }>();
+    .first<{ buyer: string | null; published_at: string | null }>();
 
-  const { summary, region, sector, procurementType, buyer } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
+  const { summary, region, sector, procurementType, buyer, deadline } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
 
   if (!summary.trim()) {
     // Réponse IA totalement vide (upstream a renvoyé "" — vu en pratique lors d'un pic de
@@ -55,9 +83,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // 28/09/2026 sur src_jaoguinee_7584 pendant le backfill région). La classification IA reste
   // autoritaire quand elle réussit, seul l'échec est désormais protégé.
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = COALESCE(?, deadline_at), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
-    .bind(summary, region, sector, procurementType, buyer, message.tenderId)
+    .bind(summary, region, sector, procurementType, buyer, plausibleDeadline(deadline, existing?.published_at ?? null), message.tenderId)
     .run();
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });

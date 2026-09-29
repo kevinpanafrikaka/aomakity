@@ -154,7 +154,7 @@ Détails dans `docs/reseau-social.md`.
 Accueil connecté `/app` refait style Facebook (barre du haut + recherche, raccourcis à gauche, rangée de sources, onglets,
 filtres, fil infini, colonne de droite ; plan et avancement dans `docs/accueil-facebook.md`). API `/tenders` : `q`,
 `sort=recent|deadline|popular`, `deadlineWithin`, `sources` ; migration 018 (`source_follows.last_seen_at`).
-**`deadline_at` n'est jamais extrait** (0/374) : les fonctions d'échéance sont vides tant que ce n'est pas fait.
+**Date limite** (`deadline_at`, 29/09/2026) : extraite par `enrichment` (champ `deadline` du prompt principal, rejetée si ≤ date de publication ou hors 2025–2031) ; rattrapage des AO existants par message `deadlineOnly` sur enrichment-queue (texte en base + PDF si texte court). Beaucoup d'AO ne mentionnent aucune date limite : le taux de réussite est partiel. Envoi de messages sans route de debug : API Cloudflare Queues (`POST /accounts/{id}/queues/{queue_id}/messages/batch`) avec le token.
 
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 

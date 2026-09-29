@@ -23,7 +23,7 @@ reste visible pour les comptes Free (recherche illimitée, PDF compris).
 
 ## Avancement (29/09/2026)
 Étapes 1 à 3 **réalisées et déployées** (structure, mobile, recherche, filtres, tri, colonne de droite, nouveautés par
-source). **Limite connue** : `tenders.deadline_at` n'est jamais renseigné (aucune extraction de date limite dans
+source). **Limite connue (traitée ensuite, voir CLAUDE.md)** : `tenders.deadline_at` n'était jamais renseigné (aucune extraction de date limite dans
 `extractor` ni `enrichment`, 0 AO sur 374). Badges d'échéance, filtre « Échéance », tri « Bientôt clôturés » et carte
 « Se terminent bientôt » sont prêts mais restent vides tant que l'IA n'extrait pas la date limite (à faire : champ dans
 le prompt d'enrichment + rattrapage `classifyOnly`). Étape 4 (score de pertinence, alertes) à faire.

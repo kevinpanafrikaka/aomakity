@@ -73,6 +73,8 @@ export interface SummaryResult {
   region: string | null;
   sector: string | null;
   procurementType: string | null;
+  // Date limite de dépôt des offres (AAAA-MM-JJ), null si absente du texte ou invalide.
+  deadline: string | null;
   // Rempli seulement quand existingBuyer était déjà connu (null sinon) — voir buildPrompt.
   buyer: string | null;
 }
@@ -116,10 +118,12 @@ Pour "procurement_type", choisis la nature du marché :
 ${PROCUREMENT_RULES}
 Si le marché mélange plusieurs natures, retiens la principale. Si tu ne peux pas trancher, réponds null.
 
+Pour "deadline", cherche la date limite de dépôt/soumission des offres ou des candidatures (pas la date d'ouverture des plis, ni de visite de site, ni de publication). Écris-la au format AAAA-MM-JJ. Si l'année n'est pas écrite, déduis-la de la date de publication ou du contexte. Si aucune date limite n'apparaît dans le texte, réponds null : n'invente jamais de date.
+
 Le champ "summary" ne doit jamais être vide, même si le texte source est difficile à résumer — décris au minimum l'objet du marché en une phrase.
 
 Réponds UNIQUEMENT avec un objet JSON valide et complet (n'oublie pas l'accolade fermante), sans aucun texte avant ou après, de cette forme exacte :
-{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient", "procurement_type": "une seule valeur parmi ${PROCUREMENT_TYPES.join(", ")} ou null"${buyerField}}`;
+{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient", "procurement_type": "une seule valeur parmi ${PROCUREMENT_TYPES.join(", ")} ou null", "deadline": "date limite de dépôt des offres au format AAAA-MM-JJ, ou null (voir règle ci-dessus)"${buyerField}}`;
 }
 
 // Un résumé de texte à trous ("[produit/service]") signale une hallucination du modèle,
@@ -135,7 +139,7 @@ function parseResponse(raw: string, existingBuyer: string | null): SummaryResult
     throw new Error(`Réponse IA sans objet JSON : ${raw.slice(0, 120)}`);
   }
 
-  let parsed: { summary?: unknown; region?: unknown; sector?: unknown; procurement_type?: unknown; buyer?: unknown };
+  let parsed: { summary?: unknown; region?: unknown; sector?: unknown; procurement_type?: unknown; buyer?: unknown; deadline?: unknown };
   try {
     parsed = JSON.parse(raw.slice(start, end + 1));
   } catch {
@@ -164,7 +168,7 @@ function parseResponse(raw: string, existingBuyer: string | null): SummaryResult
     !existingBuyer && typeof parsed.buyer === "string" && parsed.buyer.trim().length > 0 && parsed.buyer.trim().length <= 200
       ? parsed.buyer.trim()
       : null;
-  return { summary, region, sector, procurementType, buyer: extractedBuyer };
+  return { summary, region, sector, procurementType, deadline: normalizeDeadline(parsed.deadline), buyer: extractedBuyer };
 }
 
 // Classement seul de la nature du marché, à partir du titre et du résumé déjà enregistrés (sans PDF ni OCR) :
@@ -193,4 +197,39 @@ Réponds UNIQUEMENT avec un objet JSON valide : {"procurement_type": "${PROCUREM
   return typeof parsed.procurement_type === "string" && PROCUREMENT_TYPES.includes(parsed.procurement_type)
     ? parsed.procurement_type
     : null;
+}
+
+// Garde-fou sur une date rendue par l'IA : format AAAA-MM-JJ, date réelle, année plausible (2025 à 2031). Le reste
+// (antérieure à la publication) est vérifié par l'appelant, qui connaît la date de publication.
+export function normalizeDeadline(value: unknown): string | null {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) return null;
+  const text = value.trim();
+  const date = new Date(`${text}T00:00:00Z`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text) return null;
+  const year = date.getUTCFullYear();
+  return year >= 2025 && year <= 2031 ? text : null;
+}
+
+// Rattrapage : extrait seulement la date limite à partir d'un texte déjà en base (voir enrich.ts, deadlineOnly).
+export async function extractDeadline(env: Env, text: string, publishedAt: string | null): Promise<string | null> {
+  const prompt = `Voici le texte d'un appel d'offres publié en Guinée.
+"""
+${text.slice(0, 15000)}
+"""
+
+Date du jour : ${new Date().toISOString().slice(0, 10)}. ${publishedAt ? `Date de publication : ${publishedAt.slice(0, 10)}.` : ""}
+
+Trouve la date limite de dépôt/soumission des offres ou des candidatures (pas la date d'ouverture des plis, ni de visite de site, ni de publication). Écris-la au format AAAA-MM-JJ. Si l'année n'est pas écrite, déduis-la de la date de publication. Si aucune date limite n'apparaît, réponds null : n'invente jamais de date.
+Réponds UNIQUEMENT avec un objet JSON valide : {"deadline": "AAAA-MM-JJ ou null"}`;
+  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
+  const start = data.text.indexOf("{");
+  const end = data.text.lastIndexOf("}");
+  if (start === -1 || end <= start) throw new Error(`Réponse IA sans objet JSON : ${data.text.slice(0, 120)}`);
+  let parsed: { deadline?: unknown };
+  try {
+    parsed = JSON.parse(data.text.slice(start, end + 1));
+  } catch {
+    throw new Error(`Réponse IA : JSON invalide ou tronqué : ${data.text.slice(0, 120)}`);
+  }
+  return normalizeDeadline(parsed.deadline);
 }

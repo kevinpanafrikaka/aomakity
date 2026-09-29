@@ -17,6 +17,8 @@ export interface EnrichmentQueueMessage {
   // Rattrapage : classe seulement procurement_type à partir du titre et du résumé déjà en base, sans toucher
   // au reste et sans notification. Posé à la main sur la file (voir enrich.ts).
   classifyOnly?: boolean;
+  // Rattrapage : extrait seulement la date limite (deadline_at) à partir du texte déjà en base (+ PDF si le texte est court).
+  deadlineOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {
