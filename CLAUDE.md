@@ -6,7 +6,7 @@ volontairement conservés** « makony » : comptes/ressources Cloudflare (worker
 `makony-raw`/`makony-pdfs`, files), cookies `makony_*_token`, clés sessionStorage `makony:*`, valeur `managed_by='makony'`
 en base, dépôt GitHub. Le domaine `aomakity.com` (libre le 29/09/2026) sera acheté **quand l'app sera finie** (Kevin) :
 d'ici là le site reste sur `frontend.makony.workers.dev`. Les tests de prononciation soussou, la vérification de marque
-(OAPI) et des comptes sociaux restent à faire. Dans ce fichier, « Makony » désigne l'ancien nom ou le compte Cloudflare.
+(OAPI) et des comptes sociaux restent à faire. Le compte Cloudflare (id `ff46e790…`) a été renommé **AOMakity** par Kevin le 29/09/2026 (vérifié : liens et API inchangés) ; son sous-domaine workers.dev reste `makony` (à changer seulement avec le vrai domaine). Dans ce fichier, « Makony » désigne l'ancien nom ou ce sous-domaine.
 
 Plateforme d'agrégation d'appels d'offres (publics et privés) pour la Guinée. Centralise les
 AO de plusieurs sources officielles, les résume par IA, et alerte les entreprises abonnées
