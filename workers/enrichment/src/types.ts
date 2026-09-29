@@ -14,6 +14,9 @@ export interface EnrichmentQueueMessage {
   tenderId: string;
   pdfKey: string;
   ocrText?: string;
+  // Rattrapage : classe seulement procurement_type à partir du titre et du résumé déjà en base, sans toucher
+  // au reste et sans notification. Posé à la main sur la file (voir enrich.ts).
+  classifyOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {

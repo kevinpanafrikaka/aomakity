@@ -4,7 +4,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
 const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source, source_url, country, region, sector,
-  market_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched`;
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched`;
 
 function parseSearchParams(url: URL): SearchParams {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
@@ -15,6 +15,7 @@ function parseSearchParams(url: URL): SearchParams {
     sector: url.searchParams.get("sector"),
     region: url.searchParams.get("region"),
     marketType: url.searchParams.get("marketType"),
+    procurementType: url.searchParams.get("procurementType"),
     page,
     pageSize,
   };
@@ -42,6 +43,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   if (params.marketType) {
     conditions.push("market_type = ?");
     bindings.push(params.marketType);
+  }
+  if (params.procurementType) {
+    conditions.push("procurement_type = ?");
+    bindings.push(params.procurementType);
   }
 
   return { where: conditions.join(" AND "), bindings };

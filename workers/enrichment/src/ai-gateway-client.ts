@@ -34,6 +34,18 @@ const SECTORS = [
   "Autre",
 ];
 
+// Nature du marché (ajout du 29/09/2026), utile pour affiner le secteur : une entreprise de travaux ne veut pas
+// les fournitures d'un même secteur "BTP & Construction". Distincte de tenders.market_type (appel_offres /
+// attribution), qui ne dit que la nature de l'avis. Définitions des marchés publics :
+//   Fournitures = achat de biens à livrer ; Travaux = construction ou réalisation d'ouvrages ;
+//   Services = prestations courantes (gardiennage, nettoyage, transport, communication...) ;
+//   Consultance = prestations intellectuelles (études, audits, formation, assistance technique).
+const PROCUREMENT_TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
+const PROCUREMENT_RULES = `- Fournitures : achat de biens à livrer (matériel, équipements, médicaments, véhicules, matériaux...).
+- Travaux : construction, réhabilitation, forage ou réalisation d'ouvrages.
+- Services : prestations courantes (gardiennage, nettoyage, transport, communication, maintenance...).
+- Consultance : prestations intellectuelles (études, audits, formation, assistance technique, recrutement de consultant ou de cabinet).`;
+
 async function callAiGateway<T>(env: Env, path: string, body: unknown): Promise<T> {
   const response = await env.AI_GATEWAY.fetch(`https://internal/${path}`, {
     method: "POST",
@@ -60,6 +72,7 @@ export interface SummaryResult {
   summary: string;
   region: string | null;
   sector: string | null;
+  procurementType: string | null;
   // Rempli seulement quand existingBuyer était déjà connu (null sinon) — voir buildPrompt.
   buyer: string | null;
 }
@@ -99,10 +112,14 @@ Pour la région, ne te contente pas de remarquer une mention évidente : cherche
 
 N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé.
 
+Pour "procurement_type", choisis la nature du marché :
+${PROCUREMENT_RULES}
+Si le marché mélange plusieurs natures, retiens la principale. Si tu ne peux pas trancher, réponds null.
+
 Le champ "summary" ne doit jamais être vide, même si le texte source est difficile à résumer — décris au minimum l'objet du marché en une phrase.
 
 Réponds UNIQUEMENT avec un objet JSON valide et complet (n'oublie pas l'accolade fermante), sans aucun texte avant ou après, de cette forme exacte :
-{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient"${buyerField}}`;
+{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient", "procurement_type": "une seule valeur parmi ${PROCUREMENT_TYPES.join(", ")} ou null"${buyerField}}`;
 }
 
 // Un résumé de texte à trous ("[produit/service]") signale une hallucination du modèle,
@@ -118,7 +135,7 @@ function parseResponse(raw: string, existingBuyer: string | null): SummaryResult
     throw new Error(`Réponse IA sans objet JSON : ${raw.slice(0, 120)}`);
   }
 
-  let parsed: { summary?: unknown; region?: unknown; sector?: unknown; buyer?: unknown };
+  let parsed: { summary?: unknown; region?: unknown; sector?: unknown; procurement_type?: unknown; buyer?: unknown };
   try {
     parsed = JSON.parse(raw.slice(start, end + 1));
   } catch {
@@ -137,11 +154,43 @@ function parseResponse(raw: string, existingBuyer: string | null): SummaryResult
       ? parsed.region
       : null;
   const sector = typeof parsed.sector === "string" && SECTORS.includes(parsed.sector) ? parsed.sector : null;
+  const procurementType =
+    typeof parsed.procurement_type === "string" && PROCUREMENT_TYPES.includes(parsed.procurement_type)
+      ? parsed.procurement_type
+      : null;
   // Pas de liste fixe pour buyer (texte libre) : juste un garde-fou de longueur contre une
   // hallucination verbeuse. Seulement pertinent quand existingBuyer était null (voir buildPrompt).
   const extractedBuyer =
     !existingBuyer && typeof parsed.buyer === "string" && parsed.buyer.trim().length > 0 && parsed.buyer.trim().length <= 200
       ? parsed.buyer.trim()
       : null;
-  return { summary, region, sector, buyer: extractedBuyer };
+  return { summary, region, sector, procurementType, buyer: extractedBuyer };
+}
+
+// Classement seul de la nature du marché, à partir du titre et du résumé déjà enregistrés (sans PDF ni OCR) :
+// sert au rattrapage des AO enrichis avant l'ajout de procurement_type (voir enrich.ts, classifyOnly).
+export async function classifyProcurementType(env: Env, title: string, summary: string | null): Promise<string | null> {
+  const prompt = `Classe ce marché public guinéen selon sa nature.
+
+Titre : ${title.slice(0, 500)}
+Résumé : ${(summary ?? "").slice(0, 1500)}
+
+Natures possibles :
+${PROCUREMENT_RULES}
+
+Si le marché mélange plusieurs natures, retiens la principale. Si tu ne peux pas trancher, réponds null.
+Réponds UNIQUEMENT avec un objet JSON valide : {"procurement_type": "${PROCUREMENT_TYPES.join(" | ")} | null"}`;
+  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
+  const start = data.text.indexOf("{");
+  const end = data.text.lastIndexOf("}");
+  if (start === -1 || end <= start) throw new Error(`Réponse IA sans objet JSON : ${data.text.slice(0, 120)}`);
+  let parsed: { procurement_type?: unknown };
+  try {
+    parsed = JSON.parse(data.text.slice(start, end + 1));
+  } catch {
+    throw new Error(`Réponse IA : JSON invalide ou tronqué : ${data.text.slice(0, 120)}`);
+  }
+  return typeof parsed.procurement_type === "string" && PROCUREMENT_TYPES.includes(parsed.procurement_type)
+    ? parsed.procurement_type
+    : null;
 }

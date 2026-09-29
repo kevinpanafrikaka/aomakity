@@ -23,6 +23,7 @@ export interface TenderRow {
   region: string | null;
   sector: string | null;
   market_type: string | null;
+  procurement_type: string | null;
   published_at: string | null;
   deadline_at: string | null;
   budget_amount: number | null;
@@ -37,6 +38,7 @@ export interface SearchParams {
   sector: string | null;
   region: string | null;
   marketType: string | null;
+  procurementType: string | null;
   page: number;
   pageSize: number;
 }

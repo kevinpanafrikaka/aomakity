@@ -19,6 +19,13 @@ const SECTORS = [
 
 const REGIONS = ["Conakry", "Boké", "Kindia", "Mamou", "Labé", "Faranah", "Kankan", "Nzérékoré"];
 
+// Nature du marché — même liste que enrichment/src/ai-gateway-client.ts (PROCUREMENT_TYPES).
+const PROCUREMENT_TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
+
+export function listProcurementTypes(): Response {
+  return Response.json({ ok: true, procurementTypes: PROCUREMENT_TYPES });
+}
+
 export function listSectors(): Response {
   return Response.json({ ok: true, sectors: SECTORS });
 }

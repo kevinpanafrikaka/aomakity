@@ -1,5 +1,5 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
-import { extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
+import { classifyProcurementType, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -7,6 +7,19 @@ import { extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
 const MIN_TEXT_LENGTH = 200;
 
 export async function enrichTender(env: Env, message: EnrichmentQueueMessage): Promise<void> {
+  if (message.classifyOnly) {
+    // Rattrapage de procurement_type : ni PDF, ni OCR, ni notification (l'AO a déjà été enrichi).
+    const row = await env.DB.prepare(`SELECT title, summary FROM tenders WHERE id = ?`)
+      .bind(message.tenderId)
+      .first<{ title: string; summary: string | null }>();
+    if (!row) return;
+    const procurementType = await classifyProcurementType(env, row.title, row.summary);
+    if (procurementType) {
+      await env.DB.prepare(`UPDATE tenders SET procurement_type = ? WHERE id = ?`).bind(procurementType, message.tenderId).run();
+    }
+    return;
+  }
+
   // Si le worker ocr a déjà fait le travail (message rebondi depuis ocr-queue), on saute
   // l'extraction native — inutile de rappeler /extract-pdf sur un PDF déjà su scanné.
   const text = message.ocrText ?? (await extractPdfText(env, message.pdfKey));
@@ -26,7 +39,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     .bind(message.tenderId)
     .first<{ buyer: string | null }>();
 
-  const { summary, region, sector, buyer } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
+  const { summary, region, sector, procurementType, buyer } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
 
   if (!summary.trim()) {
     // Réponse IA totalement vide (upstream a renvoyé "" — vu en pratique lors d'un pic de
@@ -42,9 +55,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // 28/09/2026 sur src_jaoguinee_7584 pendant le backfill région). La classification IA reste
   // autoritaire quand elle réussit, seul l'échec est désormais protégé.
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
-    .bind(summary, region, sector, buyer, message.tenderId)
+    .bind(summary, region, sector, procurementType, buyer, message.tenderId)
     .run();
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });

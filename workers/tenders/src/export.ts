@@ -1,7 +1,7 @@
 import type { AuthedUser, Env, TenderRow } from "./types";
 import { buildSearchQuery } from "./list";
 
-const EXPORT_FIELDS = "id, reference, title, buyer, region, sector, market_type, published_at, deadline_at, budget_amount, budget_currency, source_url";
+const EXPORT_FIELDS = "id, reference, title, buyer, region, sector, market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, source_url";
 const MAX_EXPORT_ROWS = 5000;
 
 function csvEscape(value: unknown): string {
@@ -22,6 +22,7 @@ export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promi
     sector: url.searchParams.get("sector"),
     region: url.searchParams.get("region"),
     marketType: url.searchParams.get("marketType"),
+    procurementType: url.searchParams.get("procurementType"),
     page: 1,
     pageSize: MAX_EXPORT_ROWS,
   });
@@ -32,9 +33,9 @@ export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promi
     .bind(...bindings, MAX_EXPORT_ROWS)
     .all<Partial<TenderRow>>();
 
-  const header = "id,reference,title,buyer,region,sector,market_type,published_at,deadline_at,budget_amount,budget_currency,source_url";
+  const header = "id,reference,title,buyer,region,sector,market_type,procurement_type,published_at,deadline_at,budget_amount,budget_currency,source_url";
   const rows = results.map((t) =>
-    [t.id, t.reference, t.title, t.buyer, t.region, t.sector, t.market_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.source_url]
+    [t.id, t.reference, t.title, t.buyer, t.region, t.sector, t.market_type, t.procurement_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.source_url]
       .map(csvEscape)
       .join(",")
   );
