@@ -10,7 +10,6 @@ import { useNavigate } from "react-router-dom";
 // Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
 // utilisateur). Pas de connexion requise : la provenance d'un appel d'offres n'est pas un secret.
 
-const CONTACT = "kevinkandet05@gmail.com";
 const PAGE_SIZE = 10;
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -246,17 +245,6 @@ export function SourceDetailPage() {
           </button>
         </div>
       )}
-
-      <p className="mt-10 rounded-xl bg-[#eef3e8] p-4 text-sm text-ink-soft">
-        Vous représentez cette source ?{" "}
-        <a
-          href={`mailto:${CONTACT}?subject=${encodeURIComponent(`Reprise de la fiche ${source.name}`)}`}
-          className="font-semibold text-ink underline underline-offset-4 hover:text-lime"
-        >
-          Contactez-nous
-        </a>{" "}
-        pour en reprendre la gestion.
-      </p>
     </Shell>
   );
 }
