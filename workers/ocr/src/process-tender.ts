@@ -17,9 +17,9 @@ export async function processTender(env: Env, message: OcrQueueMessage): Promise
   const pdfBytes = await pdfObject.arrayBuffer();
 
   // 1) PDF scanné : on extrait les photos JPEG déjà présentes dans le fichier (aucun navigateur, aucune
-  //    limite Browser Rendering). 2) Sinon (images CCITT/JBIG2, flux compressés, texte vectoriel...), on
+  //    limite Browser Rendering). 2) Sinon (images CCITT/JBIG2, flux compressés d'un autre type, texte vectoriel...), on
   //    retombe sur le rendu par navigateur d'origine.
-  const jpegs = extractEmbeddedJpegs(pdfBytes, MAX_PAGES);
+  const jpegs = await extractEmbeddedJpegs(pdfBytes, MAX_PAGES);
   const pages: Array<{ image: Uint8Array; mime: "image/png" | "image/jpeg" }> =
     jpegs.length > 0
       ? jpegs.map((image) => ({ image, mime: "image/jpeg" as const }))
