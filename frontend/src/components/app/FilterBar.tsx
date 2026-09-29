@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { REGIONS, SECTORS } from "../../lib/profileOptions";
+import Dropdown from "./Dropdown";
 
 export interface FeedFilters {
   sector: string;
@@ -14,23 +15,6 @@ export interface FeedFilters {
 export const NO_FILTERS: FeedFilters = { sector: "", region: "", type: "", deadline: "", published: "", sort: "auto" };
 
 const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
-
-function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
-  return (
-    <label className="min-w-0">
-      <span className="sr-only">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`h-10 w-full cursor-pointer truncate rounded-lg border px-2.5 text-sm font-semibold focus:outline-2 focus:outline-lime ${
-          value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft"
-        }`}
-      >
-        {children}
-      </select>
-    </label>
-  );
-}
 
 // Filtres (« Affiner ») et tri (« Trier ») séparés, sur deux styles différents. Sur mobile, les filtres se replient
 // derrière un bouton qui indique combien sont actifs.
@@ -53,41 +37,41 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
             Filtres{activeCount > 0 && ` (${activeCount})`}
           </button>
         </div>
-        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-0 sm:grid sm:grid-cols-4`}>
-          <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
-            <option value="">Secteur</option>
-            {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
-          </Select>
-          <Select label="Région" value={filters.region} onChange={(v) => set("region", v)}>
-            <option value="">Région</option>
-            {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
-          </Select>
-          <Select label="Type de marché" value={filters.type} onChange={(v) => set("type", v)}>
-            <option value="">Type</option>
-            {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-          </Select>
-          <Select label="Échéance" value={filters.deadline} onChange={(v) => set("deadline", v as FeedFilters["deadline"])}>
-            <option value="">Échéance</option>
-            <option value="7">Dans 7 jours</option>
-            <option value="30">Dans 30 jours</option>
-          </Select>
+        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-0 sm:grid sm:grid-cols-[1.5fr_1fr_1fr_1fr]`}>
+          <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous les secteurs" value={filters.sector} onChange={(v) => set("sector", v)} options={SECTORS.map((v) => ({ value: v, label: v }))} />
+          <Dropdown label="Région" placeholder="Région" clearLabel="Toutes les régions" value={filters.region} onChange={(v) => set("region", v)} options={REGIONS.map((v) => ({ value: v, label: v }))} />
+          <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous les types" value={filters.type} onChange={(v) => set("type", v)} options={TYPES.map((v) => ({ value: v, label: v }))} />
+          <Dropdown
+            label="Échéance"
+            placeholder="Échéance"
+            clearLabel="Toutes les échéances"
+            value={filters.deadline}
+            onChange={(v) => set("deadline", v as FeedFilters["deadline"])}
+            options={[
+              { value: "7", label: "Dans 7 jours" },
+              { value: "30", label: "Dans 30 jours" },
+            ]}
+          />
         </div>
       </div>
 
-      <label className="flex items-center gap-2 sm:self-end">
+      <div className="flex items-center gap-1 sm:self-end">
         <span className="text-sm font-semibold text-ink-soft">Trier</span>
-        <select
-          value={filters.sort === "auto" ? "" : filters.sort}
-          onChange={(event) => set("sort", (event.target.value || "auto") as FeedFilters["sort"])}
-          aria-label="Trier par"
-          className="h-10 cursor-pointer rounded-lg bg-transparent px-1 text-sm font-bold text-ink focus:outline-2 focus:outline-lime"
-        >
-          <option value="">Pertinence</option>
-          <option value="recent">Récents</option>
-          <option value="deadline">Clôture proche</option>
-          <option value="popular">Populaires</option>
-        </select>
-      </label>
+        <Dropdown
+          label="Trier par"
+          placeholder="Pertinence"
+          variant="plain"
+          align="right"
+          value={filters.sort}
+          onChange={(v) => set("sort", (v || "auto") as FeedFilters["sort"])}
+          options={[
+            { value: "auto", label: "Pertinence" },
+            { value: "recent", label: "Plus récents" },
+            { value: "deadline", label: "Clôture proche" },
+            { value: "popular", label: "Populaires" },
+          ]}
+        />
+      </div>
     </div>
   );
 }

@@ -308,8 +308,8 @@ export default function AppPage() {
       )}
 
       {tab === "pour-toi" && !query ? (
-        <section className="mt-4 overflow-hidden rounded-xl border border-line bg-white">
-          <div className="bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5">
+        <section className="mt-4 rounded-xl border border-line bg-white">
+          <div className="rounded-t-xl bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5">
             <div className="flex items-start justify-between gap-3">
               <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft first-letter:uppercase">
                 <DayIcon hour={new Date().getHours()} />
