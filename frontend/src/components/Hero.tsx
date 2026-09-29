@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
+import { useSignedIn } from "../hooks/useSignedIn";
 import AnimatedStat from "./AnimatedStat";
 import { fetchTenderCount, fetchSectorCount } from "../lib/api";
 
@@ -10,6 +11,7 @@ const SOURCES_STAT = { value: "4", label: "sources officielles centralisées" };
 const FREQUENCY_STAT = { value: "1h", label: "fréquence de mise à jour" };
 
 export default function Hero() {
+  const signedIn = useSignedIn();
   // Nombre d'AO et de secteurs branchés en direct sur l'API (27/09/2026) — tant que non
   // chargés, on affiche un texte statique (pas de <AnimatedStat>) pour éviter un compteur
   // qui repart de zéro une fois la vraie valeur arrivée.
@@ -54,8 +56,8 @@ export default function Hero() {
           {/* Mobile : empilés, même largeur et même hauteur (avant, le texte plus long du 2e bouton
               les rendait inégaux). À partir de sm : côte à côte, largeur naturelle. */}
           <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Button href="/inscription" className="w-full text-center sm:w-auto">
-              Commencer gratuitement
+            <Button href={signedIn ? "/app" : "/inscription"} className="w-full text-center sm:w-auto">
+              {signedIn ? "Ouvrir mon espace" : "Commencer gratuitement"}
             </Button>
             <Button href="#comment-ca-marche" variant="secondary" className="w-full text-center sm:w-auto">
               Voir comment ça marche →

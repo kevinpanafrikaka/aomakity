@@ -1,3 +1,5 @@
+import { setSessionHint } from "./session";
+
 const API_URL = import.meta.env.VITE_API_URL as string;
 
 export interface TenderSummary {
@@ -46,6 +48,7 @@ export async function registerUser(email: string, password: string, ticket: stri
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  setSessionHint(true);
 }
 
 export async function loginUser(email: string, password: string): Promise<void> {
@@ -57,6 +60,7 @@ export async function loginUser(email: string, password: string): Promise<void> 
   });
   const data = (await response.json()) as { ok: boolean; error?: { code: string; message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  setSessionHint(true);
 }
 
 // Flux "un seul champ email, l'app décide" — révèle si le compte existe déjà pour que le
@@ -126,6 +130,7 @@ export async function googleAuth(idToken: string): Promise<{ isNewUser: boolean 
   });
   const data = (await response.json()) as { ok: boolean; isNewUser?: boolean; error?: { message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  setSessionHint(true);
   return { isNewUser: data.isNewUser ?? false };
 }
 
@@ -150,7 +155,10 @@ export function mediaUrl(key: string | null | undefined): string | null {
 // 401 → null (pas connecté) : la page /profil renvoie alors vers /inscription.
 export async function fetchMyProfile(): Promise<MyProfile | null> {
   const response = await fetch(`${API_URL}/api/users/me`, { credentials: "include" });
-  if (response.status === 401) return null;
+  if (response.status === 401) {
+    setSessionHint(false);
+    return null;
+  }
   const data = (await response.json()) as {
     ok: boolean;
     user?: { plan: Plan; first_name: string | null };
@@ -161,6 +169,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     error?: { message: string };
   };
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  setSessionHint(true);
   return {
     plan: data.user.plan,
     // Seul le premier mot sert aux salutations (« Kevin Kandet Bomboh » → « Kevin ») ; « Jean-Pierre » reste entier.
@@ -439,6 +448,7 @@ export async function deleteProfileImage(target: "avatar" | "logo"): Promise<voi
 }
 
 export async function logoutUser(): Promise<void> {
+  setSessionHint(false);
   await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
 }
 

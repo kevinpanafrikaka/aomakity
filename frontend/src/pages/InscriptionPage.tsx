@@ -15,6 +15,7 @@ import {
   takeNext,
   verifySignupCode,
 } from "../lib/api";
+import { hasSessionHint } from "../lib/session";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
@@ -94,6 +95,21 @@ export default function InscriptionPage() {
       setLoading(false);
     }
   }
+
+  // Déjà connecté (autre onglet, retour sur le site) : inutile de redemander l'email, on va directement à l'espace.
+  useEffect(() => {
+    if (!hasSessionHint()) return;
+    let cancelled = false;
+    fetchMyProfile()
+      .then((profile) => {
+        if (!cancelled && profile) navigate(profile.profileCompleted ? "/app" : "/profil", { replace: true });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Après une connexion ou une création de compte réussie : un profil pas encore rempli mène au formulaire
   // (/profil), un profil rempli à l'espace connecté (/app) ; l'écran de confirmation ne sert que de repli. Si la lecture du profil échoue, on ne bloque

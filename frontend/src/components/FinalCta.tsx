@@ -1,6 +1,8 @@
 import Button from "./Button";
+import { useSignedIn } from "../hooks/useSignedIn";
 
 export default function FinalCta() {
+  const signedIn = useSignedIn();
   return (
     <section className="bg-[#f7f9f5] px-6 py-24 text-center">
       <div className="mx-auto max-w-4xl">
@@ -10,7 +12,7 @@ export default function FinalCta() {
         <p className="mt-4 text-ink-soft">Inscription gratuite, aucune carte bancaire requise.</p>
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
-          <Button href="/inscription">Commencer gratuitement</Button>
+          <Button href={signedIn ? "/app" : "/inscription"}>{signedIn ? "Ouvrir mon espace" : "Commencer gratuitement"}</Button>
           <a href="#tarifs" className="text-[15px] font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
             Voir les tarifs
           </a>

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import Button from "./Button";
+import { useSignedIn } from "../hooks/useSignedIn";
 import { useActiveSection } from "../hooks/useActiveSection";
 
 const LINKS = [
@@ -14,6 +15,7 @@ const LINKS = [
 const SECTION_IDS = LINKS.map((link) => link.href.slice(1));
 
 export default function Nav() {
+  const signedIn = useSignedIn();
   const [open, setOpen] = useState(false);
   const active = useActiveSection(SECTION_IDS);
 
@@ -38,7 +40,7 @@ export default function Nav() {
               </a>
             ))}
           </nav>
-          <Button href="/inscription">Essayer gratuitement</Button>
+          <Button href={signedIn ? "/app" : "/inscription"}>{signedIn ? "Ouvrir mon espace" : "Essayer gratuitement"}</Button>
         </div>
 
         <button
@@ -60,8 +62,8 @@ export default function Nav() {
               </a>
             ))}
           </nav>
-          <Button href="/inscription" className="mt-6 w-full">
-            Essayer gratuitement
+          <Button href={signedIn ? "/app" : "/inscription"} className="mt-6 w-full">
+            {signedIn ? "Ouvrir mon espace" : "Essayer gratuitement"}
           </Button>
         </div>
       )}
