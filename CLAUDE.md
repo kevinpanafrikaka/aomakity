@@ -134,6 +134,12 @@ de couleur + initiales, pas de logo tant qu'une source n'a pas donné son accord
 `GET /tenders/sources/:slug`, filtre `sources=slug1,slug2` sur `/tenders`. Frontend : `/sources`, `/sources/:slug`
 (publiques), pastille sur chaque AO et filtre par source dans `/app`.
 
+### Chantier « réseau social » (en attente, 29/09/2026)
+
+Vues, téléchargements, enregistrés, partages, « Suivre » une source, seuil d'affichage à 2 : validé par Kevin mais
+**mis en attente** tant qu'il n'a pas fini un plus gros chantier. Plan complet dans `docs/reseau-social.md`. Les
+icônes d'interaction existent déjà mais ne sont pas utilisées.
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,

@@ -1,0 +1,26 @@
+# Makony, réseau social des appels d'offres (chantier en attente)
+
+Décision de Kevin (29/09/2026) : les idées ci-dessous sont **validées mais mises en attente**. Kevin traite d'abord un
+chantier plus grand, puis demandera de les réaliser. Ne rien construire de cette liste sans son feu vert.
+
+## Interactions sur chaque AO
+- **Vues** : comptées à l'ouverture, une fois par personne et par jour (visiteurs non connectés inclus, via un
+  identifiant anonyme ; robots et aperçus WhatsApp exclus).
+- **Téléchargements** du PDF (option : clics sur « Voir l'annonce »).
+- **Enregistrés** (favoris) et **partages** (clic sur « Partager sur WhatsApp »).
+- Seuil d'affichage : **à partir de 2** (choix de Kevin) ; en dessous, rien n'est affiché (ou « Nouveau »). Réglage
+  unique dans le code.
+- Stockage : table de compteurs par AO et par jour dans `db-tenders` (permet « populaire cette semaine » et un
+  éventuel poids dans le score « Pour toi »). Totaux seulement : personne ne voit qui a consulté quoi.
+- Icônes : série maison validée par Kevin, déjà dans `frontend/src/components/icons/InteractionIcons.tsx`
+  (`ViewsIcon`, `DownloadsIcon`, `SavesIcon`, `SharesIcon` ; trait arrondi + détail lime). Pas encore utilisées.
+
+## Sources (fiches-sources déjà en ligne)
+- Bouton **Suivre** sur chaque fiche, nombre d'abonnés, onglet « Mes sources » dans `/app`.
+  Recommandation : suivre ouvert à tous ; alertes email réservées à Pro et Entreprise.
+- Totaux de vues et téléchargements par source.
+
+## Ensuite
+- Fil « Pour toi » classé par score de pertinence (secteur, région, type, sources suivies, fraîcheur, date limite).
+- Notifications par source (instantané / quotidien / jamais), avec l'écran « Mes alertes ».
+- Plus tard : publications des sources sur leur fiche. Pas de « j'aime », commentaires ni messagerie pour l'instant.
