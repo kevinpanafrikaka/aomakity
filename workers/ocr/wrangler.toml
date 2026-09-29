@@ -19,8 +19,10 @@ queue = "ocr-queue"
 # Par défaut 3 tentatives puis le message est perdu (pas de dead-letter queue) — l'AO
 # reste alors bloqué à enriched=0 pour toujours. 10 tentatives espacées couvrent au moins
 # un reset du quota Workers AI quotidien.
-max_retries = 10
+max_retries = 20
 max_batch_size = 1
+# Un seul AO à la fois : Browser Rendering (plan Free) refuse (429) les navigateurs en rafale.
+max_concurrency = 1
 
 [[queues.producers]]
 queue = "enrichment-queue"
