@@ -6,6 +6,18 @@ import type { Env } from "./types";
 // (voir webhook.ts).
 const BASE_URL = "https://chapchappay.com/api";
 
+// Erreur renvoyée par ChapChapPay : `providerMessage` est le texte lisible de leur réponse JSON (ex. « Le montant doit
+// être supérieur ou égal à 3 000 GNF. »), `status` leur code HTTP.
+export class ChapChapPayError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly providerMessage: string | null,
+    body: string
+  ) {
+    super(`ChapChapPay : HTTP ${status} — ${body}`);
+  }
+}
+
 export interface CreateEcommerceOperationResult {
   operationId: string;
   paymentUrl: string;
@@ -37,7 +49,15 @@ export async function createEcommerceOperation(
   });
 
   if (!response.ok) {
-    throw new Error(`ChapChapPay : HTTP ${response.status} — ${await response.text()}`);
+    const body = await response.text();
+    let providerMessage: string | null = null;
+    try {
+      const parsed = JSON.parse(body) as { message?: unknown };
+      if (typeof parsed.message === "string") providerMessage = parsed.message;
+    } catch {
+      // corps non JSON : on garde seulement le texte brut pour le journal
+    }
+    throw new ChapChapPayError(response.status, providerMessage, body);
   }
 
   const data = await response.json<{ operation_id: string; payment_url: string }>();

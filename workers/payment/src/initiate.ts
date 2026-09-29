@@ -1,6 +1,6 @@
 import type { AuthedUser, Env, InitiateRequest } from "./types";
 import { PERIOD_LABELS, PLAN_PRICES } from "./plans";
-import { createEcommerceOperation } from "./chapchappay-client";
+import { ChapChapPayError, createEcommerceOperation } from "./chapchappay-client";
 
 const CALLBACK_URL = "https://payment.makony.workers.dev/webhooks/chapchappay";
 
@@ -73,6 +73,12 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
     await env.DB.prepare(`UPDATE transactions SET status = 'failed', updated_at = datetime('now') WHERE id = ?`)
       .bind(transactionId)
       .run();
-    return Response.json({ ok: false, error: { code: "provider_error", message: String(err) } }, { status: 502 });
+    // Détail technique dans le journal seulement ; le client reçoit un message lisible, sans charge JSON brute.
+    console.log(JSON.stringify({ level: "error", worker: "payment", transactionId, message: String(err) }));
+    const message =
+      err instanceof ChapChapPayError && err.status >= 400 && err.status < 500 && err.providerMessage
+        ? err.providerMessage
+        : "Le service de paiement est momentanément indisponible. Réessaie dans quelques minutes.";
+    return Response.json({ ok: false, error: { code: "provider_error", message } }, { status: 502 });
   }
 }
