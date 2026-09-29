@@ -149,21 +149,25 @@ n'a pas encore. **ChapChapPay** (`chapchappay.com/api`) ne l'exige pas et offre 
 sandbox (contrairement à Lengo Pay). Auth sortante : header `CCP-Api-Key` seul. Webhook
 entrant : header `CCP-HMAC-Signature` = HMAC-SHA256(encryptionPassword, corps BRUT) — vérifier
 sur les bytes bruts AVANT tout `JSON.parse`. `order_id` = notre propre `transactionId`.
-Idempotent (un webhook `success` ne peut jamais être écrasé). Testé de bout en bout avec le
-vrai sandbox, aucune zone d'incertitude restante côté code — juste en attente du passage en
-mode Production (clé API différente, même intégration).
+Idempotent (un webhook `success` ne peut jamais être écrasé). Voir ci-dessous pour le test réel du 29/09/2026 et ses enseignements.
 
-**À corriger (29/09/2026)** : la phrase « testé de bout en bout » n'est pas confirmée — `webhooks_log` était vide
-et un vrai paiement test n'a produit aucune notification. Faits relevés dans le guide (chapchappay.com/guide) :
-- Le guide d'ouverture de compte liste « registre de commerce, pièce d'identité du dirigeant, coordonnées bancaires »
-  (KYC) : **contredit l'idée que ChapChapPay n'exige pas de RCCM** — à confirmer auprès de sales@chapchappay.com
-  avant de compter sur la Production.
-- Webhooks : URL par défaut dans la configuration E-Commerce du tableau de bord, ou `callback_url` par opération ;
-  réponse HTTP 200 attendue sous 20 s ; **les 4xx/5xx ne sont pas retentés** (seulement erreurs réseau/timeouts, 5 fois) ;
-  statuts `success`, `failed`, `canceled`, `expired`, `error` ; plusieurs notifications possibles par opération.
-- Chaque opération du tableau de bord a un bouton **Webhook** (code HTTP renvoyé par nous, URL appelée) et
-  **« Renvoyer le webhook »**. Aucun endpoint de lecture du statut d'une opération n'est documenté.
-- En mode test, un paiement Orange Money peut échouer par simulation (« solde insuffisant »).
+**Test réel de bout en bout réussi le 29/09/2026** (Pro mensuel, Orange Money) : la transaction Makony est passée à
+`success`, ChapChapPay a envoyé le webhook (HTTP 200 chez nous, bouton « Webhook · 200 » dans leur tableau de bord),
+l'abonnement Pro s'est activé 30 jours et la page `/paiement/retour` a affiché « Paiement confirmé ». Faits appris :
+- **Montant minimum : 3 000 GNF** (« Le montant doit être supérieur ou égal à 3 000 GNF », HTTP 400 sinon).
+- **Frais ChapChapPay : 260 GNF sur 3 000 GNF** (solde marchand crédité de 2 740) — à comparer à leur grille pour les
+  prix réels (79 000 / 159 000 GNF).
+- Format réel du webhook : `{order_id, operation_id, amount, description, status:{code,description},
+  transaction:{payment_method, payment_method_reference, payer_info, payment_reference, transaction_date}}`
+  (`status.code` = `success`…). L'analyse dans `webhook.ts` est correcte.
+- Un paiement **échoué** (« solde Orange Money insuffisant ») n'a produit AUCUN webhook : la ligne Makony reste
+  `pending` jusqu'à la clôture automatique à 24 h (`failStalePayments`, cron `0 3 * * *`).
+- Le tableau de bord affichait « Mode Test » alors que de l'argent réel a circulé (SMS Orange Money, solde marchand
+  crédité) : **à clarifier avec ChapChapPay** ce que « test » recouvre exactement pour la clé actuelle.
+- KYC : le guide d'ouverture de compte liste « registre de commerce, pièce d'identité du dirigeant, coordonnées
+  bancaires » — à confirmer auprès de sales@chapchappay.com pour la Production sans RCCM.
+- Webhooks : URL par défaut à renseigner dans la configuration E-Commerce (fait) ; réponse HTTP 200 sous 20 s ;
+  les 4xx/5xx ne sont pas retentés ; bouton « Renvoyer le webhook » par opération dans leur tableau de bord.
 
 **Formaliser PaanaHub reste utile en parallèle** (débloquerait Lengo Pay comme option future) :
 entreprise individuelle via APIP-Guinée, ~212 500 GNF, contact info@apip.gov.gn.
