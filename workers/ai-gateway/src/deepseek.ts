@@ -48,3 +48,55 @@ export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> 
     completionTokens: data.usage?.completion_tokens ?? null,
   };
 }
+
+const OCR_PROMPT =
+  "Transcris intégralement et fidèlement tout le texte visible dans cette image, dans l'ordre de lecture naturel. Ne décris pas l'image, ne résume pas : reproduis le texte tel quel.";
+
+// OCR par le modèle vision de DeepSeek : dernier recours quand Workers AI (quota) et le renfort
+// Efficience Globale (licence Meta non acceptée sur ce compte) ne peuvent pas lire l'image.
+// La doc officielle (api-docs.deepseek.com, vérifiée le 29/09/2026) indique que deepseek-flash accepte
+// des images en contenu "image_url" (URL ou data URL base64 : JPEG, PNG, GIF, WebP).
+export async function callDeepseekOcr(
+  env: Env,
+  imageBase64: string
+): Promise<{ text: string; model: string; promptTokens: number | null; completionTokens: number | null }> {
+  const response = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: OCR_PROMPT },
+            { type: "image_url", image_url: { url: `data:image/png;base64,${imageBase64}` } },
+          ],
+        },
+      ],
+      temperature: 0,
+      max_tokens: 2048,
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Échec de l'OCR DeepSeek : HTTP ${response.status} — ${(await response.text()).slice(0, 300)}`);
+  }
+
+  const data = await response.json<{
+    choices: { message: { content: string } }[];
+    usage?: { prompt_tokens: number; completion_tokens: number };
+    model?: string;
+  }>();
+
+  return {
+    text: data.choices[0]?.message.content ?? "",
+    model: data.model ?? MODEL,
+    promptTokens: data.usage?.prompt_tokens ?? null,
+    completionTokens: data.usage?.completion_tokens ?? null,
+  };
+}

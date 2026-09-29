@@ -1,7 +1,7 @@
 import type { Env } from "./types";
 import { getCached, setCached } from "./cache";
 import { callWorkersAI } from "./workers-ai";
-import { callDeepseek } from "./deepseek";
+import { callDeepseek, callDeepseekOcr } from "./deepseek";
 import { logUsage } from "./usage";
 import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
@@ -123,25 +123,34 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
     );
   }
 
+  // Ordre : Workers AI local, puis le renfort Efficience Globale, puis DeepSeek (payant, compte séparé).
+  // L'OCR par modèle vision est le plus gros consommateur du quota gratuit.
+  const errors: string[] = [];
   try {
     const text = await ocrImage(env, body.imageBase64);
     return Response.json({ text });
   } catch (err) {
-    // L'OCR par modèle vision est le plus gros consommateur du quota gratuit : en cas d'échec
-    // local (quota épuisé...), on tente le renfort Efficience Globale avant d'abandonner.
-    if (remoteConfigured(env)) {
-      try {
-        const text = await callRemoteOcr(env, body.imageBase64);
-        return Response.json({ text, fallback: true });
-      } catch (remoteErr) {
-        return Response.json(
-          { ok: false, error: { code: "ocr_error", message: `${String(err)} — Renfort EF: ${String(remoteErr)}` } },
-          { status: 502 }
-        );
-      }
-    }
-    return Response.json({ ok: false, error: { code: "ocr_error", message: String(err) } }, { status: 502 });
+    errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
   }
+
+  if (remoteConfigured(env)) {
+    try {
+      const text = await callRemoteOcr(env, body.imageBase64);
+      return Response.json({ text, fallback: true });
+    } catch (err) {
+      errors.push(`Renfort EF: ${String(err).slice(0, 200)}`);
+    }
+  }
+
+  try {
+    const result = await callDeepseekOcr(env, body.imageBase64);
+    await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
+    return Response.json({ text: result.text, fallback: true });
+  } catch (err) {
+    errors.push(`DeepSeek: ${String(err).slice(0, 200)}`);
+  }
+
+  return Response.json({ ok: false, error: { code: "ocr_error", message: errors.join(" | ") } }, { status: 502 });
 }
 
 // Routes internes, pensées pour être appelées via Service Binding par extractor,
