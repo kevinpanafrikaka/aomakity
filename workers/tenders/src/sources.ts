@@ -17,11 +17,20 @@ const FROM_CLAUSE = `FROM sources s
 
 type SourceRow = { id: string } & Record<string, unknown>;
 
-async function withFollowing(env: Env, rows: SourceRow[], auth: AuthedUser | null): Promise<Array<SourceRow & { following?: boolean }>> {
+async function withFollowing(env: Env, rows: SourceRow[], auth: AuthedUser | null): Promise<Array<SourceRow & { following?: boolean; new_count?: number }>> {
   if (!auth || rows.length === 0) return rows;
   const { results } = await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>();
   const followed = new Set(results.map((r) => r.source_id));
-  return rows.map((row) => ({ ...row, following: followed.has(row.id) }));
+  // Nouveaux AO depuis la dernière consultation de la source (ou depuis l'abonnement si jamais consultée).
+  const { results: fresh } = await env.DB.prepare(
+    `SELECT f.source_id, COUNT(t.id) AS n FROM source_follows f
+       LEFT JOIN tenders t ON t.source = f.source_id AND t.status = 'active' AND t.created_at > COALESCE(f.last_seen_at, f.created_at)
+      WHERE f.user_id = ? GROUP BY f.source_id`
+  )
+    .bind(auth.userId)
+    .all<{ source_id: string; n: number }>();
+  const newCounts = new Map(fresh.map((r) => [r.source_id, r.n]));
+  return rows.map((row) => ({ ...row, following: followed.has(row.id), new_count: newCounts.get(row.id) ?? 0 }));
 }
 
 export async function listSourceProfiles(env: Env, auth: AuthedUser | null = null): Promise<Response> {
@@ -60,4 +69,18 @@ export async function listFollowedSlugs(env: Env, auth: AuthedUser): Promise<Res
     .bind(auth.userId)
     .all<{ slug: string }>();
   return Response.json({ ok: true, slugs: results.map((r) => r.slug) });
+}
+
+// Marque la source comme consultée : le point « nouveaux AO » disparaît.
+export async function markSourceSeen(env: Env, auth: AuthedUser, slug: string): Promise<Response> {
+  if (!/^[a-z0-9-]{1,40}$/.test(slug)) {
+    return Response.json({ ok: false, error: { code: "not_found", message: "Source introuvable" } }, { status: 404 });
+  }
+  await env.DB.prepare(
+    `UPDATE source_follows SET last_seen_at = datetime('now')
+      WHERE user_id = ? AND source_id = (SELECT id FROM sources WHERE slug = ?)`
+  )
+    .bind(auth.userId, slug)
+    .run();
+  return Response.json({ ok: true });
 }

@@ -151,6 +151,11 @@ publique `/ao/:id`, « Suivre » une source, onglets « Mes sources » et « Enr
 `makony:visitor`, jamais exposé, robots exclus. Reste à faire : fil « Pour toi » par score, notifications par source.
 Détails dans `docs/reseau-social.md`.
 
+Accueil connecté `/app` refait style Facebook (barre du haut + recherche, raccourcis à gauche, rangée de sources, onglets,
+filtres, fil infini, colonne de droite ; plan et avancement dans `docs/accueil-facebook.md`). API `/tenders` : `q`,
+`sort=recent|deadline|popular`, `deadlineWithin`, `sources` ; migration 018 (`source_follows.last_seen_at`).
+**`deadline_at` n'est jamais extrait** (0/374) : les fonctions d'échéance sont vides tant que ce n'est pas fait.
+
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 
 La machine de Kevin a DEUX tokens Cloudflare : `CLOUDFLARE_API_TOKEN` (compte personnel,

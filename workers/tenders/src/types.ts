@@ -44,6 +44,8 @@ export interface SearchParams {
   regions?: string[];
   procurementTypes?: string[];
   sources?: string[]; // slugs de sources (fiches publiques)
+  sort?: "recent" | "deadline" | "popular";
+  deadlineWithin?: number; // jours
   page: number;
   pageSize: number;
 }

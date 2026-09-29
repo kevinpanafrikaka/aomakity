@@ -7,7 +7,7 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
-import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs } from "./sources";
+import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen } from "./sources";
 import { recordEvent } from "./stats";
 
 function unauthorized(): Response {
@@ -53,6 +53,11 @@ export default {
     }
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "sources") {
       return getSourceProfile(env, segments[2] as string, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "sources" && segments[3] === "seen") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return markSourceSeen(env, auth, segments[2] as string);
     }
     if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "sources" && segments[3] === "follow") {
       const auth = await authenticate(request, env);

@@ -243,9 +243,13 @@ export async function fetchTenders(
   page: number,
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
-  sources?: string[]
+  sources?: string[],
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular"; deadlineWithin?: number }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  if (extra?.q) params.set("q", extra.q);
+  if (extra?.sort && extra.sort !== "recent") params.set("sort", extra.sort);
+  if (extra?.deadlineWithin) params.set("deadlineWithin", String(extra.deadlineWithin));
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (filters) {
     if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
@@ -275,6 +279,7 @@ export interface SourceProfile {
   total_views: number;
   total_downloads: number;
   following?: boolean; // présent seulement quand l'utilisateur est connecté
+  new_count?: number; // nouveaux AO depuis la dernière consultation (sources suivies, utilisateur connecté)
 }
 
 export async function fetchSources(): Promise<SourceProfile[]> {
@@ -362,6 +367,10 @@ export async function toggleFollow(slug: string): Promise<boolean | null> {
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`API ${response.status}`);
   return ((await response.json()) as { following: boolean }).following;
+}
+
+export function markSourceSeen(slug: string): void {
+  void fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/seen`, { method: "POST", credentials: "include" }).catch(() => undefined);
 }
 
 export async function fetchFollowedSlugs(): Promise<string[]> {

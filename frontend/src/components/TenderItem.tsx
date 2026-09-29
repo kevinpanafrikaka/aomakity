@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Building2, Calendar, ExternalLink, MapPin, Tag } from "lucide-react";
 import type { SourceProfile, TenderCard } from "../lib/api";
 import SourceBadge from "./SourceBadge";
+import { daysUntil, deadlineLabel, isRecent, timeAgo } from "../lib/dates";
 import { SaveButton, ShareButton, StatsRow } from "./TenderActions";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -25,18 +26,28 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
   const [saved, setSaved] = useState(tender.saved ?? false);
   const published = formatDate(tender.published_at);
   const deadline = formatDate(tender.deadline_at);
+  const left = daysUntil(tender.deadline_at);
   return (
     <article className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] transition-shadow hover:shadow-[0_6px_24px_rgba(22,33,26,0.08)] sm:p-6">
-      {source && (
-        <div className="-mt-2 mb-2">
-          <SourceBadge source={source} />
-        </div>
-      )}
+      <div className="-mt-2 mb-2 flex items-center justify-between gap-2">
+        {source ? <SourceBadge source={source} /> : <span />}
+        <span className="flex items-center gap-2 text-xs text-ink-soft">
+          {isRecent(tender.published_at) && (
+            <span className="rounded-full bg-lime/15 px-2 py-0.5 font-bold text-[#4f7a22]">Nouveau</span>
+          )}
+          {timeAgo(tender.published_at)}
+        </span>
+      </div>
       <div className="flex flex-wrap gap-2">
         {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
         {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
         {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
       </div>
+      {left !== null && (
+        <p className={`mt-3 inline-flex rounded-md px-2.5 py-1 text-xs font-bold ${left >= 0 && left <= 3 ? "bg-red-50 text-red-700" : "bg-[#f3f6ef] text-ink-soft"}`}>
+          {deadlineLabel(left)}
+        </p>
+      )}
       <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">
         <a href={`/ao/${encodeURIComponent(tender.id)}`} className="hover:text-lime">
           {tender.title}

@@ -17,6 +17,15 @@ function listParam(url: URL, name: string): string[] {
     .slice(0, MAX_LIST_VALUES);
 }
 
+function parseSort(value: string | null): SearchParams["sort"] {
+  return value === "deadline" || value === "popular" ? value : "recent";
+}
+
+function parseDeadlineWithin(value: string | null): number | undefined {
+  const days = Number(value);
+  return Number.isInteger(days) && days >= 1 && days <= 365 ? days : undefined;
+}
+
 function parseSearchParams(url: URL): SearchParams {
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
   const pageSize = Math.min(MAX_PAGE_SIZE, Math.max(1, Number(url.searchParams.get("pageSize") ?? String(DEFAULT_PAGE_SIZE)) || DEFAULT_PAGE_SIZE));
@@ -31,6 +40,8 @@ function parseSearchParams(url: URL): SearchParams {
     regions: listParam(url, "regions"),
     procurementTypes: listParam(url, "procurementTypes"),
     sources: listParam(url, "sources"),
+    sort: parseSort(url.searchParams.get("sort")),
+    deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
     page,
     pageSize,
   };
@@ -76,6 +87,14 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
     conditions.push(`source IN (SELECT id FROM sources WHERE slug IN (${marks(params.sources.length)}))`);
     bindings.push(...params.sources);
   }
+  // Échéances : « bientôt clôturés » = date limite à venir (pas déjà passée) dans les N jours ; le tri par échéance
+  // ne montre que les AO dont la date limite est encore devant nous.
+  if (params.deadlineWithin) {
+    conditions.push("deadline_at IS NOT NULL AND date(deadline_at) >= date('now') AND date(deadline_at) <= date('now', ?)");
+    bindings.push(`+${params.deadlineWithin} days`);
+  } else if (params.sort === "deadline") {
+    conditions.push("deadline_at IS NOT NULL AND date(deadline_at) >= date('now')");
+  }
   if (params.procurementType) {
     conditions.push("procurement_type = ?");
     bindings.push(params.procurementType);
@@ -89,11 +108,20 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
   const { where, bindings } = buildSearchQuery(params);
   const offset = (params.page - 1) * params.pageSize;
 
+  // Populaires = le plus de vues sur les 7 derniers jours (voir tender_events).
+  const orderBy =
+    params.sort === "deadline"
+      ? "deadline_at ASC, published_at DESC"
+      : params.sort === "popular"
+        ? "(SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?) DESC, published_at DESC"
+        : "published_at DESC";
+  const orderBindings = params.sort === "popular" ? [new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)] : [];
+
   const [rows, count] = await Promise.all([
     env.DB.prepare(
-      `SELECT ${SELECT_FIELDS} FROM tenders WHERE ${where} ORDER BY published_at DESC LIMIT ? OFFSET ?`
+      `SELECT ${SELECT_FIELDS} FROM tenders WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`
     )
-      .bind(...bindings, params.pageSize, offset)
+      .bind(...bindings, ...orderBindings, params.pageSize, offset)
       .all<TenderRow>(),
     env.DB.prepare(`SELECT COUNT(*) as total FROM tenders WHERE ${where}`)
       .bind(...bindings)

@@ -1,0 +1,66 @@
+import { REGIONS, SECTORS } from "../../lib/profileOptions";
+
+export interface FeedFilters {
+  sector: string;
+  region: string;
+  type: string;
+  deadline: "" | "7" | "30";
+  sort: "recent" | "deadline" | "popular";
+}
+
+export const NO_FILTERS: FeedFilters = { sector: "", region: "", type: "", deadline: "", sort: "recent" };
+
+const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
+
+function Select({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: React.ReactNode }) {
+  return (
+    <label className="shrink-0">
+      <span className="sr-only">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className={`h-10 max-w-[200px] cursor-pointer rounded-full border px-3 text-sm font-semibold focus:outline-2 focus:outline-lime ${
+          value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft"
+        }`}
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+export default function FilterBar({ filters, onChange }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void }) {
+  const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
+  const active = filters.sector || filters.region || filters.type || filters.deadline || filters.sort !== "recent";
+  return (
+    <div className="-mx-3 flex items-center gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0" role="group" aria-label="Filtres">
+      <Select label="Secteur" value={filters.sector} onChange={(v) => set("sector", v)}>
+        <option value="">Secteur</option>
+        {SECTORS.map((s) => <option key={s} value={s}>{s}</option>)}
+      </Select>
+      <Select label="Région" value={filters.region} onChange={(v) => set("region", v)}>
+        <option value="">Région</option>
+        {REGIONS.map((r) => <option key={r} value={r}>{r}</option>)}
+      </Select>
+      <Select label="Type de marché" value={filters.type} onChange={(v) => set("type", v)}>
+        <option value="">Type de marché</option>
+        {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+      </Select>
+      <Select label="Échéance" value={filters.deadline} onChange={(v) => set("deadline", v as FeedFilters["deadline"])}>
+        <option value="">Échéance</option>
+        <option value="7">Dans 7 jours</option>
+        <option value="30">Dans 30 jours</option>
+      </Select>
+      <Select label="Trier par" value={filters.sort === "recent" ? "" : filters.sort} onChange={(v) => set("sort", (v || "recent") as FeedFilters["sort"])}>
+        <option value="">Plus récents</option>
+        <option value="deadline">Bientôt clôturés</option>
+        <option value="popular">Populaires</option>
+      </Select>
+      {active && (
+        <button type="button" onClick={() => onChange(NO_FILTERS)} className="h-10 shrink-0 cursor-pointer px-2 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">
+          Effacer
+        </button>
+      )}
+    </div>
+  );
+}
