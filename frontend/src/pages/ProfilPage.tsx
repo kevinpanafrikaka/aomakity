@@ -3,11 +3,15 @@ import { useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   Bell,
+  Building2,
   Check,
   Compass,
   LoaderCircle,
   MapPin,
+  Sparkles,
+  Tag,
   SlidersHorizontal,
   Target,
   UserRound,
@@ -19,11 +23,13 @@ import step3Image from "../assets/profil/step3.webp";
 import Button from "../components/Button";
 import {
   fetchMatchCount,
+  fetchTenders,
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
   type MyProfile,
   type Plan,
+  type TenderCard,
   type ProfileForm,
 } from "../lib/api";
 import {
@@ -204,6 +210,7 @@ export default function ProfilPage() {
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
+  const [preview, setPreview] = useState<TenderCard[]>([]);
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -215,6 +222,13 @@ export default function ProfilPage() {
       setMatchCount(await fetchMatchCount(sectors, regions, types));
     } catch {
       setMatchCount(null);
+    }
+    // Aperçu : les 3 premiers AO qui correspondent (vrais résultats, jamais inventés). Échec silencieux.
+    try {
+      const result = await fetchTenders(1, 3, { sectors, regions, marketTypes: types });
+      setPreview(result.tenders);
+    } catch {
+      setPreview([]);
     }
   }
 
@@ -578,7 +592,17 @@ export default function ProfilPage() {
         )}
             </div>
 
-        {step === 4 && <ProfileDone plan={me?.plan ?? "free"} firstName={me?.firstName ?? null} matchCount={matchCount} sectors={me?.sectors ?? form.sectors} regions={me?.regions ?? []} />}
+        {step === 4 && (
+          <ProfileDone
+            plan={me?.plan ?? "free"}
+            firstName={me?.firstName ?? null}
+            matchCount={matchCount}
+            preview={preview}
+            sectors={me?.sectors ?? form.sectors}
+            regions={me?.regions ?? []}
+            marketTypes={me?.marketTypes ?? form.marketTypes}
+          />
+        )}
           </div>
           {step === 4 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
         </main>
@@ -587,75 +611,180 @@ export default function ProfilPage() {
   );
 }
 
-// Annonces de fin de formulaire — textes de docs/annonces-onboarding.md §1.
+// Annonce de fin de formulaire — textes de docs/annonces-onboarding.md §1. Vert forêt (#16211A) et vert lime
+// (#7CB342), les deux couleurs de Makony. Les blocs apparaissent l'un après l'autre.
+const FREE_FEATURES = ["Recherche dans tous les appels d'offres", "Résumés IA illimités", "Pas d'alertes"];
+const PRO_FEATURES = ["Rapport quotidien par email", "3 secteurs et 2 régions suivis", "Appels d'offres nationaux inclus"];
+
+function Reveal({ delay, className = "", children }: { delay: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={`animate-rise ${className}`} style={{ ["--d" as string]: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
+function Pill({ children }: { children: string }) {
+  return <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white/85 ring-1 ring-white/15">{children}</span>;
+}
+
+function PreviewItem({ tender }: { tender: TenderCard }) {
+  return (
+    <li className="flex gap-3 rounded-xl border border-line bg-white p-4">
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lime/15">
+        <Building2 className="h-4 w-4 text-lime" aria-hidden="true" />
+      </span>
+      <div className="min-w-0">
+        <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{tender.title}</p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+          {tender.region && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="h-3 w-3" aria-hidden="true" />
+              {tender.region}
+            </span>
+          )}
+          {tender.procurement_type && (
+            <span className="inline-flex items-center gap-1">
+              <Tag className="h-3 w-3" aria-hidden="true" />
+              {tender.procurement_type}
+            </span>
+          )}
+        </p>
+      </div>
+    </li>
+  );
+}
+
 function ProfileDone({
   plan,
   firstName,
   matchCount,
+  preview,
   sectors,
   regions,
+  marketTypes,
 }: {
   plan: Plan;
   firstName: string | null;
   matchCount: number | null;
+  preview: TenderCard[];
   sectors: string[];
   regions: string[];
+  marketTypes: string[];
 }) {
   const title = `Ton profil est prêt${firstName ? `, ${firstName}` : ""}`;
-  const list = (items: string[]) => items.join(", ");
+  const hasMatches = matchCount !== null && matchCount > 0;
+  const chips = [sectors[0], regions[0], marketTypes[0]].filter((v): v is string => Boolean(v));
+  const extra = sectors.length + regions.length + marketTypes.length - chips.length;
 
-  let body: ReactNode;
-  if (plan === "free") {
-    if (matchCount === null) {
-      body = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
-    } else if (matchCount === 0) {
-      body = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
-    } else if (matchCount === 1) {
-      body = "appel d'offres actif correspond à ce que tu cherches. Avec Free, tu le retrouves en cherchant dans Makony. Avec Pro, on te prévient dès qu'un nouveau arrive.";
-    } else {
-      body = "appels d'offres actifs correspondent à ce que tu cherches. Avec Free, tu les retrouves en cherchant dans Makony. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
-    }
-  } else if (plan === "pro") {
-    body = `Tes alertes portent sur ${list(sectors.slice(0, 3))} et ${list(regions.slice(0, 2))}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
+  let lead: string;
+  if (plan === "pro") {
+    lead = `Tes alertes portent sur ${sectors.slice(0, 3).join(", ")} et ${regions.slice(0, 2).join(", ")}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
+  } else if (plan === "entreprise") {
+    lead = "Alertes instantanées, rapport quotidien, export CSV et WhatsApp sont actifs pour tous tes secteurs et toutes tes régions.";
+  } else if (matchCount === null) {
+    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
+  } else if (matchCount === 0) {
+    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
   } else {
-    body = "Alertes instantanées, rapport quotidien, export CSV et WhatsApp sont actifs pour tous tes secteurs et toutes tes régions.";
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans Makony. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
   }
 
-  const showCount = plan === "free" && matchCount !== null && matchCount > 0;
-
   return (
-    <div className="animate-step-in text-center">
-      <span className="relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-lime/15">
-        <span className="absolute inset-0 rounded-full ring-1 ring-lime/30" aria-hidden="true" />
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime">
-          <Check className="h-7 w-7 text-white" strokeWidth={3} aria-hidden="true" />
+    <div>
+      <Reveal delay={0} className="text-center">
+        <span className="animate-pop relative mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-darker shadow-[0_8px_28px_rgba(22,33,26,0.25)]">
+          <span className="absolute inset-0 rounded-full ring-2 ring-lime/70" aria-hidden="true" />
+          <Check className="h-9 w-9 text-lime" strokeWidth={3} aria-hidden="true" />
         </span>
-      </span>
-      <h1 className="mt-6 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+        <h1 className="mt-6 font-head text-[30px] font-bold leading-tight text-ink">{title}</h1>
+        <p className="mt-1.5 text-ink-soft">Voici ce que Makony a déjà trouvé pour toi.</p>
+      </Reveal>
 
-      {showCount ? (
-        <div className="mx-auto mt-6 max-w-sm rounded-2xl bg-darker p-6 text-left text-white shadow-[0_8px_32px_rgba(22,33,26,0.18)]">
-          <p className="flex items-baseline gap-3">
-            <span className="font-head text-6xl font-bold leading-none text-lime">{matchCount}</span>
-            <span className="text-[15px] leading-snug text-white/85">{body}</span>
-          </p>
+      {/* Carte principale : le chiffre, en grand */}
+      <Reveal delay={150} className="mt-7">
+        <div className="relative overflow-hidden rounded-2xl bg-darker p-6 text-white shadow-[0_14px_40px_rgba(22,33,26,0.22)] sm:p-7">
+          <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-lime/25 blur-3xl" aria-hidden="true" />
+          {hasMatches && plan === "free" ? (
+            <>
+              <p className="relative flex items-end gap-4">
+                <span className="font-head text-[76px] font-bold leading-[0.85] text-lime">{matchCount}</span>
+                <span className="pb-1 text-[17px] font-semibold leading-snug text-white">
+                  {matchCount === 1 ? "appel d'offres actif" : "appels d'offres actifs"}
+                  <br />
+                  <span className="font-normal text-white/70">{matchCount === 1 ? "correspond" : "correspondent"} à ton profil</span>
+                </span>
+              </p>
+              <p className="relative mt-4 text-[15px] leading-relaxed text-white/75">{lead.replace(/^appels? d'offres actifs? correspond(?:ent)? à ce que tu cherches\.\s*/, "")}</p>
+            </>
+          ) : (
+            <p className="relative flex items-start gap-3 text-[16px] leading-relaxed text-white/90">
+              <Sparkles className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              {lead}
+            </p>
+          )}
+          {chips.length > 0 && (
+            <div className="relative mt-5 flex flex-wrap gap-2">
+              {chips.map((c) => (
+                <Pill key={c}>{c}</Pill>
+              ))}
+              {extra > 0 && <Pill>{`+${extra}`}</Pill>}
+            </div>
+          )}
         </div>
-      ) : (
-        <p className="mx-auto mt-4 max-w-md text-[17px] leading-relaxed text-ink-soft">{body}</p>
+      </Reveal>
+
+      {/* Aperçu : de vrais appels d'offres qui correspondent */}
+      {preview.length > 0 && (
+        <Reveal delay={300} className="mt-8">
+          <h2 className="font-head text-lg font-bold text-ink">Un aperçu de ce qui t'attend</h2>
+          <ul className="mt-3 space-y-2.5">
+            {preview.map((tender) => (
+              <PreviewItem key={tender.id} tender={tender} />
+            ))}
+          </ul>
+        </Reveal>
       )}
 
-      {plan === "pro" && sectors.length > 3 && (
-        <p className="mx-auto mt-4 max-w-md text-sm text-ink-soft">
-          Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
-        </p>
-      )}
+      {/* Free : comparaison Free / Pro ; Pro et Entreprise : simple accès à l'espace */}
+      {plan === "free" ? (
+        <Reveal delay={450} className="mt-8">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-line bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ton forfait actuel</p>
+              <p className="mt-1 font-head text-xl font-bold text-ink">Free</p>
+              <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
+                {FREE_FEATURES.map((f, i) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${i === 2 ? "text-line" : "text-lime"}`} strokeWidth={3} aria-hidden="true" />
+                    <span className={i === 2 ? "text-ink-soft/70" : ""}>{f}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="relative rounded-2xl bg-darker p-5 text-white ring-2 ring-lime shadow-[0_14px_36px_rgba(124,179,66,0.22)]">
+              <span className="absolute -top-3 right-4 rounded-full bg-lime px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">Recommandé</span>
+              <p className="text-xs font-semibold uppercase tracking-wide text-lime">Pour ne rien rater</p>
+              <p className="mt-1 font-head text-xl font-bold">Pro</p>
+              <ul className="mt-4 space-y-2.5 text-[14px] text-white/85">
+                {PRO_FEATURES.map((f) => (
+                  <li key={f} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-5 font-head text-lg font-bold">
+                79 000 GNF<span className="text-sm font-normal text-white/60"> / mois</span>
+              </p>
+            </div>
+          </div>
 
-      <div className="mt-8 flex flex-col items-center gap-3">
-        {plan === "free" ? (
-          <>
-            <Button href="/#tarifs" className="w-full gap-2 sm:w-auto">
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <Button href="/#tarifs" className="w-full gap-2 sm:w-auto sm:min-w-72">
               <Bell className="h-4 w-4" aria-hidden="true" />
-              Activer mes alertes (Pro, 79 000 GNF/mois)
+              Activer mes alertes
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Button>
             <a
               href="/app"
@@ -664,15 +793,22 @@ function ProfileDone({
               <Compass className="h-4 w-4" aria-hidden="true" />
               Continuer avec Free
             </a>
-            <p className="flex items-center gap-1.5 text-xs text-ink-soft">
-              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-              Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.
+            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.</p>
+          </div>
+        </Reveal>
+      ) : (
+        <Reveal delay={450} className="mt-8 text-center">
+          {plan === "pro" && sectors.length > 3 && (
+            <p className="mx-auto mb-4 max-w-md text-sm text-ink-soft">
+              Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
             </p>
-          </>
-        ) : (
-          <Button href="/app" className="w-full sm:w-auto">Ouvrir Makony</Button>
-        )}
-      </div>
+          )}
+          <Button href="/app" className="w-full gap-2 sm:w-auto sm:min-w-72">
+            Ouvrir Makony
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Button>
+        </Reveal>
+      )}
     </div>
   );
 }
