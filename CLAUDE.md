@@ -269,6 +269,8 @@ contrairement à `/login` qui reste générique) détermine si on affiche l'éta
 création de mot de passe. Plus bouton Google Sign-In (Google Identity Services, script chargé
 dans `index.html`, `VITE_GOOGLE_CLIENT_ID` dans `.env`).
 
+**Renouvellement de session** (30/09/2026, `frontend/src/lib/session.ts`) : le cookie d'accès dure 15 min, le cookie de renouvellement 30 jours (rotation à chaque usage) ; avant ce correctif rien n'appelait `/api/auth/refresh`, donc déconnexion au bout de 15 min. Toute requête API en 401 déclenche un renouvellement puis un rejeu. **Limite connue** : frontend et API sont sur deux sous-domaines de `workers.dev` (deux « sites » distincts) → cookies tiers, bloqués par défaut sur Safari/iOS et en navigation privée ; la vraie solution est le domaine `aomakity.com` (site + `api.aomakity.com`), à faire à l'achat du domaine.
+
 **Cookies cross-site** : `SameSite=None` (pas `Lax`) sur les cookies d'auth
 (`workers/auth/src/cookies.ts`) — nécessaire car frontend et `api-gateway` sont deux domaines
 différents, un cookie `Lax` n'est jamais envoyé sur une requête fetch() cross-site.
