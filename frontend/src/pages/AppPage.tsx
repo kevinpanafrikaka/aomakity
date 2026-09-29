@@ -173,7 +173,7 @@ export default function AppPage() {
               Passe en Pro pour être prévenu chaque jour des appels d'offres qui te correspondent, sans avoir à chercher.
             </p>
             <a
-              href="/#tarifs"
+              href="/abonnement?plan=pro"
               className="relative mt-4 inline-flex min-h-11 items-center rounded bg-lime px-5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97]"
             >
               Voir Pro

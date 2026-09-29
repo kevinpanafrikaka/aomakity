@@ -77,3 +77,20 @@ export const CITIES: Record<string, string[]> = {
   Kankan: ["Kankan", "Kérouané", "Kouroussa", "Mandiana", "Siguiri"],
   Nzérékoré: ["Nzérékoré", "Beyla", "Guéckédou", "Lola", "Macenta", "Yomou"],
 };
+
+export const ORG_TYPES: Option[] = [
+  { value: "societe", label: "Société" },
+  { value: "ong", label: "ONG" },
+  { value: "cabinet", label: "Cabinet ou bureau d'études" },
+  { value: "cooperative", label: "Coopérative ou association" },
+  { value: "individuelle", label: "Entreprise individuelle" },
+  { value: "autre", label: "Autre" },
+];
+
+export const COMPANY_SIZES: Option[] = [
+  { value: "1-5", label: "1 à 5" },
+  { value: "6-20", label: "6 à 20" },
+  { value: "21-50", label: "21 à 50" },
+  { value: "51-200", label: "51 à 200" },
+  { value: "200+", label: "Plus de 200" },
+];

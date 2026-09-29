@@ -12,6 +12,7 @@ import {
   registerUser,
   resetPassword,
   sendSignupCode,
+  takeNext,
   verifySignupCode,
 } from "../lib/api";
 
@@ -102,7 +103,9 @@ export default function InscriptionPage() {
     try {
       const profile = await fetchMyProfile();
       if (profile) {
-        navigate(profile.profileCompleted ? "/app" : "/profil", { replace: true });
+        // Profil rempli : retour à la page qui avait demandé la connexion (ex. /abonnement), sinon l'espace.
+        // Profil à remplir : le formulaire d'abord ; la destination mémorisée reste disponible ensuite.
+        navigate(profile.profileCompleted ? (takeNext() ?? "/app") : "/profil", { replace: true });
         return;
       }
     } catch {

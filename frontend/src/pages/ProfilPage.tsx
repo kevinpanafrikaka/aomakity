@@ -27,6 +27,7 @@ import {
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
+  takeNext,
   type MyProfile,
   type Plan,
   type TenderCard,
@@ -301,6 +302,7 @@ export default function ProfilPage() {
     setSaving(true);
     try {
       await submitProfile(form);
+      takeNext(); // la destination mémorisée (ex. /abonnement) est déjà proposée par le bouton de l'annonce de fin
       const regions = form.allRegions ? REGIONS : form.regions;
       await loadCount(form.sectors, regions, form.marketTypes);
       const refreshed = await fetchMyProfile();
@@ -681,7 +683,7 @@ function ProfileDone({
   if (plan === "pro") {
     lead = `Tes alertes portent sur ${sectors.slice(0, 3).join(", ")} et ${regions.slice(0, 2).join(", ")}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
   } else if (plan === "entreprise") {
-    lead = "Alertes instantanées, rapport quotidien, export CSV et WhatsApp sont actifs pour tous tes secteurs et toutes tes régions.";
+    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
   } else if (matchCount === null) {
     lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
   } else if (matchCount === 0) {
@@ -781,7 +783,7 @@ function ProfileDone({
           </div>
 
           <div className="mt-6 flex flex-col items-center gap-3">
-            <Button href="/#tarifs" className="w-full gap-2 sm:w-auto sm:min-w-72">
+            <Button href="/abonnement?plan=pro" className="w-full gap-2 sm:w-auto sm:min-w-72">
               <Bell className="h-4 w-4" aria-hidden="true" />
               Activer mes alertes
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

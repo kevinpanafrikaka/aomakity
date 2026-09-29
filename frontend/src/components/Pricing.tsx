@@ -140,7 +140,10 @@ export default function Pricing() {
               </ul>
 
               <div className="mt-auto pt-8">
-                <Button href="/inscription" className="w-full">
+                <Button
+                  href={plan.name === "Free" ? "/inscription" : `/abonnement?plan=${plan.name === "Pro" ? "pro" : "entreprise"}&period=${billing === "annual" ? "annual" : "monthly"}`}
+                  className="w-full"
+                >
                   {plan.cta}
                 </Button>
               </div>

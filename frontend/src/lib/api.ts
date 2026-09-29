@@ -249,3 +249,108 @@ export async function fetchTenders(
 export async function logoutUser(): Promise<void> {
   await fetch(`${API_URL}/api/auth/logout`, { method: "POST", credentials: "include" });
 }
+
+export type PaidPlan = "pro" | "entreprise";
+export type Period = "monthly" | "annual";
+
+export interface OrganisationForm {
+  name: string;
+  orgType: string;
+  sector: string;
+  cityRegion: string;
+  city: string;
+  companySize: string;
+  registrationNumber: string;
+  website: string;
+  billingName: string;
+}
+
+async function readJson<T>(response: Response): Promise<T & { ok: boolean; error?: { code: string; message: string } }> {
+  return (await response.json()) as T & { ok: boolean; error?: { code: string; message: string } };
+}
+
+export async function fetchOrganisation(): Promise<{ complete: boolean; name: string }> {
+  const response = await fetch(`${API_URL}/api/organisation`, { credentials: "include" });
+  const data = await readJson<{ complete: boolean; organisation: { name: string } }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { complete: data.complete, name: data.organisation.name };
+}
+
+export async function saveOrganisation(form: OrganisationForm): Promise<void> {
+  const response = await fetch(`${API_URL}/api/organisation`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...form,
+      registrationNumber: form.registrationNumber.trim() || null,
+      website: form.website.trim() || null,
+    }),
+  });
+  const data = await readJson<Record<string, never>>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+// Crée la transaction chez ChapChapPay et renvoie l'adresse de sa page de paiement.
+export async function initiatePayment(plan: PaidPlan, period: Period): Promise<{ transactionId: string; paymentUrl: string }> {
+  const response = await fetch(`${API_URL}/api/payment/initiate`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan, period }),
+  });
+  const data = await readJson<{ transactionId: string; paymentUrl: string }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { transactionId: data.transactionId, paymentUrl: data.paymentUrl };
+}
+
+export interface TransactionInfo {
+  status: "pending" | "success" | "failed";
+  plan: PaidPlan;
+  period: Period;
+  amount: number;
+}
+
+export async function fetchTransaction(transactionId: string): Promise<TransactionInfo> {
+  const response = await fetch(`${API_URL}/api/payment/status?transactionId=${encodeURIComponent(transactionId)}`, {
+    credentials: "include",
+  });
+  const data = await readJson<{ transaction: TransactionInfo }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.transaction;
+}
+
+export interface SubscriptionInfo {
+  plan: PaidPlan;
+  status: "active" | "expired" | "cancelled";
+  current_period_end: string;
+}
+
+export async function fetchSubscription(): Promise<SubscriptionInfo | null> {
+  const response = await fetch(`${API_URL}/api/payment/subscription`, { credentials: "include" });
+  const data = await readJson<{ subscription: SubscriptionInfo | null }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.subscription;
+}
+
+// Après connexion : retour vers la page qui avait demandé l'authentification (ex. /abonnement?plan=pro).
+const NEXT_KEY = "makony:next";
+
+export function rememberNext(path: string): void {
+  try {
+    sessionStorage.setItem(NEXT_KEY, path);
+  } catch {
+    // stockage indisponible : on perd seulement le retour automatique
+  }
+}
+
+// Ne renvoie qu'un chemin interne (« /… », pas « //hote ») pour qu'aucun lien ne puisse rediriger hors du site.
+export function takeNext(): string | null {
+  try {
+    const path = sessionStorage.getItem(NEXT_KEY);
+    sessionStorage.removeItem(NEXT_KEY);
+    return path && path.startsWith("/") && !path.startsWith("//") ? path : null;
+  } catch {
+    return null;
+  }
+}

@@ -5,6 +5,8 @@ import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
 import ProfilPage from "./pages/ProfilPage";
 import AppPage from "./pages/AppPage";
+import AbonnementPage from "./pages/AbonnementPage";
+import PaiementRetourPage from "./pages/PaiementRetourPage";
 
 function App() {
   return (
@@ -14,6 +16,8 @@ function App() {
         <Route path="/inscription" element={<InscriptionPage />} />
         <Route path="/profil" element={<ProfilPage />} />
         <Route path="/app" element={<AppPage />} />
+        <Route path="/abonnement" element={<AbonnementPage />} />
+        <Route path="/paiement/retour" element={<PaiementRetourPage />} />
         <Route path="/conditions" element={<ConditionsPage />} />
         {/* Ancienne route des conditions (autre branche) : redirigée vers la page unique. */}
         <Route path="/conditions-utilisation" element={<Navigate to="/conditions" replace />} />
