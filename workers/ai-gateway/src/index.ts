@@ -19,6 +19,8 @@ interface ExtractPdfRequest {
 
 interface OcrImageRequest {
   imageBase64: string;
+  // Seulement ces deux types sont acceptés (jamais recopié tel quel dans une data URL).
+  mime?: "image/png" | "image/jpeg";
 }
 
 // Garde-fou anti-emballement de coût : un prompt légitime (résumé/classification d'un
@@ -143,7 +145,7 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   }
 
   try {
-    const result = await callDeepseekOcr(env, body.imageBase64);
+    const result = await callDeepseekOcr(env, body.imageBase64, body.mime === "image/jpeg" ? "image/jpeg" : "image/png");
     await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
     return Response.json({ text: result.text, fallback: true });
   } catch (err) {

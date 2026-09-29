@@ -1,7 +1,11 @@
 import type { Env } from "./types";
 
-export async function ocrImage(env: Env, screenshot: Buffer): Promise<string> {
-  const imageBase64 = screenshot.toString("base64");
+export type OcrImageMime = "image/png" | "image/jpeg";
+
+export async function ocrImage(env: Env, image: Uint8Array, mime: OcrImageMime): Promise<string> {
+  // Buffer.toString("base64") est natif (nodejs_compat) : une boucle JS sur un JPEG de plusieurs
+  // centaines de Ko coûterait bien plus de calcul.
+  const imageBase64 = Buffer.from(image).toString("base64");
 
   const response = await env.AI_GATEWAY.fetch("https://internal/ocr-image", {
     method: "POST",
@@ -9,7 +13,7 @@ export async function ocrImage(env: Env, screenshot: Buffer): Promise<string> {
       Authorization: `Bearer ${env.INTERNAL_SECRET}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ imageBase64 }),
+    body: JSON.stringify({ imageBase64, mime }),
   });
 
   if (!response.ok) {

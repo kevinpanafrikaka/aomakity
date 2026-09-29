@@ -58,7 +58,8 @@ const OCR_PROMPT =
 // des images en contenu "image_url" (URL ou data URL base64 : JPEG, PNG, GIF, WebP).
 export async function callDeepseekOcr(
   env: Env,
-  imageBase64: string
+  imageBase64: string,
+  mime: "image/png" | "image/jpeg" = "image/png"
 ): Promise<{ text: string; model: string; promptTokens: number | null; completionTokens: number | null }> {
   const response = await fetch(ENDPOINT, {
     method: "POST",
@@ -73,7 +74,7 @@ export async function callDeepseekOcr(
           role: "user",
           content: [
             { type: "text", text: OCR_PROMPT },
-            { type: "image_url", image_url: { url: `data:image/png;base64,${imageBase64}` } },
+            { type: "image_url", image_url: { url: `data:${mime};base64,${imageBase64}` } },
           ],
         },
       ],
