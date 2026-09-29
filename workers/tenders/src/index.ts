@@ -7,7 +7,8 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
-import { getSourceProfile, listSourceProfiles } from "./sources";
+import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs } from "./sources";
+import { recordEvent } from "./stats";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -19,7 +20,7 @@ export default {
     const segments = url.pathname.split("/").filter(Boolean); // ["tenders", ...]
 
     if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {
-      return listTenders(env, url);
+      return listTenders(env, url, await authenticate(request, env));
     }
 
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "favorites") {
@@ -43,10 +44,20 @@ export default {
     }
     // Fiches des sources — avant la route de détail d'un AO (/tenders/:id), qui accepterait « sources » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "sources") {
-      return listSourceProfiles(env);
+      return listSourceProfiles(env, await authenticate(request, env));
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "sources" && segments[2] === "followed") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return listFollowedSlugs(env, auth);
     }
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "sources") {
-      return getSourceProfile(env, segments[2] as string);
+      return getSourceProfile(env, segments[2] as string, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "sources" && segments[3] === "follow") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return toggleFollow(env, auth, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
       return countMatching(env, url);
@@ -56,11 +67,15 @@ export default {
     }
 
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders") {
-      return getTenderDetail(env, segments[1] as string);
+      return getTenderDetail(env, segments[1] as string, await authenticate(request, env));
     }
 
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "pdf") {
       return getTenderPdf(env, segments[1] as string);
+    }
+
+    if (request.method === "POST" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "event") {
+      return recordEvent(env, request, await authenticate(request, env), segments[1] as string);
     }
 
     if (request.method === "POST" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "save") {

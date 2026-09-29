@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { Building2, Calendar, ExternalLink, MapPin, Tag } from "lucide-react";
 import type { SourceProfile, TenderCard } from "../lib/api";
 import SourceBadge from "./SourceBadge";
+import { SaveButton, ShareButton, StatsRow } from "./TenderActions";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -20,6 +22,7 @@ function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string 
 }
 
 export default function TenderItem({ tender, source }: { tender: TenderCard; source?: SourceProfile }) {
+  const [saved, setSaved] = useState(tender.saved ?? false);
   const published = formatDate(tender.published_at);
   const deadline = formatDate(tender.deadline_at);
   return (
@@ -34,7 +37,11 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
         {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
         {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
       </div>
-      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{tender.title}</h3>
+      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">
+        <a href={`/ao/${encodeURIComponent(tender.id)}`} className="hover:text-lime">
+          {tender.title}
+        </a>
+      </h3>
       {tender.buyer && <p className="mt-1 text-sm font-semibold text-ink-soft">{tender.buyer}</p>}
       {tender.summary && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{tender.summary}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
@@ -53,6 +60,13 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
           </a>
         )}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <StatsRow stats={tender.stats} />
+        <div className="ml-auto flex items-center gap-1">
+          <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} />
+          <ShareButton tenderId={tender.id} title={tender.title} />
+        </div>
       </div>
     </article>
   );

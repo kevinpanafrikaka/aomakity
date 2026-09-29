@@ -8,6 +8,7 @@ import AppPage from "./pages/AppPage";
 import AbonnementPage from "./pages/AbonnementPage";
 import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
+import TenderPage from "./pages/TenderPage";
 import CompteAbonnementPage from "./pages/CompteAbonnementPage";
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
         <Route path="/app" element={<AppPage />} />
         <Route path="/sources" element={<SourcesListPage />} />
         <Route path="/sources/:slug" element={<SourceDetailPage />} />
+        <Route path="/ao/:id" element={<TenderPage />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
         <Route path="/compte" element={<CompteAbonnementPage />} />
         <Route path="/paiement/retour" element={<PaiementRetourPage />} />

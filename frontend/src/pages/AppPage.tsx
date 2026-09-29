@@ -4,6 +4,8 @@ import { LoaderCircle, LogOut, Sparkles, X } from "lucide-react";
 import TenderItem from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import {
+  fetchFavorites,
+  fetchFollowedSlugs,
   fetchMyProfile,
   fetchSources,
   fetchTenders,
@@ -17,7 +19,7 @@ import {
 // « Tous les appels d'offres ». Les liens ouvrent l'annonce d'origine.
 
 const PAGE_SIZE = 10;
-type Tab = "pour-toi" | "tous";
+type Tab = "pour-toi" | "tous" | "mes-sources" | "enregistres";
 
 export default function AppPage() {
   const navigate = useNavigate();
@@ -59,6 +61,27 @@ export default function AppPage() {
       setLoading(true);
       setError(null);
       try {
+        if (tab === "enregistres") {
+          const saved = (await fetchFavorites()) ?? [];
+          setTenders(saved);
+          setTotal(saved.length);
+          setPage(1);
+          return;
+        }
+        if (tab === "mes-sources") {
+          const followed = await fetchFollowedSlugs();
+          if (followed.length === 0) {
+            setTenders([]);
+            setTotal(0);
+            setPage(1);
+            return;
+          }
+          const result = await fetchTenders(nextPage, PAGE_SIZE, undefined, sourceFilter ? [sourceFilter] : followed);
+          setTenders((current) => (replace ? result.tenders : [...current, ...result.tenders]));
+          setTotal(result.total);
+          setPage(nextPage);
+          return;
+        }
         const result = await fetchTenders(
           nextPage,
           PAGE_SIZE,
@@ -158,16 +181,19 @@ export default function AppPage() {
           {me.firstName ? `Bonjour ${me.firstName}` : "Bonjour"}
         </h1>
         <p className="mt-1.5 text-ink-soft">
-          {tab === "pour-toi"
-            ? "Les appels d'offres actifs qui correspondent à ton profil."
-            : "Tous les appels d'offres actifs collectés par AOMakity."}
+          {tab === "pour-toi" && "Les appels d'offres actifs qui correspondent à ton profil."}
+          {tab === "tous" && "Tous les appels d'offres actifs collectés par AOMakity."}
+          {tab === "mes-sources" && "Les appels d'offres des sources que tu suis."}
+          {tab === "enregistres" && "Les appels d'offres que tu as enregistrés."}
         </p>
 
-        <div role="tablist" aria-label="Affichage" className="mt-6 inline-flex rounded-lg bg-line p-1">
+        <div role="tablist" aria-label="Affichage" className="mt-6 flex max-w-full overflow-x-auto rounded-lg bg-line p-1 sm:inline-flex">
           {(
             [
               ["pour-toi", "Pour toi"],
-              ["tous", "Tous les appels d'offres"],
+              ["tous", "Tous"],
+              ["mes-sources", "Mes sources"],
+              ["enregistres", "Enregistrés"],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -176,7 +202,7 @@ export default function AppPage() {
               role="tab"
               aria-selected={tab === value}
               onClick={() => setTab(value)}
-              className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-semibold transition-colors ${
+              className={`min-h-11 shrink-0 cursor-pointer rounded-md px-4 text-sm font-semibold transition-colors ${
                 tab === value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
               }`}
             >
@@ -228,8 +254,15 @@ export default function AppPage() {
           <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
             <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
             <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
-              Aucun appel d'offres actif ne correspond encore à ton profil. Nous en collectons chaque jour.
+              {tab === "mes-sources" && "Tu ne suis aucune source pour le moment, ou elles n'ont pas d'appel d'offres actif."}
+              {tab === "enregistres" && "Tu n'as encore rien enregistré. Utilise « Enregistrer » sur un appel d'offres pour le retrouver ici."}
+              {(tab === "pour-toi" || tab === "tous") && "Aucun appel d'offres actif ne correspond encore à ton profil. Nous en collectons chaque jour."}
             </p>
+            {tab === "mes-sources" && (
+              <a href="/sources" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">
+                Choisir des sources à suivre
+              </a>
+            )}
             {tab === "pour-toi" && (
               <button
                 type="button"

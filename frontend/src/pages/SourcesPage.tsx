@@ -3,7 +3,9 @@ import { useParams } from "react-router-dom";
 import { ExternalLink, LoaderCircle } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
-import { fetchSource, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
+import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
+import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
+import { useNavigate } from "react-router-dom";
 
 // Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
 // utilisateur). Pas de connexion requise : la provenance d'un appel d'offres n'est pas un secret.
@@ -66,6 +68,7 @@ export function SourcesListPage() {
                 <p className="font-head text-lg font-bold text-ink">{source.name}</p>
                 <p className="text-xs font-semibold text-ink-soft">
                   {source.tender_count} {source.tender_count > 1 ? "appels d'offres" : "appel d'offres"}
+                  {source.follower_count >= MIN_COUNT_DISPLAY && ` · ${source.follower_count} abonnés`}
                 </p>
               </div>
             </div>
@@ -85,6 +88,29 @@ export function SourceDetailPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const navigate = useNavigate();
+  const [following, setFollowing] = useState(false);
+  const [followers, setFollowers] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  async function handleFollow() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await toggleFollow(slug);
+      if (result === null) {
+        rememberNext(`/sources/${slug}`);
+        navigate("/inscription");
+        return;
+      }
+      setFollowing(result);
+      setFollowers((n) => Math.max(0, n + (result ? 1 : -1)));
+    } catch {
+      // échec réseau : l'état ne change pas
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function load(nextPage: number) {
     setLoading(true);
@@ -107,6 +133,8 @@ export function SourceDetailPage() {
       .then((found) => {
         if (cancelled) return;
         setSource(found);
+        setFollowing(found?.following ?? false);
+        setFollowers(found?.follower_count ?? 0);
         if (found) void load(1);
       })
       .catch(() => {
@@ -149,6 +177,33 @@ export function SourceDetailPage() {
           </div>
         </div>
         {source.description && <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{source.description}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleFollow}
+            aria-pressed={following}
+            className={`min-h-11 cursor-pointer rounded px-5 text-[15px] font-semibold transition-transform active:scale-[0.97] ${
+              following ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
+            }`}
+          >
+            {following ? "Suivi" : "Suivre"}
+          </button>
+          {followers >= MIN_COUNT_DISPLAY && <span className="text-sm font-semibold text-ink-soft">{followers} abonnés</span>}
+        </div>
+        {(source.total_views >= MIN_COUNT_DISPLAY || source.total_downloads >= MIN_COUNT_DISPLAY) && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 text-xs font-semibold text-ink-soft">
+            {source.total_views >= MIN_COUNT_DISPLAY && (
+              <span className="inline-flex items-center gap-1.5">
+                <ViewsIcon className="h-4 w-4" /> {source.total_views} vues
+              </span>
+            )}
+            {source.total_downloads >= MIN_COUNT_DISPLAY && (
+              <span className="inline-flex items-center gap-1.5">
+                <DownloadsIcon className="h-4 w-4" /> {source.total_downloads} téléchargements
+              </span>
+            )}
+          </p>
+        )}
         <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
           <div>
             <dt className="text-ink-soft">Appels d'offres actifs</dt>

@@ -221,6 +221,15 @@ export interface TenderCard {
   deadline_at: string | null;
   source_url: string | null;
   source: string;
+  stats: TenderStats;
+  saved?: boolean; // présent seulement quand l'utilisateur est connecté
+}
+
+export interface TenderStats {
+  views: number;
+  downloads: number;
+  shares: number;
+  saves: number;
 }
 
 export interface TenderPage {
@@ -243,7 +252,7 @@ export async function fetchTenders(
     if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
     if (filters.marketTypes.length > 0) params.set("procurementTypes", filters.marketTypes.join(","));
   }
-  const response = await fetch(`${API_URL}/api/tenders?${params}`);
+  const response = await fetch(`${API_URL}/api/tenders?${params}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { tenders: TenderCard[]; pagination: { total: number } };
   return { tenders: data.tenders, total: data.pagination.total };
@@ -262,21 +271,104 @@ export interface SourceProfile {
   last_success_at: string | null;
   tender_count: number;
   latest_at: string | null;
+  follower_count: number;
+  total_views: number;
+  total_downloads: number;
+  following?: boolean; // présent seulement quand l'utilisateur est connecté
 }
 
 export async function fetchSources(): Promise<SourceProfile[]> {
-  const response = await fetch(`${API_URL}/api/tenders/sources`);
+  const response = await fetch(`${API_URL}/api/tenders/sources`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { sources: SourceProfile[] };
   return data.sources;
 }
 
 export async function fetchSource(slug: string): Promise<SourceProfile | null> {
-  const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}`);
+  const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}`, { credentials: "include" });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { source: SourceProfile };
   return data.source;
+}
+
+// ---- Interactions (vues, téléchargements, partages, enregistrés, suivre) ----
+
+// Affichage d'un compteur seulement à partir de ce seuil (choix de Kevin, 29/09/2026).
+export const MIN_COUNT_DISPLAY = 2;
+
+export interface TenderDetail extends TenderCard {
+  reference: string | null;
+  description: string | null;
+  country: string;
+  budget_amount: number | null;
+  budget_currency: string;
+  pdf_url: string | null;
+}
+
+export async function fetchTender(id: string): Promise<TenderDetail | null> {
+  const response = await fetch(`${API_URL}/api/tenders/${encodeURIComponent(id)}`, { credentials: "include" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { tender: TenderDetail }).tender;
+}
+
+export function tenderPdfUrl(id: string): string {
+  return `${API_URL}/api/tenders/${encodeURIComponent(id)}/pdf`;
+}
+
+export async function fetchFavorites(): Promise<TenderCard[] | null> {
+  const response = await fetch(`${API_URL}/api/tenders/favorites`, { credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { tenders: TenderCard[] }).tenders;
+}
+
+// Identifiant anonyme du navigateur : sert seulement à ne compter qu'une vue par personne et par jour.
+function visitorId(): string {
+  try {
+    let id = localStorage.getItem("makony:visitor");
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem("makony:visitor", id);
+    }
+    return id;
+  } catch {
+    return crypto.randomUUID();
+  }
+}
+
+// Comptage silencieux : une erreur ne doit jamais gêner la lecture.
+export function recordEvent(tenderId: string, kind: "view" | "download" | "share"): void {
+  void fetch(`${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/event`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, visitor: visitorId() }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+// null = non connecté (l'appelant renvoie vers la connexion).
+export async function toggleSave(tenderId: string): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/save`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { saved: boolean }).saved;
+}
+
+export async function toggleFollow(slug: string): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/follow`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { following: boolean }).following;
+}
+
+export async function fetchFollowedSlugs(): Promise<string[]> {
+  const response = await fetch(`${API_URL}/api/tenders/sources/followed`, { credentials: "include" });
+  if (response.status === 401) return [];
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { slugs: string[] }).slugs;
 }
 
 export async function logoutUser(): Promise<void> {

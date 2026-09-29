@@ -142,11 +142,14 @@ de couleur + initiales, pas de logo tant qu'une source n'a pas donné son accord
 `GET /tenders/sources/:slug`, filtre `sources=slug1,slug2` sur `/tenders`. Frontend : `/sources`, `/sources/:slug`
 (publiques), pastille sur chaque AO et filtre par source dans `/app`.
 
-### Chantier « réseau social » (en attente, 29/09/2026)
+### Réseau social des appels d'offres (première tranche déployée le 29/09/2026)
 
-Vues, téléchargements, enregistrés, partages, « Suivre » une source, seuil d'affichage à 2 : validé par Kevin mais
-**mis en attente** tant qu'il n'a pas fini un plus gros chantier. Plan complet dans `docs/reseau-social.md`. Les
-icônes d'interaction existent déjà mais ne sont pas utilisées.
+Compteurs (vues = une par personne et par jour, téléchargements du PDF, enregistrés, partages ; affichés à partir de 2,
+`MIN_COUNT_DISPLAY` dans `frontend/src/lib/api.ts`), icônes maison (`components/icons/InteractionIcons.tsx`), page AO
+publique `/ao/:id`, « Suivre » une source, onglets « Mes sources » et « Enregistrés ». Données dans `db-tenders`
+(`tender_events`, `source_follows`, migration 017) ; visiteurs anonymes = identifiant aléatoire en localStorage
+`makony:visitor`, jamais exposé, robots exclus. Reste à faire : fil « Pour toi » par score, notifications par source.
+Détails dans `docs/reseau-social.md`.
 
 ### Gotcha Cloudflare multi-compte (a coûté du temps de debug)
 

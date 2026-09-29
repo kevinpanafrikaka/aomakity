@@ -1,4 +1,5 @@
-import type { Env, SearchParams, TenderRow } from "./types";
+import type { AuthedUser, Env, SearchParams, TenderRow } from "./types";
+import { attachStats } from "./stats";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -83,7 +84,7 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   return { where: conditions.join(" AND "), bindings };
 }
 
-export async function listTenders(env: Env, url: URL): Promise<Response> {
+export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = null): Promise<Response> {
   const params = parseSearchParams(url);
   const { where, bindings } = buildSearchQuery(params);
   const offset = (params.page - 1) * params.pageSize;
@@ -101,7 +102,7 @@ export async function listTenders(env: Env, url: URL): Promise<Response> {
 
   return Response.json({
     ok: true,
-    tenders: rows.results,
+    tenders: await attachStats(env, rows.results, auth),
     pagination: { page: params.page, pageSize: params.pageSize, total: count?.total ?? 0 },
   });
 }

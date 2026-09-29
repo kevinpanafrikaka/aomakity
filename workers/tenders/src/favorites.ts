@@ -1,7 +1,8 @@
 import type { AuthedUser, Env, TenderRow } from "./types";
+import { attachStats } from "./stats";
 
 const SELECT_FIELDS = `t.id, t.reference, t.title, t.description, t.summary, t.buyer, t.source, t.source_url, t.country, t.region, t.sector,
-  t.market_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.pdf_url, t.status, t.enriched`;
+  t.market_type, t.procurement_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.pdf_url, t.status, t.enriched`;
 
 export async function toggleFavorite(env: Env, auth: AuthedUser, tenderId: string): Promise<Response> {
   const tender = await env.DB.prepare(`SELECT id FROM tenders WHERE id = ?`).bind(tenderId).first();
@@ -31,5 +32,5 @@ export async function listFavorites(env: Env, auth: AuthedUser): Promise<Respons
     .bind(auth.userId)
     .all<TenderRow>();
 
-  return Response.json({ ok: true, tenders: results });
+  return Response.json({ ok: true, tenders: await attachStats(env, results, auth) });
 }
