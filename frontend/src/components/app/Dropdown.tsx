@@ -95,8 +95,8 @@ export default function Dropdown({
 
   const trigger =
     variant === "plain"
-      ? "h-10 gap-1 rounded-lg px-1 text-sm font-bold text-ink hover:bg-[#f0f3ee]"
-      : `h-10 w-full gap-2 rounded-lg border px-3 text-sm font-semibold ${
+      ? "h-9 gap-1 rounded-lg px-1 text-[13px] font-bold text-ink hover:bg-[#f0f3ee]"
+      : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
           hasValue ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-lime"
         }`;
 
@@ -122,17 +122,17 @@ export default function Dropdown({
         <>
           <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[75vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-80 sm:w-max sm:min-w-full sm:max-w-[300px] sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
+            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 sm:w-max sm:min-w-[11rem] sm:max-w-[16rem] sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
               align === "right" ? "sm:right-0" : "sm:left-0"
             }`}
           >
-            <div className="flex items-center justify-between border-b border-line px-4 py-3 sm:hidden">
-              <span className="font-head text-lg font-bold text-ink">{label}</span>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-[#f0f3ee]">
-                <X className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center justify-between border-b border-line px-4 py-2 sm:hidden">
+              <span className="font-head text-base font-bold text-ink">{label}</span>
+              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-[#f0f3ee]">
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="max-h-[calc(75vh-64px)] overflow-y-auto p-1.5 sm:max-h-80">
+            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="max-h-[calc(60vh-56px)] overflow-y-auto p-1 sm:max-h-64">
               {items.map((option, index) => {
                 const isSelected = option.value === value;
                 return (
@@ -144,7 +144,7 @@ export default function Dropdown({
                     aria-selected={isSelected}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(option.value)}
-                    className={`flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3 text-[15px] sm:min-h-10 sm:text-sm ${
+                    className={`flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md px-2.5 text-sm sm:min-h-8 sm:text-[13px] ${
                       index === active ? "bg-[#f0f3ee]" : ""
                     } ${isSelected ? "font-bold text-ink" : option.value === "" ? "font-semibold text-ink-soft" : "font-medium text-ink"}`}
                   >
