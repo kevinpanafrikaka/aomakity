@@ -1,8 +1,32 @@
+import { useState } from "react";
 import type { SourceProfile } from "../lib/api";
 import VerifiedBadge from "./icons/VerifiedBadge";
 
-// Pastille de couleur + initiales : on n'utilise pas les logos des sources sans leur accord.
-export function SourceAvatar({ source, size = 28 }: { source: Pick<SourceProfile, "accent_color" | "initials" | "name">; size?: number }) {
+// Rond de la source : son logo s'il existe (sur fond blanc, sans rognage), sinon des initiales sur sa couleur.
+export function SourceAvatar({
+  source,
+  size = 28,
+}: {
+  source: Pick<SourceProfile, "accent_color" | "initials" | "name"> & { logo_url?: string | null };
+  size?: number;
+}) {
+  const [logoFailed, setLogoFailed] = useState(false);
+  if (source.logo_url && !logoFailed) {
+    return (
+      <span
+        style={{ width: size, height: size }}
+        className="inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-white"
+      >
+        <img
+          src={source.logo_url}
+          alt=""
+          loading="lazy"
+          onError={() => setLogoFailed(true)}
+          className="h-full w-full object-contain p-[8%]"
+        />
+      </span>
+    );
+  }
   return (
     <span
       aria-hidden="true"

@@ -138,6 +138,13 @@ export interface MyProfile {
   sectors: string[];
   regions: string[];
   marketTypes: string[];
+  avatarUrl: string | null; // photo de profil
+  companyLogoUrl: string | null; // logo de l'entreprise
+}
+
+// Adresse publique d'une image envoyée (bucket makony-media, servie par le worker user via l'api-gateway).
+export function mediaUrl(key: string | null | undefined): string | null {
+  return key ? `${API_URL}/api/media/${key}` : null;
 }
 
 // 401 → null (pas connecté) : la page /profil renvoie alors vers /inscription.
@@ -149,6 +156,8 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     user?: { plan: Plan; first_name: string | null };
     profileCompleted?: boolean;
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
+    avatarKey?: string | null;
+    companyLogoKey?: string | null;
     error?: { message: string };
   };
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -160,6 +169,8 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     sectors: data.profile?.sectors ?? [],
     regions: data.profile?.regions ?? [],
     marketTypes: data.profile?.marketTypes ?? [],
+    avatarUrl: mediaUrl(data.avatarKey),
+    companyLogoUrl: mediaUrl(data.companyLogoKey),
   };
 }
 
@@ -273,6 +284,7 @@ export interface SourceProfile {
   initials: string | null;
   managed_by: "makony" | "source";
   verified: number; // 1 = source vérifiée par AOMakity (badge)
+  logo_url: string | null; // chemin ou URL du logo ; null = pastille à initiales
   last_success_at: string | null;
   tender_count: number;
   latest_at: string | null;
@@ -404,6 +416,26 @@ export async function saveAlerts(settings: AlertsSettings): Promise<AlertsSettin
   const data = (await response.json()) as { ok: boolean; alerts?: AlertsSettings; error?: { message: string } };
   if (!data.ok || !data.alerts) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return data.alerts;
+}
+
+// Envoi d'une image déjà redimensionnée (voir lib/image.ts). `target` : photo de profil ou logo d'entreprise.
+export async function uploadProfileImage(target: "avatar" | "logo", image: Blob): Promise<string> {
+  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": image.type || "application/octet-stream" },
+    body: image,
+  });
+  const data = (await response.json().catch(() => null)) as { ok: boolean; key?: string; error?: { message: string } } | null;
+  if (!data?.ok || !data.key) throw new Error(data?.error?.message ?? `Erreur API (${response.status})`);
+  return mediaUrl(data.key) as string;
+}
+
+export async function deleteProfileImage(target: "avatar" | "logo"): Promise<void> {
+  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+  const response = await fetch(`${API_URL}${path}`, { method: "DELETE", credentials: "include" });
+  if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }
 
 export async function logoutUser(): Promise<void> {

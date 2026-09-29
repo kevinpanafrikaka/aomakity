@@ -7,6 +7,10 @@ binding = "DB"
 database_name = "db-users"
 database_id = "9f74e300-ec59-4cb2-ad04-a40b0d796a9f"
 
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "makony-media"
+
 [[tail_consumers]]
 service = "monitoring"
 

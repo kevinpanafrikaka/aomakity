@@ -1,5 +1,6 @@
 export interface Env {
   DB: D1Database;
+  MEDIA: R2Bucket;
   JWT_SECRET: string;
   INTERNAL_SECRET: string;
 }
@@ -17,6 +18,7 @@ export interface AuthedUser {
 
 export interface UserProfileRow {
   id: string;
+  avatar_key: string | null;
   email: string;
   whatsapp_number: string | null;
   plan: "free" | "pro" | "entreprise";

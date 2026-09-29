@@ -4,14 +4,15 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
   const user = await env.DB.prepare(
     `SELECT id, email, whatsapp_number, plan, email_verified, full_name, age, profession, referral_source,
        first_name, last_name, job_role, usage_mode, market_size, experience, city_region, city, free_description,
-       profile_completed_at FROM users WHERE id = ?`
+       profile_completed_at, avatar_key FROM users WHERE id = ?`
   )
     .bind(auth.userId)
     .first<UserProfileRow>();
 
   if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
 
-  const [sectors, regions, marketTypes] = await Promise.all([
+  const [company, sectors, regions, marketTypes] = await Promise.all([
+    env.DB.prepare(`SELECT logo_key FROM companies WHERE id = ?`).bind(auth.companyId).first<{ logo_key: string | null }>(),
     env.DB.prepare(`SELECT sector FROM profile_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM profile_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
     env.DB.prepare(`SELECT market_type FROM user_market_types WHERE user_id = ?`).bind(auth.userId).all<{ market_type: string }>(),
@@ -21,6 +22,8 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
     ok: true,
     user,
     profileCompleted: user.profile_completed_at !== null,
+    avatarKey: user.avatar_key,
+    companyLogoKey: company?.logo_key ?? null,
     profile: {
       sectors: sectors.results.map((r) => r.sector),
       regions: regions.results.map((r) => r.region),

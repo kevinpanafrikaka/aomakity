@@ -49,6 +49,8 @@ export default function AppLayout({
     { tab: "enregistres", label: "Enregistrés", Icon: Bookmark },
   ];
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
+  const avatar = (size: string) =>
+    me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
 
   return (
     <div className="min-h-screen bg-[#f0f3ee]">
@@ -128,13 +130,14 @@ export default function AppLayout({
                 }}
                 aria-label="Menu du compte"
                 aria-expanded={menuOpen}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-darker font-bold text-white"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-darker font-bold text-white"
               >
-                {initial}
+                {avatar("h-10 w-10")}
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                   <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
+                  <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes photos</a>
                   <a href="/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
                   <a href="/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
                   <a href="/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
@@ -153,10 +156,13 @@ export default function AppLayout({
           <ul className="sticky top-[72px] space-y-1 xl:ml-auto xl:w-[260px]">
             <li>
               <a href="/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-darker text-sm font-bold text-white">{initial}</span>
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{avatar("h-9 w-9")}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-bold text-ink">{me.firstName ?? "Mon profil"}</span>
-                  <span className="block text-xs font-semibold capitalize text-ink-soft">Forfait {me.plan}</span>
+                  <span className="flex items-center gap-1.5 text-xs font-semibold capitalize text-ink-soft">
+                    {me.companyLogoUrl && <img src={me.companyLogoUrl} alt="" className="h-4 w-4 rounded-sm object-cover" />}
+                    Forfait {me.plan}
+                  </span>
                 </span>
               </a>
             </li>

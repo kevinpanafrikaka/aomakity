@@ -7,6 +7,7 @@ import { submitProfile } from "./onboarding";
 import { getOrganisation, updateOrganisation } from "./organisation";
 import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
 import { parseJsonBody } from "./parse-json";
+import { deleteImage, serveMedia, uploadImage } from "./media";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -56,6 +57,11 @@ export default {
       return isOrganisationComplete(env, userId);
     }
 
+    // Lecture publique des images de profil (adresses non devinables, voir media.ts).
+    if (request.method === "GET" && url.pathname.startsWith("/media/")) {
+      return serveMedia(env, decodeURIComponent(url.pathname.slice("/media/".length)));
+    }
+
     const auth = await authenticate(request, env);
 
     if (!auth) {
@@ -73,6 +79,15 @@ export default {
       const parsed = await parseJsonBody<ProfileFormRequest>(request);
       if (!parsed.ok) return parsed.response;
       return submitProfile(env, auth, parsed.data);
+    }
+
+    if (url.pathname === "/users/me/avatar") {
+      if (request.method === "POST") return uploadImage(request, env, auth, "avatar");
+      if (request.method === "DELETE") return deleteImage(env, auth, "avatar");
+    }
+    if (url.pathname === "/company/logo") {
+      if (request.method === "POST") return uploadImage(request, env, auth, "logo");
+      if (request.method === "DELETE") return deleteImage(env, auth, "logo");
     }
 
     if (request.method === "GET" && url.pathname === "/organisation") return getOrganisation(env, auth);
