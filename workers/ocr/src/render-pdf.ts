@@ -26,6 +26,26 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary);
 }
 
+// Browser Rendering (plan Free) n'autorise qu'un nouveau navigateur toutes les 20 secondes : un lancement
+// trop rapproché du précédent renvoie "429 Rate limit exceeded" (constaté le 29/09/2026, docs Cloudflare).
+// Plutôt que d'échouer et de brûler une tentative de la file, on attend un peu et on relance dans la même
+// invocation (l'attente est du temps d'horloge, pas du temps de calcul). Le quota journalier (10 min/jour)
+// renvoie un autre message ("time limit exceeded for today") : on ne réessaie pas ici, voir index.ts.
+const LAUNCH_ATTEMPTS = 4;
+const LAUNCH_WAIT_MS = 22000;
+
+async function launchBrowser(env: Env) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await puppeteer.launch(env.BROWSER);
+    } catch (err) {
+      const rateLimited = String(err).includes("Rate limit exceeded");
+      if (!rateLimited || attempt >= LAUNCH_ATTEMPTS) throw err;
+      await new Promise((resolve) => setTimeout(resolve, LAUNCH_WAIT_MS));
+    }
+  }
+}
+
 // Rend chaque page d'un PDF (déjà en mémoire) en image PNG via PDF.js dans un <canvas> —
 // le plugin PDF natif de Chrome ne fonctionne pas de façon fiable en headless sur Browser
 // Rendering (bug connu, cloudflare/workers-sdk#7301 : net::ERR_ABORTED en navigation
@@ -39,7 +59,7 @@ export async function renderPdfPages(env: Env, pdfBytes: ArrayBuffer, maxPages: 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 </body></html>`;
 
-  const browser = await puppeteer.launch(env.BROWSER);
+  const browser = await launchBrowser(env);
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: "networkidle0" });

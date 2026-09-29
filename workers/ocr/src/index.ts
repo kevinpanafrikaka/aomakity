@@ -20,12 +20,17 @@ export default {
         // ne fait que brûler les tentatives de la file — on attend plusieurs heures (le quota
         // se remet à zéro chaque jour à 00:00 UTC). Sinon, backoff exponentiel court.
         const quotaExhausted = String(err).includes("daily free allocation");
-        // Browser Rendering (plan Free) limite le nombre de navigateurs ouverts par minute et par
-        // jour : "Unable to create new browser: code: 429" (constaté le 29/09/2026, le worker
-        // s'épuisait en relances rapprochées avant même d'atteindre l'IA). On espace davantage.
-        const browserRateLimited = String(err).includes("429") || String(err).includes("Rate limit");
-        const baseDelay = browserRateLimited ? 120 : 60;
-        const delaySeconds = quotaExhausted ? 3 * 3600 : Math.min(baseDelay * 2 ** (message.attempts - 1), 3600);
+        // Browser Rendering (plan Free) : 10 min de navigateur par jour ("time limit exceeded for
+        // today") et un nouveau navigateur toutes les 20 s ("Rate limit exceeded", déjà attendu dans
+        // render-pdf.ts). Quand le quota journalier est épuisé, réessayer avant minuit UTC ne sert à
+        // rien : on attend le plus longtemps que la file autorise (12 h).
+        const browserDailyExhausted = String(err).includes("time limit exceeded for today");
+        const browserRateLimited = String(err).includes("Rate limit exceeded");
+        const delaySeconds = browserDailyExhausted
+          ? 12 * 3600
+          : quotaExhausted
+            ? 3 * 3600
+            : Math.min((browserRateLimited ? 120 : 60) * 2 ** (message.attempts - 1), 3600);
         message.retry({ delaySeconds });
       }
     }
