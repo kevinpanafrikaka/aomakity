@@ -154,7 +154,8 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return {
     plan: data.user.plan,
-    firstName: data.user.first_name,
+    // Seul le premier mot sert aux salutations (« Kevin Kandet Bomboh » → « Kevin ») ; « Jean-Pierre » reste entier.
+    firstName: data.user.first_name?.trim().split(/\s+/)[0] || null,
     profileCompleted: data.profileCompleted ?? false,
     sectors: data.profile?.sectors ?? [],
     regions: data.profile?.regions ?? [],
