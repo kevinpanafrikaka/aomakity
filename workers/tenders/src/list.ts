@@ -60,8 +60,8 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   const conditions: string[] = ["status = 'active'"];
   const bindings: unknown[] = [];
   // Un AO dont la date limite est passée est masqué par défaut (décision de Kevin, 30/09/2026) ; sans date limite connue,
-  // il reste visible. La date limite du jour compte encore comme ouverte. Calculé à la lecture : aucun statut à mettre à jour.
-  if (!params.includeClosed) conditions.push("(deadline_at IS NULL OR date(deadline_at) >= date('now'))");
+  // il reste visible pendant 90 jours après sa publication, puis est masqué lui aussi (règle du 30/09/2026). La date limite du jour compte encore comme ouverte. Calculé à la lecture : aucun statut à mettre à jour.
+  if (!params.includeClosed) conditions.push("((deadline_at IS NULL AND (published_at IS NULL OR date(published_at) >= date('now', '-90 days'))) OR date(deadline_at) >= date('now'))");
 
   if (params.q) {
     conditions.push("(title LIKE ? OR description LIKE ? OR summary LIKE ?)");

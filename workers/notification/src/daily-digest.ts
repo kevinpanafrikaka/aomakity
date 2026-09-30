@@ -48,7 +48,7 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
      WHERE status = 'active' AND sector IN (${sectorPlaceholders})
        AND (region IN (${regionPlaceholders}) OR region = 'National')
        AND created_at >= datetime('now', '-${DIGEST_WINDOW_DAYS} days')
-       AND (deadline_at IS NULL OR date(deadline_at) >= date('now'))
+       AND ((deadline_at IS NULL AND (published_at IS NULL OR date(published_at) >= date('now', '-90 days'))) OR date(deadline_at) >= date('now'))
      ORDER BY published_at DESC LIMIT ${DIGEST_MAX_TENDERS}`
   )
     .bind(...sectors, ...regions)
