@@ -27,6 +27,9 @@ interface OcrImageRequest {
 // AO) ne devrait jamais approcher cette taille ; au-delà, c'est un bug (ou un abus).
 const MAX_PROMPT_LENGTH = 20000;
 
+// Au-delà (≈ 190 Ko d'image), l'OCR local est sauté (voir handleOcrImage).
+const LOCAL_OCR_MAX_BASE64 = 250_000;
+
 function isAuthorized(request: Request, env: Env): boolean {
   return request.headers.get("Authorization") === `Bearer ${env.INTERNAL_SECRET}`;
 }
@@ -128,11 +131,16 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   // Ordre : Workers AI local, puis le renfort Efficience Globale, puis DeepSeek (payant, compte séparé).
   // L'OCR par modèle vision est le plus gros consommateur du quota gratuit.
   const errors: string[] = [];
-  try {
-    const text = await ocrImage(env, body.imageBase64);
-    return Response.json({ text });
-  } catch (err) {
-    errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
+  // Les grandes images (pages scannées) ne passent pas par le modèle local : il exige le contenu en tableau d'octets, et
+  // ce décodage dépassait la limite CPU du plan Free (« exceeded CPU time limit », 30/09/2026) avant même l'appel.
+  // DeepSeek reçoit la data URL telle quelle, sans décodage.
+  if (body.imageBase64.length <= LOCAL_OCR_MAX_BASE64) {
+    try {
+      const text = await ocrImage(env, body.imageBase64);
+      return Response.json({ text });
+    } catch (err) {
+      errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
+    }
   }
 
   if (remoteConfigured(env)) {
