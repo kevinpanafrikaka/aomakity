@@ -40,6 +40,22 @@ export default function AppLayout({
   const section = sectionOf(useLocation().pathname);
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
+  const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
+
+  // Barre du haut masquée au défilement vers le bas, réaffichée dès qu'on remonte (téléphone et tablette seulement).
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (window.innerWidth >= 1024 || y < 80) setBarHidden(false);
+      else if (y > last + 8) setBarHidden(true);
+      else if (y < last - 8) setBarHidden(false);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -47,11 +63,6 @@ export default function AppLayout({
     document.addEventListener("click", close);
     return () => document.removeEventListener("click", close);
   }, [menuOpen]);
-
-  function focusSearch() {
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    inputRef.current?.focus();
-  }
 
   const pageLink = (active: boolean) =>
     `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
@@ -89,13 +100,13 @@ export default function AppLayout({
 
   return (
     <div className="min-h-screen bg-[#f0f3ee]" onClick={keepInApp}>
-      <header className="sticky top-0 z-40 border-b border-line bg-white">
+      <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex min-w-0 items-center gap-3">
             <a href="/" className="font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
               AOMakity<span className="text-lime">.</span>
             </a>
-            <label className="relative flex-1 sm:max-w-xs">
+            <label className="relative hidden flex-1 sm:block sm:max-w-xs">
               <span className="sr-only">Rechercher un appel d'offres</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
@@ -138,18 +149,34 @@ export default function AppLayout({
                 {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
               </button>
             ))}
-            <a href="/app/alertes" title="Mes alertes" aria-label="Mes alertes" className="relative flex w-24 items-center justify-center text-ink-soft hover:bg-[#f0f3ee] xl:w-28">
-              <Bell className="h-7 w-7" aria-hidden="true" />
+            <a
+              href="/app/acheteurs"
+              title="Acheteurs"
+              aria-label="Acheteurs"
+              aria-current={section === "acheteurs" ? "page" : undefined}
+              className={`relative flex w-24 items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${section === "acheteurs" ? "text-lime" : "text-ink-soft"}`}
+            >
+              <Building2 className="h-7 w-7" aria-hidden="true" />
+              {section === "acheteurs" && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
             </a>
           </nav>
 
           <div className="flex items-center justify-end gap-2">
             <button
               type="button"
+              onClick={() => setSearchOpen(true)}
+              aria-label={search ? `Rechercher, recherche en cours : ${search}` : "Rechercher"}
+              className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#f0f3ee] text-ink hover:bg-line sm:hidden"
+            >
+              <Search className="h-5 w-5" aria-hidden="true" />
+              {search && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-lime ring-2 ring-white" aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
               onClick={() => onTab("notifications")}
               aria-label={alertBadge > 0 ? `Notifications, ${alertBadge} non lues` : "Notifications"}
               aria-current={tab === "notifications" && !section ? "page" : undefined}
-              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
+              className={`relative hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line lg:inline-flex ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {alertBadge > 0 && (
@@ -186,6 +213,38 @@ export default function AppLayout({
             </div>
           </div>
         </div>
+        {searchOpen && (
+          <div className="absolute inset-0 z-50 flex items-center gap-2 bg-white px-3 sm:hidden">
+            <label className="relative flex-1">
+              <span className="sr-only">Rechercher un appel d'offres</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <input
+                autoFocus
+                type="search"
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.currentTarget.blur();
+                    setSearchOpen(false);
+                  }
+                }}
+                placeholder="Rechercher un appel d'offres"
+                className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                onSearch("");
+                setSearchOpen(false);
+              }}
+              className="inline-flex min-h-11 cursor-pointer items-center px-2 text-sm font-semibold text-ink-soft hover:text-ink"
+            >
+              Annuler
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
@@ -259,19 +318,25 @@ export default function AppLayout({
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
-            { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-            { label: "Recherche", Icon: Search, active: false, onClick: focusSearch },
-            { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
-            { label: "Sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
-          ].map(({ label, Icon, active, onClick }) => (
+            { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { label: "Sources", Icon: Rss, active: tab === "mes-sources" && !section, badge: 0, onClick: () => onTab("mes-sources") },
+            { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
+            { label: "Notifications", Icon: Bell, active: tab === "notifications" && !section, badge: alertBadge, onClick: () => onTab("notifications") },
+          ].map(({ label, Icon, active, badge, onClick }) => (
             <li key={label}>
               <button
                 type="button"
                 onClick={onClick}
                 aria-current={active ? "page" : undefined}
+                aria-label={badge > 0 ? `${label}, ${badge} non lues` : label}
                 className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
               >
-                <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
+                <span className="relative">
+                  <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
+                  {badge > 0 && (
+                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{badge > 99 ? "99+" : badge}</span>
+                  )}
+                </span>
                 {label}
               </button>
             </li>
