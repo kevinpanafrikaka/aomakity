@@ -205,7 +205,7 @@ export default function TenderItem({
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
             <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{deadline ? `Limite : ${shortDate(tender.deadline_at)}` : "Date limite non précisée"}</span>
+            <span className="truncate">{deadline ? `Limite : ${shortDate(tender.deadline_at)}` : "Sans date limite"}</span>
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>
