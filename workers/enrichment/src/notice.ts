@@ -97,7 +97,15 @@ async function findOriginalTender(env: Env, objectText: string | null, reference
 
   if (reference && reference.length >= 5) {
     const ref = fold(reference).replace(/ /g, "");
-    const byRef = results.filter((r) => fold(`${r.title} ${r.reference ?? ""}`).replace(/ /g, "").includes(ref));
+    // Un numéro de référence seul ne suffit pas (contrôle du 30/09/2026 : un numéro commun à deux marchés différents a fermé
+    // le mauvais appel d'offres) : il faut aussi au moins un mot distinctif de l'objet dans le titre.
+    const objWords = tokens(objectText ?? "");
+    const byRef = results.filter((r) => {
+      if (!fold(`${r.title} ${r.reference ?? ""}`).replace(/ /g, "").includes(ref)) return false;
+      const t = tokens(r.title);
+      for (const w of objWords) if (t.has(w)) return true;
+      return false;
+    });
     if (byRef.length === 1) return byRef[0]!.id;
   }
   if (!objectText) return null;
