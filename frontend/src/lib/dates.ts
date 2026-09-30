@@ -18,9 +18,9 @@ export function timeAgo(value: string | null): string | null {
   const days = Math.round((startOfDay(new Date()) - startOfDay(date)) / DAY);
   if (days <= 0) return "aujourd'hui";
   if (days === 1) return "hier";
-  if (days < 30) return `il y a ${days} j`;
+  if (days < 30) return `${days} j`;
   const months = Math.floor(days / 30);
-  return months < 12 ? `il y a ${months} mois` : `il y a ${Math.floor(months / 12)} an${months >= 24 ? "s" : ""}`;
+  return months < 12 ? `${months} mois` : `${Math.floor(months / 12)} an${months >= 24 ? "s" : ""}`;
 }
 
 export function isRecent(value: string | null, days = 3): boolean {
