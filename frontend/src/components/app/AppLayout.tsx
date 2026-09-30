@@ -190,12 +190,13 @@ export default function AppLayout({
                 </button>
               </li>
             ))}
-            <li className="pt-2">
-              <a href="/resultats" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
-                <Trophy className="h-5 w-5 text-lime" aria-hidden="true" /> Résultats
-                {me.plan !== "entreprise" && <span className="ml-auto rounded-full bg-line px-2 py-0.5 text-[11px] font-bold text-ink-soft">Entreprise</span>}
-              </a>
-            </li>
+            {me.plan === "entreprise" && (
+              <li className="pt-2">
+                <a href="/resultats" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                  <Trophy className="h-5 w-5 text-lime" aria-hidden="true" /> Résultats
+                </a>
+              </li>
+            )}
             <li>
               <a href="/sources" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
                 <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
