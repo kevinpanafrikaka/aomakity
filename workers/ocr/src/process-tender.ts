@@ -44,7 +44,7 @@ async function processImages(env: Env, message: OcrQueueMessage, keys: string[])
     const mime = key.endsWith(".png") ? "image/png" : key.endsWith(".jpg") ? "image/jpeg" : key.endsWith(".webp") ? "image/webp" : key.endsWith(".gif") ? "image/gif" : null;
     if (!mime) continue;
     const bytes = new Uint8Array(await object.arrayBuffer());
-    const text = (await ocrImageWithContainer(env, bytes)) ?? (await ocrImage(env, bytes, mime));
+    const text = (await ocrImageWithContainer(env, bytes, key)) ?? (await ocrImage(env, bytes, mime));
     if (text.trim()) pageTexts.push(text.trim());
   }
   const { imageKeys: _keys, ...rest } = message;
@@ -59,9 +59,16 @@ export async function processTender(env: Env, message: OcrQueueMessage): Promise
   }
   const pdfBytes = await pdfObject.arrayBuffer();
 
+  // Certains « PDF » de l'ARMP sont en réalité des classeurs Excel (.xls) : ni Tesseract ni le navigateur ne peuvent les lire, et les
+  // réessayer 20 fois ne sert à rien (vu le 30/09/2026 sur src_armp_30007, un plan de passation). On ignore le message sans erreur.
+  if (!new TextDecoder("latin1").decode(new Uint8Array(pdfBytes, 0, Math.min(1024, pdfBytes.byteLength))).includes("%PDF-")) {
+    console.log(JSON.stringify({ level: "warn", worker: "ocr", tenderId: message.tenderId, message: "Fichier qui n'est pas un PDF (classeur ou autre) : ignoré." }));
+    return;
+  }
+
   // 0) Conteneur Tesseract (30/09/2026) : lit aussi les scans à couches, sans navigateur ni IA. S'il est désactivé, en erreur ou peu sûr
   //    de sa lecture, on retombe sur l'ancien chemin ci-dessous.
-  const fast = await ocrPdfWithContainer(env, pdfBytes, MAX_PAGES);
+  const fast = await ocrPdfWithContainer(env, pdfBytes, MAX_PAGES, message.tenderId);
   if (fast) {
     const requeue: EnrichmentRequeueMessage = { ...message, ocrText: fast };
     await env.ENRICHMENT_QUEUE.send(requeue);
