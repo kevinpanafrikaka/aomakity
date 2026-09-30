@@ -12,7 +12,9 @@ const MAX_PAGES = 10; // 100 AO les plus récents au premier run (catalogue tota
 // Comme jaoguinee.ts (voir son commentaire) — chaque item coûte une requête de liste ET
 // une requête de détail, ce qui dépasse la limite de 50 sous-requêtes/invocation (plan
 // Free) sur un run avec beaucoup de nouveautés. Plafonné, le reste repris au cron suivant.
-const MAX_NEW_ITEMS_PER_RUN = 20;
+// Workers Paid (30/09/2026) : 10 000 sous-requêtes par invocation au lieu de 50 (chaque item en coûte environ 4) ; 100 par passage
+// reste poli envers le site source et évite un pic d'appels IA si beaucoup de nouveautés arrivent d'un coup.
+const MAX_NEW_ITEMS_PER_RUN = 100;
 
 interface ListingItem {
   itemId: string;

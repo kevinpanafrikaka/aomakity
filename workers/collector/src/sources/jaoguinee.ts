@@ -15,7 +15,9 @@ const MAX_PAGES = 10;
 // nombre de nouveaux items par exécution — le reste sera repris aux prochains cycles du
 // cron horaire, sans perte (la pagination reprend depuis le début à chaque run, mais
 // l'arrêt anticipé sur isAlreadyCollected saute directement par-dessus ce qui est déjà fait).
-const MAX_NEW_ITEMS_PER_RUN = 20;
+// Workers Paid (30/09/2026) : 10 000 sous-requêtes par invocation au lieu de 50 (chaque item en coûte environ 4) ; 100 par passage
+// reste poli envers le site source et évite un pic d'appels IA si beaucoup de nouveautés arrivent d'un coup.
+const MAX_NEW_ITEMS_PER_RUN = 100;
 
 interface ListingItem {
   itemId: string;
