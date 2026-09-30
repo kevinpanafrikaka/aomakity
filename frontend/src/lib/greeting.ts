@@ -199,6 +199,47 @@ export function withName(template: string, name: string | null): string {
   return template.replace(/,?\s*\{name\}/g, "").replace(/\s+\?/g, " ?").replace(/\s{2,}/g, " ").trim();
 }
 
+// Phrases d'accueil quand une échéance approche (30/09/2026). `soon` = échéances dans la semaine, `nearest` = jours avant la première.
+function urgentSentences(soon: number, nearest: number): string[] {
+  const one = soon === 1;
+  const when = whenLabel(nearest); // « aujourd'hui », « demain », « dans 2 jours » : toujours utilisé après un verbe (« tombe demain »)
+  const nb = `${soon} ${plural(soon, "appel d'offres", "appels d'offres")}`;
+  const echeances = `${soon} ${plural(soon, "échéance", "échéances")}`;
+  const weekTail = one ? "" : ` (${soon} cette semaine)`;
+  const others = soon - 1;
+
+  const common = [
+    one ? `${nb} se termine ${when}.` : `${nb} se terminent cette semaine, dont un ${when}.`,
+    `Ne tarde pas : ${echeances} cette semaine, ${one ? `elle tombe ${when}` : `dont une ${when}`}.`,
+    one ? `Cette semaine, ${nb} arrive à échéance : ${when}.` : `Cette semaine, ${nb} arrivent à échéance. Le plus urgent : ${when}.`,
+    `À surveiller : ${echeances} d'ici la fin de la semaine, ${one ? "elle tombe" : "la première tombe"} ${when}.`,
+    `${nb} à ne pas laisser passer cette semaine. ${one ? "Il ferme" : "Le premier ferme"} ${when}.`,
+    `Garde un œil sur ton agenda : ${echeances} cette semaine, ${one ? "elle tombe" : "la plus proche tombe"} ${when}.`,
+    one ? `Une échéance se rapproche : elle tombe ${when}.` : `Les échéances se rapprochent : ${echeances} cette semaine, et la première tombe ${when}.`,
+    `Petit rappel : ${nb} ${plural(soon, "se termine", "se terminent")} cette semaine, ${one ? "il ferme" : "le prochain ferme"} ${when}.`,
+  ];
+  if (nearest <= 0) {
+    return [
+      ...common,
+      one ? `Un appel d'offres de ton profil se termine aujourd'hui : c'est le moment d'y jeter un œil.` : `Au moins un appel d'offres de ton profil se termine aujourd'hui${weekTail} : c'est le moment d'y jeter un œil.`,
+      `Dernier jour pour un appel d'offres de ton profil${weekTail}.`,
+      `Ça se joue aujourd'hui : une échéance tombe${one ? "" : `, et ${others} autre${others > 1 ? "s" : ""} ${plural(others, "suit", "suivent")} cette semaine`}.`,
+    ];
+  }
+  if (nearest === 1) {
+    return [
+      ...common,
+      `Demain, c'est la clôture d'un appel d'offres de ton profil${weekTail}.`,
+      `Demain, un appel d'offres de ton profil ferme ses portes${weekTail}.`,
+    ];
+  }
+  return [
+    ...common,
+    `Plus que ${nearest} jours avant la première clôture${weekTail}.`,
+    `Tu as encore un peu de marge : ${one ? "l'échéance tombe" : "la première échéance tombe"} ${when}${one ? "" : `, ${others} autre${others > 1 ? "s" : ""} ${plural(others, "suit", "suivent")}`}.`,
+  ];
+}
+
 export function buildGreeting(input: GreetingInput): { title: string; sentence: string } {
   const date = input.date ?? new Date();
   const dayNumber = Math.floor(date.getTime() / 86_400_000);
@@ -215,16 +256,12 @@ export function buildGreeting(input: GreetingInput): { title: string; sentence: 
     return { title, sentence: "Aucun appel d'offres ne correspond encore à ton profil. Élargis tes secteurs ou tes régions pour en voir davantage." };
   }
 
-  // Échéance proche : l'information utile passe avant l'ambiance.
+  // Échéance proche : l'information utile passe avant l'ambiance. Les tournures dépendent du nombre d'échéances de la semaine et
+  // de la proximité de la première (aujourd'hui, demain, dans 2-3 jours) ; le choix change selon le jour ET le moment de la journée.
   if (soon > 0 && nearestDays !== null && nearestDays <= 3) {
-    const when = whenLabel(nearestDays);
-    const s = `${soon} ${plural(soon, "appel d'offres se termine", "appels d'offres se terminent")} cette semaine`;
-    const variants = [
-      `${s}, le plus proche ${when}.`,
-      `Ne tarde pas : ${soon} ${plural(soon, "échéance", "échéances")} cette semaine, dont une ${when}.`,
-      `Cette semaine, ${soon} ${plural(soon, "appel d'offres arrive", "appels d'offres arrivent")} à échéance. Le plus urgent : ${when}.`,
-    ];
-    return { title, sentence: variants[seed % variants.length] as string };
+    const variants = urgentSentences(soon, nearestDays);
+    const slotIndex = ["tot-matin", "matinee", "midi", "fin-apres-midi", "soiree"].indexOf(daySlot(input.hour));
+    return { title, sentence: variants[(seed + slotIndex * 3) % variants.length] as string };
   }
 
   return { title, sentence: ambiance };

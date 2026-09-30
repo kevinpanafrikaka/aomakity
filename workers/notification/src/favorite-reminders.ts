@@ -70,7 +70,7 @@ export async function runFavoriteReminders(env: Env): Promise<{ users: number; c
         fav.user_id,
         title,
         `${fav.title} · date limite : ${frDate(fav.deadline_at)}`,
-        JSON.stringify({ tenderIds: [fav.id] }),
+        JSON.stringify({ tenderIds: [fav.id], deadline: fav.deadline_at.slice(0, 10) }),
         fav.id
       )
     );

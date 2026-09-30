@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark } from "lucide-react";
+import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark, Settings } from "lucide-react";
+import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import { PushPrompt } from "./PushSettings";
 import { fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
@@ -17,6 +18,36 @@ function relative(createdAt: string): string {
   if (hours < 24) return `Il y a ${hours} h`;
   const days = Math.round(hours / 24);
   return days === 1 ? "Hier" : `Il y a ${days} j`;
+}
+
+type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "announcement";
+
+const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
+  { key: "all", label: "Toutes", test: () => true },
+  { key: "unread", label: "Non lues", test: (item) => !item.read },
+  { key: "report", label: "Rapports", test: (item) => item.type === "report" },
+  { key: "reminder", label: "Rappels", test: (item) => item.type === "reminder" },
+  { key: "follow", label: "Suivis", test: (item) => item.type === "follow" },
+  { key: "announcement", label: "AOMakity", test: (item) => item.type === "announcement" },
+];
+
+// Titre de groupe : la liste est déjà triée du plus récent au plus ancien.
+function dayGroup(createdAt: string): string {
+  const then = new Date(createdAt.replace(" ", "T") + "Z");
+  if (Number.isNaN(then.getTime())) return "Plus ancien";
+  const start = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((start(new Date()) - start(then)) / 86_400_000);
+  return days <= 0 ? "Aujourd'hui" : days === 1 ? "Hier" : "Plus ancien";
+}
+
+// Étiquette d'urgence d'un rappel, calculée à l'affichage à partir de la date limite (elle reste juste d'un jour à l'autre).
+function deadlineTag(deadline?: string): { text: string; urgent: boolean } | null {
+  const days = daysUntil(deadline ?? null);
+  if (days === null) return null;
+  if (days < 0) return { text: "Clôturé", urgent: false };
+  if (days === 0) return { text: "Aujourd'hui", urgent: true };
+  if (days === 1) return { text: "Demain", urgent: true };
+  return { text: `Dans ${days} jours`, urgent: days <= 3 };
 }
 
 export default function NotificationsPanel({
@@ -42,6 +73,7 @@ export default function NotificationsPanel({
   const [error, setError] = useState(false);
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
+  const [filter, setFilter] = useState<Filter>("all");
 
   const refresh = useCallback(async () => {
     try {
@@ -149,12 +181,39 @@ export default function NotificationsPanel({
           </button>
           <h1 className="font-head text-2xl font-bold text-ink">Notifications</h1>
         </div>
-        {unread > 0 && (
-          <button type="button" onClick={() => void readAll()} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded px-3 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
-            <CheckCheck className="h-4 w-4" aria-hidden="true" /> Tout marquer comme lu
-          </button>
-        )}
+        <div className="flex items-center gap-1">
+          {unread > 0 && (
+            <button type="button" onClick={() => void readAll()} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-3 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tout marquer comme lu</span>
+              <span className="sm:hidden">Tout lire</span>
+            </button>
+          )}
+          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink">
+            <Settings className="h-5 w-5" aria-hidden="true" />
+          </a>
+        </div>
       </div>
+
+      {items && items.length > 0 && (
+        <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
+          {FILTERS.filter((f) => f.key === "all" || f.key === "unread" || items.some(f.test)).map((f) => {
+            const count = f.key === "unread" ? items.filter(f.test).length : 0;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                onClick={() => setFilter(f.key)}
+                aria-pressed={filter === f.key}
+                className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${filter === f.key ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+              >
+                {f.label}
+                {count > 0 && <span className={`rounded-full px-1.5 text-[11px] font-bold leading-5 ${filter === f.key ? "bg-white/20 text-white" : "bg-red-600 text-white"}`}>{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <PushPrompt />
 
@@ -166,28 +225,66 @@ export default function NotificationsPanel({
         </button>
       )}
 
-      <ul className="mt-3 space-y-2">
-        {items?.map((item) => (
-          <li key={`${item.type}-${item.id}`}>
-            <button
-              type="button"
-              onClick={() => void open(item)}
-              className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0]"}`}
-            >
-              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f0f3ee] text-lime">
-                {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : "AOMakity"}</span>
-                <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
-                {item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
-                <span className="mt-1 block text-xs text-ink-soft">{relative(item.createdAt)}</span>
-              </span>
-              {!item.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" aria-label="Non lue" />}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {(() => {
+        const active = FILTERS.find((f) => f.key === filter) ?? FILTERS[0]!;
+        const shown = (items ?? []).filter(active.test);
+        const groups: Array<{ label: string; list: InboxItem[] }> = [];
+        for (const item of shown) {
+          const label = dayGroup(item.createdAt);
+          const last = groups[groups.length - 1];
+          if (last && last.label === label) last.list.push(item);
+          else groups.push({ label, list: [item] });
+        }
+        return (
+          <>
+            {groups.map((group) => (
+              <section key={group.label} className="mt-4">
+                <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">{group.label}</h2>
+                <ul className="mt-2 space-y-2">
+                  {group.list.map((item) => {
+                    const tag = item.type === "reminder" ? deadlineTag(item.meta?.deadline) : null;
+                    const avatar = item.type === "follow" ? item.meta?.avatar : null;
+                    return (
+                      <li key={`${item.type}-${item.id}`}>
+                        <button
+                          type="button"
+                          onClick={() => void open(item)}
+                          className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0]"}`}
+                        >
+                          {avatar ? (
+                            <span className="mt-0.5 shrink-0">
+                              <SourceAvatar source={avatar} size={40} />
+                            </span>
+                          ) : (
+                            <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f0f3ee] text-lime">
+                              {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
+                            </span>
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : "AOMakity"}</span>
+                              {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
+                            </span>
+                            <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
+                            {item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
+                            <span className="mt-1 block text-xs text-ink-soft">{relative(item.createdAt)}</span>
+                          </span>
+                          {!item.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" aria-label="Non lue" />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+            {items && items.length > 0 && shown.length === 0 && (
+              <p className="mt-4 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">
+                {filter === "unread" ? "Tout est lu." : "Aucune notification dans cette catégorie."}
+              </p>
+            )}
+          </>
+        );
+      })()}
 
       {items === null && !error && (
         <div className="flex justify-center py-10">

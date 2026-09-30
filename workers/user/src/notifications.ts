@@ -46,12 +46,15 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
   const items = [
     ...reports.results.map((r) => {
       let tenderIds: string[] = [];
+      let meta: { avatar?: unknown; deadline?: string } = {};
       try {
-        tenderIds = (JSON.parse(r.data ?? "{}") as { tenderIds?: string[] }).tenderIds ?? [];
+        const data = JSON.parse(r.data ?? "{}") as { tenderIds?: string[]; avatar?: unknown; deadline?: string };
+        tenderIds = data.tenderIds ?? [];
+        meta = { avatar: data.avatar ?? undefined, deadline: typeof data.deadline === "string" ? data.deadline : undefined };
       } catch {
         tenderIds = [];
       }
-      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : "report") as "report" | "follow" | "reminder", title: r.title, body: r.body, link: null, tenderIds, createdAt: r.created_at, read: r.read_at !== null };
+      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : "report") as "report" | "follow" | "reminder", title: r.title, body: r.body, link: null, tenderIds, meta, createdAt: r.created_at, read: r.read_at !== null };
     }),
     ...announcements.results.map((a) => ({
       id: a.id,
@@ -60,6 +63,7 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
       body: a.body,
       link: a.link,
       tenderIds: [] as string[],
+      meta: {} as { avatar?: unknown; deadline?: string },
       createdAt: a.created_at,
       read: a.is_read > 0,
     })),

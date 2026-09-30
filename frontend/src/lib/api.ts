@@ -776,6 +776,7 @@ export interface InboxItem {
   body: string | null;
   link: string | null; // chemin interne (annonces)
   tenderIds: string[]; // AO du rapport
+  meta?: { avatar?: { name: string; logo_url: string | null; accent_color: string | null; initials: string | null } | null; deadline?: string }; // logo de la source / de l'acheteur, échéance du rappel
   createdAt: string; // UTC, « AAAA-MM-JJ hh:mm:ss »
   read: boolean;
 }
