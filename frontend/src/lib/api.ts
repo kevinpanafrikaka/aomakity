@@ -612,11 +612,22 @@ export interface PlannedItem {
   estimated_amount: number | null;
 }
 
+// Erreur portée par l'accès refusé : « login » (pas connecté) ou « plan » (forfait insuffisant).
+export class AccessError extends Error {
+  reason: "login" | "plan";
+  constructor(reason: "login" | "plan") {
+    super(reason);
+    this.reason = reason;
+  }
+}
+
 async function fetchInsights<T>(path: string, page: number, q: string, sector: string): Promise<{ items: T[]; total: number }> {
   const params = new URLSearchParams({ page: String(page) });
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
-  const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`);
+  const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
+  if (response.status === 401) throw new AccessError("login");
+  if (response.status === 403) throw new AccessError("plan");
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number } };
   return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total };

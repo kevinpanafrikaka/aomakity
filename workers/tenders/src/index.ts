@@ -66,6 +66,15 @@ export default {
       return toggleFollow(env, auth, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "awards") {
+      // Réservé au forfait Entreprise (décision de Kevin, 30/09/2026) : concurrents et prix pratiqués.
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      if (auth.plan !== "entreprise") {
+        return Response.json(
+          { ok: false, error: { code: "plan_forbidden", message: "Les résultats sont réservés au forfait Entreprise" } },
+          { status: 403 }
+        );
+      }
       return listAwards(env, url);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {

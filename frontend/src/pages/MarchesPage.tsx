@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, Search } from "lucide-react";
-import { fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
+import { Lock, LoaderCircle, Search } from "lucide-react";
+import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -55,6 +55,7 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [denied, setDenied] = useState<"login" | "plan" | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -67,7 +68,11 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
           setItems((previous) => (page === 1 ? result.items : [...previous, ...result.items]));
           setTotal(result.total);
         })
-        .catch(() => !cancelled && setError(true))
+        .catch((err) => {
+          if (cancelled) return;
+          if (err instanceof AccessError) setDenied(err.reason);
+          else setError(true);
+        })
         .finally(() => !cancelled && setLoading(false));
     }, q ? 300 : 0);
     return () => {
@@ -76,7 +81,7 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
     };
   }, [page, q, sector, load]);
 
-  return { q, setQ: (v: string) => { setPage(1); setQ(v); }, sector, setSector: (v: string) => { setPage(1); setSector(v); }, items, total, loading, error, more: () => setPage((p) => p + 1) };
+  return { q, setQ: (v: string) => { setPage(1); setQ(v); }, sector, setSector: (v: string) => { setPage(1); setSector(v); }, items, total, loading, error, denied, more: () => setPage((p) => p + 1) };
 }
 
 function Filters({ q, setQ, sector, setSector, placeholder }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string }) {
@@ -120,8 +125,33 @@ function Footer({ shown, total, loading, error, more }: { shown: number; total: 
 
 const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null);
 
+function Locked({ reason }: { reason: "login" | "plan" }) {
+  return (
+    <div className="mt-8 rounded-xl border border-line bg-white p-6 text-center">
+      <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
+      <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
+      <p className="mt-1.5 text-ink-soft">
+        Découvre qui remporte les marchés, chez quels acheteurs et à quels prix, pour mieux préparer tes propres offres.
+      </p>
+      <a
+        href={reason === "login" ? "/inscription" : "/abonnement"}
+        className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90"
+      >
+        {reason === "login" ? "Se connecter" : "Passer au forfait Entreprise"}
+      </a>
+    </div>
+  );
+}
+
 export function ResultatsPage() {
   const s = useInsights<AwardItem>(fetchAwards);
+  if (s.denied) {
+    return (
+      <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les acheteurs, les concurrents et les prix pratiqués.">
+        <Locked reason={s.denied} />
+      </Shell>
+    );
+  }
   return (
     <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les acheteurs, les concurrents et les prix pratiqués.">
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, acheteur ou objet du marché" />
