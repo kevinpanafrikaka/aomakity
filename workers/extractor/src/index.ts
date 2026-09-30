@@ -4,7 +4,6 @@ import { parse224Business } from "./parse/224business";
 import { parseJaoGuinee } from "./parse/jaoguinee";
 import { parseOboulot } from "./parse/oboulot";
 import { parseDgcmp } from "./parse/dgcmp";
-import { backfillImages, backfillTender } from "./backfill";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
 // COLLECTORS côté collector (src/index.ts).
@@ -17,23 +16,9 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
 };
 
 export default {
-  // Route de debug temporaire (28/09/2026) pour le backfill région/secteur/acheteur des
-  // tenders déjà enrichis avant l'amélioration du prompt IA — voir backfill.ts. À retirer une
-  // fois le backfill des ~200 tenders concernés terminé (pattern "Notes de test" du CLAUDE.md).
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
-    if (url.pathname === "/_debug_backfill" && request.method === "POST") {
-      // INTERNAL_SECRET est un secret wrangler (jamais relisible depuis cette session) — comme
-      // pour le test ponctuel de enrichment/src/index.ts le 28/09/2026, un jeton de debug dédié
-      // sert de garde-fou le temps du backfill plutôt que de comparer à env.INTERNAL_SECRET.
-      if (request.headers.get("Authorization") !== "Bearer debug-backfill-test-28092026") {
-        return new Response("Unauthorized", { status: 401 });
-      }
-      const tenderId = url.searchParams.get("tenderId");
-      if (!tenderId) return new Response("tenderId manquant", { status: 400 });
-      const result = url.searchParams.get("mode") === "images" ? await backfillImages(env, tenderId) : await backfillTender(env, tenderId);
-      return new Response(result);
-    }
+  // Les routes de rattrapage (_debug_backfill) ont été retirées le 30/09/2026 une fois les rattrapages terminés ; les fonctions
+  // restent dans backfill.ts si un nouveau rattrapage est nécessaire (à rebrancher temporairement, puis retirer).
+  async fetch(): Promise<Response> {
     return new Response("Not found", { status: 404 });
   },
 
