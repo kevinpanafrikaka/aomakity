@@ -83,7 +83,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // 28/09/2026 sur src_jaoguinee_7584 pendant le backfill région). La classification IA reste
   // autoritaire quand elle réussit, seul l'échec est désormais protégé.
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = COALESCE(?, deadline_at), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = COALESCE(deadline_at, ?), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
     .bind(summary, region, sector, procurementType, buyer, plausibleDeadline(deadline, existing?.published_at ?? null), message.tenderId)
     .run();

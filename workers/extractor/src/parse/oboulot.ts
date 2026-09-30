@@ -1,6 +1,7 @@
 import type { Env, ParserQueueMessage } from "../types";
 import { storeTender } from "../store";
 import { decodeHtmlEntities } from "../decode-entities";
+import { officialDeadline } from "../deadline";
 
 // Miroir du format stocké dans R2 par collector/src/sources/oboulot.ts — une ligne brute
 // de la table Supabase "offres". Contrairement à ARMP/JAO Guinée/224 Business, il n'y a
@@ -13,6 +14,7 @@ interface OffreRow {
   organisation_nom: string | null;
   description: string | null;
   date_publication: string | null;
+  date_expiration: string | null; // date limite officielle, renseignée par l'organisation
   reference: string | null;
   lien_externe: string | null;
   source_url: string | null;
@@ -63,6 +65,7 @@ export async function parseOboulot(env: Env, message: ParserQueueMessage): Promi
     sector: null,
     marketType: "appel_offres",
     publishedAt: row.date_publication,
+    deadlineAt: officialDeadline(row.date_expiration, row.date_publication),
     document: { kind: "text", text },
   });
 }

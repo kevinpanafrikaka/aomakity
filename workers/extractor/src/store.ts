@@ -16,6 +16,8 @@ export interface NormalizedTenderBase {
   sector: string | null;
   marketType: string | null;
   publishedAt: string | null;
+  // Date limite officielle si la source la fournit (AAAA-MM-JJ) ; sinon null, à extraire par l'IA (enrichment).
+  deadlineAt?: string | null;
 }
 
 // Trois façons d'acquérir le document source selon la source : un PDF téléchargeable
@@ -46,8 +48,8 @@ async function insertTenderRow(
 ): Promise<void> {
   await env.DB.prepare(
     `INSERT INTO tenders
-      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, pdf_url, pdf_hash, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
+      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, deadline_at, pdf_url, pdf_hash, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
   )
     .bind(
       tender.id,
@@ -61,6 +63,7 @@ async function insertTenderRow(
       tender.sector,
       tender.marketType,
       tender.publishedAt,
+      tender.deadlineAt ?? null,
       pdfUrl,
       pdfHash
     )
