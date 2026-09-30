@@ -1,6 +1,6 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
 import { noticeKindFromText, processNotice } from "./notice";
-import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
+import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -40,6 +40,16 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     if (deadline) {
       await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
     }
+    return;
+  }
+
+  if (message.titleOnly) {
+    const row = await env.DB.prepare(`SELECT title, summary, buyer FROM tenders WHERE id = ?`)
+      .bind(message.tenderId)
+      .first<{ title: string; summary: string | null; buyer: string | null }>();
+    if (!row) return;
+    const title = await generateTitle(env, row.title, row.summary, row.buyer);
+    if (title) await env.DB.prepare(`UPDATE tenders SET display_title = ? WHERE id = ?`).bind(title, message.tenderId).run();
     return;
   }
 
@@ -126,6 +136,17 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
       message.tenderId
     )
     .run();
+
+  // ARMP : titres = noms de fichier, un titre lisible est écrit à partir du résumé (échec sans conséquence).
+  if (message.tenderId.startsWith("src_armp_")) {
+    try {
+      const t = await env.DB.prepare(`SELECT title, buyer FROM tenders WHERE id = ?`).bind(message.tenderId).first<{ title: string; buyer: string | null }>();
+      const readable = t ? await generateTitle(env, t.title, summary, t.buyer) : null;
+      if (readable) await env.DB.prepare(`UPDATE tenders SET display_title = ? WHERE id = ?`).bind(readable, message.tenderId).run();
+    } catch {
+      // le titre d'origine reste affiché
+    }
+  }
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });
 }

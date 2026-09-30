@@ -24,6 +24,8 @@ export interface EnrichmentQueueMessage {
   noticeOnly?: boolean;
   // Rejeu à partir du texte déjà lu (colonne source_text), sans relire le PDF ni les images.
   retext?: boolean;
+  // Écrit seulement le titre lisible (display_title) à partir du titre, du résumé et de l'acheteur déjà en base.
+  titleOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {

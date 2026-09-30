@@ -106,7 +106,7 @@ export default function TenderPage() {
         {tender.region && <Chip icon={MapPin}>{tender.region}</Chip>}
         {tender.sector && <Chip icon={Building2}>{tender.sector}</Chip>}
       </div>
-      <h1 className="mt-3 font-head text-2xl font-bold leading-snug text-ink sm:text-3xl">{tender.title}</h1>
+      <h1 className="mt-3 font-head text-2xl font-bold leading-snug text-ink sm:text-3xl">{tender.display_title || tender.title}</h1>
       {tender.buyer && <p className="mt-1.5 font-semibold text-ink-soft">{tender.buyer}</p>}
 
       <dl className="mt-5 grid grid-cols-1 gap-3 border-y border-line py-4 text-sm sm:grid-cols-3">
@@ -167,7 +167,7 @@ export default function TenderPage() {
         )}
         <div className="ml-auto flex items-center gap-1">
           <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} />
-          <ShareButton tenderId={tender.id} title={tender.title} />
+          <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} />
         </div>
       </div>
       <div className="mt-2">

@@ -181,7 +181,12 @@ export default function TenderItem({
           </div>
         </div>
 
-        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{tender.title}</h3>
+        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{tender.display_title || tender.title}</h3>
+        {tender.display_title && tender.display_title !== tender.title && (
+          <p className="mt-0.5 truncate text-xs text-ink-soft/80" title={tender.title}>
+            Titre d'origine : {tender.title}
+          </p>
+        )}
         {tender.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
             Lancé par : <span className="font-semibold">{tender.buyer}</span>
@@ -189,7 +194,7 @@ export default function TenderItem({
         )}
 
         {tender.summary && <Summary text={tender.summary} />}
-        {(tender.image_count ?? 0) > 0 && <ImageGallery tenderId={tender.id} count={tender.image_count ?? 0} title={tender.title} />}
+        {(tender.image_count ?? 0) > 0 && <ImageGallery tenderId={tender.id} count={tender.image_count ?? 0} title={tender.display_title || tender.title} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
@@ -212,7 +217,7 @@ export default function TenderItem({
         {(tender.pdf_url || (tender.image_count ?? 0) > 0) && (
           <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} />
         )}
-        <ShareButton tenderId={tender.id} title={tender.title} bar count={stats.shares} />
+        <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} />
         {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>
     </article>

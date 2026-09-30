@@ -2,7 +2,7 @@ import type { AuthedUser, Env, TenderRow } from "./types";
 import { attachStats } from "./stats";
 
 const SELECT_FIELDS = `t.id, t.reference, t.title, t.description, t.summary, t.buyer, t.source, t.source_url, t.country, t.region, t.sector,
-  t.market_type, t.procurement_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.pdf_url, t.status, t.enriched,
+  t.market_type, t.procurement_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.pdf_url, t.status, t.enriched, t.display_title,
   CASE WHEN t.image_keys IS NULL THEN 0 ELSE json_array_length(t.image_keys) END AS image_count`;
 
 export async function toggleFavorite(env: Env, auth: AuthedUser, tenderId: string): Promise<Response> {

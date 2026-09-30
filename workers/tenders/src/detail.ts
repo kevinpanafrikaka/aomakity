@@ -2,7 +2,7 @@ import type { AuthedUser, Env, TenderRow } from "./types";
 import { attachStats } from "./stats";
 
 const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source, source_url, country, region, sector,
-  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched`;
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title`;
 
 export async function getTenderDetail(env: Env, id: string, auth: AuthedUser | null = null): Promise<Response> {
   const tender = await env.DB.prepare(`SELECT ${SELECT_FIELDS} FROM tenders WHERE id = ?`).bind(id).first<TenderRow>();

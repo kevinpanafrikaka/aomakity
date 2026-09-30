@@ -236,6 +236,7 @@ export async function fetchMatchCount(sectors: string[], regions: string[], type
 export interface TenderCard {
   id: string;
   title: string;
+  display_title?: string | null; // titre lisible écrit par l'IA quand le titre d'origine est un nom de fichier (ARMP)
   summary: string | null;
   buyer: string | null;
   region: string | null;

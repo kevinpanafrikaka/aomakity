@@ -5,7 +5,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
 const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source, source_url, country, region, sector,
-  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched,
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title,
   CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count`;
 
 const MAX_LIST_VALUES = 20;
@@ -64,9 +64,9 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   if (!params.includeClosed) conditions.push("((deadline_at IS NULL AND (published_at IS NULL OR date(published_at) >= date('now', '-90 days'))) OR date(deadline_at) >= date('now'))");
 
   if (params.q) {
-    conditions.push("(title LIKE ? OR description LIKE ? OR summary LIKE ?)");
+    conditions.push("(title LIKE ? OR display_title LIKE ? OR description LIKE ? OR summary LIKE ?)");
     const pattern = `%${params.q}%`;
-    bindings.push(pattern, pattern, pattern);
+    bindings.push(pattern, pattern, pattern, pattern);
   }
   if (params.sector) {
     conditions.push("sector = ?");

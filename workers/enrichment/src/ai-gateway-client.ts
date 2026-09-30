@@ -257,3 +257,32 @@ Réponds UNIQUEMENT avec un objet JSON valide : {"deadline": "AAAA-MM-JJ ou null
   }
   return normalizeDeadline(parsed.deadline);
 }
+
+// Titre lisible (30/09/2026) : les titres ARMP sont des noms de fichier (« MSHP - AAOR »). Écrit à partir du titre d'origine, du
+// résumé et de l'acheteur déjà connus ; refusé si un nombre du titre proposé ne figure ni dans le résumé ni dans l'original.
+export async function generateTitle(env: Env, title: string, summary: string | null, buyer: string | null): Promise<string | null> {
+  if (!summary || summary.trim().length < 40) return null;
+  const prompt = `Voici un appel d'offres publié en Guinée.
+Titre d'origine (souvent un nom de fichier) : ${title.slice(0, 200)}
+Acheteur : ${buyer ?? "inconnu"}
+Résumé : ${summary.slice(0, 1500)}
+
+Écris un titre clair en français pour cet avis, de 50 à 120 caractères : le type d'avis (Appel d'offres, Avis à manifestation d'intérêt, Demande de prix, Recrutement...) suivi de l'objet, et de l'organisation si elle tient. N'ajoute aucune information absente du résumé, aucun code de fichier ni mot comme « signer » ou « version ».
+Réponds UNIQUEMENT avec un objet JSON valide : {"title": "..."}`;
+  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
+  const start = data.text.indexOf("{");
+  const end = data.text.lastIndexOf("}");
+  if (start === -1 || end <= start) return null;
+  let parsed: { title?: unknown };
+  try {
+    parsed = JSON.parse(data.text.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  const candidate = typeof parsed.title === "string" ? parsed.title.replace(/\s+/g, " ").trim() : "";
+  if (candidate.length < 15 || candidate.length > 160 || /\[.*\]/.test(candidate)) return null;
+  const known = `${title} ${summary}`;
+  const knownDigits = new Set(known.match(/\d+/g) ?? []);
+  for (const number of candidate.match(/\d{2,}/g) ?? []) if (!knownDigits.has(number)) return null; // chiffre inventé
+  return candidate;
+}
