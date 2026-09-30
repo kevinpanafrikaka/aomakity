@@ -101,19 +101,19 @@ export function DevicePushCard() {
   };
   const disabled = busy || state === null || state === "denied" || state === "needs-install" || state === "unsupported";
   return (
-    <section className="rounded-xl border border-line bg-white p-5">
-      <label className={`flex items-start justify-between gap-4 ${disabled ? "opacity-70" : "cursor-pointer"}`}>
+    <div className="border-t border-line">
+      <label className={`flex items-start justify-between gap-4 py-3 ${disabled ? "opacity-70" : "cursor-pointer"}`}>
         <span className="min-w-0">
-          <span className="block font-head text-lg font-bold text-ink">Notifications sur cet appareil</span>
+          <span className="block text-[15px] font-semibold text-ink">Notifications sur cet appareil</span>
           <span className="mt-0.5 block text-sm text-ink-soft">{state ? hints[state] : "Vérification…"}</span>
         </span>
         <input type="checkbox" role="switch" checked={state === "on"} disabled={disabled} onChange={(event) => void (event.target.checked ? enable() : disable())} className="peer sr-only" />
         <span
           aria-hidden="true"
-          className="relative mt-1 inline-block h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-lime peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime"
+          className="relative mt-0.5 inline-block h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-lime peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime"
         />
       </label>
-      {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
-    </section>
+      {error && <p role="alert" className="pb-3 text-sm text-red-700">{error}</p>}
+    </div>
   );
 }

@@ -400,9 +400,7 @@ export default function AlertesPage() {
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
                 </div>
               )}
-              <div className="mt-4">
-                <DevicePushCard />
-              </div>
+              <div className={plan === "free" ? "mt-5" : ""}><DevicePushCard /></div>
             </Block>
 
             {plan !== "free" && (
