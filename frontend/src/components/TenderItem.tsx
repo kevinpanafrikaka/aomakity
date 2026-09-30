@@ -209,7 +209,9 @@ export default function TenderItem({
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
         <ViewsStat count={stats.views} />
         <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} bar count={stats.saves} />
-        {tender.pdf_url && <DownloadButton tenderId={tender.id} count={stats.downloads} />}
+        {(tender.pdf_url || (tender.image_count ?? 0) > 0) && (
+          <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} />
+        )}
         <ShareButton tenderId={tender.id} title={tender.title} bar count={stats.shares} />
         {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>

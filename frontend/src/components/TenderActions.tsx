@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
-import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
+import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderImagesPdfUrl, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
 
 // Compteurs d'interaction : affichés seulement à partir de MIN_COUNT_DISPLAY (2).
@@ -114,10 +114,10 @@ function CountLabel({ count, plural }: { count: number; plural: string }) {
 
 const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
 
-export function DownloadButton({ tenderId, count }: { tenderId: string; count?: number }) {
+export function DownloadButton({ tenderId, count, images = false }: { tenderId: string; count?: number; images?: boolean }) {
   return (
     <a
-      href={tenderPdfUrl(tenderId)}
+      href={images ? tenderImagesPdfUrl(tenderId) : tenderPdfUrl(tenderId)}
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => recordEvent(tenderId, "download")}

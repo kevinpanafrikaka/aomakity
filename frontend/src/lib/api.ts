@@ -353,6 +353,11 @@ export function tenderPdfUrl(id: string): string {
   return `${API_URL}/api/tenders/${encodeURIComponent(id)}/pdf`;
 }
 
+// Annonce publiée en images : un seul PDF, une page par image (assemblé par le serveur).
+export function tenderImagesPdfUrl(id: string): string {
+  return `${API_URL}/api/tenders/${encodeURIComponent(id)}/images.pdf`;
+}
+
 export async function fetchFavorites(): Promise<TenderCard[] | null> {
   const response = await fetch(`${API_URL}/api/tenders/favorites`, { credentials: "include" });
   if (response.status === 401) return null;
