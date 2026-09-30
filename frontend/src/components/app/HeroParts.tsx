@@ -22,7 +22,7 @@ export interface HeroTile {
 // Téléphone : pastilles compactes sur une ligne (défilement sur le côté si besoin). Ordinateur : trois tuiles avec icône.
 export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
   return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
+    <div className="grid grid-cols-3 gap-2">
       {tiles.map((tile) => {
         const Icon = tile.icon;
         return (
@@ -31,12 +31,12 @@ export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
             type="button"
             onClick={tile.onClick}
             aria-pressed={tile.active}
-            className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border bg-white px-3 text-left transition hover:border-lime sm:min-w-0 sm:shrink sm:gap-2 sm:rounded-lg sm:px-2.5 sm:py-2 ${
+            className={`inline-flex min-h-10 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border bg-white px-2 py-1 text-left transition hover:border-lime max-[380px]:flex-col max-[380px]:gap-0 max-[380px]:rounded-xl sm:justify-start sm:gap-2 sm:rounded-lg sm:px-2.5 sm:py-2 ${
               tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
             }`}
           >
             <span className={`font-head text-base font-bold leading-none sm:text-xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
-            <span className="min-w-0 text-[12px] font-semibold leading-tight text-ink-soft sm:text-xs">
+            <span className="min-w-0 truncate text-[12px] font-semibold leading-tight text-ink-soft max-[380px]:text-[11px] sm:text-xs">
               <span className="sm:hidden">{tile.short}</span>
               <span className="hidden sm:inline">{tile.label}</span>
             </span>
