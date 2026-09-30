@@ -147,3 +147,20 @@ export function OpenButton({ tenderId, url, count }: { tenderId: string; url: st
     </a>
   );
 }
+
+// Vues : pas un bouton, mais rangée avec les actions pour que tous les compteurs se lisent au même endroit.
+export function ViewsStat({ count }: { count?: number }) {
+  if (!count || count < MIN_COUNT_DISPLAY) return null;
+  return (
+    <span
+      className="inline-flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[12px] font-semibold text-ink-soft/80 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
+      title={`${count} vues`}
+    >
+      <ViewsIcon className="h-5 w-5 shrink-0" />
+      <span className="tabular-nums">
+        {count}
+        <span className="ml-1">vues</span>
+      </span>
+    </span>
+  );
+}

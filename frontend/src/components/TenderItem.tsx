@@ -4,8 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { recordEvent, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
-import { DownloadButton, OpenButton, SaveButton, ShareButton } from "./TenderActions";
-import { ViewsIcon } from "./icons/InteractionIcons";
+import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
 import Countdown from "./Countdown";
 import { isRecent, timeAgo } from "../lib/dates";
 
@@ -180,13 +179,6 @@ export default function TenderItem({
               )}
             </span>
           </div>
-          {stats.views >= 2 && (
-            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-soft/70" title={`${stats.views} vues`}>
-              <ViewsIcon className="h-3.5 w-3.5" />
-              {stats.views}
-              <span className="sr-only">vues</span>
-            </span>
-          )}
         </div>
 
         <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{tender.title}</h3>
@@ -214,6 +206,7 @@ export default function TenderItem({
       </div>
 
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
+        <ViewsStat count={stats.views} />
         <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} bar count={stats.saves} />
         {tender.pdf_url && <DownloadButton tenderId={tender.id} count={stats.downloads} />}
         <ShareButton tenderId={tender.id} title={tender.title} bar count={stats.shares} />
