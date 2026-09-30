@@ -46,7 +46,20 @@ function regionFromLocalisation(localisation: string | null): string | null {
 function findAttachmentUrls(html: string | null): string[] {
   if (!html) return [];
   const urls = new Set<string>();
-  for (const m of html.matchAll(/(?:href|src)="(https:\/\/[^"]*\/storage\/v1\/object\/public\/[^"]+)"/gi)) urls.add(decodeHtmlEntities(m[1] as string));
+  // Fichiers du stockage O'boulot, et liens directs vers un PDF ou une image hébergés ailleurs (ex. enabel.be/app/uploads/….pdf).
+  const pattern = /(?:href|src)="(https:\/\/[^"]*(?:\/storage\/v1\/object\/public\/[^"]+|\.(?:pdf|jpe?g|png|webp)(?:\?[^"]*)?))"/gi;
+  for (const m of html.matchAll(pattern)) {
+    const url = decodeHtmlEntities(m[1] as string);
+    try {
+      const host = new URL(url).hostname;
+      // Jamais d'adresse IP ni d'hôte local : seuls des sites publics nommés.
+      if (!host.includes(".") || /^[\d.]+$/.test(host) || host.endsWith(".local") || host === "localhost") continue;
+    } catch {
+      continue;
+    }
+    if (/\/logos?\//i.test(url)) continue; // logos d'organisation, pas des annonces
+    urls.add(url);
+  }
   return [...urls].slice(0, 8);
 }
 
@@ -105,6 +118,8 @@ export async function parseOboulot(env: Env, message: ParserQueueMessage): Promi
   // AO déjà collecté (rejeu d'un message du 30/09/2026 pour rattraper les pièces jointes) : on y rattache le PDF s'il manque.
   const existing = await env.DB.prepare("SELECT pdf_url, image_keys FROM tenders WHERE id = ?").bind(id).first<{ pdf_url: string | null; image_keys: string | null }>();
   if (existing) {
+    // Anciens AO stockés sans description (avant que le texte soit conservé) : on la complète depuis le HTML brut.
+    if (text) await env.DB.prepare("UPDATE tenders SET description = ? WHERE id = ? AND description IS NULL").bind(text, id).run();
     if (!existing.pdf_url && !existing.image_keys && attachments.length > 0) {
       await reprocess(env, id, text.length, await attachFiles(env, id, attachments));
     }
