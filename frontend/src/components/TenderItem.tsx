@@ -141,7 +141,6 @@ export default function TenderItem({
     }
   }
   const ref = useViewOnce(tender.id);
-  const published = formatDate(tender.published_at);
   const deadline = formatDate(tender.deadline_at);
   const stats = tender.stats;
 
