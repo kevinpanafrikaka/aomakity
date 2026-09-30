@@ -25,11 +25,11 @@ export interface ReportInput {
   now?: Date;
 }
 
-const INK = "#1f2a22";
-const SOFT = "#55654f";
-const LINE = "#e7ece3";
-const LIME = "#7cb342";
-const FOREST = "#16211a";
+export const INK = "#1f2a22";
+export const SOFT = "#55654f";
+export const LINE = "#e7ece3";
+export const LIME = "#7cb342";
+export const FOREST = "#16211a";
 const MAX_ITEMS = 10;
 const URGENT_DAYS = 7;
 
@@ -38,9 +38,9 @@ export function escapeHtml(value: string): string {
 }
 
 // Valeurs par défaut de certaines sources qui ne sont pas de vrais acheteurs (voir docs/acheteurs.md).
-const NOT_A_BUYER = /^(gouverment ou minist[eè]res|null|anonyme|non pr[ée]cis[ée]?)$/i;
+export const NOT_A_BUYER = /^(gouverment ou minist[eè]res|null|anonyme|non pr[ée]cis[ée]?)$/i;
 
-function daysLeft(deadline: string | null, now: Date): number | null {
+export function daysLeft(deadline: string | null, now: Date): number | null {
   const m = deadline ? /^(\d{4})-(\d{2})-(\d{2})/.exec(deadline) : null;
   if (!m) return null;
   const end = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
@@ -48,7 +48,7 @@ function daysLeft(deadline: string | null, now: Date): number | null {
   return Math.round((end - today) / 86_400_000);
 }
 
-function frDate(deadline: string): string {
+export function frDate(deadline: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(deadline);
   if (!m) return "";
   return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toLocaleDateString("fr-FR", {
@@ -59,14 +59,25 @@ function frDate(deadline: string): string {
   });
 }
 
-function shorten(text: string, max: number): string {
+export function shorten(text: string, max: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;
   const cut = clean.slice(0, max);
   return cut.slice(0, cut.lastIndexOf(" ") > max * 0.6 ? cut.lastIndexOf(" ") : max).replace(/[,;:.\s]+$/, "") + "…";
 }
 
-function chip(text: string): string {
+// Résumé coupé à la fin d'un mot, suivi de « … Voir plus » quand il dépasse `max` caractères. « Voir plus » est un lien vers l'avis dans
+// AOMakity (un email ne peut pas déplier un texte). Pas de coupure CSS en lignes : elle masquerait le lien sur téléphone.
+export function summaryHtml(summary: string, max: number, link: string): string {
+  const clean = summary.replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return escapeHtml(clean);
+  const cut = clean.slice(0, max);
+  const at = cut.lastIndexOf(" ");
+  const text = (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:.\s]+$/, "");
+  return `${escapeHtml(text)}… <a href="${link}" style="color:${FOREST};font-weight:700;white-space:nowrap;">Voir plus</a>`;
+}
+
+export function chip(text: string): string {
   return `<span style="display:inline-block;margin:0 6px 6px 0;padding:3px 10px;background:#f3f6ef;border-radius:12px;font-size:12px;font-weight:600;color:${SOFT};">${escapeHtml(text)}</span>`;
 }
 
@@ -90,7 +101,7 @@ function card(t: ReportTender, input: ReportInput, now: Date): string {
 ${buyer ? `<div style="margin:4px 0 0;font-size:13px;color:${SOFT};">Lancé par : <strong>${escapeHtml(buyer)}</strong></div>` : ""}
 <div style="margin:10px 0 0;">${chips}</div>
 <div style="margin:2px 0 0;font-size:13px;">${deadlineLine(t.deadline_at, now)}</div>
-${t.summary ? `<div style="margin:10px 0 0;font-size:14px;line-height:1.5;color:${INK};">${escapeHtml(shorten(t.summary, 190))}</div>` : ""}
+${t.summary ? `<div style="margin:10px 0 0;font-size:14px;line-height:1.5;color:${INK};">${summaryHtml(t.summary, 170, link)}</div>` : ""}
 <div style="margin:14px 0 0;">
 <a href="${link}" style="display:inline-block;padding:9px 16px;background:${LIME};color:${FOREST};font-size:14px;font-weight:700;text-decoration:none;border-radius:6px;">Voir dans AOMakity</a>
 ${t.has_file ? `<a href="${pdf}" style="display:inline-block;margin-left:8px;padding:8px 14px;border:1px solid ${LINE};color:${INK};font-size:14px;font-weight:600;text-decoration:none;border-radius:6px;">PDF</a>` : ""}
