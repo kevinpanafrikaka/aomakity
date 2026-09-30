@@ -24,6 +24,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   }
 
   if (pathname === "/api/inbox" || pathname === "/api/inbox/read" || pathname === "/api/inbox/read-all") return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
+  if (pathname === "/api/push/key" || pathname === "/api/push/subscribe" || pathname === "/api/push/unsubscribe") return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/users/me") return { service: env.USER, path: "/users/me", requireAdmin: false };
   if (pathname === "/api/users/me/avatar") return { service: env.USER, path: "/users/me/avatar", requireAdmin: false };
   if (pathname === "/api/company/logo") return { service: env.USER, path: "/company/logo", requireAdmin: false };

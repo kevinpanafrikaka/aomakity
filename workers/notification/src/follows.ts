@@ -1,4 +1,5 @@
 import type { Env, Tender } from "./types";
+import { pushToUser } from "./push";
 
 // Notifications de la cloche pour les sources et acheteurs suivis (30/09/2026, décisions de Kevin) :
 //  - Pro et Entreprise : un AO publié par une source suivie ;
@@ -60,6 +61,7 @@ export async function notifyFollowers(env: Env, tender: Tender): Promise<Map<str
     )
       .bind(crypto.randomUUID(), user.id, title, tenderTitle, JSON.stringify({ tenderIds: [tender.id], reasons: list }), tender.id)
       .run();
+    await pushToUser(env, user.id, { title, body: tenderTitle, url: "/app", tag: `tender-${tender.id}` });
   }
   return reasons;
 }

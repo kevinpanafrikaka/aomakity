@@ -2,6 +2,7 @@ import type { Env, Tender } from "./types";
 import { sendEmail } from "./channels/email";
 import { dailyReportMessage } from "./report-email";
 import { unsubscribeUrl } from "./unsubscribe";
+import { pushToUser } from "./push";
 
 // Un rapport ne couvre que les AO arrivés récemment et encore ouverts, au plus DIGEST_MAX_TENDERS : sans cette
 // borne, le premier rapport d'un nouvel abonné aurait déversé tout l'arriéré (et dépassé la limite de 100 paramètres
@@ -133,4 +134,5 @@ async function writeAppReport(env: Env, userId: string, tenders: Tender[]): Prom
     ),
     ...tenders.map((t) => env.DB_USERS.prepare(`INSERT OR IGNORE INTO app_reported (user_id, tender_id) VALUES (?, ?)`).bind(userId, t.id)),
   ]);
+  await pushToUser(env, userId, { title, body: body ?? "Ouvre AOMakity pour les voir.", url: "/app", tag: "daily-report" });
 }

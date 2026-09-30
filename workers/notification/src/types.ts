@@ -7,6 +7,8 @@ export interface Env {
   EVOLUTION_API_KEY: string;
   EVOLUTION_INSTANCE: string;
   INTERNAL_SECRET: string;
+  VAPID_PUBLIC_KEY: string;
+  VAPID_PRIVATE_JWK: string; // secret : clé privée VAPID (JWK)
   FRONTEND_URL?: string;
   API_URL?: string;
 }

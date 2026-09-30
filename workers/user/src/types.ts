@@ -3,6 +3,7 @@ export interface Env {
   MEDIA: R2Bucket;
   JWT_SECRET: string;
   INTERNAL_SECRET: string;
+  VAPID_PUBLIC_KEY?: string;
 }
 
 export interface SetPlanRequest {

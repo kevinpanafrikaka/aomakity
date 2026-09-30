@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { pushToUser } from "./push";
 
 // Rappel d'échéance des favoris, dans la cloche (30/09/2026, Pro et Entreprise). Tourne chaque matin (cron 07:00 UTC = 07:00 en
 // Guinée) : pour chaque favori encore ouvert dont la date limite tombe aujourd'hui ou dans les 3 jours, une notification, une seule
@@ -51,19 +52,22 @@ export async function runFavoriteReminders(env: Env): Promise<{ users: number; c
   const today = Date.now();
   const perUser = new Map<string, number>();
   const statements: D1PreparedStatement[] = [];
+  const pushes: Array<{ userId: string; title: string; body: string; tag: string }> = [];
   for (const fav of favorites) {
     if (!eligible.has(fav.user_id)) continue;
     const count = perUser.get(fav.user_id) ?? 0;
     if (count >= MAX_PER_USER) continue;
     perUser.set(fav.user_id, count + 1);
     const days = Math.round((Date.parse(fav.deadline_at.slice(0, 10)) - Date.parse(new Date(today).toISOString().slice(0, 10))) / 86_400_000);
+    const title = `Rappel : un de tes favoris ${whenLabel(days)}`;
+    pushes.push({ userId: fav.user_id, title, body: fav.title, tag: `reminder-${fav.id}` });
     statements.push(
       env.DB_USERS.prepare(
         `INSERT OR IGNORE INTO notifications (id, user_id, kind, title, body, data, tender_id) VALUES (?, ?, 'fav_reminder', ?, ?, ?, ?)`
       ).bind(
         crypto.randomUUID(),
         fav.user_id,
-        `Rappel : un de tes favoris ${whenLabel(days)}`,
+        title,
         `${fav.title} · date limite : ${frDate(fav.deadline_at)}`,
         JSON.stringify({ tenderIds: [fav.id] }),
         fav.id
@@ -71,5 +75,6 @@ export async function runFavoriteReminders(env: Env): Promise<{ users: number; c
     );
   }
   for (let i = 0; i < statements.length; i += 50) await env.DB_USERS.batch(statements.slice(i, i + 50));
+  for (const push of pushes) await pushToUser(env, push.userId, { title: push.title, body: push.body, url: "/app", tag: push.tag });
   return { users: perUser.size, created: statements.length };
 }

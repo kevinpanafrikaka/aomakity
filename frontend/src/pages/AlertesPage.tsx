@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
+import { DevicePushCard } from "../components/app/PushSettings";
 import { useNavigate } from "react-router-dom";
 import { Check, LoaderCircle } from "lucide-react";
 import { fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, setFollowNotify, type MyFollow, type MyProfile } from "../lib/api";
@@ -203,6 +204,8 @@ export default function AlertesPage() {
                 </select>
               </label>
             </section>
+
+            <DevicePushCard />
 
             {plan !== "free" && (
               <section className="rounded-xl border border-line bg-white p-5">

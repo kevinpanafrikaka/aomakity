@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark } from "lucide-react";
 import TenderItem from "../TenderItem";
+import { PushPrompt } from "./PushSettings";
 import { fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
 import { daysUntil } from "../../lib/dates";
 
@@ -141,6 +142,8 @@ export default function NotificationsPanel({
           </button>
         )}
       </div>
+
+      <PushPrompt />
 
       {sourceNews > 0 && (
         <button type="button" onClick={onOpenSources} className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 text-left hover:border-lime">

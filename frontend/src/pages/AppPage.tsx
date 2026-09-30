@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { syncPush } from "../lib/push";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
@@ -110,6 +111,7 @@ export default function AppPage() {
   // Pastille de la cloche : notifications non lues dès l'ouverture de la page.
   useEffect(() => {
     if (!me) return;
+    void syncPush(); // rattache cet appareil au compte connecté s'il est déjà abonné aux notifications
     fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
   }, [me]);
 

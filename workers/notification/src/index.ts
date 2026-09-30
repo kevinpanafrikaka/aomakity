@@ -3,6 +3,7 @@ import { handleNewTender } from "./handle-new-tender";
 import { runDigest } from "./digest";
 import { runDailyDigest } from "./daily-digest";
 import { runFavoriteReminders } from "./favorite-reminders";
+import { pushAnnouncements } from "./push";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
@@ -107,6 +108,7 @@ export default {
       try {
         const hour = new Date(event.scheduledTime).getUTCHours();
         await runDailyDigest(env, hour);
+        await pushAnnouncements(env);
       } catch (err) {
         console.log(JSON.stringify({ level: "error", worker: "notification", message: `daily-digest: ${String(err)}` }));
       }

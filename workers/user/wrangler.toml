@@ -29,3 +29,6 @@ persist = true
 enabled = true
 head_sampling_rate = 1
 persist = true
+
+[vars]
+VAPID_PUBLIC_KEY = "BF0btQYQdPDTbNQTt6mRgUjvx0xiUE581GQc7pZbqF2hz4Lx-Rqsi5x5PWyGqOEWlBWTMAcd8pVLYJghn56KgIQ"

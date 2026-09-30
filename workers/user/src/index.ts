@@ -8,6 +8,7 @@ import { getOrganisation, updateOrganisation } from "./organisation";
 import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
 import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
+import { pushKey, subscribePush, unsubscribePush } from "./push";
 import { deleteImage, serveMedia, uploadImage } from "./media";
 
 export default {
@@ -69,6 +70,17 @@ export default {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
     }
 
+    if (request.method === "GET" && url.pathname === "/push/key") return pushKey(env);
+    if (request.method === "POST" && url.pathname === "/push/subscribe") {
+      const parsed = await parseJsonBody<{ endpoint?: string; keys?: { p256dh?: string; auth?: string } }>(request);
+      if (!parsed.ok) return parsed.response;
+      return subscribePush(env, auth, parsed.data, request.headers.get("User-Agent"));
+    }
+    if (request.method === "POST" && url.pathname === "/push/unsubscribe") {
+      const parsed = await parseJsonBody<{ endpoint?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return unsubscribePush(env, auth, parsed.data);
+    }
     if (request.method === "GET" && url.pathname === "/inbox") return listInbox(env, auth);
     if (request.method === "POST" && url.pathname === "/inbox/read") {
       const parsed = await parseJsonBody<{ type?: string; id?: string }>(request);
