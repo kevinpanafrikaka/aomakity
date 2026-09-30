@@ -7,7 +7,7 @@ export interface FeedFilters {
   sector: string;
   region: string;
   type: string;
-  deadline: "" | "7" | "30";
+  deadline: "" | "7" | "30" | "closed"; // "closed" = voir aussi les AO clôturés (masqués par défaut)
   published: "" | "today";
   sort: "auto" | "recent" | "deadline" | "popular"; // auto = pertinence dans « Pour toi », récents ailleurs
 }
@@ -50,6 +50,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
             options={[
               { value: "7", label: "Dans 7 jours" },
               { value: "30", label: "Dans 30 jours" },
+              { value: "closed", label: "Avec clôturés" },
             ]}
           />
         </div>

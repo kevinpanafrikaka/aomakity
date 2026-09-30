@@ -264,12 +264,13 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
   if (extra?.sort && extra.sort !== "recent") params.set("sort", extra.sort);
   if (extra?.deadlineWithin) params.set("deadlineWithin", String(extra.deadlineWithin));
+  if (extra?.includeClosed) params.set("includeClosed", "1");
   if (extra?.publishedWithin !== undefined) params.set("publishedWithin", String(extra.publishedWithin));
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (filters) {

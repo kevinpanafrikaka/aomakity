@@ -47,6 +47,7 @@ export interface SearchParams {
   sort?: "recent" | "deadline" | "popular" | "relevance";
   deadlineWithin?: number; // jours
   publishedWithin?: number; // jours (0 = aujourd'hui)
+  includeClosed?: boolean; // inclure les AO dont la date limite est passée (masqués par défaut)
   page: number;
   pageSize: number;
 }

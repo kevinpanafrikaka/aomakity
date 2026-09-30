@@ -18,7 +18,7 @@ export async function countMatching(env: Env, url: URL): Promise<Response> {
   const regions = list(url, "regions");
   const types = list(url, "procurementTypes");
 
-  const conditions = ["status = 'active'", "enriched = 1"];
+  const conditions = ["status = 'active'", "enriched = 1", "(deadline_at IS NULL OR date(deadline_at) >= date('now'))"];
   const bindings: string[] = [];
   const marks = (n: number) => Array(n).fill("?").join(",");
 

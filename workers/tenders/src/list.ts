@@ -49,6 +49,7 @@ export function parseSearchParams(url: URL): SearchParams {
     sort: parseSort(url.searchParams.get("sort")),
     deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
     publishedWithin: parsePublishedWithin(url.searchParams.get("publishedWithin")),
+    includeClosed: url.searchParams.get("includeClosed") === "1",
     page,
     pageSize,
   };
@@ -57,6 +58,9 @@ export function parseSearchParams(url: URL): SearchParams {
 export function buildSearchQuery(params: SearchParams): { where: string; bindings: unknown[] } {
   const conditions: string[] = ["status = 'active'"];
   const bindings: unknown[] = [];
+  // Un AO dont la date limite est passée est masqué par défaut (décision de Kevin, 30/09/2026) ; sans date limite connue,
+  // il reste visible. La date limite du jour compte encore comme ouverte. Calculé à la lecture : aucun statut à mettre à jour.
+  if (!params.includeClosed) conditions.push("(deadline_at IS NULL OR date(deadline_at) >= date('now'))");
 
   if (params.q) {
     conditions.push("(title LIKE ? OR description LIKE ? OR summary LIKE ?)");

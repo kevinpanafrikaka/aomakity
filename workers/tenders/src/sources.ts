@@ -11,7 +11,7 @@ const PROFILE_FIELDS = `s.id, s.slug, s.name, s.description, s.url, s.accent_col
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'download') AS total_downloads`;
 
 const FROM_CLAUSE = `FROM sources s
-  LEFT JOIN (SELECT source, COUNT(*) AS n, MAX(created_at) AS latest FROM tenders WHERE status = 'active' GROUP BY source) t
+  LEFT JOIN (SELECT source, COUNT(*) AS n, MAX(created_at) AS latest FROM tenders WHERE status = 'active' AND (deadline_at IS NULL OR date(deadline_at) >= date('now')) GROUP BY source) t
     ON t.source = s.id
   WHERE s.active = 1 AND s.profile_public = 1 AND s.slug IS NOT NULL`;
 

@@ -130,8 +130,9 @@ export default function AppPage() {
           q: query || undefined,
           // Recommandés : classement par pertinence dans « Pour toi » (hors recherche), récents ailleurs.
           sort: filters.sort === "auto" ? (fromProfile ? ("relevance" as const) : ("recent" as const)) : filters.sort,
-          deadlineWithin: filters.deadline ? Number(filters.deadline) : undefined,
+          deadlineWithin: filters.deadline === "7" || filters.deadline === "30" ? Number(filters.deadline) : undefined,
           publishedWithin: filters.published === "today" ? 0 : undefined,
+          includeClosed: filters.deadline === "closed",
         };
 
         let slugs: string[] | undefined = sourceFilter ? [sourceFilter] : undefined;
