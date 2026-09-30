@@ -11,6 +11,7 @@ import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
 import NotificationsPanel from "../components/app/NotificationsPanel";
+import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
 import TenderItem from "../components/TenderItem";
 import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
@@ -19,11 +20,11 @@ import {
   fetchFavorites,
   fetchFollowedSlugs,
   fetchInbox,
+  markSourcesSeen,
   fetchMyProfile,
   fetchSources,
   fetchTenders,
   logoutUser,
-  markSourceSeen,
   type MyProfile,
   type SourceProfile,
   type TenderCard,
@@ -52,6 +53,8 @@ export default function AppPage() {
   const section = sectionOf(pathname);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
+  const [onlyNew, setOnlyNew] = useState(false); // « Mes sources » : seulement les AO nouveaux depuis la dernière visite
+  const [srcCounts, setSrcCounts] = useState<{ news: number; soon: number; today: number } | null>(null);
   const [tab, setTab] = useState<Tab>("pour-toi");
   const [tenders, setTenders] = useState<TenderCard[]>([]);
   const [total, setTotal] = useState(0);
@@ -125,14 +128,39 @@ export default function AppPage() {
       .catch(() => undefined);
   }, [me]);
 
+  // Sources suivies : la clé change quand on en suit ou en quitte une, ce qui recharge « Mes sources ».
+  const followedSources = sources.filter((source) => source.following);
+  const followedKey = followedSources.map((source) => source.slug).join(",");
+
+  // Tuiles de « Mes sources » : nouveaux, à échéance dans la semaine, publiés aujourd'hui (uniquement les sources suivies).
+  useEffect(() => {
+    if (!me || tab !== "mes-sources" || section || followedKey === "") {
+      setSrcCounts(null);
+      return;
+    }
+    const slugs = followedKey.split(",");
+    Promise.all([
+      fetchTenders(1, 1, undefined, slugs, { newOnly: true }),
+      fetchTenders(1, 1, undefined, slugs, { deadlineWithin: 7 }),
+      fetchTenders(1, 1, undefined, slugs, { publishedWithin: 0 }),
+    ])
+      .then(([news, soon, today]) => setSrcCounts({ news: news.total, soon: soon.total, today: today.total }))
+      .catch(() => undefined);
+  }, [me, tab, section, followedKey]);
+
+  const loadSeq = useRef(0);
+
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
       if (!me || tab === "notifications" || section) return;
+      // Seule la requête la plus récente met l'écran à jour (changement d'onglet ou de filtre pendant un chargement).
+      const seq = ++loadSeq.current;
       setLoading(true);
       setError(null);
       try {
         if (tab === "enregistres") {
           const saved = (await fetchFavorites()) ?? [];
+          if (seq !== loadSeq.current) return;
           setTenders(saved);
           setTotal(saved.length);
           setPage(1);
@@ -159,6 +187,7 @@ export default function AppPage() {
         let slugs: string[] | undefined = sourceFilter ? [sourceFilter] : undefined;
         if (tab === "mes-sources") {
           const followed = await fetchFollowedSlugs();
+          if (seq !== loadSeq.current) return;
           if (followed.length === 0) {
             setTenders([]);
             setTotal(0);
@@ -168,17 +197,20 @@ export default function AppPage() {
           slugs = sourceFilter ? [sourceFilter] : followed;
         }
 
-        const result = await fetchTenders(nextPage, PAGE_SIZE, criteria, slugs, extra);
+        // « Mes sources » : les AO nouveaux d'abord (séparateur « Déjà vus » dans le fil), ou seulement eux via la tuile.
+        const feedExtra = tab === "mes-sources" ? { ...extra, newOnly: onlyNew, newFirst: !onlyNew && filters.sort === "auto" } : extra;
+        const result = await fetchTenders(nextPage, PAGE_SIZE, criteria, slugs, feedExtra);
+        if (seq !== loadSeq.current) return;
         setTenders((current) => (replace ? result.tenders : [...current, ...result.tenders]));
         setTotal(result.total);
         setPage(nextPage);
       } catch {
-        setError("Impossible de charger les appels d'offres. Réessaie dans un instant.");
+        if (seq === loadSeq.current) setError("Impossible de charger les appels d'offres. Réessaie dans un instant.");
       } finally {
-        setLoading(false);
+        if (seq === loadSeq.current) setLoading(false);
       }
     },
-    [me, tab, query, filters, sourceFilter, section]
+    [me, tab, query, filters, sourceFilter, section, onlyNew, followedKey]
   );
 
   useEffect(() => {
@@ -200,14 +232,24 @@ export default function AppPage() {
     return () => observer.disconnect();
   }, [hasMore, loading, error, load, page]);
 
-  // Ouvrir « Mes sources » = avoir vu les nouveautés : la pastille de la cloche repart à zéro.
+  // « Mes sources » : les nouveautés restent marquées tant qu'on est sur l'onglet (séparateur « Déjà vus », pastilles) ; elles sont
+  // comptées comme vues en quittant l'onglet (ou en fermant la page), puis la pastille de la cloche repart à zéro.
+  const seenRef = useRef<string[]>([]);
+  seenRef.current = followedSources.filter((source) => (source.new_count ?? 0) > 0).map((source) => source.slug);
   useEffect(() => {
-    if (tab !== "mes-sources") return;
-    const fresh = sources.filter((source) => source.following && (source.new_count ?? 0) > 0);
-    if (fresh.length === 0) return;
-    fresh.forEach((source) => markSourceSeen(source.slug));
-    setSources((all) => all.map((source) => (source.following ? { ...source, new_count: 0 } : source)));
-  }, [tab, sources]);
+    if (tab !== "mes-sources" || section) return;
+    const flush = () => {
+      if (seenRef.current.length > 0) markSourcesSeen(seenRef.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      const slugs = seenRef.current;
+      if (slugs.length === 0) return;
+      markSourcesSeen(slugs);
+      setSources((all) => all.map((source) => (source.following ? { ...source, new_count: 0 } : source)));
+    };
+  }, [tab, section]);
 
   // Clic sur une tuile : applique son filtre ; un second clic sur une tuile déjà active le retire (sauf « pour toi », qui
   // est l'état normal). Si les filtres et le fil sont loin sous l'écran (mobile), on y amène doucement : les filtres, « Tout effacer » et les premiers résultats restent visibles.
@@ -255,6 +297,8 @@ export default function AppPage() {
     (me.marketTypes.length === 0 || (!!t.procurement_type && me.marketTypes.includes(t.procurement_type)));
   const separate = tab === "pour-toi" && !query && hasProfile && filters.sort === "auto";
   const firstOutside = separate ? tenders.findIndex((t) => !inProfile(t)) : -1;
+  // « Mes sources » : les AO nouveaux d'abord, puis le séparateur « Déjà vus » au premier AO déjà consulté.
+  const firstSeen = tab === "mes-sources" && !query && !onlyNew && filters.sort === "auto" ? tenders.findIndex((t) => !t.is_new) : -1;
 
   const sourceNews = sources.reduce((sum, source) => sum + (source.new_count ?? 0), 0);
 
@@ -279,6 +323,7 @@ export default function AppPage() {
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
+        setOnlyNew(false);
       }}
       search={search}
       onSearch={(value) => {
@@ -361,13 +406,39 @@ export default function AppPage() {
         ))}
       </div>
 
-      {tab !== "enregistres" && !(tab === "pour-toi" && !query) && (
+      {tab !== "enregistres" && !(tab === "pour-toi" && !query) && !(tab === "mes-sources" && !query) && (
         <div className="mt-3">
           <FilterBar filters={filters} onChange={setFilters} />
         </div>
       )}
 
-      {tab === "pour-toi" && !query ? (
+      {tab === "mes-sources" && !query ? (
+        <MySourcesHero
+          followed={followedSources}
+          activeSlug={sourceFilter}
+          onPick={setSourceFilter}
+          counts={srcCounts}
+          activeTile={onlyNew ? "news" : filters.deadline === "7" && filters.sort === "deadline" ? "soon" : filters.published === "today" ? "today" : null}
+          onTile={(tile: SourceTile) => {
+            if (tile === "news") {
+              setOnlyNew((value) => !value);
+              return;
+            }
+            const active = tile === "soon" ? filters.deadline === "7" && filters.sort === "deadline" : filters.published === "today";
+            selectTile(tile, active, tile === "soon" ? { ...NO_FILTERS, deadline: "7", sort: "deadline" } : { ...NO_FILTERS, published: "today" });
+          }}
+          filters={filters}
+          onFilters={setFilters}
+          onClear={() => {
+            setFilters(NO_FILTERS);
+            setOnlyNew(false);
+            setSourceFilter(null);
+          }}
+          total={total}
+          loading={loading}
+          feedRef={feedRef}
+        />
+      ) : tab === "pour-toi" && !query ? (
         <section className="mt-4 rounded-xl border border-line bg-white">
           <div className="rounded-t-xl bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5">
             <div className="flex items-start justify-between gap-3">
@@ -465,6 +536,12 @@ export default function AppPage() {
       <div className="mt-3 space-y-4">
         {tenders.map((tender, index) => (
           <Fragment key={tender.id}>
+            {index === firstSeen && index > 0 && (
+              <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
+                <p className="text-sm font-bold text-ink">Déjà vus</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Les appels d'offres de tes sources arrivés avant ta dernière visite.</p>
+              </div>
+            )}
             {index === firstOutside && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
@@ -480,12 +557,19 @@ export default function AppPage() {
         ))}
       </div>
 
-      {!loading && !error && tenders.length === 0 && (
+      {!loading && !error && tenders.length === 0 && tab === "mes-sources" && !query && followedSources.length === 0 && sources.length > 0 && (
+        <SuggestSources
+          sources={sources}
+          onFollowed={(slug) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following: true } : s)))}
+        />
+      )}
+
+      {!loading && !error && tenders.length === 0 && !(tab === "mes-sources" && !query && followedSources.length === 0) && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {query && "Aucun appel d'offres ne correspond à cette recherche."}
-            {!query && tab === "mes-sources" && "Tu ne suis aucune source pour le moment, ou elles n'ont pas d'appel d'offres actif."}
+            {!query && tab === "mes-sources" && (onlyNew ? "Rien de nouveau depuis ta dernière visite." : "Aucun appel d'offres actif ne correspond à ces critères dans tes sources.")}
             {!query && tab === "enregistres" && "Tu n'as encore rien enregistré. Utilise « Enregistrer » sur un appel d'offres pour le retrouver ici."}
             {!query && tab === "pour-toi" && "Aucun appel d'offres actif ne correspond à ces critères. Nous en collectons chaque jour."}
           </p>

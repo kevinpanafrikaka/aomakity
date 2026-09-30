@@ -254,6 +254,7 @@ export interface TenderCard {
   source: string;
   stats: TenderStats;
   saved?: boolean; // présent seulement quand l'utilisateur est connecté
+  is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
 }
 
 export interface TenderStats {
@@ -276,7 +277,7 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[]; ids?: string[]; prefer?: { sectors: string[]; regions: string[]; marketTypes: string[] } }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[]; ids?: string[]; newOnly?: boolean; newFirst?: boolean; prefer?: { sectors: string[]; regions: string[]; marketTypes: string[] } }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
@@ -287,6 +288,8 @@ export async function fetchTenders(
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (extra?.buyers && extra.buyers.length > 0) params.set("buyers", extra.buyers.join(","));
   if (extra?.ids && extra.ids.length > 0) params.set("ids", extra.ids.join(","));
+  if (extra?.newOnly) params.set("newOnly", "1");
+  if (extra?.newFirst) params.set("newFirst", "1");
   if (extra?.prefer) {
     if (extra.prefer.sectors.length > 0) params.set("prefSectors", extra.prefer.sectors.join(","));
     if (extra.prefer.regions.length > 0) params.set("prefRegions", extra.prefer.regions.join(","));
@@ -419,6 +422,13 @@ export async function toggleFollow(slug: string): Promise<boolean | null> {
 
 export function markSourceSeen(slug: string): void {
   void fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/seen`, { method: "POST", credentials: "include" }).catch(() => undefined);
+}
+
+// Marque plusieurs sources comme vues d'un coup ; `keepalive` laisse la requête partir même si la page se ferme.
+export function markSourcesSeen(slugs: string[]): void {
+  for (const slug of slugs) {
+    void fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/seen`, { method: "POST", credentials: "include", keepalive: true }).catch(() => undefined);
+  }
 }
 
 export async function fetchFollowedSlugs(): Promise<string[]> {

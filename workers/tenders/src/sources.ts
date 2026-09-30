@@ -25,6 +25,7 @@ async function withFollowing(env: Env, rows: SourceRow[], auth: AuthedUser | nul
   const { results: fresh } = await env.DB.prepare(
     `SELECT f.source_id, COUNT(t.id) AS n FROM source_follows f
        LEFT JOIN tenders t ON t.source = f.source_id AND t.status = 'active' AND t.created_at > COALESCE(f.last_seen_at, f.created_at)
+        AND ((t.deadline_at IS NULL AND (t.published_at IS NULL OR date(t.published_at) >= date('now', '-90 days'))) OR date(t.deadline_at) >= date('now'))
       WHERE f.user_id = ? GROUP BY f.source_id`
   )
     .bind(auth.userId)

@@ -5,11 +5,14 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
 const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source, source_url, country, region, sector,
-  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title,
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title, created_at,
   (SELECT slug FROM buyers b WHERE b.id = tenders.buyer_id AND b.profile_public = 1) AS buyer_slug,
   CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count`;
 
 const MAX_LIST_VALUES = 20;
+
+// Sous-requête « cet AO est nouveau pour l'utilisateur » (un seul paramètre : l'identifiant de l'utilisateur).
+const NEW_FOR_USER = `SELECT 1 FROM source_follows f WHERE f.user_id = ? AND f.source_id = tenders.source AND tenders.created_at > COALESCE(f.last_seen_at, f.created_at)`;
 
 function listParam(url: URL, name: string, max = MAX_LIST_VALUES): string[] {
   return (url.searchParams.get(name) ?? "")
@@ -57,6 +60,8 @@ export function parseSearchParams(url: URL): SearchParams {
     deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
     publishedWithin: parsePublishedWithin(url.searchParams.get("publishedWithin")),
     includeClosed: url.searchParams.get("includeClosed") === "1",
+    newOnly: url.searchParams.get("newOnly") === "1",
+    newFirst: url.searchParams.get("newFirst") === "1",
     page,
     pageSize,
   };
@@ -101,6 +106,12 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
     conditions.push(`procurement_type IN (${marks(params.procurementTypes.length)})`);
     bindings.push(...params.procurementTypes);
   }
+  // Nouveaux pour l'utilisateur : AO d'une source qu'il suit, arrivés depuis sa dernière consultation de « Mes sources »
+  // (ou depuis son abonnement si jamais consultée). Sans utilisateur connu, le filtre ne s'applique pas.
+  if (params.newOnly && params.userId) {
+    conditions.push(`EXISTS (${NEW_FOR_USER})`);
+    bindings.push(params.userId);
+  }
   if (params.ids && params.ids.length > 0) {
     conditions.push(`id IN (${marks(params.ids.length)})`);
     bindings.push(...params.ids);
@@ -135,6 +146,11 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
 
 export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = null): Promise<Response> {
   const params = parseSearchParams(url);
+  params.userId = auth?.userId;
+  if (!auth) {
+    params.newOnly = false;
+    params.newFirst = false;
+  }
   const { where, bindings } = buildSearchQuery(params);
   const offset = (params.page - 1) * params.pageSize;
 
@@ -171,6 +187,12 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
     orderBindings = [...profileBindings, ...followed, weekAgo];
   }
 
+  // « Nouveaux d'abord » (Mes sources) : les AO nouveaux pour l'utilisateur passent devant, le reste garde l'ordre demandé.
+  if (params.newFirst && auth) {
+    orderBy = `(CASE WHEN EXISTS (${NEW_FOR_USER}) THEN 1 ELSE 0 END) DESC, ${orderBy}`;
+    orderBindings = [auth.userId, ...orderBindings];
+  }
+
   const [rows, count] = await Promise.all([
     env.DB.prepare(
       `SELECT ${SELECT_FIELDS} FROM tenders WHERE ${where} ORDER BY ${orderBy} LIMIT ? OFFSET ?`
@@ -182,9 +204,22 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
       .first<{ total: number }>(),
   ]);
 
+  // Drapeau is_new pour les sources suivies : sert au séparateur « Déjà vus » et à la pastille « Nouveau ».
+  let sinceBySource: Map<string, string> | null = null;
+  if (auth) {
+    const { results: follows } = await env.DB.prepare(`SELECT source_id, COALESCE(last_seen_at, created_at) AS since FROM source_follows WHERE user_id = ?`)
+      .bind(auth.userId)
+      .all<{ source_id: string; since: string }>();
+    sinceBySource = new Map(follows.map((f) => [f.source_id, f.since]));
+  }
+  const withNew = rows.results.map((row) => {
+    const since = row.source && sinceBySource ? sinceBySource.get(row.source) : undefined;
+    return since === undefined ? row : { ...row, is_new: !!row.created_at && row.created_at > since };
+  });
+
   return Response.json({
     ok: true,
-    tenders: await attachStats(env, rows.results, auth),
+    tenders: await attachStats(env, withNew, auth),
     pagination: { page: params.page, pageSize: params.pageSize, total: count?.total ?? 0 },
   });
 }

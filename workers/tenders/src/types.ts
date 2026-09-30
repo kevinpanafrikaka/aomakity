@@ -32,6 +32,7 @@ export interface TenderRow {
   pdf_url: string | null;
   status: string;
   enriched: number;
+  created_at?: string | null; // arrivée dans AOMakity (UTC)
 }
 
 export interface SearchParams {
@@ -48,6 +49,9 @@ export interface SearchParams {
   prefSectors?: string[];
   prefRegions?: string[];
   prefProcurementTypes?: string[];
+  newOnly?: boolean; // seulement les AO nouveaux pour l'utilisateur (sources suivies)
+  newFirst?: boolean; // AO nouveaux d'abord
+  userId?: string; // rempli par listTenders, jamais par l'URL
   ids?: string[]; // identifiants précis (détail d'une notification)
   sources?: string[]; // slugs de sources (fiches publiques)
   buyers?: string[]; // slugs d'acheteurs (fiches publiques)
