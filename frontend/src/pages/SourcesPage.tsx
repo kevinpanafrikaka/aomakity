@@ -6,6 +6,7 @@ import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
+import { useEmbedded } from "../lib/embedded";
 import { useNavigate } from "react-router-dom";
 
 // Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
@@ -14,6 +15,7 @@ import { useNavigate } from "react-router-dom";
 const PAGE_SIZE = 10;
 
 function Shell({ children }: { children: React.ReactNode }) {
+  if (useEmbedded()) return <div className="pb-6">{children}</div>;
   return (
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">

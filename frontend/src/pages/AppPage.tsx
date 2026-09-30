@@ -1,7 +1,13 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { EmbeddedProvider } from "../lib/embedded";
+import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
+import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
+import { ResultatsPage } from "./MarchesPage";
+import AlertesPage from "./AlertesPage";
+import CompteAbonnementPage from "./CompteAbonnementPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
-import AppLayout, { type Tab } from "../components/app/AppLayout";
+import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
 import NotificationsPanel from "../components/app/NotificationsPanel";
@@ -42,6 +48,8 @@ function DayIcon({ hour }: { hour: number }) {
 
 export default function AppPage() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const section = sectionOf(pathname);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
   const [tab, setTab] = useState<Tab>("pour-toi");
@@ -86,6 +94,10 @@ export default function AppPage() {
     };
   }, [navigate]);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [section]);
+
   // Pastille de la cloche : notifications non lues dès l'ouverture de la page.
   useEffect(() => {
     if (!me) return;
@@ -115,7 +127,7 @@ export default function AppPage() {
 
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
-      if (!me || tab === "notifications") return;
+      if (!me || tab === "notifications" || section) return;
       setLoading(true);
       setError(null);
       try {
@@ -166,7 +178,7 @@ export default function AppPage() {
         setLoading(false);
       }
     },
-    [me, tab, query, filters, sourceFilter]
+    [me, tab, query, filters, sourceFilter, section]
   );
 
   useEffect(() => {
@@ -264,11 +276,15 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
+        if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
       }}
       search={search}
-      onSearch={setSearch}
+      onSearch={(value) => {
+        if (section) navigate("/app");
+        setSearch(value);
+      }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
       right={
@@ -279,7 +295,20 @@ export default function AppPage() {
         />
       }
     >
-      {tab === "notifications" ? (
+      {section ? (
+        <EmbeddedProvider>
+          <Routes>
+            <Route path="sources" element={<SourcesListPage />} />
+            <Route path="sources/:slug" element={<SourceDetailPage />} />
+            <Route path="acheteurs" element={<BuyersListPage />} />
+            <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
+            <Route path="resultats" element={<ResultatsPage />} />
+            <Route path="alertes" element={<AlertesPage />} />
+            <Route path="compte" element={<CompteAbonnementPage />} />
+            <Route path="*" element={<Navigate to="/app" replace />} />
+          </Routes>
+        </EmbeddedProvider>
+      ) : tab === "notifications" ? (
         <NotificationsPanel
           plan={me.plan}
           sourceById={sourceById}

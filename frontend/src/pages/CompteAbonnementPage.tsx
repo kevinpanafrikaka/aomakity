@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { Frame, useEmbedded } from "../lib/embedded";
 import { ArrowLeft, Check, CircleAlert, Clock, LoaderCircle, Receipt, X } from "lucide-react";
 import {
   cancelSubscription,
@@ -29,6 +30,7 @@ const STATUS: Record<PaymentRecord["status"], { label: string; className: string
 
 export default function CompteAbonnementPage() {
   const navigate = useNavigate();
+  const embedded = useEmbedded();
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [payments, setPayments] = useState<PaymentRecord[]>([]);
   const [ready, setReady] = useState(false);
@@ -77,7 +79,7 @@ export default function CompteAbonnementPage() {
 
   if (!ready) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className={`flex items-center justify-center ${embedded ? "py-20" : "min-h-screen"}`}>
         <LoaderCircle className="h-8 w-8 animate-spin text-lime" aria-label="Chargement" />
       </div>
     );
@@ -87,7 +89,9 @@ export default function CompteAbonnementPage() {
   const cancelled = running?.status === "cancelled";
 
   return (
-    <div className="min-h-screen bg-[#fafbf8]">
+    <Frame
+      outerClass="min-h-screen bg-[#fafbf8]"
+      header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
@@ -99,8 +103,9 @@ export default function CompteAbonnementPage() {
           </a>
         </div>
       </header>
-
-      <main className="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
+      }
+      mainClass="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12"
+    >
         <h1 className="font-head text-3xl font-bold text-ink">Mon abonnement</h1>
 
         {error && (
@@ -238,7 +243,6 @@ export default function CompteAbonnementPage() {
             </ul>
           )}
         </section>
-      </main>
-    </div>
+    </Frame>
   );
 }

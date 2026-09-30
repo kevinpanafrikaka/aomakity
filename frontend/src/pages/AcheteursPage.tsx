@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
 import { Building2, Flag, LoaderCircle, Mail, Phone } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
@@ -27,6 +28,7 @@ const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
 };
 
 function Shell({ children }: { children: React.ReactNode }) {
+  if (useEmbedded()) return <div className="pb-6">{children}</div>;
   return (
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">

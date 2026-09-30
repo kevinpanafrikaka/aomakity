@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bookmark, Building2, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
+
+// Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
+export const SECTIONS = ["sources", "acheteurs", "resultats", "alertes", "compte"] as const;
+export type Section = (typeof SECTIONS)[number];
+export function sectionOf(pathname: string): Section | null {
+  const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
+  return (SECTIONS as readonly string[]).includes(first ?? "") ? (first as Section) : null;
+}
 
 export type Tab = "pour-toi" | "notifications" | "mes-sources" | "enregistres";
 
@@ -27,6 +36,8 @@ export default function AppLayout({
   alertBadge?: number; // pastille de la cloche : notifications non lues + nouveaux AO dans les sources suivies
   children: ReactNode;
 }) {
+  const navigate = useNavigate();
+  const section = sectionOf(useLocation().pathname);
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -41,6 +52,9 @@ export default function AppLayout({
     window.scrollTo({ top: 0, behavior: "smooth" });
     inputRef.current?.focus();
   }
+
+  const pageLink = (active: boolean) =>
+    `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
 
   const shortcuts: Array<{ tab: Tab; label: string; Icon: typeof House }> = [
     { tab: "pour-toi", label: "Appels d'offres", Icon: House },
@@ -58,8 +72,23 @@ export default function AppLayout({
       <span aria-hidden="true">{initial}</span>
     );
 
+  // Les liens vers les pages de l'espace (dans le fil, les fiches, la colonne de droite...) se chargent dans la colonne
+  // centrale sans recharger le site ; les anciennes adresses (/sources, /acheteurs/x...) sont converties en /app/...
+  function keepInApp(event: React.MouseEvent<HTMLDivElement>) {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = (event.target as Element).closest("a");
+    if (!link || link.target === "_blank") return;
+    const href = link.getAttribute("href");
+    if (!href || !href.startsWith("/")) return;
+    const path = /^\/(sources|acheteurs|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    if (!path) return;
+    event.preventDefault();
+    navigate(path);
+    window.scrollTo({ top: 0 });
+  }
+
   return (
-    <div className="min-h-screen bg-[#f0f3ee]">
+    <div className="min-h-screen bg-[#f0f3ee]" onClick={keepInApp}>
       <header className="sticky top-0 z-40 border-b border-line bg-white">
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex min-w-0 items-center gap-3">
@@ -92,9 +121,9 @@ export default function AppLayout({
 
           <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
             {[
-              { label: "Accueil", Icon: House, active: tab === "pour-toi", onClick: () => onTab("pour-toi") },
-              { label: "Mes sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
-              { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
+              { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+              { label: "Mes sources", Icon: Rss, active: tab === "mes-sources" && !section, onClick: () => onTab("mes-sources") },
+              { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
                 key={label}
@@ -109,7 +138,7 @@ export default function AppLayout({
                 {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
               </button>
             ))}
-            <a href="/alertes" title="Mes alertes" aria-label="Mes alertes" className="relative flex w-24 items-center justify-center text-ink-soft hover:bg-[#f0f3ee] xl:w-28">
+            <a href="/app/alertes" title="Mes alertes" aria-label="Mes alertes" className="relative flex w-24 items-center justify-center text-ink-soft hover:bg-[#f0f3ee] xl:w-28">
               <Bell className="h-7 w-7" aria-hidden="true" />
             </a>
           </nav>
@@ -119,8 +148,8 @@ export default function AppLayout({
               type="button"
               onClick={() => onTab("notifications")}
               aria-label={alertBadge > 0 ? `Notifications, ${alertBadge} non lues` : "Notifications"}
-              aria-current={tab === "notifications" ? "page" : undefined}
-              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
+              aria-current={tab === "notifications" && !section ? "page" : undefined}
+              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {alertBadge > 0 && (
@@ -146,9 +175,9 @@ export default function AppLayout({
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                   <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
                   <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes photos</a>
-                  <a href="/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
-                  <a href="/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
-                  <a href="/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
+                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
+                  <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
+                  <a href="/app/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
                   <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
                     <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
                   </button>
@@ -180,9 +209,9 @@ export default function AppLayout({
                 <button
                   type="button"
                   onClick={() => onTab(value)}
-                  aria-current={tab === value ? "page" : undefined}
+                  aria-current={tab === value && !section ? "page" : undefined}
                   className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[15px] font-semibold ${
-                    tab === value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"
+                    tab === value && !section ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"
                   }`}
                 >
                   <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
@@ -192,28 +221,28 @@ export default function AppLayout({
             ))}
             {me.plan === "entreprise" && (
               <li className="pt-2">
-                <a href="/resultats" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                <a href="/app/resultats" aria-current={section === "resultats" ? "page" : undefined} className={pageLink(section === "resultats")}>
                   <Trophy className="h-5 w-5 text-lime" aria-hidden="true" /> Résultats
                 </a>
               </li>
             )}
             <li>
-              <a href="/sources" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+              <a href="/app/sources" aria-current={section === "sources" ? "page" : undefined} className={pageLink(section === "sources")}>
                 <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
               </a>
             </li>
             <li>
-              <a href="/acheteurs" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+              <a href="/app/acheteurs" aria-current={section === "acheteurs" ? "page" : undefined} className={pageLink(section === "acheteurs")}>
                 <Building2 className="h-5 w-5 text-lime" aria-hidden="true" /> Acheteurs
               </a>
             </li>
             <li>
-              <a href="/alertes" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+              <a href="/app/alertes" aria-current={section === "alertes" ? "page" : undefined} className={pageLink(section === "alertes")}>
                 <Bell className="h-5 w-5 text-lime" aria-hidden="true" /> Mes alertes
               </a>
             </li>
             <li>
-              <a href="/compte" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+              <a href="/app/compte" aria-current={section === "compte" ? "page" : undefined} className={pageLink(section === "compte")}>
                 <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" /> Mon abonnement
               </a>
             </li>
@@ -230,7 +259,7 @@ export default function AppLayout({
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
-            { label: "Accueil", Icon: House, active: tab === "pour-toi", onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
             { label: "Recherche", Icon: Search, active: false, onClick: focusSearch },
             { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
             { label: "Sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
@@ -248,7 +277,7 @@ export default function AppLayout({
             </li>
           ))}
           <li>
-            <a href="/compte" className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-ink-soft">
+            <a href="/app/compte" className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-ink-soft">
               <User className="h-6 w-6" aria-hidden="true" />
               Moi
             </a>

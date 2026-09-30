@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Frame } from "../lib/embedded";
 import { useNavigate } from "react-router-dom";
 import { Check, LoaderCircle } from "lucide-react";
 import { fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, setFollowNotify, type MyFollow, type MyProfile } from "../lib/api";
@@ -114,7 +115,9 @@ export default function AlertesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f0f3ee]">
+    <Frame
+      outerClass="min-h-screen bg-[#f0f3ee]"
+      header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
@@ -125,8 +128,9 @@ export default function AlertesPage() {
           </a>
         </div>
       </header>
-
-      <main className="mx-auto max-w-2xl px-4 pb-24 pt-6">
+      }
+      mainClass="mx-auto max-w-2xl px-4 pb-24 pt-6"
+    >
         <h1 className="font-head text-3xl font-bold text-ink">Mes alertes</h1>
         <p className="mt-1.5 text-ink-soft">
           Choisis les secteurs et les régions qui t'intéressent. Tu reçois un appel d'offres seulement quand le secteur <strong>et</strong> la région correspondent.
@@ -277,7 +281,6 @@ export default function AlertesPage() {
             </button>
           </div>
         )}
-      </main>
-    </div>
+    </Frame>
   );
 }

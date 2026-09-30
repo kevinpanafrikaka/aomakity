@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Frame } from "../lib/embedded";
 import { Lock, LoaderCircle, Search } from "lucide-react";
 import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
 
@@ -26,24 +27,32 @@ function formatAmount(amount: number | null, currency: string | null): string | 
 }
 
 function Shell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
+  const title_ = (
+    <>
+      <h1 className="font-head text-3xl font-bold text-ink">{title}</h1>
+      <p className="mt-1.5 text-ink-soft">{intro}</p>
+      {children}
+    </>
+  );
   return (
-    <div className="min-h-screen bg-[#f7f9f5]">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
-          </a>
-          <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
-            Mon espace
-          </a>
-        </div>
-      </header>
-      <main className="mx-auto max-w-3xl px-5 pb-20 pt-8">
-        <h1 className="font-head text-3xl font-bold text-ink">{title}</h1>
-        <p className="mt-1.5 text-ink-soft">{intro}</p>
-        {children}
-      </main>
-    </div>
+    <Frame
+      outerClass="min-h-screen bg-[#f7f9f5]"
+      header={
+        <header className="border-b border-line bg-white">
+          <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
+            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
+              AOMakity<span className="text-lime">.</span>
+            </a>
+            <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
+              Mon espace
+            </a>
+          </div>
+        </header>
+      }
+      mainClass="mx-auto max-w-3xl px-5 pb-20 pt-8"
+    >
+      {title_}
+    </Frame>
   );
 }
 
