@@ -1,6 +1,6 @@
 import type { Env } from "./types";
 
-export type OcrImageMime = "image/png" | "image/jpeg";
+export type OcrImageMime = "image/png" | "image/jpeg" | "image/webp" | "image/gif";
 
 export async function ocrImage(env: Env, image: Uint8Array, mime: OcrImageMime): Promise<string> {
   // Buffer.toString("base64") est natif (nodejs_compat) : une boucle JS sur un JPEG de plusieurs

@@ -40,7 +40,7 @@ async function processImages(env: Env, message: OcrQueueMessage, keys: string[])
   for (const key of keys.slice(0, 6)) {
     const object = await env.PDFS.get(key);
     if (!object) continue;
-    const mime = key.endsWith(".png") ? "image/png" : key.endsWith(".jpg") ? "image/jpeg" : null;
+    const mime = key.endsWith(".png") ? "image/png" : key.endsWith(".jpg") ? "image/jpeg" : key.endsWith(".webp") ? "image/webp" : key.endsWith(".gif") ? "image/gif" : null;
     if (!mime) continue;
     const text = await ocrImage(env, new Uint8Array(await object.arrayBuffer()), mime);
     if (text.trim()) pageTexts.push(text.trim());

@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   PDFS: R2Bucket;
+  IMAGES: ImagesBinding;
   JWT_SECRET: string;
 }
 

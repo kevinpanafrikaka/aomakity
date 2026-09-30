@@ -49,7 +49,7 @@ export async function getTenderImage(env: Env, id: string, n: string): Promise<R
 // ---- PDF assemblé à partir des pages d'une annonce en images (30/09/2026) ----
 // Une annonce publiée en images (224 Business, pièces jointes O'boulot) se télécharge en un seul PDF, une page par image. Les JPEG
 // sont incorporés tels quels (filtre DCTDecode) : aucun décodage ni compression, donc très peu de calcul. Les autres formats
-// (PNG, WebP) ne sont pas incorporables ainsi et sont ignorés dans ce PDF.
+// (PNG, WebP, GIF, AVIF, JPEG CMJN) sont d'abord convertis en JPEG par le service d'images de Cloudflare.
 function jpegInfo(bytes: Uint8Array): { width: number; height: number; components: number } | null {
   if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
   let i = 2;
@@ -88,9 +88,22 @@ export async function getTenderImagesPdf(env: Env, id: string): Promise<Response
   for (const key of keys.slice(0, 20)) {
     const object = await env.PDFS.get(key);
     if (!object) continue;
-    const bytes = new Uint8Array(await object.arrayBuffer());
-    const info = jpegInfo(bytes);
-    if (info && (info.components === 1 || info.components === 3) && info.width > 0 && info.height > 0) images.push({ bytes, ...info });
+    let bytes = new Uint8Array(await object.arrayBuffer());
+    let info = jpegInfo(bytes);
+    const embeddable = (i: ReturnType<typeof jpegInfo>) => !!i && (i.components === 1 || i.components === 3) && i.width > 0 && i.height > 0;
+    if (!embeddable(info)) {
+      // PNG, WebP, GIF, AVIF, JPEG CMJN… : convertis en JPEG ordinaire par le service d'images de Cloudflare (30/09/2026).
+      try {
+        const converted = await env.IMAGES.input(new Response(bytes).body as ReadableStream)
+          .transform({ width: 1800, fit: "scale-down" })
+          .output({ format: "image/jpeg", quality: 85 });
+        bytes = new Uint8Array(await converted.response().arrayBuffer());
+        info = jpegInfo(bytes);
+      } catch {
+        info = null; // image illisible : ignorée, les autres pages restent
+      }
+    }
+    if (info && embeddable(info)) images.push({ bytes, ...info });
   }
   if (images.length === 0) return new Response("Introuvable", { status: 404 });
 

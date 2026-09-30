@@ -11,6 +11,10 @@ database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
 binding = "PDFS"
 bucket_name = "makony-pdfs"
 
+# Conversion des images (PNG, WebP, GIF, AVIF…) en JPEG pour le PDF assemblé d'une annonce en images.
+[images]
+binding = "IMAGES"
+
 [[tail_consumers]]
 service = "monitoring"
 
