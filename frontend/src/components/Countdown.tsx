@@ -1,0 +1,23 @@
+import { Timer } from "lucide-react";
+import { deadlineEnd, formatRemaining, useNow } from "../lib/countdown";
+
+// « Temps restant » : « 3 j 4 h » puis, sous 24 h, un décompte HH:MM:SS qui court jusqu'à 23h59 du jour limite.
+export default function Countdown({ deadline }: { deadline: string | null }) {
+  const end = deadlineEnd(deadline);
+  const remaining = end === null ? null : end - Date.now();
+  // Précision : à la seconde sous 24 h, à la minute au-delà (moins de redessins).
+  const now = useNow(remaining !== null && remaining < 86_400_000 ? 1000 : 60_000);
+  if (end === null) return null;
+  const { text, urgent, closed } = formatRemaining(end - now);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold tabular-nums ${
+        closed ? "bg-line text-ink-soft" : urgent ? "bg-red-50 text-red-700" : "bg-[#f3f6ef] text-ink-soft"
+      }`}
+      title="Temps restant avant la date limite"
+    >
+      <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+      {closed ? text : `Reste ${text}`}
+    </span>
+  );
+}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, toggleSave, type TenderStats } from "../lib/api";
+import { ExternalLink } from "lucide-react";
+import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
 
 // Compteurs d'interaction : affichés seulement à partir de MIN_COUNT_DISPLAY (2).
@@ -25,7 +26,7 @@ export function StatsRow({ stats }: { stats: TenderStats }) {
   );
 }
 
-export function SaveButton({ tenderId, saved, onChange, bar = false }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void; bar?: boolean }) {
+export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void; bar?: boolean; count?: number }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
 
@@ -53,16 +54,17 @@ export function SaveButton({ tenderId, saved, onChange, bar = false }: { tenderI
       onClick={handleClick}
       aria-pressed={saved}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${
-        bar ? "flex-1 justify-center rounded-md hover:bg-[#f0f3ee]" : "rounded-md px-2 hover:text-lime"
+        bar ? "min-w-0 flex-1 justify-center gap-1 rounded-md px-0.5 text-[13px] hover:bg-[#f0f3ee] sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
       <SavesIcon className="h-5 w-5" />
       {saved ? "Enregistré" : "Enregistrer"}
+      <Count value={count} label="enregistrements" />
     </button>
   );
 }
 
-export function ShareButton({ tenderId, title, bar = false }: { tenderId: string; title: string; bar?: boolean }) {
+export function ShareButton({ tenderId, title, bar = false, count }: { tenderId: string; title: string; bar?: boolean; count?: number }) {
   const [copied, setCopied] = useState(false);
 
   async function handleClick() {
@@ -95,11 +97,53 @@ export function ShareButton({ tenderId, title, bar = false }: { tenderId: string
       type="button"
       onClick={handleClick}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
-        bar ? "flex-1 justify-center rounded-md hover:bg-[#f0f3ee]" : "rounded-md px-2 hover:text-lime"
+        bar ? "min-w-0 flex-1 justify-center gap-1 rounded-md px-0.5 text-[13px] hover:bg-[#f0f3ee] sm:text-sm" : "rounded-md px-2 hover:text-lime"
       }`}
     >
       <SharesIcon className="h-5 w-5" />
       {copied ? "Lien copié" : "Partager"}
+      <Count value={count} label="partages" />
     </button>
+  );
+}
+
+// Petit compteur à côté d'un bouton : affiché à partir de MIN_COUNT_DISPLAY (2), comme les autres.
+export function Count({ value, label }: { value?: number; label: string }) {
+  if (!value || value < MIN_COUNT_DISPLAY) return null;
+  return (
+    <span className="text-xs font-bold tabular-nums text-ink-soft/80" title={`${value} ${label}`}>
+      {value}
+      <span className="sr-only"> {label}</span>
+    </span>
+  );
+}
+
+const BAR_BUTTON = "inline-flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-0.5 text-[13px] font-semibold sm:gap-1.5 sm:text-sm text-ink-soft hover:bg-[#f0f3ee]";
+
+export function DownloadButton({ tenderId, count }: { tenderId: string; count?: number }) {
+  return (
+    <a
+      href={tenderPdfUrl(tenderId)}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => recordEvent(tenderId, "download")}
+      className={BAR_BUTTON}
+    >
+      <DownloadsIcon className="h-5 w-5" />
+      <span className="sm:hidden">PDF</span>
+      <span className="hidden sm:inline">Télécharger</span>
+      <Count value={count} label="téléchargements" />
+    </a>
+  );
+}
+
+export function OpenButton({ tenderId, url, count }: { tenderId: string; url: string; count?: number }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordEvent(tenderId, "open")} className={BAR_BUTTON}>
+      <ExternalLink className="h-5 w-5" aria-hidden="true" />
+      <span className="sm:hidden">Annonce</span>
+      <span className="hidden sm:inline">Voir l'annonce</span>
+      <Count value={count} label="ouvertures de l'annonce" />
+    </a>
   );
 }

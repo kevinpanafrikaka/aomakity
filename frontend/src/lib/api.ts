@@ -244,6 +244,7 @@ export interface TenderCard {
   published_at: string | null;
   deadline_at: string | null;
   source_url: string | null;
+  pdf_url: string | null; // clé de stockage du PDF ; sert seulement à savoir s'il existe
   source: string;
   stats: TenderStats;
   saved?: boolean; // présent seulement quand l'utilisateur est connecté
@@ -254,6 +255,7 @@ export interface TenderStats {
   downloads: number;
   shares: number;
   saves: number;
+  opens?: number; // clics sur « Voir l'annonce »
 }
 
 export interface TenderPage {
@@ -372,7 +374,7 @@ function visitorId(): string {
 }
 
 // Comptage silencieux : une erreur ne doit jamais gêner la lecture.
-export function recordEvent(tenderId: string, kind: "view" | "download" | "share"): void {
+export function recordEvent(tenderId: string, kind: "view" | "download" | "share" | "open"): void {
   void fetch(`${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/event`, {
     method: "POST",
     credentials: "include",

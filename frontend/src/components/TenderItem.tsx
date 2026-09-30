@@ -1,10 +1,12 @@
-import { useState } from "react";
-import { Building2, Calendar, ExternalLink, MapPin, Tag } from "lucide-react";
-import type { SourceProfile, TenderCard } from "../lib/api";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Building2, Calendar, MapPin, Tag } from "lucide-react";
+import { recordEvent, type SourceProfile, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
-import { SaveButton, ShareButton, StatsRow } from "./TenderActions";
-import { daysUntil, deadlineLabel, isRecent, timeAgo } from "../lib/dates";
+import { DownloadButton, OpenButton, SaveButton, ShareButton } from "./TenderActions";
+import { ViewsIcon } from "./icons/InteractionIcons";
+import Countdown from "./Countdown";
+import { isRecent, timeAgo } from "../lib/dates";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -23,16 +25,91 @@ function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string 
   );
 }
 
-// Carte du fil, façon publication : en-tête (source, ancienneté), contenu, compteurs, puis barre d'actions pleine largeur.
-export default function TenderItem({ tender, source }: { tender: TenderCard; source?: SourceProfile }) {
-  const [saved, setSaved] = useState(tender.saved ?? false);
-  const published = formatDate(tender.published_at);
-  const deadline = formatDate(tender.deadline_at);
-  const left = daysUntil(tender.deadline_at);
-  const hasStats = Object.values(tender.stats).some((count) => count >= 2);
+// Résumé sur 3 lignes ; « Voir plus » se pose au bout de la 3e ligne et déplie la carte sur place (pas d'écran de détail).
+function Summary({ text }: { text: string }) {
+  const [expanded, setExpanded] = useState(false);
+  const [overflowing, setOverflowing] = useState(false);
+  const ref = useRef<HTMLParagraphElement>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || expanded) return;
+    const measure = () => setOverflowing(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, expanded]);
 
   return (
-    <article className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
+    <div className="mt-3">
+      <div className="relative">
+        <p ref={ref} className={`whitespace-pre-line text-[15px] leading-relaxed text-ink-soft ${expanded ? "" : "line-clamp-3"}`}>
+          {text}
+        </p>
+        {!expanded && overflowing && (
+          <button
+            type="button"
+            onClick={() => setExpanded(true)}
+            className="absolute bottom-0 right-0 cursor-pointer bg-gradient-to-l from-white from-75% to-transparent pl-10 text-[15px] font-bold leading-relaxed text-ink hover:text-lime"
+          >
+            … Voir plus
+          </button>
+        )}
+      </div>
+      {expanded && (
+        <button type="button" onClick={() => setExpanded(false)} className="mt-1 cursor-pointer text-sm font-bold text-ink-soft hover:text-lime">
+          Voir moins
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Une vue = la carte est restée à l'écran (au moins la moitié visible pendant 1,5 s). Une seule fois par carte et par
+// chargement de page ; le serveur dédoublonne ensuite par personne et par jour.
+const seen = new Set<string>();
+function useViewOnce(tenderId: string) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seen.has(tenderId) || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          timer = setTimeout(() => {
+            if (seen.has(tenderId)) return;
+            seen.add(tenderId);
+            recordEvent(tenderId, "view");
+            observer.disconnect();
+          }, 1500);
+        } else if (timer) {
+          clearTimeout(timer);
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(el);
+    return () => {
+      if (timer) clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [tenderId]);
+  return ref;
+}
+
+// Carte du fil, façon publication : en-tête (source, date d'ajout), titre, « Lancé par », résumé déroulant, repères,
+// échéance avec temps restant, puis actions avec leurs compteurs.
+export default function TenderItem({ tender, source }: { tender: TenderCard; source?: SourceProfile }) {
+  const [saved, setSaved] = useState(tender.saved ?? false);
+  const ref = useViewOnce(tender.id);
+  const published = formatDate(tender.published_at);
+  const deadline = formatDate(tender.deadline_at);
+  const stats = tender.stats;
+
+  return (
+    <article ref={ref} className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
       <div className="px-4 pt-3 sm:px-5">
         <div className="flex items-center gap-3">
           {source && (
@@ -40,7 +117,7 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
               <SourceAvatar source={source} size={40} />
             </a>
           )}
-          <div className="min-w-0 leading-tight">
+          <div className="min-w-0 flex-1 leading-tight">
             {source && (
               <a href={`/sources/${source.slug}`} className="flex items-center gap-1 text-[15px] font-bold text-ink hover:underline">
                 <span className="truncate">{source.name}</span>
@@ -48,61 +125,50 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
               </a>
             )}
             <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-              {timeAgo(tender.published_at)}
+              {published ? `Ajouté ${timeAgo(tender.published_at)}` : timeAgo(tender.published_at)}
               {isRecent(tender.published_at) && (
                 <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
               )}
             </span>
           </div>
-        </div>
-
-        <h3 className="mt-3 !font-sans text-[19px] font-bold leading-snug text-ink">
-          <a href={`/ao/${encodeURIComponent(tender.id)}`} className="hover:text-lime">
-            {tender.title}
-          </a>
-        </h3>
-        {tender.buyer && <p className="mt-0.5 text-sm font-semibold text-ink-soft">{tender.buyer}</p>}
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          {left !== null && (
-            <span className={`inline-flex rounded-md px-2.5 py-1 text-xs font-bold ${left >= 0 && left <= 3 ? "bg-red-50 text-red-700" : "bg-[#f3f6ef] text-ink-soft"}`}>
-              {deadlineLabel(left)}
+          {stats.views >= 2 && (
+            <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-ink-soft/70" title={`${stats.views} vues`}>
+              <ViewsIcon className="h-3.5 w-3.5" />
+              {stats.views}
+              <span className="sr-only">vues</span>
             </span>
           )}
-          {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
-          {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
-          {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
         </div>
 
-        {tender.summary && <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{tender.summary}</p>}
-
-        <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-soft">
-          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-          {deadline ? `Date limite : ${deadline}` : published ? `Publié le ${published}` : "Date non précisée"}
-        </p>
-
-        {hasStats && (
-          <div className="mt-3">
-            <StatsRow stats={tender.stats} />
-          </div>
+        <h3 className="mt-3 !font-sans text-[19px] font-bold leading-snug text-ink">{tender.title}</h3>
+        {tender.buyer && (
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Lancé par : <span className="font-semibold">{tender.buyer}</span>
+          </p>
         )}
+
+        {tender.summary && <Summary text={tender.summary} />}
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
+          {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
+          {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <p className="flex items-center gap-1.5 text-xs text-ink-soft">
+            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            {deadline ? `Date limite : ${deadline}` : "Date limite non précisée"}
+          </p>
+          <Countdown deadline={tender.deadline_at} />
+        </div>
       </div>
 
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
-        <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} bar />
-        <ShareButton tenderId={tender.id} title={tender.title} bar />
-        {tender.source_url && (
-          <a
-            href={tender.source_url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-md text-sm font-semibold text-ink-soft hover:bg-[#f0f3ee]"
-          >
-            <ExternalLink className="h-5 w-5" aria-hidden="true" />
-            <span className="sm:hidden">Annonce</span>
-            <span className="hidden sm:inline">Voir l'annonce</span>
-          </a>
-        )}
+        <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} bar count={stats.saves} />
+        {tender.pdf_url && <DownloadButton tenderId={tender.id} count={stats.downloads} />}
+        <ShareButton tenderId={tender.id} title={tender.title} bar count={stats.shares} />
+        {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>
     </article>
   );

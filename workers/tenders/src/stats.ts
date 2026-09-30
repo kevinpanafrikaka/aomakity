@@ -6,9 +6,10 @@ export interface TenderStats {
   downloads: number;
   shares: number;
   saves: number;
+  opens: number; // clics sur « Voir l'annonce »
 }
 
-const KINDS = ["view", "download", "share"] as const;
+const KINDS = ["view", "download", "share", "open"] as const;
 type Kind = (typeof KINDS)[number];
 
 // Aperçus de liens (WhatsApp, Facebook…), moteurs et robots : ne comptent pas comme des vues.
@@ -64,13 +65,14 @@ export async function attachStats<T extends { id: string }>(
       : Promise.resolve(null),
   ]);
 
-  const stats = new Map<string, TenderStats>(ids.map((id) => [id, { views: 0, downloads: 0, shares: 0, saves: 0 }]));
+  const stats = new Map<string, TenderStats>(ids.map((id) => [id, { views: 0, downloads: 0, shares: 0, saves: 0, opens: 0 }]));
   for (const row of events.results) {
     const s = stats.get(row.tender_id);
     if (!s) continue;
     if (row.kind === "view") s.views = row.n;
     else if (row.kind === "download") s.downloads = row.n;
-    else s.shares = row.n;
+    else if (row.kind === "share") s.shares = row.n;
+    else s.opens = row.n;
   }
   for (const row of saves.results) {
     const s = stats.get(row.tender_id);
