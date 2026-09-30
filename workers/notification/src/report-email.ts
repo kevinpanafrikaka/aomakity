@@ -22,6 +22,7 @@ export interface ReportInput {
   sectors: string[];
   regions: string[];
   plan: "pro" | "entreprise";
+  unsubscribeUrl?: string; // lien signé qui coupe le rapport en un clic (voir unsubscribe.ts)
   now?: Date;
 }
 
@@ -159,7 +160,7 @@ ${shownOthers.length > 0 ? sectionTitle(shownUrgent.length > 0 ? "Nouveaux pour 
 ${hidden > 0 ? `<tr><td align="center" style="padding:4px 24px 20px;"><a href="${input.appUrl}/app" style="font-size:14px;font-weight:700;color:${FOREST};">Voir les ${hidden} autre${hidden > 1 ? "s" : ""} dans AOMakity →</a></td></tr>` : ""}
 <tr><td style="padding:18px 24px;background:#f7f9f5;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${SOFT};">
 Tu reçois ce rapport parce que tu suis : <strong>${follows}</strong>.<br>
-<a href="${input.appUrl}/alertes" style="color:${SOFT};">Gérer mes alertes</a> · <a href="${input.appUrl}/alertes" style="color:${SOFT};">Me désabonner du rapport</a> · Forfait ${input.plan === "pro" ? "Pro" : "Entreprise"}
+<a href="${input.appUrl}/alertes" style="color:${SOFT};">Gérer mes alertes</a> · <a href="${input.unsubscribeUrl ?? `${input.appUrl}/alertes`}" style="color:${SOFT};">Me désabonner du rapport</a> · Forfait ${input.plan === "pro" ? "Pro" : "Entreprise"}
 </td></tr>
 </table>
 </td></tr></table>`;

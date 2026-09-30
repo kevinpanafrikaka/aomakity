@@ -7,6 +7,7 @@ import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
 import type { PaymentReceipt } from "./templates";
 import { parseJsonBody } from "./parse-json";
+import { handleUnsubscribe } from "./unsubscribe";
 
 interface SendVerificationRequest {
   email: string;
@@ -29,6 +30,8 @@ export default {
     if (request.method !== "POST") {
       return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
     }
+    // Désabonnement depuis un email : public, protégé par le jeton signé du lien (voir unsubscribe.ts).
+    if (url.pathname === "/unsubscribe") return handleUnsubscribe(env, request);
     if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
     }

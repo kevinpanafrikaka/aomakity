@@ -11,6 +11,7 @@ import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import PhotosPage from "./pages/PhotosPage";
 import AlertesPage from "./pages/AlertesPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
+import DesabonnementPage from "./pages/DesabonnementPage";
 import TenderPage from "./pages/TenderPage";
 import CompteAbonnementPage from "./pages/CompteAbonnementPage";
 
@@ -28,6 +29,7 @@ function App() {
         <Route path="/a-venir" element={<AVenirPage />} />
         <Route path="/ao/:id" element={<TenderPage />} />
         <Route path="/photos" element={<PhotosPage />} />
+        <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/alertes" element={<AlertesPage />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
         <Route path="/compte" element={<CompteAbonnementPage />} />

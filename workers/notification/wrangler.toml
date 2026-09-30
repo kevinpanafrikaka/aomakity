@@ -14,6 +14,9 @@ database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
 
 [vars]
 EMAIL_FROM_ADDRESS = "kevinkandet05@gmail.com"
+# Adresses publiques utilisées dans les liens des emails (boutons, désabonnement). À changer avec le vrai domaine.
+FRONTEND_URL = "https://frontend.makony.workers.dev"
+API_URL = "https://api-gateway.makony.workers.dev"
 
 [[queues.consumers]]
 queue = "notification-queue"

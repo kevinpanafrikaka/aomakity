@@ -4,7 +4,8 @@ import { notifyUser } from "./notify";
 
 export async function handleNewTender(env: Env, message: NotificationQueueMessage): Promise<void> {
   const tender = await env.DB_TENDERS.prepare(
-    `SELECT id, title, summary, buyer, region, sector, deadline_at, source_url FROM tenders WHERE id = ? AND status = 'active'`
+    `SELECT id, title, display_title, summary, buyer, region, sector, procurement_type, deadline_at, source_url,
+       (pdf_url IS NOT NULL OR image_keys IS NOT NULL) AS has_file FROM tenders WHERE id = ? AND status = 'active'`
   )
     .bind(message.tenderId)
     .first<Tender>();

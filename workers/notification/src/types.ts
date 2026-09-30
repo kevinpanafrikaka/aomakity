@@ -7,6 +7,8 @@ export interface Env {
   EVOLUTION_API_KEY: string;
   EVOLUTION_INSTANCE: string;
   INTERNAL_SECRET: string;
+  FRONTEND_URL?: string;
+  API_URL?: string;
 }
 
 export interface NotificationQueueMessage {
@@ -22,6 +24,10 @@ export interface Tender {
   sector: string | null;
   deadline_at: string | null;
   source_url: string | null;
+  // Ajoutés pour les nouveaux emails (30/09/2026) : titre lisible, nature du marché, présence d'un fichier (PDF ou images).
+  display_title?: string | null;
+  procurement_type?: string | null;
+  has_file?: number | null;
 }
 
 export interface MatchedUser {
@@ -29,4 +35,5 @@ export interface MatchedUser {
   email: string;
   whatsapp_number: string | null;
   plan: "pro" | "entreprise";
+  first_name?: string | null;
 }

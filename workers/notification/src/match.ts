@@ -16,9 +16,10 @@ export async function matchUsersForTender(
 
   const placeholders = plans.map(() => "?").join(",");
   const { results } = await env.DB_USERS.prepare(
-    `SELECT DISTINCT u.id, u.email, u.whatsapp_number, u.plan
+    `SELECT DISTINCT u.id, u.email, u.whatsapp_number, u.plan, u.first_name
      FROM users u
      WHERE u.email_verified = 1
+       AND u.instant_enabled = 1
        AND u.plan IN (${placeholders})
        AND EXISTS (SELECT 1 FROM alert_sectors a WHERE a.user_id = u.id AND a.sector = ?)
        AND EXISTS (SELECT 1 FROM alert_regions a WHERE a.user_id = u.id AND (? = 'National' OR a.region = ?))`

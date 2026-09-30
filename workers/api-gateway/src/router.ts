@@ -36,6 +36,9 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
     return { service: env.TENDERS, path: pathname.slice("/api".length), requireAdmin: false };
   }
 
+  // Lien « Me désabonner » des emails : public, le jeton signé du lien fait office d'authentification (voir notification/src/unsubscribe.ts).
+  if (pathname === "/api/notifications/unsubscribe") return { service: env.NOTIFICATION, path: "/unsubscribe", requireAdmin: false };
+
   if (pathname === "/api/payment/initiate") return { service: env.PAYMENT, path: "/initiate", requireAdmin: false };
   if (pathname === "/api/payment/transactions") return { service: env.PAYMENT, path: "/transactions", requireAdmin: false };
   if (pathname === "/api/payment/cancel") return { service: env.PAYMENT, path: "/cancel", requireAdmin: false };

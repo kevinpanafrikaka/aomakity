@@ -19,6 +19,10 @@ binding = "PAYMENT"
 service = "payment"
 
 [[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
+[[services]]
 binding = "MONITORING"
 service = "monitoring"
 

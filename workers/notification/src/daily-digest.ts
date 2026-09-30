@@ -1,6 +1,7 @@
 import type { Env, Tender } from "./types";
 import { sendEmail } from "./channels/email";
-import { digestEmailMessage } from "./templates";
+import { dailyReportMessage } from "./report-email";
+import { unsubscribeUrl } from "./unsubscribe";
 
 // Un rapport ne couvre que les AO arrivés récemment et encore ouverts, au plus DIGEST_MAX_TENDERS : sans cette
 // borne, le premier rapport d'un nouvel abonné aurait déversé tout l'arriéré (et dépassé la limite de 100 paramètres
@@ -11,6 +12,8 @@ const DIGEST_MAX_TENDERS = 40;
 interface DigestUser {
   id: string;
   email: string;
+  first_name: string | null;
+  plan: "pro" | "entreprise";
 }
 
 // Tourne toutes les heures (voir wrangler.toml) — traite Pro ET Entreprise dont digest_hour
@@ -20,7 +23,7 @@ interface DigestUser {
 // (voir migrations/008-pro-digest.sql).
 export async function runDailyDigest(env: Env, hour: number): Promise<void> {
   const { results: users } = await env.DB_USERS.prepare(
-    `SELECT id, email FROM users WHERE plan IN ('pro', 'entreprise') AND email_verified = 1 AND digest_hour = ?`
+    `SELECT id, email, first_name, plan FROM users WHERE plan IN ('pro', 'entreprise') AND email_verified = 1 AND digest_enabled = 1 AND digest_hour = ?`
   )
     .bind(hour)
     .all<DigestUser>();
@@ -44,7 +47,8 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   const sectorPlaceholders = sectors.map(() => "?").join(",");
   const regionPlaceholders = regions.map(() => "?").join(",");
   const { results: candidates } = await env.DB_TENDERS.prepare(
-    `SELECT id, title, summary, buyer, region, sector, deadline_at, source_url FROM tenders
+    `SELECT id, title, display_title, summary, buyer, region, sector, procurement_type, deadline_at, source_url,
+       (pdf_url IS NOT NULL OR image_keys IS NOT NULL) AS has_file FROM tenders
      WHERE status = 'active' AND sector IN (${sectorPlaceholders})
        AND (region IN (${regionPlaceholders}) OR region = 'National')
        AND created_at >= datetime('now', '-${DIGEST_WINDOW_DAYS} days')
@@ -66,8 +70,30 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   const tenders = candidates.filter((t) => !sentIds.has(t.id));
   if (tenders.length === 0) return;
 
-  const { subject, emailBody } = digestEmailMessage(tenders);
-  await sendEmail(env, user.email, subject, emailBody);
+  // Nouveau format du rapport quotidien (30/09/2026) : urgences d'abord, résumés courts avec « Voir plus », désabonnement en un clic.
+  const appUrl = env.FRONTEND_URL ?? "https://frontend.makony.workers.dev";
+  const unsub = await unsubscribeUrl(env, appUrl, user.id, "digest");
+  const { subject, emailBody } = dailyReportMessage({
+    firstName: user.first_name?.trim().split(/\s+/)[0] || null,
+    appUrl,
+    apiUrl: env.API_URL ?? "https://api-gateway.makony.workers.dev",
+    unsubscribeUrl: unsub,
+    sectors,
+    regions,
+    plan: user.plan,
+    tenders: tenders.map((t) => ({
+      id: t.id,
+      title: t.display_title || t.title,
+      summary: t.summary,
+      buyer: t.buyer,
+      region: t.region,
+      sector: t.sector,
+      procurement_type: t.procurement_type ?? null,
+      deadline_at: t.deadline_at,
+      has_file: !!t.has_file,
+    })),
+  });
+  await sendEmail(env, user.email, subject, emailBody, { "List-Unsubscribe": `<${unsub}>` });
 
   await env.DB_USERS.batch(
     tenders.map((t) =>

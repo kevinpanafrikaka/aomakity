@@ -1,6 +1,6 @@
 import type { Env } from "../types";
 
-export async function sendEmail(env: Env, to: string, subject: string, html: string): Promise<void> {
+export async function sendEmail(env: Env, to: string, subject: string, html: string, headers?: Record<string, string>): Promise<void> {
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: {
@@ -13,6 +13,7 @@ export async function sendEmail(env: Env, to: string, subject: string, html: str
       to: [{ email: to }],
       subject,
       htmlContent: html,
+      ...(headers ? { headers } : {}),
     }),
   });
 

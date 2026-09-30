@@ -13,6 +13,7 @@ export interface AlertInput {
   tender: ReportTender;
   // Raisons de l'alerte, une ligne chacune : « Secteur Santé · Conakry », « Tu suis l'acheteur ENABEL »…
   reasons: string[];
+  unsubscribeUrl?: string; // lien signé qui coupe les alertes instantanées en un clic
   now?: Date;
 }
 
@@ -70,7 +71,7 @@ ${t.has_file ? `<a href="${pdf}" style="display:inline-block;margin-left:8px;pad
 </td></tr>
 ${reasons}
 <tr><td style="padding:14px 24px;background:#f7f9f5;border-top:1px solid ${LINE};font-size:12px;line-height:1.6;color:${SOFT};">
-<a href="${input.appUrl}/alertes" style="color:${SOFT};">Gérer mes alertes</a> · <a href="${input.appUrl}/alertes" style="color:${SOFT};">Couper les alertes instantanées</a> · Forfait Entreprise
+<a href="${input.appUrl}/alertes" style="color:${SOFT};">Gérer mes alertes</a> · <a href="${input.unsubscribeUrl ?? `${input.appUrl}/alertes`}" style="color:${SOFT};">Couper les alertes instantanées</a> · Forfait Entreprise
 </td></tr>
 </table>
 </td></tr></table>`;
