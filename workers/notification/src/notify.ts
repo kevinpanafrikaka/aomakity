@@ -7,7 +7,7 @@ import { instantAlertMessage } from "./alert-email";
 import { unsubscribeUrl } from "./unsubscribe";
 
 // WhatsApp instantané est une exclusivité Entreprise (voir grille tarifaire) — Pro ne reçoit que l'email.
-export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, kind: "new" | "reminder"): Promise<void> {
+export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, kind: "new" | "reminder", extraReasons: string[] = []): Promise<void> {
   const legacy = kind === "new" ? newTenderMessage(tender) : reminderMessage(tender);
   const { whatsappText } = legacy;
   let { subject, emailBody } = legacy;
@@ -21,6 +21,7 @@ export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, ki
         ? `Secteur suivi : ${tender.sector} · ${tender.region === "National" ? "marché national" : `région ${tender.region}`}`
         : null,
     ].filter((r): r is string => !!r);
+    reasons.push(...extraReasons);
     ({ subject, emailBody } = instantAlertMessage({
       firstName: user.first_name?.trim().split(/\s+/)[0] || null,
       appUrl,

@@ -7,7 +7,7 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
-import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen } from "./sources";
+import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen, listMyFollows, setFollowNotify } from "./sources";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned } from "./insights";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
@@ -47,6 +47,18 @@ export default {
     // Fiches des sources — avant la route de détail d'un AO (/tenders/:id), qui accepterait « sources » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "sources") {
       return listSourceProfiles(env, await authenticate(request, env));
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "follows") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return listMyFollows(env, auth);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && (segments[1] === "sources" || segments[1] === "buyers") && segments[3] === "notify") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      const body = (await request.json().catch(() => null)) as { enabled?: boolean } | null;
+      if (typeof body?.enabled !== "boolean") return Response.json({ ok: false, error: { code: "bad_request", message: "enabled attendu" } }, { status: 400 });
+      return setFollowNotify(env, auth, segments[1] === "sources" ? "source" : "buyer", segments[2] as string, body.enabled);
     }
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "sources" && segments[2] === "followed") {
       const auth = await authenticate(request, env);

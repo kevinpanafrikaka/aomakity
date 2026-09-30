@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Check, LoaderCircle } from "lucide-react";
-import { fetchAlerts, fetchMyProfile, saveAlerts, type MyProfile } from "../lib/api";
+import { fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, setFollowNotify, type MyFollow, type MyProfile } from "../lib/api";
 import { REGIONS, SECTORS } from "../lib/profileOptions";
 
 // « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Pro : 3 secteurs et 2 régions ;
@@ -9,6 +9,22 @@ import { REGIONS, SECTORS } from "../lib/profileOptions";
 const LIMITS = { pro: { sectors: 3, regions: 2 } } as const;
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
+  return (
+    <label className={`flex items-start justify-between gap-4 py-3 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
+      <span className="min-w-0">
+        <span className="block text-[15px] font-semibold text-ink">{label}</span>
+        {hint && <span className="mt-0.5 block text-sm text-ink-soft">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+      <span
+        aria-hidden="true"
+        className="relative mt-0.5 inline-block h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-lime peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime"
+      />
+    </label>
+  );
+}
 
 function Chip({ label, selected, disabled, onClick }: { label: string; selected: boolean; disabled: boolean; onClick: () => void }) {
   return (
@@ -33,14 +49,19 @@ export default function AlertesPage() {
   const [sectors, setSectors] = useState<string[]>([]);
   const [regions, setRegions] = useState<string[]>([]);
   const [hour, setHour] = useState(8);
+  const [digestEmail, setDigestEmail] = useState(true);
+  const [instantEmail, setInstantEmail] = useState(true);
+  const [reportInApp, setReportInApp] = useState(true);
+  const [followsInApp, setFollowsInApp] = useState(true);
+  const [follows, setFollows] = useState<{ sources: MyFollow[]; buyers: MyFollow[] }>({ sources: [], buyers: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchMyProfile(), fetchAlerts().catch(() => null)])
-      .then(([profile, alerts]) => {
+    Promise.all([fetchMyProfile(), fetchAlerts().catch(() => null), fetchMyFollows().catch(() => null)])
+      .then(([profile, alerts, myFollows]) => {
         if (cancelled) return;
         if (!profile) return navigate("/inscription", { replace: true });
         setMe(profile);
@@ -48,7 +69,12 @@ export default function AlertesPage() {
           setSectors(alerts.sectors);
           setRegions(alerts.regions);
           setHour(alerts.digestHour);
+          setDigestEmail(alerts.digestEmail ?? true);
+          setInstantEmail(alerts.instantEmail ?? true);
+          setReportInApp(alerts.reportInApp ?? true);
+          setFollowsInApp(alerts.followsInApp ?? true);
         }
+        if (myFollows) setFollows(myFollows);
         setLoading(false);
       })
       .catch(() => {
@@ -75,7 +101,7 @@ export default function AlertesPage() {
     setSaving(true);
     setMessage(null);
     try {
-      await saveAlerts({ sectors, regions, digestHour: hour });
+      await saveAlerts({ sectors, regions, digestHour: hour, digestEmail, instantEmail, reportInApp, followsInApp });
       setMessage({
         kind: "ok",
         text: plan === "free" ? "Préférences enregistrées. Passe en Pro pour recevoir les alertes." : "Alertes enregistrées.",
@@ -171,6 +197,65 @@ export default function AlertesPage() {
                 </select>
               </label>
             </section>
+
+            {plan !== "free" && (
+              <section className="rounded-xl border border-line bg-white p-5">
+                <h2 className="font-head text-lg font-bold text-ink">Comment être prévenu</h2>
+                <p className="mt-1 text-sm text-ink-soft">L'email et la cloche de l'application se règlent séparément.</p>
+                <div className="mt-2 divide-y divide-line">
+                  <Switch checked={digestEmail} onChange={(v) => { setDigestEmail(v); setMessage(null); }} label="Rapport quotidien par email" hint="Un email groupé à l'heure choisie ci-dessus." />
+                  <Switch checked={reportInApp} onChange={(v) => { setReportInApp(v); setMessage(null); }} label="Rapport du jour dans la cloche" hint="La même liste, dans tes notifications." />
+                  <Switch
+                    checked={plan === "entreprise" && instantEmail}
+                    onChange={(v) => { setInstantEmail(v); setMessage(null); }}
+                    disabled={plan !== "entreprise"}
+                    label="Alerte instantanée par email"
+                    hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Entreprise."}
+                  />
+                  <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); setMessage(null); }} label="Sources et acheteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
+                </div>
+              </section>
+            )}
+
+            {plan !== "free" && (
+              <section className="rounded-xl border border-line bg-white p-5">
+                <h2 className="font-head text-lg font-bold text-ink">Mes suivis</h2>
+                <p className="mt-1 text-sm text-ink-soft">Choisis, pour chaque source ou acheteur suivi, si tu veux être prévenu. Le changement est immédiat.</p>
+                {follows.sources.length + follows.buyers.length === 0 ? (
+                  <p className="mt-3 text-sm text-ink-soft">
+                    Tu ne suis rien pour le moment. <a href="/sources" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Choisir des sources à suivre</a>
+                  </p>
+                ) : (
+                  <div className="mt-2 divide-y divide-line">
+                    {follows.sources.map((f) => (
+                      <Switch
+                        key={`s-${f.slug}`}
+                        checked={f.notify}
+                        label={f.name}
+                        hint="Source"
+                        onChange={(v) => {
+                          setFollows((all) => ({ ...all, sources: all.sources.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
+                          void setFollowNotify("sources", f.slug, v).catch(() => setFollows((all) => ({ ...all, sources: all.sources.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));
+                        }}
+                      />
+                    ))}
+                    {follows.buyers.map((f) => (
+                      <Switch
+                        key={`b-${f.slug}`}
+                        checked={f.notify}
+                        disabled={plan !== "entreprise"}
+                        label={f.name}
+                        hint={plan === "entreprise" ? "Acheteur" : "Acheteur · notification réservée au forfait Entreprise"}
+                        onChange={(v) => {
+                          setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
+                          void setFollowNotify("buyers", f.slug, v).catch(() => setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
 
             {message && (
               <p

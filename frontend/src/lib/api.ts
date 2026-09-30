@@ -432,6 +432,32 @@ export interface AlertsSettings {
   sectors: string[];
   regions: string[];
   digestHour: number;
+  digestEmail?: boolean; // rapport quotidien par email
+  instantEmail?: boolean; // alerte instantanée par email (Entreprise)
+  reportInApp?: boolean; // rapport du jour dans la cloche
+  followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
+}
+
+export interface MyFollow {
+  slug: string;
+  name: string;
+  notify: boolean;
+}
+
+export async function fetchMyFollows(): Promise<{ sources: MyFollow[]; buyers: MyFollow[] }> {
+  const response = await fetch(`${API_URL}/api/tenders/follows`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as { sources: MyFollow[]; buyers: MyFollow[] };
+}
+
+export async function setFollowNotify(kind: "sources" | "buyers", slug: string, enabled: boolean): Promise<void> {
+  const response = await fetch(`${API_URL}/api/tenders/${kind}/${encodeURIComponent(slug)}/notify`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!response.ok) throw new Error(`API ${response.status}`);
 }
 
 export async function fetchAlerts(): Promise<AlertsSettings> {
@@ -732,7 +758,7 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
 // Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
 export interface InboxItem {
   id: string;
-  type: "report" | "announcement";
+  type: "report" | "follow" | "announcement";
   title: string;
   body: string | null;
   link: string | null; // chemin interne (annonces)

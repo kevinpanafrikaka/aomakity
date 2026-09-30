@@ -84,3 +84,29 @@ export async function markSourceSeen(env: Env, auth: AuthedUser, slug: string): 
     .run();
   return Response.json({ ok: true });
 }
+
+// Mes suivis (écran « Mes alertes ») : sources et acheteurs suivis, avec l'interrupteur « me prévenir » de chacun.
+export async function listMyFollows(env: Env, auth: AuthedUser): Promise<Response> {
+  const [sources, buyers] = await Promise.all([
+    env.DB.prepare(`SELECT s.slug, s.name, f.notify FROM source_follows f JOIN sources s ON s.id = f.source_id WHERE f.user_id = ? AND s.slug IS NOT NULL ORDER BY s.name`)
+      .bind(auth.userId)
+      .all<{ slug: string; name: string; notify: number }>(),
+    env.DB.prepare(`SELECT b.slug, b.name, f.notify FROM buyer_follows f JOIN buyers b ON b.id = f.buyer_id WHERE f.user_id = ? AND b.profile_public = 1 ORDER BY b.name`)
+      .bind(auth.userId)
+      .all<{ slug: string; name: string; notify: number }>(),
+  ]);
+  return Response.json({
+    ok: true,
+    sources: sources.results.map((r) => ({ slug: r.slug, name: r.name, notify: r.notify === 1 })),
+    buyers: buyers.results.map((r) => ({ slug: r.slug, name: r.name, notify: r.notify === 1 })),
+  });
+}
+
+export async function setFollowNotify(env: Env, auth: AuthedUser, kind: "source" | "buyer", slug: string, enabled: boolean): Promise<Response> {
+  const sql =
+    kind === "source"
+      ? `UPDATE source_follows SET notify = ? WHERE user_id = ? AND source_id = (SELECT id FROM sources WHERE slug = ?)`
+      : `UPDATE buyer_follows SET notify = ? WHERE user_id = ? AND buyer_id = (SELECT id FROM buyers WHERE slug = ?)`;
+  await env.DB.prepare(sql).bind(enabled ? 1 : 0, auth.userId, slug).run();
+  return Response.json({ ok: true, notify: enabled });
+}

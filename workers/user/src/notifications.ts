@@ -7,6 +7,7 @@ const WINDOW = "-30 days";
 
 interface ReportRow {
   id: string;
+  kind: string;
   title: string;
   body: string | null;
   data: string | null;
@@ -27,7 +28,7 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
   const [reports, announcements] = await Promise.all([
     paid
       ? env.DB.prepare(
-          `SELECT id, title, body, data, created_at, read_at FROM notifications
+          `SELECT id, kind, title, body, data, created_at, read_at FROM notifications
            WHERE user_id = ? AND created_at >= datetime('now', ?) ORDER BY created_at DESC LIMIT 60`
         )
           .bind(auth.userId, WINDOW)
@@ -50,7 +51,7 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
       } catch {
         tenderIds = [];
       }
-      return { id: r.id, type: "report" as const, title: r.title, body: r.body, link: null, tenderIds, createdAt: r.created_at, read: r.read_at !== null };
+      return { id: r.id, type: (r.kind === "followed" ? "follow" : "report") as "report" | "follow", title: r.title, body: r.body, link: null, tenderIds, createdAt: r.created_at, read: r.read_at !== null };
     }),
     ...announcements.results.map((a) => ({
       id: a.id,
@@ -68,10 +69,10 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
 }
 
 export async function markRead(env: Env, auth: AuthedUser, body: { type?: string; id?: string }): Promise<Response> {
-  if (!body.id || (body.type !== "report" && body.type !== "announcement")) {
+  if (!body.id || (body.type !== "report" && body.type !== "follow" && body.type !== "announcement")) {
     return Response.json({ ok: false, error: { code: "bad_request", message: "Notification inconnue" } }, { status: 400 });
   }
-  if (body.type === "report") {
+  if (body.type === "report" || body.type === "follow") {
     await env.DB.prepare(`UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ? AND read_at IS NULL`).bind(body.id, auth.userId).run();
   } else {
     await env.DB.prepare(`INSERT OR IGNORE INTO announcement_reads (user_id, announcement_id) SELECT ?, id FROM announcements WHERE id = ?`).bind(auth.userId, body.id).run();

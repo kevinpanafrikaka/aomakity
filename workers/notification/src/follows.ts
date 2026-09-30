@@ -1,0 +1,65 @@
+import type { Env, Tender } from "./types";
+
+// Notifications de la cloche pour les sources et acheteurs suivis (30/09/2026, décisions de Kevin) :
+//  - Pro et Entreprise : un AO publié par une source suivie ;
+//  - Entreprise seulement : un AO lancé par un acheteur suivi, en instantané.
+// Une seule notification par utilisateur et par AO (index unique), même s'il suit à la fois la source et l'acheteur.
+// Renvoie, par utilisateur, les phrases « Tu suis … » pour le bloc « Pourquoi tu reçois cette alerte » de l'email Entreprise.
+export async function notifyFollowers(env: Env, tender: Tender): Promise<Map<string, string[]>> {
+  const reasons = new Map<string, string[]>();
+  const bySource = new Set<string>();
+  const byBuyer = new Set<string>();
+
+  if (tender.source) {
+    const { results } = await env.DB_TENDERS.prepare(`SELECT user_id FROM source_follows WHERE source_id = ? AND notify = 1`).bind(tender.source).all<{ user_id: string }>();
+    results.forEach((r) => bySource.add(r.user_id));
+  }
+  let buyerName: string | null = null;
+  if (tender.buyer_id) {
+    const buyer = await env.DB_TENDERS.prepare(`SELECT name FROM buyers WHERE id = ? AND profile_public = 1`).bind(tender.buyer_id).first<{ name: string }>();
+    if (buyer) {
+      buyerName = buyer.name;
+      const { results } = await env.DB_TENDERS.prepare(`SELECT user_id FROM buyer_follows WHERE buyer_id = ? AND notify = 1`).bind(tender.buyer_id).all<{ user_id: string }>();
+      results.forEach((r) => byBuyer.add(r.user_id));
+    }
+  }
+  const candidates = [...new Set([...bySource, ...byBuyer])];
+  if (candidates.length === 0) return reasons;
+
+  const source = tender.source
+    ? await env.DB_TENDERS.prepare(`SELECT name FROM sources WHERE id = ?`).bind(tender.source).first<{ name: string }>()
+    : null;
+  const sourceName = source?.name ?? "Une source";
+
+  // Les utilisateurs par lots (limite de paramètres d'une requête D1).
+  const users: Array<{ id: string; plan: "pro" | "entreprise" }> = [];
+  for (let i = 0; i < candidates.length; i += 50) {
+    const chunk = candidates.slice(i, i + 50);
+    const { results } = await env.DB_USERS.prepare(
+      `SELECT id, plan FROM users WHERE id IN (${chunk.map(() => "?").join(",")}) AND plan IN ('pro', 'entreprise') AND email_verified = 1 AND notif_follows_enabled = 1`
+    )
+      .bind(...chunk)
+      .all<{ id: string; plan: "pro" | "entreprise" }>();
+    users.push(...results);
+  }
+
+  const tenderTitle = tender.display_title || tender.title;
+  for (const user of users) {
+    const viaSource = bySource.has(user.id);
+    const viaBuyer = byBuyer.has(user.id) && user.plan === "entreprise"; // acheteurs suivis : Entreprise seulement
+    if (!viaSource && !viaBuyer) continue;
+
+    const list: string[] = [];
+    if (viaBuyer && buyerName) list.push(`Tu suis l'acheteur ${buyerName}`);
+    if (viaSource) list.push(`Tu suis la source ${sourceName}`);
+    reasons.set(user.id, list);
+
+    const title = viaBuyer && buyerName ? `${buyerName} a lancé un nouvel appel d'offres` : `${sourceName} a publié un nouvel appel d'offres`;
+    await env.DB_USERS.prepare(
+      `INSERT OR IGNORE INTO notifications (id, user_id, kind, title, body, data, tender_id) VALUES (?, ?, 'followed', ?, ?, ?, ?)`
+    )
+      .bind(crypto.randomUUID(), user.id, title, tenderTitle, JSON.stringify({ tenderIds: [tender.id], reasons: list }), tender.id)
+      .run();
+  }
+  return reasons;
+}

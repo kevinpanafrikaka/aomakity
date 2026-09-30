@@ -26,6 +26,8 @@ export interface Tender {
   source_url: string | null;
   // Ajoutés pour les nouveaux emails (30/09/2026) : titre lisible, nature du marché, présence d'un fichier (PDF ou images).
   display_title?: string | null;
+  source?: string | null; // identifiant de la source (source_follows)
+  buyer_id?: string | null; // fiche acheteur (buyer_follows)
   procurement_type?: string | null;
   has_file?: number | null;
 }

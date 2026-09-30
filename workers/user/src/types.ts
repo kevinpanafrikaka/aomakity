@@ -66,6 +66,10 @@ export interface UpdateAlertsRequest {
   // Heure UTC (0-23) du rapport quotidien groupé — Pro et Entreprise. Optionnel : ignoré
   // pour Free (aucun envoi réel).
   digestHour?: number;
+  digestEmail?: boolean; // rapport quotidien par email
+  instantEmail?: boolean; // alerte instantanée par email (Entreprise)
+  reportInApp?: boolean; // rapport du jour dans la cloche
+  followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
 }
 
 // Formulaire de profil complet (voir onboarding.ts et docs/formulaire-profil.md).
