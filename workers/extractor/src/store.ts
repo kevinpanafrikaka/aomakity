@@ -85,6 +85,11 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
     throw new Error(`Échec de téléchargement du PDF : HTTP ${pdfResponse.status} pour ${pdfSourceUrl}`);
   }
   const pdfBytes = await pdfResponse.arrayBuffer();
+  // Le fichier annoncé comme PDF est parfois une image (30/09/2026, règle de Kevin : une annonce en image est toujours
+  // récupérée) : on le range alors comme une annonce en images, pour qu'il soit conservé, lu et affiché.
+  if (String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5))) !== "%PDF-" && imageKind(new Uint8Array(pdfBytes.slice(0, 12)))) {
+    return storeWithImages(env, tender, [pdfSourceUrl]);
+  }
   const pdfHash = await hashBytes(pdfBytes);
   const pdfKey = `pdfs/${tender.source}/${tender.id}.pdf`;
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
@@ -101,7 +106,7 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
 // images individuelles, donc pas besoin du rendu PDF→image que fait le worker ocr : on
 // OCRise directement ici via ai-gateway, et on envoie le texte déjà prêt à enrichment-queue.
 // Type réel d'une image d'après ses premiers octets (jamais le Content-Type annoncé par la source).
-function imageKind(bytes: Uint8Array): { ext: string; type: string } | null {
+export function imageKind(bytes: Uint8Array): { ext: string; type: string } | null {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
   if (bytes.length > 12 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { ext: "png", type: "image/png" };
   if (bytes.length > 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return { ext: "webp", type: "image/webp" };

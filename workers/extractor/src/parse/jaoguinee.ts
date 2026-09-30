@@ -46,6 +46,14 @@ function itemIdFromR2Key(r2Key: string, sourceId: string): string {
   return r2Key.slice(`raw/${sourceId}/`.length).replace(/\.[^.]+$/, "");
 }
 
+// Annonce publiée en image ou en autre fichier (30/09/2026, règle de Kevin : une annonce en image est toujours récupérée) :
+// lien de téléchargement vers une image du dossier wp-content/uploads quand il n'y a pas de PDF.
+function findImageUrls(html: string): string[] {
+  const urls = new Set<string>();
+  for (const m of html.matchAll(/href="(https:\/\/www\.jaoguinee\.com\/wp-content\/uploads\/[^"]+\.(?:jpe?g|png|webp))"/gi)) urls.add(m[1] as string);
+  return [...urls].slice(0, 8);
+}
+
 export async function parseJaoGuinee(env: Env, message: ParserQueueMessage): Promise<void> {
   const object = await env.RAW.get(message.r2Key);
   if (!object) {
@@ -56,8 +64,9 @@ export async function parseJaoGuinee(env: Env, message: ParserQueueMessage): Pro
   const id = `${message.sourceId}_${itemIdFromR2Key(message.r2Key, message.sourceId)}`;
   const pdfUrl = findPdfUrl(html);
 
-  if (!pdfUrl) {
-    throw new Error(`Aucun PDF trouvé pour ${message.url}`);
+  const imageUrls = pdfUrl ? [] : findImageUrls(html);
+  if (!pdfUrl && imageUrls.length === 0) {
+    throw new Error(`Aucun PDF ni image trouvé pour ${message.url}`);
   }
 
   await storeTender(env, {
@@ -72,6 +81,6 @@ export async function parseJaoGuinee(env: Env, message: ParserQueueMessage): Pro
     sector: extractSector(html),
     marketType: "appel_offres",
     publishedAt: extractPublishedAt(html),
-    document: { kind: "pdf", pdfSourceUrl: pdfUrl },
+    document: pdfUrl ? { kind: "pdf", pdfSourceUrl: pdfUrl } : { kind: "images", imageUrls },
   });
 }

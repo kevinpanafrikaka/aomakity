@@ -1,5 +1,5 @@
 import type { Env, ParserQueueMessage } from "../types";
-import { storeTender, hashBytes } from "../store";
+import { storeTender, hashBytes, imageKind } from "../store";
 import { decodeHtmlEntities } from "../decode-entities";
 import { officialDeadline } from "../deadline";
 
@@ -40,31 +40,55 @@ function regionFromLocalisation(localisation: string | null): string | null {
   return REGIONS.includes(localisation.trim()) ? localisation.trim() : null;
 }
 
-// Pièce jointe de l'annonce (30/09/2026) : la description HTML contient un lien vers un fichier du stockage public d'O'boulot
-// (…/storage/v1/object/public/…). Le lien disparaît quand on ne garde que le texte ; on le lit dans le HTML brut.
-function findAttachmentUrl(html: string | null): string | null {
-  if (!html) return null;
-  const match = /href="(https:\/\/[^"]*\/storage\/v1\/object\/public\/[^"]+)"/i.exec(html);
-  return match ? decodeHtmlEntities(match[1] as string) : null;
+// Pièces jointes de l'annonce (30/09/2026) : la description HTML contient des liens (et parfois des images) vers des fichiers du
+// stockage public d'O'boulot (…/storage/v1/object/public/…). Ils disparaissent quand on ne garde que le texte ; on les lit
+// dans le HTML brut. Règle de Kevin : une annonce publiée en image est TOUJOURS récupérée, comme un PDF.
+function findAttachmentUrls(html: string | null): string[] {
+  if (!html) return [];
+  const urls = new Set<string>();
+  for (const m of html.matchAll(/(?:href|src)="(https:\/\/[^"]*\/storage\/v1\/object\/public\/[^"]+)"/gi)) urls.add(decodeHtmlEntities(m[1] as string));
+  return [...urls].slice(0, 8);
 }
 
 const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
-// Texte de description jugé suffisant pour résumer sans lire la pièce jointe.
+// Texte de description jugé suffisant pour résumer sans lire les pièces jointes.
 const ENOUGH_TEXT = 600;
 
-// Télécharge la pièce jointe si c'est un vrai PDF (vérifié par ses premiers octets), la conserve dans makony-pdfs et la
-// rattache à l'AO. Renvoie la clé R2, ou null (lien mort, autre format, trop lourd).
-async function attachPdf(env: Env, tenderId: string, url: string): Promise<string | null> {
-  const response = await fetch(url);
-  if (!response.ok) return null;
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength === 0 || bytes.byteLength > MAX_ATTACHMENT_BYTES) return null;
-  const head = new Uint8Array(bytes.slice(0, 5));
-  if (String.fromCharCode(...head) !== "%PDF-") return null;
-  const key = `pdfs/src_oboulot/${tenderId}.pdf`;
-  await env.PDFS.put(key, bytes, { httpMetadata: { contentType: "application/pdf" } });
-  await env.DB.prepare("UPDATE tenders SET pdf_url = ?, pdf_hash = ? WHERE id = ?").bind(key, await hashBytes(bytes), tenderId).run();
-  return key;
+// Télécharge les pièces jointes : le premier vrai PDF (vérifié par ses premiers octets) est rattaché à l'AO ; les images
+// (JPEG, PNG, WebP) sont toutes conservées. Le reste (Word, Excel...) est ignoré. Renvoie les clés R2 rangées.
+async function attachFiles(env: Env, tenderId: string, urls: string[]): Promise<{ pdfKey: string | null; imageKeys: string[] }> {
+  let pdfKey: string | null = null;
+  const imageKeys: string[] = [];
+  for (const url of urls) {
+    const response = await fetch(url).catch(() => null);
+    if (!response?.ok) continue;
+    const bytes = await response.arrayBuffer();
+    if (bytes.byteLength === 0 || bytes.byteLength > MAX_ATTACHMENT_BYTES) continue;
+    const head = new Uint8Array(bytes.slice(0, 12));
+    if (String.fromCharCode(...head.slice(0, 5)) === "%PDF-") {
+      if (pdfKey) continue;
+      pdfKey = `pdfs/src_oboulot/${tenderId}.pdf`;
+      await env.PDFS.put(pdfKey, bytes, { httpMetadata: { contentType: "application/pdf" } });
+      await env.DB.prepare("UPDATE tenders SET pdf_url = ?, pdf_hash = ? WHERE id = ?").bind(pdfKey, await hashBytes(bytes), tenderId).run();
+      continue;
+    }
+    const kind = imageKind(head);
+    if (!kind) continue;
+    const key = `images/src_oboulot/${tenderId}/${imageKeys.length + 1}.${kind.ext}`;
+    await env.PDFS.put(key, bytes, { httpMetadata: { contentType: kind.type } });
+    imageKeys.push(key);
+  }
+  if (imageKeys.length > 0) {
+    await env.DB.prepare("UPDATE tenders SET image_keys = ? WHERE id = ?").bind(JSON.stringify(imageKeys), tenderId).run();
+  }
+  return { pdfKey, imageKeys };
+}
+
+// Après rattachement : si le texte de l'annonce est trop court, on relit la pièce jointe (PDF, sinon images) pour le résumé.
+async function reprocess(env: Env, tenderId: string, textLength: number, files: { pdfKey: string | null; imageKeys: string[] }): Promise<void> {
+  if (textLength >= ENOUGH_TEXT) return;
+  if (files.pdfKey) await env.ENRICHMENT_QUEUE.send({ tenderId, pdfKey: files.pdfKey });
+  else if (files.imageKeys.length > 0) await env.OCR_QUEUE.send({ tenderId, pdfKey: "", imageKeys: files.imageKeys });
 }
 
 export async function parseOboulot(env: Env, message: ParserQueueMessage): Promise<void> {
@@ -76,15 +100,13 @@ export async function parseOboulot(env: Env, message: ParserQueueMessage): Promi
 
   const id = `${message.sourceId}_${row.id}`;
   const text = row.description ? stripHtml(row.description) : "";
-  const attachment = findAttachmentUrl(row.description);
+  const attachments = findAttachmentUrls(row.description);
 
   // AO déjà collecté (rejeu d'un message du 30/09/2026 pour rattraper les pièces jointes) : on y rattache le PDF s'il manque.
-  const existing = await env.DB.prepare("SELECT pdf_url FROM tenders WHERE id = ?").bind(id).first<{ pdf_url: string | null }>();
+  const existing = await env.DB.prepare("SELECT pdf_url, image_keys FROM tenders WHERE id = ?").bind(id).first<{ pdf_url: string | null; image_keys: string | null }>();
   if (existing) {
-    if (!existing.pdf_url && attachment) {
-      const key = await attachPdf(env, id, attachment);
-      // Texte trop court pour un bon résumé : on résume à partir du PDF.
-      if (key && text.length < ENOUGH_TEXT) await env.ENRICHMENT_QUEUE.send({ tenderId: id, pdfKey: key });
+    if (!existing.pdf_url && !existing.image_keys && attachments.length > 0) {
+      await reprocess(env, id, text.length, await attachFiles(env, id, attachments));
     }
     return;
   }
@@ -108,8 +130,5 @@ export async function parseOboulot(env: Env, message: ParserQueueMessage): Promi
     document: { kind: "text", text },
   });
   // Pièce jointe PDF conservée ; si le texte de l'annonce est trop court, un second résumé est fait à partir du PDF.
-  if (attachment) {
-    const key = await attachPdf(env, id, attachment);
-    if (key && text.length < ENOUGH_TEXT) await env.ENRICHMENT_QUEUE.send({ tenderId: id, pdfKey: key });
-  }
+  if (attachments.length > 0) await reprocess(env, id, text.length, await attachFiles(env, id, attachments));
 }
