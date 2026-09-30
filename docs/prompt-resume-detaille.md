@@ -108,3 +108,25 @@ balises de code, de cette forme exacte :
 - Rubriques : garder, retirer ou ajouter (ex. "risques", "conseil pour candidater").
 - Stockage : nouvelle colonne `summary_json` (le champ `summary` actuel reste jusqu'à validation sur un échantillon).
 - Rattrapage des 374 AO déjà collectés (environ 20 minutes, quota IA), après essai sur ~10 AO.
+
+## Essai du 30/09/2026 sur les 10 AO les plus récents — résultats et découvertes
+
+Le prompt est devenu le module `workers/enrichment/src/summary-prompt.ts` (version 2), avec un contrôle de la réponse
+(`parseDetailedSummary` : refus des textes à trous `[...]`, des « null »/« non précisé » écrits en clair, et **aucun détail si
+le texte source fait moins de 600 caractères**). Pas encore branché dans `enrich.ts`. La route d'essai temporaire a été retirée.
+
+**Résultat : l'essai n'a pas pu juger la richesse du prompt, car aucun des 10 AO n'avait de texte source exploitable.**
+- 1er passage (sans garde-fou, texte = titre + ancien résumé) : le modèle a **inventé des conditions** (chiffre d'affaires
+  minimal, pièces à fournir) et laissé des textes à trous `[indiquer l'adresse email]`. D'où le garde-fou de 600 caractères.
+- 2e passage (avec garde-fou) : 0 rubrique remplie sur 10, ce qui est le comportement voulu quand il n'y a pas de texte.
+
+**Pourquoi il n'y a pas de texte** :
+- O'boulot (172 AO) : sur 14 échantillons, 13 ont pour `description` un simple lien vers un PDF joint (supabase storage) ; le
+  texte visible fait 50 à 180 caractères. Ce PDF n'est **jamais téléchargé**. Le JSON brut contient pourtant des champs
+  ignorés : `date_expiration` (14/14 renseignés, alors que l'extraction IA n'en trouve que 14/172), `localisation`,
+  `contact_email`/`contact_tel` (vides sur l'échantillon), `organisation_logo`, `type`.
+- JAO Guinée : PDF scannés ; la lecture directe donne moins de 200 caractères, et le texte de l'OCR n'est pas conservé.
+
+**À faire avant de rejouer l'essai** : (1) télécharger les PDF joints d'O'boulot et les traiter comme ceux de JAO/ARMP ;
+(2) conserver le texte extrait (colonne ou R2) pour pouvoir re-résumer sans refaire l'OCR ; (3) utiliser `date_expiration`
+d'O'boulot comme date limite officielle.
