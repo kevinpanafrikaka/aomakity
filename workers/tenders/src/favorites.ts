@@ -4,7 +4,7 @@ import { attachStats } from "./stats";
 const SELECT_FIELDS = `t.id, t.reference, t.title, t.description, t.summary, t.buyer, t.source, t.source_url, t.country, t.region, t.sector,
   t.market_type, t.procurement_type, t.published_at, t.deadline_at, t.budget_amount, t.budget_currency, t.pdf_url, t.status, t.enriched, t.display_title,
   (SELECT slug FROM buyers b WHERE b.id = t.buyer_id AND b.profile_public = 1) AS buyer_slug,
-  CASE WHEN t.image_keys IS NULL THEN 0 ELSE json_array_length(t.image_keys) END AS image_count`;
+  CASE WHEN t.image_keys IS NULL THEN 0 ELSE json_array_length(t.image_keys) END AS image_count, f.created_at AS saved_at`;
 
 export async function toggleFavorite(env: Env, auth: AuthedUser, tenderId: string): Promise<Response> {
   const tender = await env.DB.prepare(`SELECT id FROM tenders WHERE id = ?`).bind(tenderId).first();

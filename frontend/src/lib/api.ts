@@ -254,6 +254,8 @@ export interface TenderCard {
   source: string;
   stats: TenderStats;
   saved?: boolean; // présent seulement quand l'utilisateur est connecté
+  status?: string; // active, closed (attribué), cancelled...
+  saved_at?: string; // date d'enregistrement (liste des favoris)
   is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
 }
 

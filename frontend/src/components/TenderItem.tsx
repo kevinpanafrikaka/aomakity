@@ -113,9 +113,11 @@ export default function TenderItem({
   tender,
   source,
   onFollowChange,
+  onSaveChange,
 }: {
   tender: TenderCard;
   source?: SourceProfile;
+  onSaveChange?: (tenderId: string, saved: boolean) => void; // la liste des favoris en tient compte (annulation possible)
   onFollowChange?: (slug: string, following: boolean) => void; // le parent met à jour toutes les cartes de la même source
 }) {
   const navigate = useNavigate();
@@ -220,7 +222,7 @@ export default function TenderItem({
 
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
         <ViewsStat count={stats.views} />
-        <SaveButton tenderId={tender.id} saved={saved} onChange={setSaved} bar count={stats.saves} />
+        <SaveButton tenderId={tender.id} saved={saved} onChange={(value) => { setSaved(value); onSaveChange?.(tender.id, value); }} bar count={stats.saves} />
         {(tender.pdf_url || (tender.image_count ?? 0) > 0) && (
           <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} />
         )}

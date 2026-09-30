@@ -12,6 +12,8 @@ import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/Filte
 import RightRail from "../components/app/RightRail";
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
+import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
+import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TenderItem from "../components/TenderItem";
 import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
@@ -53,6 +55,10 @@ export default function AppPage() {
   const section = sectionOf(pathname);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
+  // Favoris : filtres et tuile appliqués ici (la liste entière est chargée), favoris retirés pendant la visite (annulation possible).
+  const [favFilters, setFavFilters] = useState<FavFilters>(NO_FAV_FILTERS);
+  const [favTile, setFavTile] = useState<FavTile>(null);
+  const [favRemoved, setFavRemoved] = useState<Set<string>>(new Set());
   const [onlyNew, setOnlyNew] = useState(false); // « Mes sources » : seulement les AO nouveaux depuis la dernière visite
   const [srcCounts, setSrcCounts] = useState<{ news: number; soon: number; today: number } | null>(null);
   const [tab, setTab] = useState<Tab>("pour-toi");
@@ -161,6 +167,7 @@ export default function AppPage() {
         if (tab === "enregistres") {
           const saved = (await fetchFavorites()) ?? [];
           if (seq !== loadSeq.current) return;
+          setFavRemoved(new Set());
           setTenders(saved);
           setTotal(saved.length);
           setPage(1);
@@ -302,6 +309,17 @@ export default function AppPage() {
 
   const sourceNews = sources.reduce((sum, source) => sum + (source.new_count ?? 0), 0);
 
+  // Favoris : ce qui reste enregistré (les cartes retirées restent affichées pour pouvoir annuler) ; la recherche du haut filtre la liste.
+  const favSaved = tab === "enregistres" ? tenders.filter((t) => !favRemoved.has(t.id)) : [];
+  const favStats = { total: favSaved.length, soon: favSaved.filter(isSoon).length, closed: favSaved.filter(isClosed).length };
+  const favView = tab === "enregistres" ? viewFavorites(tenders, favFilters, favTile, query) : { list: tenders, firstClosed: -1 };
+  const favOptions = {
+    sectors: [...new Set(favSaved.map((t) => t.sector).filter((v): v is string => !!v))].sort(),
+    regions: [...new Set(favSaved.map((t) => t.region).filter((v): v is string => !!v))].sort(),
+    types: [...new Set(favSaved.map((t) => t.procurement_type).filter((v): v is string => !!v))].sort(),
+  };
+  const shownTenders = tab === "enregistres" ? favView.list : tenders;
+
   const heading = query
     ? `Résultats pour « ${query} »`
     : tab === "pour-toi"
@@ -324,6 +342,7 @@ export default function AppPage() {
         setTab(value);
         setSourceFilter(null);
         setOnlyNew(false);
+        setFavTile(null);
       }}
       search={search}
       onSearch={(value) => {
@@ -412,7 +431,23 @@ export default function AppPage() {
         </div>
       )}
 
-      {tab === "mes-sources" && !query ? (
+      {tab === "enregistres" ? (
+        <MyFavoritesHero
+          stats={favStats}
+          tile={favTile}
+          onTile={setFavTile}
+          filters={favFilters}
+          onFilters={setFavFilters}
+          options={favOptions}
+          shown={favView.list.length}
+          query={query}
+          onClear={() => {
+            setFavFilters(NO_FAV_FILTERS);
+            setFavTile(null);
+            setSearch("");
+          }}
+        />
+      ) : tab === "mes-sources" && !query ? (
         <MySourcesHero
           followed={followedSources}
           activeSlug={sourceFilter}
@@ -534,8 +569,14 @@ export default function AppPage() {
       )}
 
       <div className="mt-3 space-y-4">
-        {tenders.map((tender, index) => (
+        {shownTenders.map((tender, index) => (
           <Fragment key={tender.id}>
+            {index === favView.firstClosed && tab === "enregistres" && (
+              <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
+                <p className="text-sm font-bold text-ink">Clôturés</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Les favoris dont la date limite est passée, ou dont l'avis est clos.</p>
+              </div>
+            )}
             {index === firstSeen && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Déjà vus</p>
@@ -552,10 +593,22 @@ export default function AppPage() {
               tender={tender}
               source={sourceById.get(tender.source)}
               onFollowChange={(slug, following) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following } : s)))}
+              onSaveChange={
+                tab === "enregistres"
+                  ? (id, saved) => setFavRemoved((all) => { const next = new Set(all); if (saved) next.delete(id); else next.add(id); return next; })
+                  : undefined
+              }
             />
           </Fragment>
         ))}
       </div>
+
+      {!loading && !error && tab === "enregistres" && favSaved.length === 0 && (
+        <FavoritesEmpty onBrowse={() => { setTab("pour-toi"); setSourceFilter(null); }} onSources={() => { setTab("mes-sources"); setSourceFilter(null); }} />
+      )}
+      {!loading && !error && tab === "enregistres" && favSaved.length > 0 && favView.list.length === 0 && (
+        <p className="mt-3 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Aucun favori ne correspond à ces critères.</p>
+      )}
 
       {!loading && !error && tenders.length === 0 && tab === "mes-sources" && !query && followedSources.length === 0 && sources.length > 0 && (
         <SuggestSources
@@ -564,13 +617,12 @@ export default function AppPage() {
         />
       )}
 
-      {!loading && !error && tenders.length === 0 && !(tab === "mes-sources" && !query && followedSources.length === 0) && (
+      {!loading && !error && tenders.length === 0 && tab !== "enregistres" && !(tab === "mes-sources" && !query && followedSources.length === 0) && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {query && "Aucun appel d'offres ne correspond à cette recherche."}
             {!query && tab === "mes-sources" && (onlyNew ? "Rien de nouveau depuis ta dernière visite." : "Aucun appel d'offres actif ne correspond à ces critères dans tes sources.")}
-            {!query && tab === "enregistres" && "Tu n'as encore rien enregistré. Utilise « Enregistrer » sur un appel d'offres pour le retrouver ici."}
             {!query && tab === "pour-toi" && "Aucun appel d'offres actif ne correspond à ces critères. Nous en collectons chaque jour."}
           </p>
           {tab === "mes-sources" && (
