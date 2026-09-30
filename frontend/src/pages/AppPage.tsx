@@ -4,6 +4,7 @@ import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
+import NotificationsPanel from "../components/app/NotificationsPanel";
 import TenderItem from "../components/TenderItem";
 import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
@@ -11,6 +12,7 @@ import { daysUntil } from "../lib/dates";
 import {
   fetchFavorites,
   fetchFollowedSlugs,
+  fetchInbox,
   fetchMyProfile,
   fetchSources,
   fetchTenders,
@@ -41,6 +43,7 @@ function DayIcon({ hour }: { hour: number }) {
 export default function AppPage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
+  const [unread, setUnread] = useState(0);
   const [tab, setTab] = useState<Tab>("pour-toi");
   const [tenders, setTenders] = useState<TenderCard[]>([]);
   const [total, setTotal] = useState(0);
@@ -83,6 +86,12 @@ export default function AppPage() {
     };
   }, [navigate]);
 
+  // Pastille de la cloche : notifications non lues dès l'ouverture de la page.
+  useEffect(() => {
+    if (!me) return;
+    fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
+  }, [me]);
+
   // Chiffres de la carte du haut : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
   useEffect(() => {
     if (!me) return;
@@ -106,7 +115,7 @@ export default function AppPage() {
 
   const load = useCallback(
     async (nextPage: number, replace: boolean) => {
-      if (!me) return;
+      if (!me || tab === "notifications") return;
       setLoading(true);
       setError(null);
       try {
@@ -235,6 +244,8 @@ export default function AppPage() {
   const separate = tab === "pour-toi" && !query && hasProfile && filters.sort === "auto";
   const firstOutside = separate ? tenders.findIndex((t) => !inProfile(t)) : -1;
 
+  const sourceNews = sources.reduce((sum, source) => sum + (source.new_count ?? 0), 0);
+
   const heading = query
     ? `Résultats pour « ${query} »`
     : tab === "pour-toi"
@@ -259,7 +270,7 @@ export default function AppPage() {
       search={search}
       onSearch={setSearch}
       onLogout={handleLogout}
-      alertBadge={sources.reduce((sum, source) => sum + (source.new_count ?? 0), 0)}
+      alertBadge={unread + sourceNews}
       right={
         <RightRail
           me={me}
@@ -268,6 +279,17 @@ export default function AppPage() {
         />
       }
     >
+      {tab === "notifications" ? (
+        <NotificationsPanel
+          plan={me.plan}
+          sourceById={sourceById}
+          sourceNews={sourceNews}
+          onOpenSources={() => setTab("mes-sources")}
+          onBack={() => setTab("pour-toi")}
+          onUnread={setUnread}
+        />
+      ) : (
+        <>
       {me.plan === "free" && bannerOpen && (
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />
@@ -469,6 +491,8 @@ export default function AppPage() {
         <div className="flex justify-center py-6">
           <LoaderCircle className="h-6 w-6 animate-spin text-lime" aria-label="Chargement" />
         </div>
+      )}
+        </>
       )}
     </AppLayout>
   );

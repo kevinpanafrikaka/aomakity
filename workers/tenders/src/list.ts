@@ -11,12 +11,12 @@ const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source
 
 const MAX_LIST_VALUES = 20;
 
-function listParam(url: URL, name: string): string[] {
+function listParam(url: URL, name: string, max = MAX_LIST_VALUES): string[] {
   return (url.searchParams.get(name) ?? "")
     .split(",")
     .map((v) => v.trim())
     .filter((v) => v.length > 0)
-    .slice(0, MAX_LIST_VALUES);
+    .slice(0, max);
 }
 
 function parseSort(value: string | null): SearchParams["sort"] {
@@ -51,6 +51,7 @@ export function parseSearchParams(url: URL): SearchParams {
     prefRegions: listParam(url, "prefRegions"),
     prefProcurementTypes: listParam(url, "prefProcurementTypes"),
     sources: listParam(url, "sources"),
+    ids: listParam(url, "ids", 60),
     buyers: listParam(url, "buyers"),
     sort: parseSort(url.searchParams.get("sort")),
     deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
@@ -99,6 +100,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   if (params.procurementTypes && params.procurementTypes.length > 0) {
     conditions.push(`procurement_type IN (${marks(params.procurementTypes.length)})`);
     bindings.push(...params.procurementTypes);
+  }
+  if (params.ids && params.ids.length > 0) {
+    conditions.push(`id IN (${marks(params.ids.length)})`);
+    bindings.push(...params.ids);
   }
   if (params.buyers && params.buyers.length > 0) {
     conditions.push(`buyer_id IN (SELECT id FROM buyers WHERE profile_public = 1 AND slug IN (${marks(params.buyers.length)}))`);

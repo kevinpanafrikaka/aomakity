@@ -14,6 +14,8 @@ interface DigestUser {
   email: string;
   first_name: string | null;
   plan: "pro" | "entreprise";
+  digest_enabled: number; // rapport par email
+  notif_report_enabled: number; // rapport dans la cloche de l'application
 }
 
 // Tourne toutes les heures (voir wrangler.toml) — traite Pro ET Entreprise dont digest_hour
@@ -23,7 +25,8 @@ interface DigestUser {
 // (voir migrations/008-pro-digest.sql).
 export async function runDailyDigest(env: Env, hour: number): Promise<void> {
   const { results: users } = await env.DB_USERS.prepare(
-    `SELECT id, email, first_name, plan FROM users WHERE plan IN ('pro', 'entreprise') AND email_verified = 1 AND digest_enabled = 1 AND digest_hour = ?`
+    `SELECT id, email, first_name, plan, digest_enabled, notif_report_enabled FROM users
+     WHERE plan IN ('pro', 'entreprise') AND email_verified = 1 AND (digest_enabled = 1 OR notif_report_enabled = 1) AND digest_hour = ?`
   )
     .bind(hour)
     .all<DigestUser>();
@@ -60,14 +63,22 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
 
   if (candidates.length === 0) return;
 
-  const { results: alreadySent } = await env.DB_USERS.prepare(
-    `SELECT tender_id FROM notifications_sent
-     WHERE user_id = ? AND channel = 'email' AND kind = 'digest' AND tender_id IN (${candidates.map(() => "?").join(",")})`
-  )
-    .bind(user.id, ...candidates.map((t) => t.id))
-    .all<{ tender_id: string }>();
-  const sentIds = new Set(alreadySent.map((r) => r.tender_id));
-  const tenders = candidates.filter((t) => !sentIds.has(t.id));
+  const marks = candidates.map(() => "?").join(",");
+  const [emailSent, appSent] = await Promise.all([
+    env.DB_USERS.prepare(`SELECT tender_id FROM notifications_sent WHERE user_id = ? AND channel = 'email' AND kind = 'digest' AND tender_id IN (${marks})`)
+      .bind(user.id, ...candidates.map((t) => t.id))
+      .all<{ tender_id: string }>(),
+    env.DB_USERS.prepare(`SELECT tender_id FROM app_reported WHERE user_id = ? AND tender_id IN (${marks})`)
+      .bind(user.id, ...candidates.map((t) => t.id))
+      .all<{ tender_id: string }>(),
+  ]);
+  const emailIds = new Set(emailSent.results.map((r) => r.tender_id));
+  const appIds = new Set(appSent.results.map((r) => r.tender_id));
+  const tenders = user.digest_enabled ? candidates.filter((t) => !emailIds.has(t.id)) : [];
+  const appTenders = user.notif_report_enabled ? candidates.filter((t) => !appIds.has(t.id)) : [];
+
+  // Rapport dans la cloche : mêmes AO et mêmes secteurs/régions (écran /alertes) que l'email, un seul message par jour.
+  if (appTenders.length > 0) await writeAppReport(env, user.id, appTenders);
   if (tenders.length === 0) return;
 
   // Nouveau format du rapport quotidien (30/09/2026) : urgences d'abord, résumés courts avec « Voir plus », désabonnement en un clic.
@@ -102,4 +113,24 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
       ).bind(user.id, t.id)
     )
   );
+}
+
+// Une notification « Rapport du jour » par utilisateur : le titre annonce le nombre d'AO et ceux qui ferment cette semaine,
+// le détail (les AO eux-mêmes) est relu dans db-tenders à l'ouverture.
+async function writeAppReport(env: Env, userId: string, tenders: Tender[]): Promise<void> {
+  const today = Date.now();
+  const soon = tenders.filter((t) => t.deadline_at && Date.parse(t.deadline_at) - today <= 7 * 86_400_000).length;
+  const n = tenders.length;
+  const title = `${n} nouveau${n > 1 ? "x" : ""} appel${n > 1 ? "s" : ""} d'offres pour toi`;
+  const body = soon > 0 ? `${soon} ferme${soon > 1 ? "nt" : ""} d'ici 7 jours.` : null;
+  await env.DB_USERS.batch([
+    env.DB_USERS.prepare(`INSERT INTO notifications (id, user_id, kind, title, body, data) VALUES (?, ?, 'daily_report', ?, ?, ?)`).bind(
+      crypto.randomUUID(),
+      userId,
+      title,
+      body,
+      JSON.stringify({ tenderIds: tenders.map((t) => t.id) })
+    ),
+    ...tenders.map((t) => env.DB_USERS.prepare(`INSERT OR IGNORE INTO app_reported (user_id, tender_id) VALUES (?, ?)`).bind(userId, t.id)),
+  ]);
 }

@@ -7,6 +7,7 @@ import { submitProfile } from "./onboarding";
 import { getOrganisation, updateOrganisation } from "./organisation";
 import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
 import { parseJsonBody } from "./parse-json";
+import { listInbox, markAllRead, markRead } from "./notifications";
 import { deleteImage, serveMedia, uploadImage } from "./media";
 
 export default {
@@ -67,6 +68,14 @@ export default {
     if (!auth) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
     }
+
+    if (request.method === "GET" && url.pathname === "/inbox") return listInbox(env, auth);
+    if (request.method === "POST" && url.pathname === "/inbox/read") {
+      const parsed = await parseJsonBody<{ type?: string; id?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return markRead(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/inbox/read-all") return markAllRead(env, auth);
 
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, auth);
     if (request.method === "PUT" && url.pathname === "/users/me") {

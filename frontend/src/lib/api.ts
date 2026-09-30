@@ -276,7 +276,7 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[]; prefer?: { sectors: string[]; regions: string[]; marketTypes: string[] } }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[]; ids?: string[]; prefer?: { sectors: string[]; regions: string[]; marketTypes: string[] } }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
@@ -286,6 +286,7 @@ export async function fetchTenders(
   if (extra?.publishedWithin !== undefined) params.set("publishedWithin", String(extra.publishedWithin));
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (extra?.buyers && extra.buyers.length > 0) params.set("buyers", extra.buyers.join(","));
+  if (extra?.ids && extra.ids.length > 0) params.set("ids", extra.ids.join(","));
   if (extra?.prefer) {
     if (extra.prefer.sectors.length > 0) params.set("prefSectors", extra.prefer.sectors.join(","));
     if (extra.prefer.regions.length > 0) params.set("prefRegions", extra.prefer.regions.join(","));
@@ -726,4 +727,31 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
   if (response.ok) return { ok: true };
   const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
   return { ok: false, message: data?.error?.message ?? "Impossible d'envoyer le signalement" };
+}
+
+// Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
+export interface InboxItem {
+  id: string;
+  type: "report" | "announcement";
+  title: string;
+  body: string | null;
+  link: string | null; // chemin interne (annonces)
+  tenderIds: string[]; // AO du rapport
+  createdAt: string; // UTC, « AAAA-MM-JJ hh:mm:ss »
+  read: boolean;
+}
+
+export async function fetchInbox(): Promise<{ items: InboxItem[]; unread: number }> {
+  const response = await fetch(`${API_URL}/api/inbox`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as { items: InboxItem[]; unread: number };
+}
+
+export async function markInboxRead(item?: Pick<InboxItem, "type" | "id">): Promise<void> {
+  await fetch(item ? `${API_URL}/api/inbox/read` : `${API_URL}/api/inbox/read-all`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: item ? JSON.stringify({ type: item.type, id: item.id }) : undefined,
+  }).catch(() => undefined);
 }

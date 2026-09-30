@@ -48,6 +48,7 @@ export interface SearchParams {
   prefSectors?: string[];
   prefRegions?: string[];
   prefProcurementTypes?: string[];
+  ids?: string[]; // identifiants précis (détail d'une notification)
   sources?: string[]; // slugs de sources (fiches publiques)
   buyers?: string[]; // slugs d'acheteurs (fiches publiques)
   sort?: "recent" | "deadline" | "popular" | "relevance";

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, Bookmark, Building2, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
-export type Tab = "pour-toi" | "mes-sources" | "enregistres";
+export type Tab = "pour-toi" | "notifications" | "mes-sources" | "enregistres";
 
 // Cadre de l'accueil connecté, inspiré de Facebook : barre du haut (logo, recherche, compte), raccourcis à gauche
 // (ordinateur), colonne de droite (grand écran) et barre du bas (mobile).
@@ -24,7 +24,7 @@ export default function AppLayout({
   onSearch: (value: string) => void;
   onLogout: () => void;
   right: ReactNode;
-  alertBadge?: number; // pastille de la cloche : nouveaux AO dans les sources suivies
+  alertBadge?: number; // pastille de la cloche : notifications non lues + nouveaux AO dans les sources suivies
   children: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -115,10 +115,12 @@ export default function AppLayout({
           </nav>
 
           <div className="flex items-center justify-end gap-2">
-            <a
-              href="/alertes"
-              aria-label={alertBadge > 0 ? `Mes alertes, ${alertBadge} nouveautés` : "Mes alertes"}
-              className="relative inline-flex h-10 w-10 items-center justify-center rounded-full bg-[#f0f3ee] text-ink hover:bg-line"
+            <button
+              type="button"
+              onClick={() => onTab("notifications")}
+              aria-label={alertBadge > 0 ? `Notifications, ${alertBadge} non lues` : "Notifications"}
+              aria-current={tab === "notifications" ? "page" : undefined}
+              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {alertBadge > 0 && (
@@ -126,7 +128,7 @@ export default function AppLayout({
                   {alertBadge > 99 ? "99+" : alertBadge}
                 </span>
               )}
-            </a>
+            </button>
             <div className="relative">
               <button
                 type="button"

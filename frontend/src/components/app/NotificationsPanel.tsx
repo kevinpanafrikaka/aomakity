@@ -1,0 +1,199 @@
+import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone } from "lucide-react";
+import TenderItem from "../TenderItem";
+import { fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
+import { daysUntil } from "../../lib/dates";
+
+// Page « Notifications » (30/09/2026). S'affiche dans la colonne centrale à la place du fil : rapport du jour (Pro et Entreprise)
+// et annonces d'AOMakity (tous les forfaits). Un clic sur une notification l'ouvre et la marque comme lue.
+
+function relative(createdAt: string): string {
+  const then = Date.parse(createdAt.replace(" ", "T") + "Z");
+  if (Number.isNaN(then)) return "";
+  const minutes = Math.max(0, Math.round((Date.now() - then) / 60000));
+  if (minutes < 60) return minutes <= 1 ? "À l'instant" : `Il y a ${minutes} min`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Il y a ${hours} h`;
+  const days = Math.round(hours / 24);
+  return days === 1 ? "Hier" : `Il y a ${days} j`;
+}
+
+export default function NotificationsPanel({
+  plan,
+  sourceById,
+  sourceNews,
+  onOpenSources,
+  onBack,
+  onUnread,
+}: {
+  plan: "free" | "pro" | "entreprise";
+  sourceById: Map<string, SourceProfile>;
+  sourceNews: number; // nouveaux AO dans les sources suivies (pastille historique de la cloche)
+  onOpenSources: () => void;
+  onBack: () => void;
+  onUnread: (count: number) => void;
+}) {
+  const [items, setItems] = useState<InboxItem[] | null>(null);
+  const [error, setError] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [tenders, setTenders] = useState<TenderCard[] | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const data = await fetchInbox();
+      setItems(data.items);
+      onUnread(data.unread);
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, [onUnread]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const opened = items?.find((i) => i.id === openId) ?? null;
+
+  useEffect(() => {
+    if (!opened || opened.type !== "report") {
+      setTenders(null);
+      return;
+    }
+    let cancelled = false;
+    setTenders(null);
+    fetchTenders(1, 60, undefined, undefined, { ids: opened.tenderIds, sort: "deadline" as const })
+      .then((page) => {
+        if (cancelled) return;
+        // Urgences d'abord (échéance dans 7 jours ou moins), puis les autres du plus récent au plus ancien.
+        const urgent = page.tenders.filter((t) => { const d = daysUntil(t.deadline_at); return d !== null && d <= 7; });
+        const rest = page.tenders.filter((t) => !urgent.includes(t));
+        setTenders([...urgent, ...rest]);
+      })
+      .catch(() => !cancelled && setTenders([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [opened]);
+
+  async function open(item: InboxItem) {
+    setOpenId(item.id);
+    if (!item.read) {
+      setItems((all) => all?.map((i) => (i.id === item.id ? { ...i, read: true } : i)) ?? null);
+      await markInboxRead(item);
+      void refresh();
+    }
+  }
+
+  async function readAll() {
+    setItems((all) => all?.map((i) => ({ ...i, read: true })) ?? null);
+    await markInboxRead();
+    void refresh();
+  }
+
+  const unread = items?.filter((i) => !i.read).length ?? 0;
+
+  if (opened) {
+    return (
+      <div>
+        <button type="button" onClick={() => setOpenId(null)} className="mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 text-sm font-semibold text-ink-soft hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Notifications
+        </button>
+        <div className="rounded-xl border border-line bg-white p-4">
+          <p className="text-xs font-semibold text-ink-soft">{relative(opened.createdAt)}</p>
+          <h2 className="mt-1 font-head text-xl font-bold text-ink">{opened.title}</h2>
+          {opened.body && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{opened.body}</p>}
+          {opened.type === "announcement" && opened.link && (
+            <a href={opened.link} className="mt-3 inline-flex min-h-11 items-center rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
+              Voir
+            </a>
+          )}
+        </div>
+        {opened.type === "report" && (
+          <div className="mt-3 space-y-4">
+            {tenders === null && (
+              <div className="flex justify-center py-8">
+                <LoaderCircle className="h-7 w-7 animate-spin text-lime" aria-label="Chargement" />
+              </div>
+            )}
+            {tenders?.length === 0 && <p className="rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Ces appels d'offres ne sont plus actifs.</p>}
+            {tenders?.map((tender) => (
+              <TenderItem key={tender.id} tender={tender} source={sourceById.get(tender.source)} onFollowChange={() => undefined} />
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={onBack} aria-label="Retour" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-white lg:hidden">
+            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+          </button>
+          <h1 className="font-head text-2xl font-bold text-ink">Notifications</h1>
+        </div>
+        {unread > 0 && (
+          <button type="button" onClick={() => void readAll()} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded px-3 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
+            <CheckCheck className="h-4 w-4" aria-hidden="true" /> Tout marquer comme lu
+          </button>
+        )}
+      </div>
+
+      {sourceNews > 0 && (
+        <button type="button" onClick={onOpenSources} className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 text-left hover:border-lime">
+          <Bell className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+          <span className="flex-1 text-[15px] font-semibold text-ink">{sourceNews} nouveau{sourceNews > 1 ? "x" : ""} dans les sources que tu suis</span>
+          <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden="true" />
+        </button>
+      )}
+
+      <ul className="mt-3 space-y-2">
+        {items?.map((item) => (
+          <li key={`${item.type}-${item.id}`}>
+            <button
+              type="button"
+              onClick={() => void open(item)}
+              className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0]"}`}
+            >
+              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f0f3ee] text-lime">
+                {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : "AOMakity"}</span>
+                <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
+                {item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
+                <span className="mt-1 block text-xs text-ink-soft">{relative(item.createdAt)}</span>
+              </span>
+              {!item.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" aria-label="Non lue" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {items === null && !error && (
+        <div className="flex justify-center py-10">
+          <LoaderCircle className="h-7 w-7 animate-spin text-lime" aria-label="Chargement" />
+        </div>
+      )}
+      {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
+      {items?.length === 0 && (
+        <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
+          <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
+          <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
+            {plan === "free"
+              ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Pro, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
+              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions (à régler dans Mes alertes)."}
+          </p>
+          {plan === "free" ? (
+            <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Pro</a>
+          ) : (
+            <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Mes alertes</a>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
