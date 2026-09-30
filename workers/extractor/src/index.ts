@@ -4,7 +4,7 @@ import { parse224Business } from "./parse/224business";
 import { parseJaoGuinee } from "./parse/jaoguinee";
 import { parseOboulot } from "./parse/oboulot";
 import { parseDgcmp } from "./parse/dgcmp";
-import { backfillTender } from "./backfill";
+import { backfillImages, backfillTender } from "./backfill";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
 // COLLECTORS côté collector (src/index.ts).
@@ -31,7 +31,7 @@ export default {
       }
       const tenderId = url.searchParams.get("tenderId");
       if (!tenderId) return new Response("tenderId manquant", { status: 400 });
-      const result = await backfillTender(env, tenderId);
+      const result = url.searchParams.get("mode") === "images" ? await backfillImages(env, tenderId) : await backfillTender(env, tenderId);
       return new Response(result);
     }
     return new Response("Not found", { status: 404 });

@@ -100,18 +100,49 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
 // Pas de PDF réel disponible (cas fréquent sur 224 Business) — les pages sont déjà des
 // images individuelles, donc pas besoin du rendu PDF→image que fait le worker ocr : on
 // OCRise directement ici via ai-gateway, et on envoie le texte déjà prêt à enrichment-queue.
-async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls: string[]): Promise<void> {
-  const texts: string[] = [];
+// Type réel d'une image d'après ses premiers octets (jamais le Content-Type annoncé par la source).
+function imageKind(bytes: Uint8Array): { ext: string; type: string } | null {
+  if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
+  if (bytes.length > 12 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { ext: "png", type: "image/png" };
+  if (bytes.length > 12 && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return { ext: "webp", type: "image/webp" };
+  return null;
+}
+
+// Télécharge les pages d'une annonce en images et les conserve dans makony-pdfs (images/{source}/{id}/{n}.{ext}).
+// Renvoie les clés dans l'ordre des pages, et les octets pour l'OCR. Une page manquante n'invalide pas les autres.
+export async function saveImages(env: Env, source: string, id: string, imageUrls: string[]): Promise<Array<{ key: string; bytes: ArrayBuffer }>> {
+  const saved: Array<{ key: string; bytes: ArrayBuffer }> = [];
   for (const imageUrl of imageUrls) {
-    const imageResponse = await fetch(imageUrl);
-    if (!imageResponse.ok) continue; // une page manquante ne doit pas faire échouer tout le document
-    const imageBytes = await imageResponse.arrayBuffer();
-    const text = await ocrImage(env, imageBytes);
+    const response = await fetch(imageUrl);
+    if (!response.ok) continue;
+    const bytes = await response.arrayBuffer();
+    const kind = imageKind(new Uint8Array(bytes));
+    if (!kind) continue;
+    const key = `images/${source}/${id}/${saved.length + 1}.${kind.ext}`;
+    await env.PDFS.put(key, bytes, { httpMetadata: { contentType: kind.type } });
+    saved.push({ key, bytes });
+  }
+  return saved;
+}
+
+// Pas de PDF réel disponible (cas fréquent sur 224 Business) — les pages sont déjà des
+// images individuelles, donc pas besoin du rendu PDF→image que fait le worker ocr : on
+// OCRise directement ici via ai-gateway, et on envoie le texte déjà prêt à enrichment-queue.
+// Les images sont conservées (elles s'affichent sur la carte) ainsi que le texte lu.
+async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls: string[]): Promise<void> {
+  const images = await saveImages(env, tender.source, tender.id, imageUrls);
+  const texts: string[] = [];
+  for (const image of images) {
+    const text = await ocrImage(env, image.bytes);
     if (text.trim()) texts.push(text.trim());
   }
   const ocrText = texts.join("\n\n");
 
-  if (!(await insertTenderRow(env, tender, null, null))) return;
+  const opportunity = await insertTenderRow(env, tender, null, null);
+  await env.DB.prepare(`UPDATE tenders SET image_keys = ?, source_text = ? WHERE id = ?`)
+    .bind(images.length > 0 ? JSON.stringify(images.map((i) => i.key)) : null, ocrText ? ocrText.slice(0, 30000) : null, tender.id)
+    .run();
+  if (!opportunity) return;
 
   // pdfKey n'a pas de sens ici (pas de PDF) — ignoré par enrichment dès que ocrText est
   // fourni (voir enrichment/src/enrich.ts), donc une chaîne vide suffit.

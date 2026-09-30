@@ -2,7 +2,7 @@ import type { Env } from "./types";
 import { authenticate } from "./auth-middleware";
 import { listTenders } from "./list";
 import { getTenderDetail } from "./detail";
-import { getTenderPdf } from "./pdf";
+import { getTenderImage, getTenderPdf } from "./pdf";
 import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
@@ -89,6 +89,10 @@ export default {
 
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders") {
       return getTenderDetail(env, segments[1] as string, await authenticate(request, env));
+    }
+
+    if (request.method === "GET" && segments.length === 4 && segments[0] === "tenders" && segments[2] === "images") {
+      return getTenderImage(env, segments[1] as string, segments[3] as string);
     }
 
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "pdf") {

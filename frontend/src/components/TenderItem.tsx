@@ -6,6 +6,7 @@ import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
 import Countdown from "./Countdown";
+import ImageGallery from "./ImageGallery";
 import { isRecent, timeAgo } from "../lib/dates";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -189,6 +190,7 @@ export default function TenderItem({
         )}
 
         {tender.summary && <Summary text={tender.summary} />}
+        {(tender.image_count ?? 0) > 0 && <ImageGallery tenderId={tender.id} count={tender.image_count ?? 0} title={tender.title} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}

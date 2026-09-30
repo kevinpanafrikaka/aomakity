@@ -1,6 +1,6 @@
 import { setSessionHint } from "./session";
 
-const API_URL = import.meta.env.VITE_API_URL as string;
+export const API_URL = import.meta.env.VITE_API_URL as string;
 
 export interface TenderSummary {
   id: string;
@@ -245,6 +245,7 @@ export interface TenderCard {
   deadline_at: string | null;
   source_url: string | null;
   pdf_url: string | null; // clé de stockage du PDF ; sert seulement à savoir s'il existe
+  image_count?: number; // pages de l'annonce conservées en images (224 Business)
   source: string;
   stats: TenderStats;
   saved?: boolean; // présent seulement quand l'utilisateur est connecté

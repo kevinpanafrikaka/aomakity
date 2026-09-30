@@ -1,5 +1,6 @@
 import type { Env } from "./types";
 import { ocrImage } from "./ai-gateway-client";
+import { saveImages } from "./store";
 import { decodeHtmlEntities } from "./decode-entities";
 
 // Backfill ponctuel (28/09/2026) pour les tenders déjà enrichis avant l'amélioration du
@@ -96,4 +97,25 @@ export async function backfillTender(env: Env, tenderId: string): Promise<string
   }
 
   return `source non gérée pour backfill sans pdf_url : ${tender.source}`;
+}
+
+// Rattrapage du 30/09/2026 : les annonces 224 Business en galerie d'images déjà collectées avaient vu leurs images jetées
+// après l'OCR. On les retélécharge depuis le HTML brut (makony-raw) et on les conserve, sans relancer résumé ni OCR.
+export async function backfillImages(env: Env, tenderId: string): Promise<string> {
+  const tender = await env.DB.prepare("SELECT id, source, pdf_url, image_keys FROM tenders WHERE id = ?")
+    .bind(tenderId)
+    .first<TenderRow & { image_keys: string | null }>();
+  if (!tender) return "tender introuvable";
+  if (tender.image_keys) return "images déjà conservées";
+  if (tender.source !== "src_224business" || tender.pdf_url) return "pas une annonce 224 Business en images";
+  const rawPage = await env.DB.prepare("SELECT r2_key FROM raw_pages WHERE id = ?").bind(tenderId).first<{ r2_key: string }>();
+  if (!rawPage) return "aucune ligne raw_pages";
+  const object = await env.RAW.get(rawPage.r2_key);
+  if (!object) return `objet R2 introuvable : ${rawPage.r2_key}`;
+  const pageImages = findPageImages(extractSingleContent(await object.text()));
+  if (pageImages.length === 0) return "aucune image dans le HTML brut";
+  const images = await saveImages(env, tender.source, tender.id, pageImages);
+  if (images.length === 0) return "aucune image téléchargeable (annonce retirée ?)";
+  await env.DB.prepare("UPDATE tenders SET image_keys = ? WHERE id = ?").bind(JSON.stringify(images.map((i) => i.key)), tender.id).run();
+  return `${images.length} image(s) conservée(s)`;
 }
