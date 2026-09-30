@@ -83,14 +83,31 @@ export interface SummaryResult {
 // (le nom d'un acheteur régional le mentionne souvent, ex. "Direction Préfectorale de la
 // Santé de Kindia") et, s'il est déjà connu, évite de redemander son extraction à l'IA.
 export async function summarizeAndClassify(env: Env, text: string, existingBuyer: string | null): Promise<SummaryResult> {
-  const prompt = buildPrompt(text, existingBuyer);
-  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
-  const result = parseResponse(data.text, existingBuyer);
   // Contrôle du 30/09/2026 : un résumé d'AO JAO annonçait une date limite (24/02/2024) absente du document. Toute date
-  // écrite dans le résumé doit figurer dans le texte source, sinon on échoue (la file réessaie) plutôt que de l'enregistrer.
+  // écrite dans le résumé doit figurer dans le texte source.
+  // Correctif du soir même : lever une erreur ne servait à rien, car ai-gateway met les réponses en cache par prompt — les
+  // 3 réessais de la file recevaient la MÊME réponse fautive et le message était abandonné (AO bloqué sans résumé, vu sur
+  // src_jaoguinee_7734). On redemande donc avec un prompt différent (la date fautive est interdite, ce qui contourne le
+  // cache) ; si l'IA s'obstine, on retire du résumé les phrases qui citent la date inventée plutôt que de bloquer l'AO.
   const sourceDates = datesIn(text);
-  const invented = [...datesIn(result.summary)].filter((d) => !sourceDates.has(d));
-  if (invented.length > 0) throw new Error(`Réponse IA : date absente du document (${invented[0]}) : ${result.summary.slice(0, 100)}`);
+  const inventedIn = (summary: string) => [...datesIn(summary)].filter((d) => !sourceDates.has(d));
+  const ask = async (extra: string) => {
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt: buildPrompt(text, existingBuyer) + extra, caller: "enrichment" });
+    return parseResponse(data.text, existingBuyer);
+  };
+
+  let result = await ask("");
+  let invented = inventedIn(result.summary);
+  if (invented.length > 0) {
+    result = await ask(`\n\nRAPPEL : ta réponse précédente citait la date ${invented.join(", ")}, qui n'apparaît pas dans le document. N'écris aucune date absente du texte.`);
+    invented = inventedIn(result.summary);
+  }
+  if (invented.length > 0) {
+    // Dernier recours : on garde les phrases sans date inventée. Une date limite déjà rejetée par plausibleDeadline n'est pas enregistrée.
+    const kept = result.summary.split(/(?<=[.!?])\s+/).filter((sentence) => inventedIn(sentence).length === 0).join(" ").trim();
+    if (!kept) throw new Error(`Réponse IA : date absente du document (${invented[0]}) : ${result.summary.slice(0, 100)}`);
+    result = { ...result, summary: kept };
+  }
   return result;
 }
 
