@@ -65,9 +65,10 @@ export async function deleteImage(env: Env, auth: AuthedUser, target: Target): P
   return Response.json({ ok: true });
 }
 
+// Les logos des fiches acheteurs (buyers/<slug>/<hash>.ext) sont posés par un script, jamais par un utilisateur.
 // Lecture publique (les images de profil s'affichent dans <img>). Les clés contiennent un identifiant aléatoire :
 // changer d'image change l'adresse, donc cache d'un an sans risque.
-const KEY_PATTERN = /^avatars\/(users|companies)\/[A-Za-z0-9-]{8,64}\/[a-f0-9]{16}\.(png|jpg|webp)$/;
+const KEY_PATTERN = /^avatars\/(users|companies)\/[A-Za-z0-9-]{8,64}\/[a-f0-9]{16}\.(png|jpg|webp)$|^buyers\/[a-z0-9-]{2,80}\/[a-f0-9]{16}\.(png|jpg|webp)$/;
 
 export async function serveMedia(env: Env, key: string): Promise<Response> {
   if (!KEY_PATTERN.test(key)) return new Response("Introuvable", { status: 404 });
