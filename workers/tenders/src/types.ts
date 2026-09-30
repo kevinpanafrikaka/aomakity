@@ -44,6 +44,10 @@ export interface SearchParams {
   sectors?: string[];
   regions?: string[];
   procurementTypes?: string[];
+  // Profil de l'utilisateur : ne filtre pas, classe en premier ce qui correspond (tri « relevance », fusion Pour toi / Tous).
+  prefSectors?: string[];
+  prefRegions?: string[];
+  prefProcurementTypes?: string[];
   sources?: string[]; // slugs de sources (fiches publiques)
   buyers?: string[]; // slugs d'acheteurs (fiches publiques)
   sort?: "recent" | "deadline" | "popular" | "relevance";

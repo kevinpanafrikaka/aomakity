@@ -47,6 +47,9 @@ export function parseSearchParams(url: URL): SearchParams {
     sectors: listParam(url, "sectors"),
     regions: listParam(url, "regions"),
     procurementTypes: listParam(url, "procurementTypes"),
+    prefSectors: listParam(url, "prefSectors"),
+    prefRegions: listParam(url, "prefRegions"),
+    prefProcurementTypes: listParam(url, "prefProcurementTypes"),
     sources: listParam(url, "sources"),
     buyers: listParam(url, "buyers"),
     sort: parseSort(url.searchParams.get("sort")),
@@ -147,13 +150,20 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
       ? (await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>()).results.map((r) => r.source_id)
       : [];
     const followedScore = followed.length > 0 ? `(CASE WHEN source IN (${followed.map(() => "?").join(",")}) THEN 3 ELSE 0 END)` : "0";
-    orderBy = `${followedScore}
+    // Profil d'abord : un AO « correspond » si, pour chaque dimension renseignée dans le profil, sa valeur en fait partie
+    // (une région « National » convient à toute région). Sans profil, tout correspond et l'ordre ne change pas.
+    const inList = (column: string, values: string[] | undefined, national = false) =>
+      values && values.length > 0 ? `(${column} IN (${values.map(() => "?").join(",")})${national ? ` OR ${column} = 'National'` : ""})` : "1";
+    const profileMatch = `(CASE WHEN ${inList("sector", params.prefSectors)} AND ${inList("region", params.prefRegions, true)} AND ${inList("procurement_type", params.prefProcurementTypes)} THEN 1 ELSE 0 END) DESC,`;
+    const profileBindings = [...(params.prefSectors ?? []), ...(params.prefRegions ?? []), ...(params.prefProcurementTypes ?? [])];
+    orderBy = `${profileMatch}
+      ${followedScore}
       + (CASE WHEN deadline_at IS NOT NULL AND date(deadline_at) BETWEEN date('now') AND date('now', '+3 days') THEN 3
               WHEN deadline_at IS NOT NULL AND date(deadline_at) BETWEEN date('now') AND date('now', '+7 days') THEN 1.5 ELSE 0 END)
       + (CASE WHEN date(published_at) >= date('now', '-3 days') THEN 2 WHEN date(published_at) >= date('now', '-7 days') THEN 1 ELSE 0 END)
       + MIN(2, 0.5 * (SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?))
       DESC, published_at DESC`;
-    orderBindings = [...followed, weekAgo];
+    orderBindings = [...profileBindings, ...followed, weekAgo];
   }
 
   const [rows, count] = await Promise.all([

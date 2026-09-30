@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { type Tab } from "../components/app/AppLayout";
@@ -27,8 +27,7 @@ import {
 const PAGE_SIZE = 10;
 
 const TABS: Array<[Tab, string]> = [
-  ["pour-toi", "Pour toi"],
-  ["tous", "Tous"],
+  ["pour-toi", "Appels d'offres"],
   ["mes-sources", "Mes sources"],
   ["enregistres", "Favoris"],
 ];
@@ -119,12 +118,12 @@ export default function AppPage() {
           return;
         }
 
-        // Profil seulement dans « Pour toi » et hors recherche ; un filtre manuel remplace la dimension du profil.
+        // Profil : ne filtre plus, il classe en premier ce qui correspond (les autres suivent) ; seuls les filtres manuels restreignent.
         const fromProfile = tab === "pour-toi" && !query;
         const criteria = {
-          sectors: filters.sector ? [filters.sector] : fromProfile ? me.sectors : [],
-          regions: filters.region ? [filters.region] : fromProfile ? me.regions : [],
-          marketTypes: filters.type ? [filters.type] : fromProfile ? me.marketTypes : [],
+          sectors: filters.sector ? [filters.sector] : [],
+          regions: filters.region ? [filters.region] : [],
+          marketTypes: filters.type ? [filters.type] : [],
         };
         const extra = {
           q: query || undefined,
@@ -133,6 +132,7 @@ export default function AppPage() {
           deadlineWithin: filters.deadline === "7" || filters.deadline === "30" ? Number(filters.deadline) : undefined,
           publishedWithin: filters.published === "today" ? 0 : undefined,
           includeClosed: filters.deadline === "closed",
+          prefer: fromProfile ? { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes } : undefined,
         };
 
         let slugs: string[] | undefined = sourceFilter ? [sourceFilter] : undefined;
@@ -225,6 +225,16 @@ export default function AppPage() {
     );
   }
 
+  // Séparateur du fil « Appels d'offres » : premier AO hors profil, seulement si le fil est classé par pertinence et qu'il y a
+  // du profil renseigné ET au moins un AO du profil avant (même règle que le tri côté serveur).
+  const hasProfile = me.sectors.length + me.regions.length + me.marketTypes.length > 0;
+  const inProfile = (t: (typeof tenders)[number]) =>
+    (me.sectors.length === 0 || (!!t.sector && me.sectors.includes(t.sector))) &&
+    (me.regions.length === 0 || (!!t.region && (t.region === "National" || me.regions.includes(t.region)))) &&
+    (me.marketTypes.length === 0 || (!!t.procurement_type && me.marketTypes.includes(t.procurement_type)));
+  const separate = tab === "pour-toi" && !query && hasProfile && filters.sort === "auto";
+  const firstOutside = separate ? tenders.findIndex((t) => !inProfile(t)) : -1;
+
   const heading = query
     ? `Résultats pour « ${query} »`
     : tab === "pour-toi"
@@ -233,12 +243,10 @@ export default function AppPage() {
   const subtitle = query
     ? "Recherche dans tous les appels d'offres actifs."
     : tab === "pour-toi"
-      ? "Les appels d'offres actifs qui correspondent à ton profil."
-      : tab === "tous"
-        ? "Tous les appels d'offres actifs collectés par AOMakity."
-        : tab === "mes-sources"
-          ? "Les appels d'offres des sources que tu suis."
-          : "Les appels d'offres que tu as enregistrés.";
+      ? "Tous les appels d'offres actifs, ceux de ton profil en premier."
+      : tab === "mes-sources"
+        ? "Les appels d'offres des sources que tu suis."
+        : "Les appels d'offres que tu as enregistrés.";
 
   return (
     <AppLayout
@@ -404,13 +412,20 @@ export default function AppPage() {
       )}
 
       <div className="mt-3 space-y-4">
-        {tenders.map((tender) => (
-          <TenderItem
-            key={tender.id}
-            tender={tender}
-            source={sourceById.get(tender.source)}
-            onFollowChange={(slug, following) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following } : s)))}
-          />
+        {tenders.map((tender, index) => (
+          <Fragment key={tender.id}>
+            {index === firstOutside && (
+              <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
+                <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres appels d'offres actifs, hors de tes secteurs, régions ou types.</p>
+              </div>
+            )}
+            <TenderItem
+              tender={tender}
+              source={sourceById.get(tender.source)}
+              onFollowChange={(slug, following) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following } : s)))}
+            />
+          </Fragment>
         ))}
       </div>
 
@@ -421,23 +436,20 @@ export default function AppPage() {
             {query && "Aucun appel d'offres ne correspond à cette recherche."}
             {!query && tab === "mes-sources" && "Tu ne suis aucune source pour le moment, ou elles n'ont pas d'appel d'offres actif."}
             {!query && tab === "enregistres" && "Tu n'as encore rien enregistré. Utilise « Enregistrer » sur un appel d'offres pour le retrouver ici."}
-            {!query && (tab === "pour-toi" || tab === "tous") && "Aucun appel d'offres actif ne correspond à ces critères. Nous en collectons chaque jour."}
+            {!query && tab === "pour-toi" && "Aucun appel d'offres actif ne correspond à ces critères. Nous en collectons chaque jour."}
           </p>
           {tab === "mes-sources" && (
             <a href="/sources" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">
               Choisir des sources à suivre
             </a>
           )}
-          {tab === "pour-toi" && !query && (
+          {tab === "pour-toi" && !query && JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
             <button
               type="button"
-              onClick={() => {
-                setTab("tous");
-                setFilters(NO_FILTERS);
-              }}
+              onClick={() => setFilters(NO_FILTERS)}
               className="mt-4 min-h-11 cursor-pointer rounded px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime"
             >
-              Voir tous les appels d'offres
+              Retirer les filtres
             </button>
           )}
         </div>

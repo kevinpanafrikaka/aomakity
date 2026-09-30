@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, Bookmark, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
-export type Tab = "pour-toi" | "tous" | "mes-sources" | "enregistres";
+export type Tab = "pour-toi" | "mes-sources" | "enregistres";
 
 // Cadre de l'accueil connecté, inspiré de Facebook : barre du haut (logo, recherche, compte), raccourcis à gauche
 // (ordinateur), colonne de droite (grand écran) et barre du bas (mobile).
@@ -43,8 +43,7 @@ export default function AppLayout({
   }
 
   const shortcuts: Array<{ tab: Tab; label: string; Icon: typeof House }> = [
-    { tab: "pour-toi", label: "Pour toi", Icon: House },
-    { tab: "tous", label: "Tous les appels d'offres", Icon: Search },
+    { tab: "pour-toi", label: "Appels d'offres", Icon: House },
     { tab: "mes-sources", label: "Mes sources", Icon: Rss },
     { tab: "enregistres", label: "Favoris", Icon: Bookmark },
   ];
@@ -86,7 +85,7 @@ export default function AppLayout({
 
           <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
             {[
-              { label: "Accueil", Icon: House, active: tab === "pour-toi" || tab === "tous", onClick: () => onTab("pour-toi") },
+              { label: "Accueil", Icon: House, active: tab === "pour-toi", onClick: () => onTab("pour-toi") },
               { label: "Mes sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
               { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
             ].map(({ label, Icon, active, onClick }) => (
@@ -215,7 +214,7 @@ export default function AppLayout({
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
-            { label: "Accueil", Icon: House, active: tab === "pour-toi" || tab === "tous", onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { label: "Accueil", Icon: House, active: tab === "pour-toi", onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
             { label: "Recherche", Icon: Search, active: false, onClick: focusSearch },
             { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
             { label: "Sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },

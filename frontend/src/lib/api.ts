@@ -273,7 +273,7 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[] }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[]; prefer?: { sectors: string[]; regions: string[]; marketTypes: string[] } }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
@@ -283,6 +283,11 @@ export async function fetchTenders(
   if (extra?.publishedWithin !== undefined) params.set("publishedWithin", String(extra.publishedWithin));
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
   if (extra?.buyers && extra.buyers.length > 0) params.set("buyers", extra.buyers.join(","));
+  if (extra?.prefer) {
+    if (extra.prefer.sectors.length > 0) params.set("prefSectors", extra.prefer.sectors.join(","));
+    if (extra.prefer.regions.length > 0) params.set("prefRegions", extra.prefer.regions.join(","));
+    if (extra.prefer.marketTypes.length > 0) params.set("prefProcurementTypes", extra.prefer.marketTypes.join(","));
+  }
   if (filters) {
     if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
     if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
