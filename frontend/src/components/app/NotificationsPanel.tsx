@@ -26,6 +26,8 @@ export default function NotificationsPanel({
   onOpenSources,
   onBack,
   onUnread,
+  openId,
+  onOpened,
 }: {
   plan: "free" | "pro" | "entreprise";
   sourceById: Map<string, SourceProfile>;
@@ -33,10 +35,12 @@ export default function NotificationsPanel({
   onOpenSources: () => void;
   onBack: () => void;
   onUnread: (count: number) => void;
+  openId?: string | null; // notification à ouvrir d'office (clic sur la notification de l'appareil)
+  onOpened?: () => void;
 }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [error, setError] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
 
   const refresh = useCallback(async () => {
@@ -54,7 +58,16 @@ export default function NotificationsPanel({
     void refresh();
   }, [refresh]);
 
-  const opened = items?.find((i) => i.id === openId) ?? null;
+  const opened = items?.find((i) => i.id === openedId) ?? null;
+
+  // Ouverture demandée par le clic sur une notification de l'appareil : dès que la liste est chargée, on ouvre celle-là (elle passe en lue).
+  useEffect(() => {
+    if (!openId || !items) return;
+    const target = items.find((i) => i.id === openId);
+    if (target) void open(target);
+    onOpened?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openId, items]);
 
   useEffect(() => {
     if (!opened || opened.type === "announcement") {
@@ -78,7 +91,7 @@ export default function NotificationsPanel({
   }, [opened]);
 
   async function open(item: InboxItem) {
-    setOpenId(item.id);
+    setOpenedId(item.id);
     if (!item.read) {
       setItems((all) => all?.map((i) => (i.id === item.id ? { ...i, read: true } : i)) ?? null);
       await markInboxRead(item);
@@ -97,7 +110,7 @@ export default function NotificationsPanel({
   if (opened) {
     return (
       <div>
-        <button type="button" onClick={() => setOpenId(null)} className="mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 text-sm font-semibold text-ink-soft hover:text-ink">
+        <button type="button" onClick={() => setOpenedId(null)} className="mb-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 text-sm font-semibold text-ink-soft hover:text-ink">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Notifications
         </button>
         <div className="rounded-xl border border-line bg-white p-4">

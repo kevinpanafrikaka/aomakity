@@ -124,9 +124,10 @@ async function writeAppReport(env: Env, userId: string, tenders: Tender[]): Prom
   const n = tenders.length;
   const title = `${n} nouveau${n > 1 ? "x" : ""} appel${n > 1 ? "s" : ""} d'offres pour toi`;
   const body = soon > 0 ? `${soon} ferme${soon > 1 ? "nt" : ""} d'ici 7 jours.` : null;
+  const notificationId = crypto.randomUUID();
   await env.DB_USERS.batch([
     env.DB_USERS.prepare(`INSERT INTO notifications (id, user_id, kind, title, body, data) VALUES (?, ?, 'daily_report', ?, ?, ?)`).bind(
-      crypto.randomUUID(),
+      notificationId,
       userId,
       title,
       body,
@@ -134,5 +135,5 @@ async function writeAppReport(env: Env, userId: string, tenders: Tender[]): Prom
     ),
     ...tenders.map((t) => env.DB_USERS.prepare(`INSERT OR IGNORE INTO app_reported (user_id, tender_id) VALUES (?, ?)`).bind(userId, t.id)),
   ]);
-  await pushToUser(env, userId, { title, body: body ?? "Ouvre AOMakity pour les voir.", url: "/app", tag: "daily-report" });
+  await pushToUser(env, userId, { title, body: body ?? "Ouvre AOMakity pour les voir.", url: `/app?notif=${notificationId}`, tag: "daily-report" });
 }

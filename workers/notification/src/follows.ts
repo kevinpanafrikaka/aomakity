@@ -56,12 +56,14 @@ export async function notifyFollowers(env: Env, tender: Tender): Promise<Map<str
     reasons.set(user.id, list);
 
     const title = viaBuyer && buyerName ? `${buyerName} a lancé un nouvel appel d'offres` : `${sourceName} a publié un nouvel appel d'offres`;
-    await env.DB_USERS.prepare(
+    const notificationId = crypto.randomUUID();
+    const inserted = await env.DB_USERS.prepare(
       `INSERT OR IGNORE INTO notifications (id, user_id, kind, title, body, data, tender_id) VALUES (?, ?, 'followed', ?, ?, ?, ?)`
     )
-      .bind(crypto.randomUUID(), user.id, title, tenderTitle, JSON.stringify({ tenderIds: [tender.id], reasons: list }), tender.id)
+      .bind(notificationId, user.id, title, tenderTitle, JSON.stringify({ tenderIds: [tender.id], reasons: list }), tender.id)
       .run();
-    await pushToUser(env, user.id, { title, body: tenderTitle, url: "/app", tag: `tender-${tender.id}` });
+    // Un doublon (notification déjà créée) n'est pas renvoyé sur l'appareil. Le clic ouvre cette notification dans l'application.
+    if (inserted.meta.changes > 0) await pushToUser(env, user.id, { title, body: tenderTitle, url: `/app?notif=${notificationId}`, tag: `tender-${tender.id}` });
   }
   return reasons;
 }

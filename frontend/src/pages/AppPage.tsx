@@ -52,7 +52,8 @@ function DayIcon({ hour }: { hour: number }) {
 
 export default function AppPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search: locationSearch } = useLocation();
+  const [openNotif, setOpenNotif] = useState<string | null>(null); // notification à ouvrir (clic sur une notification de l'appareil)
   const section = sectionOf(pathname);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
@@ -107,6 +108,26 @@ export default function AppPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [section]);
+
+  // Clic sur une notification de l'appareil : /app?notif=<id> ouvre la page Notifications sur cette notification.
+  useEffect(() => {
+    const id = new URLSearchParams(locationSearch).get("notif");
+    if (!id) return;
+    setOpenNotif(id);
+    setTab("notifications");
+    navigate("/app", { replace: true });
+  }, [locationSearch, navigate]);
+
+  // Application déjà ouverte : le service worker lui demande d'aller à l'adresse de la notification (sans recharger).
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; url?: string } | null;
+      if (data?.type === "open" && typeof data.url === "string" && data.url.startsWith("/")) navigate(data.url);
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
+  }, [navigate]);
 
   // Pastille de la cloche : notifications non lues dès l'ouverture de la page.
   useEffect(() => {
@@ -382,6 +403,8 @@ export default function AppPage() {
           onOpenSources={() => setTab("mes-sources")}
           onBack={() => setTab("pour-toi")}
           onUnread={setUnread}
+          openId={openNotif}
+          onOpened={() => setOpenNotif(null)}
         />
       ) : (
         <>

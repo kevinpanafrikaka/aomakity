@@ -29,7 +29,8 @@ self.addEventListener("notificationclick", (event) => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
       for (const client of windows) {
         if ("focus" in client) {
-          client.navigate(target).catch(() => undefined);
+          // Application déjà ouverte : on lui demande d'aller au bon endroit (sans recharger la page), puis on la met au premier plan.
+          client.postMessage({ type: "open", url: target.slice(self.location.origin.length) });
           return client.focus();
         }
       }

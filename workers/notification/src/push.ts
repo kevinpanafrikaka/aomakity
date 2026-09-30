@@ -51,6 +51,6 @@ export async function pushAnnouncements(env: Env): Promise<void> {
   for (const announcement of fresh) {
     await env.DB_USERS.prepare(`UPDATE announcements SET pushed_at = datetime('now') WHERE id = ?`).bind(announcement.id).run();
     const { results: devices } = await env.DB_USERS.prepare(`SELECT id, endpoint, p256dh, auth FROM push_subscriptions ORDER BY created_at LIMIT 40`).all<PushSubscriptionRow>();
-    await pushToDevices(env, devices, { title: announcement.title, body: announcement.body, url: announcement.link ?? "/app", tag: `announcement-${announcement.id}` });
+    await pushToDevices(env, devices, { title: announcement.title, body: announcement.body, url: announcement.link ?? `/app?notif=${encodeURIComponent(announcement.id)}`, tag: `announcement-${announcement.id}` });
   }
 }
