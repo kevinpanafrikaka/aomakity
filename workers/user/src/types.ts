@@ -70,6 +70,7 @@ export interface UpdateAlertsRequest {
   instantEmail?: boolean; // alerte instantanée par email (Entreprise)
   reportInApp?: boolean; // rapport du jour dans la cloche
   followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
+  remindersInApp?: boolean; // rappel d'échéance des favoris, dans la cloche
 }
 
 // Formulaire de profil complet (voir onboarding.ts et docs/formulaire-profil.md).

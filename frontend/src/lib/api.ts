@@ -448,6 +448,7 @@ export interface AlertsSettings {
   instantEmail?: boolean; // alerte instantanée par email (Entreprise)
   reportInApp?: boolean; // rapport du jour dans la cloche
   followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
+  remindersInApp?: boolean; // rappel d'échéance des favoris, dans la cloche
 }
 
 export interface MyFollow {
@@ -770,7 +771,7 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
 // Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
 export interface InboxItem {
   id: string;
-  type: "report" | "follow" | "announcement";
+  type: "report" | "follow" | "reminder" | "announcement";
   title: string;
   body: string | null;
   link: string | null; // chemin interne (annonces)

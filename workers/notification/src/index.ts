@@ -2,6 +2,7 @@ import type { Env, NotificationQueueMessage } from "./types";
 import { handleNewTender } from "./handle-new-tender";
 import { runDigest } from "./digest";
 import { runDailyDigest } from "./daily-digest";
+import { runFavoriteReminders } from "./favorite-reminders";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
@@ -92,6 +93,12 @@ export default {
         await runDigest(env);
       } catch (err) {
         console.log(JSON.stringify({ level: "error", worker: "notification", message: `digest: ${String(err)}` }));
+      }
+      // Rappel d'échéance des favoris dans la cloche (Pro et Entreprise), même cron du matin.
+      try {
+        await runFavoriteReminders(env);
+      } catch (err) {
+        console.log(JSON.stringify({ level: "error", worker: "notification", message: `favorite-reminders: ${String(err)}` }));
       }
       return;
     }

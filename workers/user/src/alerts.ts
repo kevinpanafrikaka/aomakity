@@ -9,9 +9,9 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
   const [sectors, regions, user] = await Promise.all([
     env.DB.prepare(`SELECT sector FROM alert_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM alert_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
-    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled FROM users WHERE id = ?`)
+    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled, notif_reminders_enabled FROM users WHERE id = ?`)
       .bind(auth.userId)
-      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number }>(),
+      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number; notif_reminders_enabled: number }>(),
   ]);
 
   return Response.json({
@@ -25,6 +25,7 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
       instantEmail: (user?.instant_enabled ?? 1) === 1,
       reportInApp: (user?.notif_report_enabled ?? 1) === 1,
       followsInApp: (user?.notif_follows_enabled ?? 1) === 1,
+      remindersInApp: (user?.notif_reminders_enabled ?? 1) === 1,
     },
   });
 }
@@ -85,8 +86,9 @@ export async function updateAlerts(env: Env, auth: AuthedUser, body: UpdateAlert
     statements.push(
       env.DB.prepare(
         `UPDATE users SET digest_enabled = COALESCE(?, digest_enabled), notif_report_enabled = COALESCE(?, notif_report_enabled),
-           notif_follows_enabled = COALESCE(?, notif_follows_enabled), instant_enabled = COALESCE(?, instant_enabled) WHERE id = ?`
-      ).bind(flag(body.digestEmail), flag(body.reportInApp), flag(body.followsInApp), auth.plan === "entreprise" ? flag(body.instantEmail) : null, auth.userId)
+           notif_follows_enabled = COALESCE(?, notif_follows_enabled), instant_enabled = COALESCE(?, instant_enabled),
+           notif_reminders_enabled = COALESCE(?, notif_reminders_enabled) WHERE id = ?`
+      ).bind(flag(body.digestEmail), flag(body.reportInApp), flag(body.followsInApp), auth.plan === "entreprise" ? flag(body.instantEmail) : null, flag(body.remindersInApp), auth.userId)
     );
   }
 

@@ -54,6 +54,7 @@ export default function AlertesPage() {
   const [instantEmail, setInstantEmail] = useState(true);
   const [reportInApp, setReportInApp] = useState(true);
   const [followsInApp, setFollowsInApp] = useState(true);
+  const [remindersInApp, setRemindersInApp] = useState(true);
   const [follows, setFollows] = useState<{ sources: MyFollow[]; buyers: MyFollow[] }>({ sources: [], buyers: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -74,6 +75,7 @@ export default function AlertesPage() {
           setInstantEmail(alerts.instantEmail ?? true);
           setReportInApp(alerts.reportInApp ?? true);
           setFollowsInApp(alerts.followsInApp ?? true);
+          setRemindersInApp(alerts.remindersInApp ?? true);
         }
         if (myFollows) setFollows(myFollows);
         setLoading(false);
@@ -102,7 +104,7 @@ export default function AlertesPage() {
     setSaving(true);
     setMessage(null);
     try {
-      await saveAlerts({ sectors, regions, digestHour: hour, digestEmail, instantEmail, reportInApp, followsInApp });
+      await saveAlerts({ sectors, regions, digestHour: hour, digestEmail, instantEmail, reportInApp, followsInApp, remindersInApp });
       setMessage({
         kind: "ok",
         text: plan === "free" ? "Préférences enregistrées. Passe en Pro pour recevoir les alertes." : "Alertes enregistrées.",
@@ -217,6 +219,7 @@ export default function AlertesPage() {
                     hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Entreprise."}
                   />
                   <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); setMessage(null); }} label="Sources et acheteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
+                  <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); setMessage(null); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
                 </div>
               </section>
             )}
