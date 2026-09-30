@@ -147,6 +147,7 @@ export interface MyProfile {
   marketTypes: string[];
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
+  companyName: string | null; // nom de l'organisation (profil Organisation)
 }
 
 // Adresse publique d'une image envoyée (bucket makony-media, servie par le worker user via l'api-gateway).
@@ -168,6 +169,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
     companyLogoKey?: string | null;
+    companyName?: string | null;
     error?: { message: string };
   };
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -184,6 +186,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     marketTypes: data.profile?.marketTypes ?? [],
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
+    companyName: data.companyName?.trim() || null,
   };
 }
 

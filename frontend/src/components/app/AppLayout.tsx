@@ -164,9 +164,11 @@ export default function AppLayout({
               <a href="/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{avatar("h-9 w-9")}</span>
                 <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-bold text-ink">{me.firstName ?? "Mon profil"}</span>
+                  <span className="block truncate text-[15px] font-bold text-ink">
+                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                  </span>
                   <span className="flex items-center gap-1.5 text-xs font-semibold capitalize text-ink-soft">
-                    Forfait {me.plan}
+                    {me.plan === "entreprise" && me.companyName && me.firstName ? `${me.firstName} · ` : ""}Forfait {me.plan}
                   </span>
                 </span>
               </a>
