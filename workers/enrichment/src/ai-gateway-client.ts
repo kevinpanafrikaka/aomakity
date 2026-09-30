@@ -85,7 +85,30 @@ export interface SummaryResult {
 export async function summarizeAndClassify(env: Env, text: string, existingBuyer: string | null): Promise<SummaryResult> {
   const prompt = buildPrompt(text, existingBuyer);
   const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
-  return parseResponse(data.text, existingBuyer);
+  const result = parseResponse(data.text, existingBuyer);
+  // Contrôle du 30/09/2026 : un résumé d'AO JAO annonçait une date limite (24/02/2024) absente du document. Toute date
+  // écrite dans le résumé doit figurer dans le texte source, sinon on échoue (la file réessaie) plutôt que de l'enregistrer.
+  const sourceDates = datesIn(text);
+  const invented = [...datesIn(result.summary)].filter((d) => !sourceDates.has(d));
+  if (invented.length > 0) throw new Error(`Réponse IA : date absente du document (${invented[0]}) : ${result.summary.slice(0, 100)}`);
+  return result;
+}
+
+const MONTHS: Record<string, string> = {
+  janvier: "01", fevrier: "02", mars: "03", avril: "04", mai: "05", juin: "06", juillet: "07",
+  aout: "08", septembre: "09", octobre: "10", novembre: "11", decembre: "12",
+};
+
+// Toutes les dates complètes d'un texte, ramenées à AAAA-MM-JJ (« 24/02/2024 », « 19 Octobre 2026 »...).
+export function datesIn(text: string): Set<string> {
+  const found = new Set<string>();
+  const folded = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const pad = (n: string) => n.padStart(2, "0");
+  for (const m of folded.matchAll(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(20\d\d)\b/g)) found.add(`${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`);
+  for (const m of folded.matchAll(/\b(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(20\d\d)\b/g)) {
+    found.add(`${m[3]}-${MONTHS[m[2]!]}-${pad(m[1]!)}`);
+  }
+  return found;
 }
 
 function buildPrompt(text: string, existingBuyer: string | null): string {
@@ -112,7 +135,7 @@ ${buyerContext}
 
 Pour la région, ne te contente pas de remarquer une mention évidente : cherche activement des indices de lieu dans le texte — une adresse, une mention "Lieu d'exécution", "Zone d'intervention", "Préfecture de...", "Direction Régionale/Préfectorale de...", "Mairie de...", ou le siège de l'acheteur. Si le marché couvre explicitement toute la Guinée, ou plusieurs régions sans en désigner une, réponds "${NATIONAL}". Si aucun indice de lieu n'apparaît nulle part dans le texte, réponds null plutôt que de deviner.
 
-N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé.
+N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé. Chaque nom d'organisation, montant et date que tu écris doit apparaître tel quel dans le texte ci-dessus ; ne complète jamais avec ce qui te semble vraisemblable. Si le texte est très court ou peu lisible, résume seulement ce qu'il dit clairement.
 
 Pour "procurement_type", choisis la nature du marché :
 ${PROCUREMENT_RULES}
@@ -207,7 +230,7 @@ export function normalizeDeadline(value: unknown): string | null {
   const date = new Date(`${text}T00:00:00Z`);
   if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== text) return null;
   const year = date.getUTCFullYear();
-  return year >= 2025 && year <= 2031 ? text : null;
+  return year >= 2020 && year <= 2031 ? text : null;
 }
 
 // Rattrapage : extrait seulement la date limite à partir d'un texte déjà en base (voir enrich.ts, deadlineOnly).
