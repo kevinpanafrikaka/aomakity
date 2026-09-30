@@ -1,0 +1,247 @@
+// Messages d'accueil des cartes « Mes sources » et « Favoris » (30/09/2026, demande de Kevin), sur le modèle de l'accueil
+// (`greeting.ts`) : pas d'IA, des textes écrits d'avance, tutoiement sobre. La salutation en gras est celle de l'accueil (mêmes
+// listes, même graine : on dit la même chose partout le même jour) ; la phrase dépend de la situation de la carte. L'information
+// utile (nouveautés, échéances) passe avant l'ambiance. Le choix change d'un jour à l'autre et selon le moment de la journée.
+import { MESSAGES, daySlot, withName, type DaySlot } from "./greeting";
+
+const SLOTS: DaySlot[] = ["tot-matin", "matinee", "midi", "fin-apres-midi", "soiree"];
+const plural = (n: number, one: string, many: string) => (n > 1 ? many : one);
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function whenLabel(days: number): string {
+  return days <= 0 ? "aujourd'hui" : days === 1 ? "demain" : `dans ${days} jours`;
+}
+
+function seedFor(firstName: string | null, date: Date): number {
+  return Math.floor(date.getTime() / 86_400_000) + (firstName?.charCodeAt(0) ?? 0);
+}
+
+// Même salutation que l'accueil pour un même jour et un même moment.
+export function cardTitle(firstName: string | null, hour: number, date: Date = new Date()): string {
+  const slot = MESSAGES[daySlot(hour)];
+  return withName(slot.salutations[seedFor(firstName, date) % slot.salutations.length] as string, firstName);
+}
+
+function pick(variants: string[], firstName: string | null, hour: number, date: Date): string {
+  const seed = seedFor(firstName, date);
+  const slotIndex = SLOTS.indexOf(daySlot(hour));
+  return variants[(seed * 5 + slotIndex * 3) % variants.length] as string;
+}
+
+// Phrases calmes propres à chaque moment de la journée (2 par moment et par carte).
+const CALM_SOURCES: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et tes sources n'auront plus de secret pour toi.", "Commence la journée en faisant le tour de tes sources."],
+  matinee: ["Bon moment pour parcourir ce que publient tes sources.", "Prends quelques minutes pour relire le fil de tes sources."],
+  midi: ["Une pause, et un tour rapide chez tes sources ?", "Profite de ta pause pour voir si tes sources ont bougé."],
+  "fin-apres-midi": ["Un dernier tour chez tes sources avant de finir la journée ?", "Avant de partir, vérifie que tes sources n'ont rien publié."],
+  soiree: ["Le calme du soir est idéal pour relire ce que publient tes sources.", "Un dernier coup d'œil à tes sources avant de te reposer ?"],
+};
+
+const CALM_FAVORITES: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un coup d'œil sur ta liste de suivi ?", "Commence la journée en relisant tes annonces enregistrées."],
+  matinee: ["Bon moment pour avancer sur les annonces que tu as gardées.", "Prends quelques minutes pour relire ta liste de suivi."],
+  midi: ["Une pause, et un regard sur ta liste de suivi ?", "Profite de ta pause pour relire tes annonces enregistrées."],
+  "fin-apres-midi": ["Avant de partir, décide quelles annonces traiter demain.", "Un dernier tour de ta liste de suivi avant de finir la journée ?"],
+  soiree: ["Le calme du soir est idéal pour relire tes annonces enregistrées.", "Prépare demain : relis ta liste de suivi tranquillement."],
+};
+
+// ─── Mes sources ─────────────────────────────────────────────────────────────
+
+export interface SourcesSentenceInput {
+  firstName: string | null;
+  hour: number;
+  sources: number; // sources suivies
+  news: number; // appels d'offres non vus depuis la dernière visite
+  soon: number; // appels d'offres de ces sources qui se terminent dans les 7 jours
+  date?: Date;
+}
+
+export function sourcesVariants(input: Pick<SourcesSentenceInput, "sources" | "news" | "soon" | "hour">): string[] {
+  const { sources, news, soon, hour } = input;
+  const src = sources > 1 ? "tes sources" : "ta source";
+  const nb = `${news} ${plural(news, "nouvel appel d'offres", "nouveaux appels d'offres")}`;
+  const soonNb = soon === 1 ? "un appel d'offres" : `${soon} appels d'offres`;
+  const soonVerb = plural(soon, "se termine", "se terminent");
+  const tail = soon > 0 ? (sources > 1 ? ` Parmi tes sources, ${soonNb} ${soonVerb} dans les 7 jours.` : ` ${cap(soonNb)} ${soonVerb} dans les 7 jours.`) : "";
+
+  if (sources === 0) {
+    return [
+      "Tu ne suis aucune source pour le moment.",
+      "Suis des sources pour voir leurs annonces ici dès qu'elles paraissent.",
+      "Ton fil de sources est vide : choisis les sources qui t'intéressent.",
+      "Commence par suivre une source : ses annonces arriveront ici.",
+      "Suivre une source, c'est recevoir ses annonces en premier, ici.",
+      "Rien à afficher pour l'instant. Suis une source pour remplir ce fil.",
+      "Choisis les sources à suivre : tu verras leurs nouveautés dès ton retour.",
+      "Ce fil se remplit quand tu suis des sources. Commence par une seule.",
+      "Pas encore de source suivie : les annonces qui t'intéressent commenceront ici.",
+      "Suis les sources qui publient dans tes domaines, et ce fil fera le tri pour toi.",
+    ];
+  }
+
+  if (news > 0) {
+    return [
+      `${cap(nb)} chez ${src} depuis ta dernière visite.${tail}`,
+      `Du nouveau chez ${src} : ${nb}.${tail}`,
+      `${sources > 1 ? "Tes sources ont publié" : "Ta source a publié"} ${nb} depuis ta dernière visite.${tail}`,
+      `${cap(nb)} ${plural(news, "t'attend", "t'attendent")} dans ton fil de sources.${tail}`,
+      `À lire : ${nb} de ${src}, pas encore ${plural(news, "vu", "vus")}.${tail}`,
+      `Tu as ${news} ${plural(news, "annonce non vue", "annonces non vues")} dans ton fil de sources.${tail}`,
+      `Ton fil de sources a bougé : ${nb}.${tail}`,
+      `${cap(nb)} ${plural(news, "est arrivé", "sont arrivés")} depuis ta dernière visite.${tail}`,
+      `Mise à jour de ${src} : ${nb}.${tail}`,
+      `Depuis ta dernière visite, ${nb} ${plural(news, "a été publié", "ont été publiés")} par ${src}.${tail}`,
+      `Prends une minute : ${nb} ${plural(news, "mérite", "méritent")} ton attention chez ${src}.${tail}`,
+      `${cap(src)} ${sources > 1 ? "continuent" : "continue"} de publier : ${nb} à découvrir.${tail}`,
+    ];
+  }
+
+  if (soon > 0) {
+    return [
+      `Rien de nouveau, mais ${soonNb} ${soonVerb} dans les 7 jours.`,
+      `Pas de nouveauté chez ${src}. À surveiller : ${soonNb} ${soonVerb} dans les 7 jours.`,
+      `Tu es à jour. Garde un œil sur les échéances : ${soonNb} ${soonVerb} dans les 7 jours.`,
+      `Calme chez ${src}, mais ${soonNb} ${soonVerb} d'ici 7 jours.`,
+      `Aucune nouvelle annonce, et ${soonNb} ${soonVerb} dans les 7 jours.`,
+      `Tout est lu. Pense aux échéances : ${soonNb} ${soonVerb} dans les 7 jours.`,
+      `Rien à découvrir pour l'instant ; ${soonNb} ${soonVerb} toutefois dans les 7 jours.`,
+      `Tu as tout vu. Il reste ${soonNb} qui ${soonVerb} dans les 7 jours.`,
+    ];
+  }
+
+  return [
+    `Rien de nouveau chez ${src} : tu es à jour.`,
+    `Tu as tout vu : ${src} n'${sources > 1 ? "ont" : "a"} rien publié depuis ta dernière visite.`,
+    `Calme plat chez ${src} pour le moment.`,
+    "Aucune nouvelle annonce depuis ta dernière visite.",
+    `Ton fil de sources est à jour. Reviens plus tard, ${src} publie${sources > 1 ? "nt" : ""} régulièrement.`,
+    `Rien à rattraper : tu as lu tout ce que ${src} ${sources > 1 ? "ont" : "a"} publié.`,
+    "Pas de nouveauté pour l'instant. Les annonces arrivent ici dès qu'elles paraissent.",
+    `Tout est lu chez ${src}. Bonne nouvelle, tu n'as rien manqué.`,
+    `${cap(src)} ${sources > 1 ? "sont" : "est"} calme${sources > 1 ? "s" : ""} aujourd'hui : rien de nouveau à lire.`,
+    "Tu es à jour, il n'y a rien de nouveau dans ton fil.",
+    ...CALM_SOURCES[daySlot(hour)],
+  ];
+}
+
+export function buildSourcesSentence(input: SourcesSentenceInput): string {
+  return pick(sourcesVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── Favoris ─────────────────────────────────────────────────────────────────
+
+export interface FavoritesSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // annonces enregistrées
+  soon: number; // encore ouvertes et se terminant dans les 7 jours
+  closed: number; // clôturées, annulées ou attribuées
+  nearestDays: number | null; // jours avant la première échéance à venir (0 = aujourd'hui)
+  date?: Date;
+}
+
+export function favoritesVariants(input: Pick<FavoritesSentenceInput, "total" | "soon" | "closed" | "nearestDays" | "hour">): string[] {
+  const { total, soon, closed, nearestDays, hour } = input;
+
+  if (total === 0) {
+    return [
+      "Tu n'as encore rien enregistré.",
+      "Enregistre une annonce avec le marque-page pour la retrouver ici.",
+      "Ta liste est vide pour l'instant : le marque-page sous chaque annonce t'aide à la remplir.",
+      "Rien à suivre ici pour le moment. Enregistre les annonces qui t'intéressent.",
+      "Commence par enregistrer une annonce : elle t'attendra ici.",
+      "Les annonces que tu enregistres apparaissent ici, avec leur échéance.",
+      "Ta liste de suivi est prête : il ne manque que tes annonces.",
+      "Garde ici les annonces à traiter : un clic sur le marque-page suffit.",
+      "Pas encore de favori. Le marque-page d'une annonce l'ajoute à cette liste.",
+      "Une liste bien tenue commence par une première annonce enregistrée.",
+    ];
+  }
+
+  const one = soon === 1;
+  const favS = one ? "Un de tes favoris" : `${soon} de tes favoris`; // début de phrase
+  const favM = one ? "un de tes favoris" : `${soon} de tes favoris`; // milieu de phrase
+  const verb = plural(soon, "se termine", "se terminent");
+  const when = nearestDays === null ? "" : whenLabel(nearestDays);
+  const first = one ? "l'échéance tombe" : "la première échéance tombe";
+  const First = cap(first);
+  const closedFav = closed === 1 ? "Un de tes favoris est clôturé" : `${closed} de tes favoris sont clôturés`;
+  const saved = `${total} ${plural(total, "annonce enregistrée", "annonces enregistrées")}`;
+
+  if (soon > 0 && nearestDays !== null && nearestDays <= 3) {
+    const common = [
+      `Ne tarde pas : ${favM} ${verb} dans les 7 jours, ${first} ${when}.`,
+      `${favS} ${verb} bientôt : ${first} ${when}.`,
+      `À surveiller : ${favM} ${verb} dans les 7 jours, ${first} ${when}.`,
+      `Garde un œil sur ton agenda : ${favM} ${verb} dans les 7 jours, ${first} ${when}.`,
+      `Petit rappel : ${favM} ${verb} dans les 7 jours. ${First} ${when}.`,
+      `Ta liste de suivi te rappelle à l'ordre : ${favM} ${verb} dans les 7 jours. ${First} ${when}.`,
+      `${First} ${when}. ${favS} ${verb} dans les 7 jours : ${plural(soon, "ouvre-le", "ouvre-les")} avant qu'il soit trop tard.`,
+      `Les échéances se rapprochent : ${favM} ${verb} dans les 7 jours, ${first} ${when}.`,
+    ];
+    if (nearestDays <= 0) {
+      return [
+        ...common,
+        one ? "Ça se joue aujourd'hui : un de tes favoris ferme ses portes." : `Ça se joue aujourd'hui : l'un de tes favoris ferme, et ${soon - 1} ${plural(soon - 1, "autre suit", "autres suivent")} dans les 7 jours.`,
+        `Dernier jour pour ${one ? "un de tes favoris" : "l'un de tes favoris"} : c'est le moment de t'y mettre.`,
+        `Aujourd'hui, c'est la clôture ${one ? "d'un de tes favoris" : "de l'un de tes favoris"}.`,
+      ];
+    }
+    if (nearestDays === 1) {
+      return [
+        ...common,
+        `Demain, ${one ? "un de tes favoris ferme" : "l'un de tes favoris ferme"} ses portes.`,
+        `Demain, c'est la clôture ${one ? "d'un de tes favoris" : "de l'un de tes favoris"}.`,
+      ];
+    }
+    return [
+      ...common,
+      `Plus que ${nearestDays} jours avant la première clôture de ta liste.`,
+      `Encore ${nearestDays} jours pour ${one ? "traiter ton favori" : "traiter le premier de tes favoris"}.`,
+    ];
+  }
+
+  if (soon > 0) {
+    return [
+      `Tu as encore de la marge : ${favM} ${verb} dans les 7 jours, ${first} ${when}.`,
+      `${favS} ${verb} dans les 7 jours : ${first} ${when}.`,
+      `Rien d'urgent : ${first} ${when}, ${favM} ${verb} dans les 7 jours.`,
+      `${saved}, dont ${one ? "un" : soon} ${verb} dans les 7 jours.`,
+      `Pense à planifier : ${favM} ${verb} dans les 7 jours.`,
+      `Ta liste avance bien : ${first} ${when}.`,
+      `Le temps de préparer ton dossier : ${first} ${when}.`,
+      `${First} ${when}, sans urgence. ${cap(saved)} au total.`,
+    ];
+  }
+
+  if (closed > 0) {
+    return [
+      `${closedFav} : tu peux ${closed > 1 ? "les retirer" : "le retirer"} de ta liste quand tu veux.`,
+      total > closed ? `${closedFav}. Aucune échéance dans les 7 jours pour les autres.` : `${closedFav}. Rien d'autre à suivre pour l'instant.`,
+      `Aucune échéance dans les 7 jours. ${closedFav}.`,
+      `${saved}, dont ${closed} ${plural(closed, "clôturée", "clôturées")}. Rien d'urgent.`,
+      `Ta liste est calme : ${closedFav.toLowerCase()}.`,
+      `Fais un peu de ménage : ${closedFav.toLowerCase()}.`,
+      `Rien ne presse : aucune échéance à venir, et ${closedFav.toLowerCase()}.`,
+      `${cap(saved)} : les clôturées restent visibles en bas de liste.`,
+    ];
+  }
+
+  return [
+    `${cap(saved)}, aucune échéance dans les 7 jours.`,
+    `Ta liste de suivi est à jour : ${saved}, rien d'urgent.`,
+    `Rien ne presse : ${saved}, aucune échéance proche.`,
+    `Pas d'échéance dans les 7 jours. ${cap(saved)}.`,
+    `Tout est calme : ${saved}.`,
+    `Tu peux souffler : aucune échéance dans les 7 jours.`,
+    `${cap(saved)}, et aucune clôture à l'horizon.`,
+    `Ta liste avance tranquillement : ${saved}.`,
+    `Aucune urgence dans ta liste : ${saved}.`,
+    `Bonne nouvelle : rien ne se termine dans les 7 jours.`,
+    ...CALM_FAVORITES[daySlot(hour)],
+  ];
+}
+
+export function buildFavoritesSentence(input: FavoritesSentenceInput): string {
+  return pick(favoritesVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}

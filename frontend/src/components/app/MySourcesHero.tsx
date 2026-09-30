@@ -4,6 +4,7 @@ import { SourceAvatar } from "../SourceBadge";
 import FilterBar, { type FeedFilters } from "./FilterBar";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "./HeroParts";
 import { toggleFollow, type SourceProfile } from "../../lib/api";
+import { buildSourcesSentence, cardTitle } from "../../lib/greeting-cards";
 
 // En-tête de « Mes sources » (30/09/2026), construit comme la carte de « Appels d'offres » : titre et phrase de résumé,
 // rangée des sources suivies (un clic filtre le fil), tuiles cliquables, filtres.
@@ -11,6 +12,7 @@ import { toggleFollow, type SourceProfile } from "../../lib/api";
 export type SourceTile = "news" | "soon" | "today";
 
 export function MySourcesHero({
+  firstName,
   followed,
   activeSlug,
   onPick,
@@ -24,6 +26,7 @@ export function MySourcesHero({
   loading,
   feedRef,
 }: {
+  firstName: string | null;
   followed: SourceProfile[];
   activeSlug: string | null;
   onPick: (slug: string | null) => void;
@@ -39,10 +42,14 @@ export function MySourcesHero({
 }) {
   const n = followed.length;
   const news = counts?.news ?? followed.reduce((sum, s) => sum + (s.new_count ?? 0), 0);
-  const sentence =
-    n === 0
+  // Salutation et phrase écrites d'avance (lib/greeting-cards.ts) ; tant que les chiffres ne sont pas arrivés, une phrase neutre.
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = counts
+    ? buildSourcesSentence({ firstName, hour, sources: n, news, soon: counts.soon })
+    : n === 0
       ? "Tu ne suis aucune source pour le moment."
-      : `${n} source${n > 1 ? "s" : ""} suivie${n > 1 ? "s" : ""} · ${news > 0 ? `${news} non vu${news > 1 ? "s" : ""}` : "rien de nouveau"}`;
+      : `${n} source${n > 1 ? "s" : ""} suivie${n > 1 ? "s" : ""}`;
 
   const chips = [
     ...(activeTile === "news" ? [{ key: "news", label: "Non vus", onRemove: () => onTile("news") }] : []),
@@ -54,14 +61,14 @@ export function MySourcesHero({
       <div className="px-4 pb-3 pt-4 sm:px-5">
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Ton fil de sources
+            <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
           </p>
           <a href="/app/sources" className="-my-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
             <Users className="h-4 w-4 text-lime" aria-hidden="true" />
             Toutes les sources
           </a>
         </div>
-        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">Mes sources</h1>
+        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
       </div>
 
@@ -99,7 +106,7 @@ export function MySourcesHero({
             <HeroTiles
               tiles={[
                 { key: "news", icon: BellRing, value: counts?.news, label: "non vus depuis ta dernière visite", short: "non vus", active: activeTile === "news", urgent: false, onClick: () => onTile("news") },
-                { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent cette semaine", short: "cette semaine", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
+                { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
                 { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
               ]}
             />

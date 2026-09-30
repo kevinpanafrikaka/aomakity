@@ -4,11 +4,13 @@ import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
 import { NO_FAV_FILTERS } from "../../lib/favorites";
+import { buildFavoritesSentence, cardTitle } from "../../lib/greeting-cards";
 
 // En-tête de « Favoris » (30/09/2026), construit comme ceux d'« Appels d'offres » et de « Mes sources » : titre, phrase de
 // résumé, tuiles cliquables, filtres. Adapté aux favoris : on y suit surtout les échéances, et les clôturés restent visibles.
 
 export function MyFavoritesHero({
+  firstName,
   stats,
   tile,
   onTile,
@@ -20,7 +22,8 @@ export function MyFavoritesHero({
   onClear,
   onClearQuery,
 }: {
-  stats: { total: number; soon: number; closed: number };
+  firstName: string | null;
+  stats: { total: number; soon: number; closed: number; nearestDays: number | null };
   tile: FavTile;
   onTile: (tile: FavTile) => void;
   filters: FavFilters;
@@ -32,13 +35,11 @@ export function MyFavoritesHero({
   onClearQuery: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const { total, soon, closed } = stats;
-  const parts = [
-    `${total} enregistré${total > 1 ? "s" : ""}`,
-    soon > 0 ? `${soon} se termine${soon > 1 ? "nt" : ""} cette semaine` : null,
-    closed > 0 ? `${closed} clôturé${closed > 1 ? "s" : ""}` : null,
-  ].filter(Boolean);
-  const sentence = total === 0 ? "Tu n'as encore rien enregistré." : parts.join(" · ");
+  const { total, soon, closed, nearestDays } = stats;
+  // Salutation et phrase écrites d'avance (lib/greeting-cards.ts) : les échéances passent avant l'ambiance.
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = buildFavoritesSentence({ firstName, hour, total, soon, closed, nearestDays });
   const set = <K extends keyof FavFilters>(key: K, value: FavFilters[K]) => onFilters({ ...filters, [key]: value });
 
   const SORT_LABELS: Record<FavSort, string> = { deadline: "Clôture proche", saved: "Enregistrés récemment", recent: "Plus récents" };
@@ -46,7 +47,7 @@ export function MyFavoritesHero({
     ...(filters.sector ? [{ key: "sector", label: filters.sector, onRemove: () => set("sector", "") }] : []),
     ...(filters.region ? [{ key: "region", label: filters.region, onRemove: () => set("region", "") }] : []),
     ...(filters.type ? [{ key: "type", label: filters.type, onRemove: () => set("type", "") }] : []),
-    ...(tile ? [{ key: "tile", label: tile === "soon" ? "Cette semaine" : "Clôturés", onRemove: () => onTile(null) }] : []),
+    ...(tile ? [{ key: "tile", label: tile === "soon" ? "7 jours" : "Clôturés", onRemove: () => onTile(null) }] : []),
     ...(filters.sort !== NO_FAV_FILTERS.sort ? [{ key: "sort", label: SORT_LABELS[filters.sort], onRemove: () => set("sort", NO_FAV_FILTERS.sort) }] : []),
     ...(query ? [{ key: "query", label: `« ${query} »`, onRemove: onClearQuery }] : []),
   ];
@@ -55,9 +56,9 @@ export function MyFavoritesHero({
     <section className={HERO_SECTION}>
       <div className="px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <Bookmark className="h-4 w-4 text-lime" aria-hidden="true" /> Ta liste de suivi
+          <Bookmark className="h-4 w-4 text-lime" aria-hidden="true" /> Favoris
         </p>
-        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">Favoris</h1>
+        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
       </div>
 
@@ -66,7 +67,7 @@ export function MyFavoritesHero({
           <HeroTiles
             tiles={[
               { key: "all", icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
-              { key: "soon", icon: CalendarClock, value: soon, label: "se terminent cette semaine", short: "cette semaine", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
+              { key: "soon", icon: CalendarClock, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
               { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
           />

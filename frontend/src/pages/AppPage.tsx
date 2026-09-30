@@ -335,7 +335,13 @@ export default function AppPage() {
 
   // Favoris : ce qui reste enregistré (les cartes retirées restent affichées pour pouvoir annuler) ; la recherche du haut filtre la liste.
   const favSaved = tab === "enregistres" ? tenders.filter((t) => !favRemoved.has(t.id)) : [];
-  const favStats = { total: favSaved.length, soon: favSaved.filter(isSoon).length, closed: favSaved.filter(isClosed).length };
+  const favUpcoming = favSaved.filter((t) => !isClosed(t)).map((t) => daysUntil(t.deadline_at)).filter((d): d is number => d !== null && d >= 0);
+  const favStats = {
+    total: favSaved.length,
+    soon: favSaved.filter(isSoon).length,
+    closed: favSaved.filter(isClosed).length,
+    nearestDays: favUpcoming.length > 0 ? Math.min(...favUpcoming) : null,
+  };
   const favView = tab === "enregistres" ? viewFavorites(tenders, favFilters, favTile, query) : { list: tenders, firstClosed: -1 };
   const favOptions = {
     sectors: [...new Set(favSaved.map((t) => t.sector).filter((v): v is string => !!v))].sort(),
@@ -440,6 +446,7 @@ export default function AppPage() {
 
       {tab === "enregistres" ? (
         <MyFavoritesHero
+          firstName={me?.firstName ?? null}
           stats={favStats}
           tile={favTile}
           onTile={setFavTile}
@@ -457,6 +464,7 @@ export default function AppPage() {
         />
       ) : tab === "mes-sources" && !query ? (
         <MySourcesHero
+          firstName={me?.firstName ?? null}
           followed={followedSources}
           activeSlug={sourceFilter}
           onPick={setSourceFilter}
