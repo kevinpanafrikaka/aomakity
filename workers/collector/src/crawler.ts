@@ -1,6 +1,8 @@
 import { proxiedFetch } from "./proxy";
 
-const USER_AGENT = "AOMakity/1.0 (+https://makony.paanahub.com; contact: kevinkandet05@gmail.com)";
+// Identification honnête de nos requêtes (annoncée aux sources, ex. dans le message à la DGCMP). L'adresse est celle du site réel ; à remplacer
+// par aomakity.com à l'achat du domaine. Ne pas y mettre PaanaHub.
+const USER_AGENT = "AOMakity/1.0 (+https://frontend.makony.workers.dev; contact: kevinkandet05@gmail.com)";
 const MAX_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 1500;
 

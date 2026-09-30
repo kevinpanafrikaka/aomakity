@@ -39,5 +39,6 @@ Fondateur, AOMakity
 ## Notes pour Kevin
 - Signer à ton nom : le projet n'affiche pas PaanaHub. Le site d'AOMakity est encore sur `frontend.makony.workers.dev` ; n'indique l'adresse que si tu le souhaites.
 - Ne promets que ce que nous faisons réellement : quelques requêtes par heure (le collecteur tourne toutes les heures), lien vers la source sur chaque avis, aucune modification.
+- Identification des requêtes : le collecteur envoie `User-Agent: AOMakity/1.0 (+https://frontend.makony.workers.dev; contact: kevinkandet05@gmail.com)` (corrigé le 30/09/2026 : l'ancienne valeur citait `makony.paanahub.com`). Si tu veux un autre email de contact, dis-le : il est dans `workers/collector/src/crawler.ts`.
 - Si la DGCMP accepte de donner une liste d'autorisation, il faudra lui communiquer une adresse **fixe**. Les adresses de Cloudflare Workers ne sont pas fixes ; dans ce cas un petit serveur relais avec adresse fixe serait nécessaire (à étudier ensemble).
 - Garde une trace de la réponse : elle sert à justifier la réactivation de la source (`active = 1`).
