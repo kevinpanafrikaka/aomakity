@@ -14,7 +14,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body: data.body || "",
-      icon: "/icons/icon-192.png",
+      icon: data.icon || "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       tag: data.tag || undefined, // même tag = remplace la notification précédente au lieu de s'empiler
       data: { url: data.url || "/app" },

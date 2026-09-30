@@ -61,7 +61,7 @@ export async function runFavoriteReminders(env: Env): Promise<{ users: number; c
     const days = Math.round((Date.parse(fav.deadline_at.slice(0, 10)) - Date.parse(new Date(today).toISOString().slice(0, 10))) / 86_400_000);
     const title = `Rappel : un de tes favoris ${whenLabel(days)}`;
     const notificationId = crypto.randomUUID();
-    pushes.push({ userId: fav.user_id, title, body: fav.title, tag: `reminder-${fav.id}`, notificationId });
+    pushes.push({ userId: fav.user_id, title, body: `${fav.title} · date limite : ${frDate(fav.deadline_at)}`, tag: `reminder-${fav.id}`, notificationId });
     statements.push(
       env.DB_USERS.prepare(
         `INSERT OR IGNORE INTO notifications (id, user_id, kind, title, body, data, tender_id) VALUES (?, ?, 'fav_reminder', ?, ?, ?, ?)`

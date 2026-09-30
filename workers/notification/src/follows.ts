@@ -1,5 +1,5 @@
 import type { Env, Tender } from "./types";
-import { pushToUser } from "./push";
+import { logoUrl, pushToUser } from "./push";
 
 // Notifications de la cloche pour les sources et acheteurs suivis (30/09/2026, décisions de Kevin) :
 //  - Pro et Entreprise : un AO publié par une source suivie ;
@@ -73,7 +73,7 @@ export async function notifyFollowers(env: Env, tender: Tender): Promise<Map<str
       .bind(notificationId, user.id, title, tenderTitle, JSON.stringify({ tenderIds: [tender.id], reasons: list, avatar: viaBuyer && buyerAvatar ? buyerAvatar : source }), tender.id)
       .run();
     // Un doublon (notification déjà créée) n'est pas renvoyé sur l'appareil. Le clic ouvre cette notification dans l'application.
-    if (inserted.meta.changes > 0) await pushToUser(env, user.id, { title, body: tenderTitle, url: `/app?notif=${notificationId}`, tag: `tender-${tender.id}` });
+    if (inserted.meta.changes > 0) await pushToUser(env, user.id, { title, body: tenderTitle, url: `/app?notif=${notificationId}`, tag: `tender-${tender.id}`, icon: logoUrl(env, (viaBuyer && buyerAvatar ? buyerAvatar : source)?.logo_url) });
   }
   return reasons;
 }

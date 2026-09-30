@@ -90,7 +90,7 @@ export interface PushSubscriptionRow {
 // Envoie un message à un appareil. Renvoie "gone" quand l'abonnement n'existe plus (à supprimer), "ok" ou "error".
 export async function sendWebPush(
   sub: PushSubscriptionRow,
-  message: { title: string; body: string; url: string; tag?: string },
+  message: { title: string; body: string; url: string; tag?: string; icon?: string },
   vapid: { privateJwk: JsonWebKey; publicKey: string; subject: string }
 ): Promise<"ok" | "gone" | "error"> {
   try {

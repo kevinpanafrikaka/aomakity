@@ -11,10 +11,17 @@ export interface PushMessage {
   body: string;
   url: string; // chemin ouvert au clic
   tag?: string;
+  icon?: string; // logo de la source ou de l'acheteur (adresse complète), comme dans la cloche
 }
 
 function vapid(env: Env) {
   return { privateJwk: JSON.parse(env.VAPID_PRIVATE_JWK) as JsonWebKey, publicKey: env.VAPID_PUBLIC_KEY, subject: env.FRONTEND_URL ?? "https://frontend.makony.workers.dev" };
+}
+
+// Adresse complète d'un logo : les logos des sources sont des fichiers du site (« /sources/... »), ceux des acheteurs déjà des adresses complètes.
+export function logoUrl(env: Env, logo: string | null | undefined): string | undefined {
+  if (!logo) return undefined;
+  return logo.startsWith("/") ? `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}${logo}` : logo;
 }
 
 export async function pushToDevices(env: Env, devices: PushSubscriptionRow[], message: PushMessage): Promise<number> {
