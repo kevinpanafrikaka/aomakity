@@ -298,3 +298,7 @@ Pattern établi : pour tester un endpoint sensible en conditions réelles, ajout
 debug temporaire (`/_debug_xxx`), tester, **toujours nettoyer les données de test créées en
 base après** (comptes, transactions, etc.), puis retirer la route et redéployer avant de
 considérer la tâche terminée.
+
+### Fiches acheteurs (30/09/2026, première tranche déployée)
+
+API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /buyers/:slug/follow` et `/report` (`workers/tenders/src/buyers.ts`) ; pages `/acheteurs` et `/acheteurs/:slug` (`AcheteursPage.tsx`), « Lancé par : » cliquable quand la fiche est publique. Fiabilité : chaque contact garde sa provenance et sa date (avis d'origine), mention « pas encore vérifiées » tant que `buyers.verified = 0`, seules les adresses de service s'affichent (adresses de personnes et emails gmail/yahoo écartés, comptés dans `withheld`), aucune description inventée, bouton « Signaler une erreur » (table `buyer_reports`, migration 029). 9 fiches publiées sur 89 (`profile_public=1`) ; les autres attendent la validation du regroupement (`docs/acheteurs.md`). Rattachement automatique des nouveaux AO à leur fiche (`extractor/store.ts`, `enrichment/enrich.ts`). Reste : emails de suivi, badge « vérifié » après contrôle manuel sur les sites officiels.

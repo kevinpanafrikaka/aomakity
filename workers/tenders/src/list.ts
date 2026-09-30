@@ -6,6 +6,7 @@ const MAX_PAGE_SIZE = 100;
 
 const SELECT_FIELDS = `id, reference, title, description, summary, buyer, source, source_url, country, region, sector,
   market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title,
+  (SELECT slug FROM buyers b WHERE b.id = tenders.buyer_id AND b.profile_public = 1) AS buyer_slug,
   CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count`;
 
 const MAX_LIST_VALUES = 20;
@@ -47,6 +48,7 @@ export function parseSearchParams(url: URL): SearchParams {
     regions: listParam(url, "regions"),
     procurementTypes: listParam(url, "procurementTypes"),
     sources: listParam(url, "sources"),
+    buyers: listParam(url, "buyers"),
     sort: parseSort(url.searchParams.get("sort")),
     deadlineWithin: parseDeadlineWithin(url.searchParams.get("deadlineWithin")),
     publishedWithin: parsePublishedWithin(url.searchParams.get("publishedWithin")),
@@ -94,6 +96,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
   if (params.procurementTypes && params.procurementTypes.length > 0) {
     conditions.push(`procurement_type IN (${marks(params.procurementTypes.length)})`);
     bindings.push(...params.procurementTypes);
+  }
+  if (params.buyers && params.buyers.length > 0) {
+    conditions.push(`buyer_id IN (SELECT id FROM buyers WHERE profile_public = 1 AND slug IN (${marks(params.buyers.length)}))`);
+    bindings.push(...params.buyers);
   }
   if (params.sources && params.sources.length > 0) {
     conditions.push(`source IN (SELECT id FROM sources WHERE slug IN (${marks(params.sources.length)}))`);

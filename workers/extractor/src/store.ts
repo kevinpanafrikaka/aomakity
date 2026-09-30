@@ -76,6 +76,8 @@ async function insertTenderRow(
     .run();
 
   await env.DB.prepare("UPDATE raw_pages SET status = 'processed' WHERE id = ?").bind(tender.id).run();
+  // Rattache l'AO à la fiche de son acheteur quand le nom est connu (table buyer_aliases, migration 027). Un nom nouveau reste sans fiche.
+  await env.DB.prepare("UPDATE tenders SET buyer_id = (SELECT buyer_id FROM buyer_aliases WHERE alias = trim(tenders.buyer)) WHERE id = ? AND buyer IS NOT NULL").bind(tender.id).run();
   return noticeType === "opportunity";
 }
 

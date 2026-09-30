@@ -189,7 +189,14 @@ export default function TenderItem({
         )}
         {tender.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
-            Lancé par : <span className="font-semibold">{tender.buyer}</span>
+            Lancé par :{" "}
+            {tender.buyer_slug ? (
+              <a href={`/acheteurs/${tender.buyer_slug}`} className="font-semibold hover:text-lime hover:underline">
+                {tender.buyer}
+              </a>
+            ) : (
+              <span className="font-semibold">{tender.buyer}</span>
+            )}
           </p>
         )}
 

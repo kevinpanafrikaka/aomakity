@@ -137,6 +137,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     )
     .run();
 
+  // L'acheteur peut venir d'être trouvé par l'IA : rattachement à sa fiche (migration 027) si le nom est connu.
+  await env.DB.prepare(`UPDATE tenders SET buyer_id = (SELECT buyer_id FROM buyer_aliases WHERE alias = trim(tenders.buyer)) WHERE id = ? AND buyer_id IS NULL AND buyer IS NOT NULL`).bind(message.tenderId).run();
+
   // ARMP : titres = noms de fichier, un titre lisible est écrit à partir du résumé (échec sans conséquence).
   if (message.tenderId.startsWith("src_armp_")) {
     try {

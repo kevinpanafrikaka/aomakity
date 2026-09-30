@@ -236,6 +236,7 @@ export async function fetchMatchCount(sectors: string[], regions: string[], type
 export interface TenderCard {
   id: string;
   title: string;
+  buyer_slug?: string | null; // fiche publique de l'acheteur, si elle existe
   display_title?: string | null; // titre lisible écrit par l'IA quand le titre d'origine est un nom de fichier (ARMP)
   summary: string | null;
   buyer: string | null;
@@ -272,7 +273,7 @@ export async function fetchTenders(
   pageSize: number,
   filters?: { sectors: string[]; regions: string[]; marketTypes: string[] },
   sources?: string[],
-  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean }
+  extra?: { q?: string; sort?: "recent" | "deadline" | "popular" | "relevance"; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; buyers?: string[] }
 ): Promise<TenderPage> {
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
@@ -281,6 +282,7 @@ export async function fetchTenders(
   if (extra?.includeClosed) params.set("includeClosed", "1");
   if (extra?.publishedWithin !== undefined) params.set("publishedWithin", String(extra.publishedWithin));
   if (sources && sources.length > 0) params.set("sources", sources.join(","));
+  if (extra?.buyers && extra.buyers.length > 0) params.set("buyers", extra.buyers.join(","));
   if (filters) {
     if (filters.sectors.length > 0) params.set("sectors", filters.sectors.join(","));
     if (filters.regions.length > 0) params.set("regions", filters.regions.join(","));
@@ -648,3 +650,72 @@ async function fetchInsights<T>(path: string, page: number, q: string, sector: s
 
 export const fetchAwards = (page: number, q: string, sector: string) => fetchInsights<AwardItem>("awards", page, q, sector);
 export const fetchPlanned = (page: number, q: string, sector: string) => fetchInsights<PlannedItem>("planned", page, q, sector);
+
+// ---- Fiches acheteurs (30/09/2026) ----
+export interface BuyerProfile {
+  id: string;
+  slug: string;
+  name: string;
+  kind: "public" | "international" | "prive";
+  description: string | null;
+  website: string | null;
+  accent_color: string | null;
+  initials: string | null;
+  logo_url: string | null;
+  verified: number; // 1 = coordonnées vérifiées à la main par AOMakity
+  open_count: number;
+  total_count: number;
+  follower_count: number;
+  first_at: string | null;
+  last_at: string | null;
+  following?: boolean;
+}
+
+export interface BuyerContact {
+  kind: "email" | "phone" | "website";
+  value: string;
+  tender_id: string | null;
+  seen_at: string | null;
+  tender_title: string | null;
+}
+
+export interface BuyerDetail {
+  buyer: BuyerProfile;
+  stats: { sectors: Array<{ label: string; n: number }>; regions: Array<{ label: string; n: number }>; types: Array<{ label: string; n: number }> };
+  contacts: BuyerContact[];
+  withheld: number; // adresses de personnes non affichées
+}
+
+export async function fetchBuyers(): Promise<BuyerProfile[]> {
+  const response = await fetch(`${API_URL}/api/tenders/buyers`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { buyers: BuyerProfile[] }).buyers;
+}
+
+export async function fetchBuyer(slug: string): Promise<BuyerDetail | null> {
+  const response = await fetch(`${API_URL}/api/tenders/buyers/${encodeURIComponent(slug)}`, { credentials: "include" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as BuyerDetail & { ok: boolean };
+  return { buyer: data.buyer, stats: data.stats, contacts: data.contacts, withheld: data.withheld };
+}
+
+// null = non connecté (l'appelant renvoie vers la connexion).
+export async function toggleBuyerFollow(slug: string): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/buyers/${encodeURIComponent(slug)}/follow`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { following: boolean }).following;
+}
+
+export async function reportBuyer(slug: string, message: string): Promise<{ ok: boolean; message?: string }> {
+  const response = await fetch(`${API_URL}/api/tenders/buyers/${encodeURIComponent(slug)}/report`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+  if (response.ok) return { ok: true };
+  const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+  return { ok: false, message: data?.error?.message ?? "Impossible d'envoyer le signalement" };
+}

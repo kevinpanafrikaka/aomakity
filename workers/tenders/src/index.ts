@@ -10,6 +10,7 @@ import { countMatching } from "./count";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen } from "./sources";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned } from "./insights";
+import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -79,6 +80,26 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {
       return listPlanned(env, url);
+    }
+    // Fiches acheteurs — avant la route de détail d'un AO (/tenders/:id), qui accepterait « buyers » comme identifiant.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "buyers") {
+      return listBuyerProfiles(env, await authenticate(request, env));
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "buyers" && segments[2] === "followed") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return listFollowedBuyerSlugs(env, auth);
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "buyers") {
+      return getBuyerProfile(env, segments[2] as string, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "buyers" && segments[3] === "follow") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return toggleBuyerFollow(env, auth, segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "buyers" && segments[3] === "report") {
+      return reportBuyer(env, request, await authenticate(request, env), segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
       return countMatching(env, url);
