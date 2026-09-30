@@ -4,6 +4,7 @@ import { collect224Business } from "./sources/224business";
 import { collectJaoGuinee } from "./sources/jaoguinee";
 import { collectOboulot } from "./sources/oboulot";
 import { collectDgcmp } from "./sources/dgcmp";
+import { collectJ360 } from "./sources/j360";
 import { listSources } from "./handlers/listSources";
 import { toggleSource } from "./handlers/toggleSource";
 import { ensureSourceProfile } from "./ensure-profile";
@@ -16,6 +17,7 @@ const COLLECTORS: Record<string, (env: Env, source: Source) => Promise<void>> = 
   src_jaoguinee: collectJaoGuinee,
   src_oboulot: collectOboulot,
   src_dgcmp: collectDgcmp,
+  src_j360: collectJ360,
 };
 
 async function runActiveSources(env: Env): Promise<void> {
