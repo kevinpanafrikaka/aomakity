@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, Bookmark, House, LogOut, Rss, Search, User, Users, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, CalendarClock, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 export type Tab = "pour-toi" | "tous" | "mes-sources" | "enregistres";
@@ -182,6 +182,16 @@ export default function AppLayout({
               </li>
             ))}
             <li className="pt-2">
+              <a href="/resultats" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                <Trophy className="h-5 w-5 text-lime" aria-hidden="true" /> Résultats
+              </a>
+            </li>
+            <li>
+              <a href="/a-venir" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                <CalendarClock className="h-5 w-5 text-lime" aria-hidden="true" /> À venir
+              </a>
+            </li>
+            <li>
               <a href="/sources" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
                 <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
               </a>

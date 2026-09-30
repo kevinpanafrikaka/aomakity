@@ -1,4 +1,5 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
+import { processNotice } from "./notice";
 import { classifyProcurementType, extractDeadline, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
@@ -32,6 +33,11 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     if (deadline) {
       await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
     }
+    return;
+  }
+
+  if (message.noticeOnly) {
+    await processNotice(env, message);
     return;
   }
 

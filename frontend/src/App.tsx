@@ -10,6 +10,7 @@ import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import PhotosPage from "./pages/PhotosPage";
 import AlertesPage from "./pages/AlertesPage";
+import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import TenderPage from "./pages/TenderPage";
 import CompteAbonnementPage from "./pages/CompteAbonnementPage";
 
@@ -23,6 +24,8 @@ function App() {
         <Route path="/app" element={<AppPage />} />
         <Route path="/sources" element={<SourcesListPage />} />
         <Route path="/sources/:slug" element={<SourceDetailPage />} />
+        <Route path="/resultats" element={<ResultatsPage />} />
+        <Route path="/a-venir" element={<AVenirPage />} />
         <Route path="/ao/:id" element={<TenderPage />} />
         <Route path="/photos" element={<PhotosPage />} />
         <Route path="/alertes" element={<AlertesPage />} />

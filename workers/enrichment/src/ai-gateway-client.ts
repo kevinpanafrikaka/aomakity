@@ -46,7 +46,7 @@ const PROCUREMENT_RULES = `- Fournitures : achat de biens à livrer (matériel, 
 - Services : prestations courantes (gardiennage, nettoyage, transport, communication, maintenance...).
 - Consultance : prestations intellectuelles (études, audits, formation, assistance technique, recrutement de consultant ou de cabinet).`;
 
-async function callAiGateway<T>(env: Env, path: string, body: unknown): Promise<T> {
+export async function callAiGateway<T>(env: Env, path: string, body: unknown): Promise<T> {
   const response = await env.AI_GATEWAY.fetch(`https://internal/${path}`, {
     method: "POST",
     headers: {

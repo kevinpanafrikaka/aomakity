@@ -1,0 +1,249 @@
+import type { EnrichmentQueueMessage, Env } from "./types";
+import { callAiGateway, extractPdfText, normalizeDeadline } from "./ai-gateway-client";
+
+// Exploitation des avis écartés (30/09/2026, migration 023) :
+//   attribution  -> table awards (qui a gagné, montant) + l'AO d'origine, s'il est retrouvé, passe en 'closed' ;
+//   rectificatif -> table tender_updates ; report/prorogation avec nouvelle date -> deadline_at de l'AO d'origine mis à jour,
+//                   annulation -> AO d'origine passe en 'cancelled' ;
+//   plan         -> table planned_procurements (marchés prévus par l'acheteur).
+// Tout ce qui n'est pas retrouvé dans le texte est mis à null : jamais d'invention.
+
+const MIN_TEXT_LENGTH = 200;
+const SECTORS = [
+  "BTP & Construction",
+  "Fournitures & Équipements",
+  "Services & Conseil",
+  "Santé",
+  "Éducation & Formation",
+  "Agriculture & Environnement",
+  "Énergie & Mines",
+  "Transport & Logistique",
+  "Télécoms & Numérique",
+  "Finance & Banque",
+  "Administration publique & Gouvernance",
+  "ONG & Coopération internationale",
+  "Autre",
+];
+const PROCUREMENT_TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
+const MAX_PLAN_ITEMS = 30;
+
+interface NoticeRow {
+  title: string;
+  description: string | null;
+  buyer: string | null;
+  published_at: string | null;
+  notice_type: string;
+  reference: string | null;
+  status: string;
+}
+
+function parseJson(text: string): Record<string, unknown> {
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end <= start) throw new Error(`Réponse IA sans objet JSON : ${text.slice(0, 120)}`);
+  try {
+    return JSON.parse(text.slice(start, end + 1)) as Record<string, unknown>;
+  } catch {
+    throw new Error(`Réponse IA : JSON invalide ou tronqué : ${text.slice(0, 120)}`);
+  }
+}
+
+function str(value: unknown, max = 300): string | null {
+  if (typeof value !== "string") return null;
+  const v = value.replace(/\s+/g, " ").trim();
+  if (!v || /^(null|non pr[ée]cis[ée]e?|n\/a|inconnu)$/i.test(v) || /\[.*\]/.test(v)) return null;
+  return v.slice(0, max);
+}
+
+function int(value: unknown): number | null {
+  const n = typeof value === "number" ? value : typeof value === "string" ? Number(value.replace(/[\s ]/g, "")) : NaN;
+  return Number.isFinite(n) && n > 0 && n < 1e15 ? Math.round(n) : null;
+}
+
+const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+// Un nom rendu par l'IA doit apparaître dans le texte source, sinon on le rejette (anti-invention).
+function appearsIn(value: string | null, sourceText: string): string | null {
+  if (!value) return null;
+  return fold(sourceText).includes(fold(value)) ? value : null;
+}
+
+const STOP = new Set(["de", "du", "des", "la", "le", "les", "et", "en", "au", "aux", "pour", "d", "l", "a", "un", "une", "avis", "appel", "offres", "offre", "national", "marche", "marches", "lot", "dans", "sur", "fourniture", "fournitures", "livraison", "installation", "acquisition", "travaux", "services", "service", "prestation", "prestations", "equipements", "equipement", "materiel", "materiels", "realisation", "mise", "place", "projet", "definitive", "provisoire", "attribution", "ouvert", "relatif", "lots", "distingues"]);
+const tokens = (s: string) => new Set(fold(s).split(" ").filter((t) => t.length > 2 && !STOP.has(t)));
+
+// Retrouve l'AO d'origine d'un avis : d'abord par numéro de référence, sinon par recouvrement des mots de l'objet
+// (au moins 60 % des mots distinctifs de l'objet dans le titre, et au moins 3 mots communs ; les mots génériques comme fourniture ou travaux ne comptent pas). Renvoie null si rien de sûr.
+async function findOriginalTender(env: Env, objectText: string | null, reference: string | null, buyer: string | null, noticeId: string): Promise<string | null> {
+  const { results } = await env.DB.prepare(
+    `SELECT id, title, reference, buyer FROM tenders WHERE notice_type = 'opportunity' AND id <> ?`
+  )
+    .bind(noticeId)
+    .all<{ id: string; title: string; reference: string | null; buyer: string | null }>();
+
+  if (reference && reference.length >= 5) {
+    const ref = fold(reference).replace(/ /g, "");
+    const byRef = results.filter((r) => fold(`${r.title} ${r.reference ?? ""}`).replace(/ /g, "").includes(ref));
+    if (byRef.length === 1) return byRef[0]!.id;
+  }
+  if (!objectText) return null;
+  const obj = tokens(objectText);
+  if (obj.size < 3) return null;
+  let best: { id: string; score: number } | null = null;
+  let second = 0;
+  for (const r of results) {
+    const t = tokens(`${r.title} ${r.buyer ?? ""}`);
+    let common = 0;
+    for (const w of obj) if (t.has(w)) common++;
+    const score = common / obj.size;
+    if (common >= 3 && score >= 0.6) {
+      if (!best || score > best.score) {
+        second = best?.score ?? 0;
+        best = { id: r.id, score };
+      } else if (score > second) second = score;
+    }
+  }
+  // Ambiguïté (deux candidats presque aussi bons) : on préfère ne pas rattacher.
+  return best && best.score - second >= 0.15 ? best.id : null;
+}
+
+async function ask(env: Env, prompt: string): Promise<Record<string, unknown>> {
+  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment" });
+  return parseJson(data.text);
+}
+
+async function handleAttribution(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
+  const parsed = await ask(
+    env,
+    `Voici un avis d'attribution de marché (ou procès-verbal d'attribution) publié en Guinée.
+"""
+${text.slice(0, 9000)}
+"""
+Extrais uniquement ce qui est écrit dans le texte. Si une information n'y figure pas, mets null : n'invente rien.
+Réponds UNIQUEMENT avec un objet JSON valide :
+{"object": "objet du marché en une phrase", "buyer": "organisation qui a lancé le marché ou null", "winner": "entreprise attributaire (nom exact) ou null", "amount": nombre entier du montant attribué (sans espace) ou null, "currency": "GNF | EUR | USD | autre ou null", "reference": "numéro de l'appel d'offres ou null", "date": "AAAA-MM-JJ ou null", "provisional": true si l'attribution est provisoire sinon false, "sector": "${SECTORS.join(" | ")}"}`
+  );
+  const object = str(parsed.object, 400) ?? row.title;
+  const winner = appearsIn(str(parsed.winner, 200), text);
+  const buyer = str(parsed.buyer, 200) ?? row.buyer;
+  const reference = str(parsed.reference, 120);
+  const awardedAt = normalizeDeadline(parsed.date);
+  const sector = typeof parsed.sector === "string" && SECTORS.includes(parsed.sector) ? parsed.sector : null;
+  const original = await findOriginalTender(env, object, reference, buyer, id);
+
+  await env.DB.prepare(
+    `INSERT OR REPLACE INTO awards (notice_id, tender_id, buyer, object, winner, amount, currency, reference, awarded_at, provisional, sector)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  )
+    .bind(id, original, buyer, object, winner, winner ? int(parsed.amount) : null, str(parsed.currency, 10), reference, awardedAt, parsed.provisional === true ? 1 : 0, sector)
+    .run();
+
+  // L'AO d'origine est terminé : on le retire des appels d'offres ouverts (réversible : remettre 'active').
+  if (original) await env.DB.prepare(`UPDATE tenders SET status = 'closed' WHERE id = ? AND status = 'active'`).bind(original).run();
+}
+
+async function handleRectificatif(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
+  const parsed = await ask(
+    env,
+    `Voici un avis modifiant un appel d'offres déjà publié en Guinée (report, prorogation, annulation, rectificatif).
+"""
+${text.slice(0, 7000)}
+"""
+Date de publication de cet avis : ${row.published_at?.slice(0, 10) ?? "inconnue"}.
+Extrais uniquement ce qui est écrit dans le texte, sinon null.
+Réponds UNIQUEMENT avec un objet JSON valide :
+{"action": "report | prorogation | annulation | autre", "object": "objet de l'appel d'offres concerné en une phrase", "buyer": "organisation ou null", "reference": "numéro de l'appel d'offres concerné ou null", "new_deadline": "nouvelle date limite de dépôt des offres, AAAA-MM-JJ, ou null (pas la date d'ouverture des plis)"}`
+  );
+  const action = typeof parsed.action === "string" && ["report", "prorogation", "annulation"].includes(parsed.action) ? parsed.action : "autre";
+  const original = await findOriginalTender(env, str(parsed.object, 400) ?? row.title, str(parsed.reference, 120), str(parsed.buyer, 200) ?? row.buyer, id);
+  let newDeadline = normalizeDeadline(parsed.new_deadline);
+  if (newDeadline && row.published_at && newDeadline <= row.published_at.slice(0, 10)) newDeadline = null;
+
+  let applied = 0;
+  if (original) {
+    if ((action === "report" || action === "prorogation") && newDeadline) {
+      await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ?`).bind(newDeadline, original).run();
+      applied = 1;
+    } else if (action === "annulation") {
+      await env.DB.prepare(`UPDATE tenders SET status = 'cancelled' WHERE id = ? AND status = 'active'`).bind(original).run();
+      applied = 1;
+    }
+  }
+  await env.DB.prepare(
+    `INSERT OR REPLACE INTO tender_updates (notice_id, tender_id, action, new_deadline, applied) VALUES (?, ?, ?, ?, ?)`
+  )
+    .bind(id, original, action, newDeadline, applied)
+    .run();
+}
+
+async function handlePlan(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
+  const parsed = await ask(
+    env,
+    `Voici un plan de passation de marchés (liste des achats prévus par une organisation) en Guinée.
+"""
+${text.slice(0, 14000)}
+"""
+Liste au plus ${MAX_PLAN_ITEMS} marchés prévus, les plus importants d'abord. Extrais uniquement ce qui est écrit, sinon null.
+Réponds UNIQUEMENT avec un objet JSON valide :
+{"buyer": "organisation qui achète ou null", "items": [{"object": "objet du marché, court", "type": "${PROCUREMENT_TYPES.join(" | ")} ou null", "sector": "${SECTORS.join(" | ")}", "period": "période prévue (ex: 2e trimestre 2026, mars 2026) ou null", "amount": nombre entier estimé en GNF ou null}]}`
+  );
+  const buyer = str(parsed.buyer, 200) ?? row.buyer;
+  const items = Array.isArray(parsed.items) ? parsed.items.slice(0, MAX_PLAN_ITEMS) : [];
+  const statements = [env.DB.prepare(`DELETE FROM planned_procurements WHERE notice_id = ?`).bind(id)];
+  for (const raw of items) {
+    if (!raw || typeof raw !== "object") continue;
+    const item = raw as Record<string, unknown>;
+    const object = str(item.object, 300);
+    if (!object) continue;
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO planned_procurements (notice_id, buyer, object, procurement_type, sector, planned_period, estimated_amount) VALUES (?, ?, ?, ?, ?, ?, ?)`
+      ).bind(
+        id,
+        buyer,
+        object,
+        typeof item.type === "string" && PROCUREMENT_TYPES.includes(item.type) ? item.type : null,
+        typeof item.sector === "string" && SECTORS.includes(item.sector) ? item.sector : null,
+        str(item.period, 60),
+        int(item.amount)
+      )
+    );
+  }
+  await env.DB.batch(statements);
+}
+
+export async function processNotice(env: Env, message: EnrichmentQueueMessage): Promise<void> {
+  const row = await env.DB.prepare(
+    `SELECT title, description, buyer, published_at, notice_type, reference, status FROM tenders WHERE id = ?`
+  )
+    .bind(message.tenderId)
+    .first<NoticeRow>();
+  if (!row || row.notice_type === "opportunity") return;
+
+  let text = message.ocrText ?? "";
+  if (!text && message.pdfKey) {
+    try {
+      text = await extractPdfText(env, message.pdfKey);
+    } catch {
+      text = "";
+    }
+    if (text.trim().length < MIN_TEXT_LENGTH) {
+      // PDF scanné : l'OCR renverra le même message avec ocrText (le drapeau noticeOnly est conservé).
+      await env.OCR_QUEUE.send(message);
+      return;
+    }
+  }
+  // Sans PDF (ou OCR vide), on se contente du titre et de la description.
+  text = `${row.title}\n${row.description ?? ""}\n${text}`;
+
+  if (row.notice_type === "attribution") await handleAttribution(env, message.tenderId, text, row);
+  else if (row.notice_type === "rectificatif") await handleRectificatif(env, message.tenderId, text, row);
+  else if (row.notice_type === "plan") await handlePlan(env, message.tenderId, text, row);
+
+  await env.DB.prepare(`UPDATE tenders SET notice_processed = 1 WHERE id = ?`).bind(message.tenderId).run();
+}

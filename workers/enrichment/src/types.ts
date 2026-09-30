@@ -19,6 +19,8 @@ export interface EnrichmentQueueMessage {
   classifyOnly?: boolean;
   // Rattrapage : extrait seulement la date limite (deadline_at) à partir du texte déjà en base (+ PDF si le texte est court).
   deadlineOnly?: boolean;
+  // Avis écarté (attribution, plan de passation, rectificatif) : en tirer des données structurées (voir notice.ts).
+  noticeOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {

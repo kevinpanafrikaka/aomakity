@@ -586,3 +586,41 @@ async function changeCancellation(action: "cancel" | "resume"): Promise<Subscrip
 
 export const cancelSubscription = () => changeCancellation("cancel");
 export const resumeSubscription = () => changeCancellation("resume");
+
+// Résultats d'attribution et marchés prévus, tirés des avis qui ne sont pas des appels d'offres (30/09/2026).
+export interface AwardItem {
+  id: number;
+  buyer: string | null;
+  object: string;
+  winner: string;
+  amount: number | null;
+  currency: string | null;
+  awarded_at: string | null;
+  provisional: number;
+  sector: string | null;
+  source_url: string | null;
+  published_at: string | null;
+}
+
+export interface PlannedItem {
+  id: number;
+  buyer: string | null;
+  object: string;
+  procurement_type: string | null;
+  sector: string | null;
+  planned_period: string | null;
+  estimated_amount: number | null;
+}
+
+async function fetchInsights<T>(path: string, page: number, q: string, sector: string): Promise<{ items: T[]; total: number }> {
+  const params = new URLSearchParams({ page: String(page) });
+  if (q.trim()) params.set("q", q.trim());
+  if (sector) params.set("sector", sector);
+  const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number } };
+  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total };
+}
+
+export const fetchAwards = (page: number, q: string, sector: string) => fetchInsights<AwardItem>("awards", page, q, sector);
+export const fetchPlanned = (page: number, q: string, sector: string) => fetchInsights<PlannedItem>("planned", page, q, sector);

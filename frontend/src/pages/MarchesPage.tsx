@@ -1,0 +1,179 @@
+import { useEffect, useState } from "react";
+import { LoaderCircle, Search } from "lucide-react";
+import { fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
+
+// Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
+//   /resultats : qui a remporté quel marché (avis d'attribution) ;
+//   /a-venir : ce que les acheteurs prévoient de lancer (plans de passation).
+const SECTORS = [
+  "BTP & Construction",
+  "Fournitures & Équipements",
+  "Services & Conseil",
+  "Santé",
+  "Éducation & Formation",
+  "Agriculture & Environnement",
+  "Énergie & Mines",
+  "Transport & Logistique",
+  "Télécoms & Numérique",
+  "Finance & Banque",
+  "Administration publique & Gouvernance",
+  "ONG & Coopération internationale",
+];
+
+function formatAmount(amount: number | null, currency: string | null): string | null {
+  if (!amount) return null;
+  return `${new Intl.NumberFormat("fr-FR").format(amount)} ${currency ?? "GNF"}`;
+}
+
+function Shell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-[#f7f9f5]">
+      <header className="border-b border-line bg-white">
+        <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
+          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
+            AOMakity<span className="text-lime">.</span>
+          </a>
+          <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
+            Mon espace
+          </a>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-5 pb-20 pt-8">
+        <h1 className="font-head text-3xl font-bold text-ink">{title}</h1>
+        <p className="mt-1.5 text-ink-soft">{intro}</p>
+        {children}
+      </main>
+    </div>
+  );
+}
+
+function useInsights<T>(load: (page: number, q: string, sector: string) => Promise<{ items: T[]; total: number }>) {
+  const [q, setQ] = useState("");
+  const [sector, setSector] = useState("");
+  const [items, setItems] = useState<T[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(false);
+    const timer = setTimeout(() => {
+      load(page, q, sector)
+        .then((result) => {
+          if (cancelled) return;
+          setItems((previous) => (page === 1 ? result.items : [...previous, ...result.items]));
+          setTotal(result.total);
+        })
+        .catch(() => !cancelled && setError(true))
+        .finally(() => !cancelled && setLoading(false));
+    }, q ? 300 : 0);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [page, q, sector, load]);
+
+  return { q, setQ: (v: string) => { setPage(1); setQ(v); }, sector, setSector: (v: string) => { setPage(1); setSector(v); }, items, total, loading, error, more: () => setPage((p) => p + 1) };
+}
+
+function Filters({ q, setQ, sector, setSector, placeholder }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string }) {
+  return (
+    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <label className="relative flex-1">
+        <span className="sr-only">Rechercher</span>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+        <input
+          type="search"
+          value={q}
+          onChange={(event) => setQ(event.target.value)}
+          placeholder={placeholder}
+          className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
+        />
+      </label>
+      <select value={sector} onChange={(event) => setSector(event.target.value)} aria-label="Secteur" className="h-11 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
+        <option value="">Tous les secteurs</option>
+        {SECTORS.map((s) => (
+          <option key={s} value={s}>{s}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Footer({ shown, total, loading, error, more }: { shown: number; total: number; loading: boolean; error: boolean; more: () => void }) {
+  return (
+    <div className="mt-6 text-center">
+      {loading && <LoaderCircle className="mx-auto h-7 w-7 animate-spin text-lime" aria-label="Chargement" />}
+      {error && <p role="alert" className="text-ink-soft">Impossible de charger la liste. Réessaie dans un instant.</p>}
+      {!loading && !error && shown === 0 && <p className="text-ink-soft">Rien à afficher pour l'instant.</p>}
+      {!loading && shown < total && (
+        <button type="button" onClick={more} className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:bg-line">
+          Voir plus
+        </button>
+      )}
+    </div>
+  );
+}
+
+const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null);
+
+export function ResultatsPage() {
+  const s = useInsights<AwardItem>(fetchAwards);
+  return (
+    <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les acheteurs, les concurrents et les prix pratiqués.">
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, acheteur ou objet du marché" />
+      <ul className="mt-5 space-y-3">
+        {s.items.map((a) => {
+          const amount = formatAmount(a.amount, a.currency);
+          const date = dateFmt(a.awarded_at ?? a.published_at);
+          return (
+            <li key={a.id} className="rounded-xl border border-line bg-white p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                {a.provisional ? "Attribution provisoire" : "Attribution"}
+                {date ? ` · ${date}` : ""}
+              </p>
+              <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
+              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                <div><dt className="inline text-ink-soft">Gagnant : </dt><dd className="inline font-semibold text-ink">{a.winner}</dd></div>
+                {a.buyer && <div><dt className="inline text-ink-soft">Acheteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
+                {amount && <div><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{amount}</dd></div>}
+                {a.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+      <Footer shown={s.items.length} total={s.total} loading={s.loading} error={s.error} more={s.more} />
+    </Shell>
+  );
+}
+
+export function AVenirPage() {
+  const s = useInsights<PlannedItem>(fetchPlanned);
+  return (
+    <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : c'est le moment de te préparer.">
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" />
+      <ul className="mt-5 space-y-3">
+        {s.items.map((p) => {
+          const amount = formatAmount(p.estimated_amount, "GNF");
+          return (
+            <li key={p.id} className="rounded-xl border border-line bg-white p-4">
+              <p className="text-[15px] leading-snug text-ink">{p.object}</p>
+              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                {p.buyer && <div><dt className="inline text-ink-soft">Organisme : </dt><dd className="inline font-semibold text-ink">{p.buyer}</dd></div>}
+                {p.planned_period && <div><dt className="inline text-ink-soft">Période prévue : </dt><dd className="inline font-semibold text-ink">{p.planned_period}</dd></div>}
+                {p.procurement_type && <div><dt className="inline text-ink-soft">Nature : </dt><dd className="inline text-ink">{p.procurement_type}</dd></div>}
+                {p.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{p.sector}</dd></div>}
+                {amount && <div><dt className="inline text-ink-soft">Montant estimé : </dt><dd className="inline text-ink">{amount}</dd></div>}
+              </dl>
+            </li>
+          );
+        })}
+      </ul>
+      <Footer shown={s.items.length} total={s.total} loading={s.loading} error={s.error} more={s.more} />
+    </Shell>
+  );
+}
