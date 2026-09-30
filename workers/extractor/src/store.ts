@@ -1,5 +1,6 @@
 import type { Env } from "./types";
 import { ocrImage } from "./ai-gateway-client";
+import { classifyNotice } from "./notice-type";
 
 export interface NormalizedTenderBase {
   id: string;
@@ -45,11 +46,14 @@ async function insertTenderRow(
   tender: NormalizedTenderBase,
   pdfUrl: string | null,
   pdfHash: string | null
-): Promise<void> {
+): Promise<boolean> {
+  // Attribution, PV, plan de passation, rectificatif : conservé mais masqué ('excluded') et jamais résumé par l'IA.
+  const noticeType = classifyNotice(tender.title);
+  const status = noticeType === "opportunity" ? "active" : "excluded";
   await env.DB.prepare(
     `INSERT INTO tenders
-      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, deadline_at, pdf_url, pdf_hash, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`
+      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, deadline_at, pdf_url, pdf_hash, status, notice_type)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       tender.id,
@@ -65,11 +69,14 @@ async function insertTenderRow(
       tender.publishedAt,
       tender.deadlineAt ?? null,
       pdfUrl,
-      pdfHash
+      pdfHash,
+      status,
+      noticeType
     )
     .run();
 
   await env.DB.prepare("UPDATE raw_pages SET status = 'processed' WHERE id = ?").bind(tender.id).run();
+  return noticeType === "opportunity";
 }
 
 async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl: string): Promise<void> {
@@ -82,7 +89,7 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
   const pdfKey = `pdfs/${tender.source}/${tender.id}.pdf`;
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
 
-  await insertTenderRow(env, tender, pdfKey, pdfHash);
+  if (!(await insertTenderRow(env, tender, pdfKey, pdfHash))) return;
 
   // On ne sait pas encore distinguer un PDF scanné (image) d'un PDF texte natif sans
   // l'ouvrir — enrichment fait ce tri lui-même (bascule vers ocr-queue si le texte extrait
@@ -104,7 +111,7 @@ async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls
   }
   const ocrText = texts.join("\n\n");
 
-  await insertTenderRow(env, tender, null, null);
+  if (!(await insertTenderRow(env, tender, null, null))) return;
 
   // pdfKey n'a pas de sens ici (pas de PDF) — ignoré par enrichment dès que ocrText est
   // fourni (voir enrichment/src/enrich.ts), donc une chaîne vide suffit.
@@ -114,7 +121,7 @@ async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls
 // Le texte intégral de l'avis est déjà en clair dans le HTML — pas besoin d'OCR, on
 // l'envoie tel quel à enrichment-queue, comme pour storeWithImages.
 async function storeWithText(env: Env, tender: NormalizedTenderBase, text: string): Promise<void> {
-  await insertTenderRow(env, tender, null, null);
+  if (!(await insertTenderRow(env, tender, null, null))) return;
   await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText: text });
 }
 
