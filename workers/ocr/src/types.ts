@@ -1,4 +1,8 @@
+import type { OcrContainer } from "./container";
+
 export interface Env {
+  OCR_CONTAINER: DurableObjectNamespace<OcrContainer>; // conteneur Tesseract (30/09/2026)
+  CONTAINER_OCR?: string; // "1" = essayer d'abord le conteneur Tesseract ; repli sur l'ancien chemin (JPEG / navigateur / DeepSeek)
   BROWSER: Fetcher; // Browser Rendering binding
   PDFS: R2Bucket;
   AI_GATEWAY: Fetcher; // Service Binding vers ai-gateway

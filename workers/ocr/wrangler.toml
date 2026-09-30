@@ -7,10 +7,26 @@ compatibility_flags = ["nodejs_compat"]
 binding = "BROWSER"
 
 [vars]
+# "1" = lire d'abord avec le conteneur Tesseract (workers/ocr/container) ; repli automatique sur l'ancien chemin.
+CONTAINER_OCR = "1"
 # Renfort navigateur sur le compte Efficience Globale (workers/ocr-render-ef) ; le secret REMOTE_RENDER_SECRET est posé via wrangler secret put.
 REMOTE_RENDER_URL = "https://ocr-render-ef.efficienceglobale.workers.dev"
 # "1" = utiliser d'abord le quota d'Efficience Globale (choix de Kevin, 30/09/2026).
 REMOTE_RENDER_FIRST = "1"
+
+[[containers]]
+class_name = "OcrContainer"
+image = "./container/Dockerfile"
+max_instances = 2
+instance_type = "standard-1"
+
+[[durable_objects.bindings]]
+name = "OCR_CONTAINER"
+class_name = "OcrContainer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["OcrContainer"]
 
 [[r2_buckets]]
 binding = "PDFS"

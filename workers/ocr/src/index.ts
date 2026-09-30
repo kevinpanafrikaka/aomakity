@@ -1,6 +1,8 @@
 import type { Env, OcrQueueMessage } from "./types";
 import { processTender } from "./process-tender";
 
+export { OcrContainer } from "./container";
+
 export default {
   async queue(batch: MessageBatch<OcrQueueMessage>, env: Env): Promise<void> {
     for (const message of batch.messages) {

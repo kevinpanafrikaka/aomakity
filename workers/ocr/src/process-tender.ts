@@ -3,6 +3,7 @@ import { renderPdfPages } from "./render-pdf";
 import { remoteRenderConfigured, renderPdfPagesRemote } from "./remote-render";
 import { extractEmbeddedJpegs } from "./extract-images";
 import { ocrImage } from "./ai-gateway-client";
+import { ocrImageWithContainer, ocrPdfWithContainer } from "./container-client";
 
 // 3 pages suffisent pour l'objet, l'acheteur, le lieu et la date limite (29/09/2026, réduit de 5 : moins
 // de temps de navigateur et moins d'appels au modèle vision). Les avis ARMP observés font 1 à 3 pages — une limite plus haute protège contre un
@@ -42,7 +43,8 @@ async function processImages(env: Env, message: OcrQueueMessage, keys: string[])
     if (!object) continue;
     const mime = key.endsWith(".png") ? "image/png" : key.endsWith(".jpg") ? "image/jpeg" : key.endsWith(".webp") ? "image/webp" : key.endsWith(".gif") ? "image/gif" : null;
     if (!mime) continue;
-    const text = await ocrImage(env, new Uint8Array(await object.arrayBuffer()), mime);
+    const bytes = new Uint8Array(await object.arrayBuffer());
+    const text = (await ocrImageWithContainer(env, bytes)) ?? (await ocrImage(env, bytes, mime));
     if (text.trim()) pageTexts.push(text.trim());
   }
   const { imageKeys: _keys, ...rest } = message;
@@ -56,6 +58,15 @@ export async function processTender(env: Env, message: OcrQueueMessage): Promise
     throw new Error(`PDF introuvable dans R2 : ${message.pdfKey}`);
   }
   const pdfBytes = await pdfObject.arrayBuffer();
+
+  // 0) Conteneur Tesseract (30/09/2026) : lit aussi les scans à couches, sans navigateur ni IA. S'il est désactivé, en erreur ou peu sûr
+  //    de sa lecture, on retombe sur l'ancien chemin ci-dessous.
+  const fast = await ocrPdfWithContainer(env, pdfBytes, MAX_PAGES);
+  if (fast) {
+    const requeue: EnrichmentRequeueMessage = { ...message, ocrText: fast };
+    await env.ENRICHMENT_QUEUE.send(requeue);
+    return;
+  }
 
   // 1) PDF scanné : on extrait les photos JPEG déjà présentes dans le fichier (aucun navigateur, aucune
   //    limite Browser Rendering). 2) Sinon (images CCITT/JBIG2, flux compressés d'un autre type, texte vectoriel...), on
