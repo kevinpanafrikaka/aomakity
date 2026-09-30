@@ -27,7 +27,9 @@ export function instantAlertMessage(input: AlertInput): { subject: string; email
 
   const when = left === null ? null : left <= 0 ? "ferme aujourd'hui" : left === 1 ? "ferme demain" : `ferme dans ${left} jours`;
   const urgent = left !== null && left <= 3;
-  const subject = `Nouveau : ${shorten(t.title, 78)}${when ? ` (${when})` : ""}`;
+  // « Nouveau : Appel d'offres : Travaux… » se répétait : on retire le type d'avis en tête du titre dans l'objet seulement.
+  const subjectTitle = t.title.replace(/^appels?\s+d['’]offres?(?:\s+(?:national|ouvert|restreint))?\s*[:\-–]\s*/i, "");
+  const subject = `Nouveau : ${shorten(subjectTitle, 78)}${when ? ` (${when})` : ""}`;
 
   const deadlineBox =
     left === null || !t.deadline_at
