@@ -9,9 +9,9 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
   const [sectors, regions, user] = await Promise.all([
     env.DB.prepare(`SELECT sector FROM alert_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM alert_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
-    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled, notif_reminders_enabled FROM users WHERE id = ?`)
+    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled, notif_reminders_enabled, example_sent_at FROM users WHERE id = ?`)
       .bind(auth.userId)
-      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number; notif_reminders_enabled: number }>(),
+      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number; notif_reminders_enabled: number; example_sent_at: string | null }>(),
   ]);
 
   return Response.json({
@@ -26,6 +26,8 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
       reportInApp: (user?.notif_report_enabled ?? 1) === 1,
       followsInApp: (user?.notif_follows_enabled ?? 1) === 1,
       remindersInApp: (user?.notif_reminders_enabled ?? 1) === 1,
+      // « Envoyer un exemple » n'est utilisable qu'une fois par compte (migration 035).
+      exampleSent: user?.example_sent_at != null,
     },
   });
 }

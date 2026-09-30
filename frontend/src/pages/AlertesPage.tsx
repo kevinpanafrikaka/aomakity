@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
 import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, sendTestAlert, setFollowNotify, type AlertsSettings, type MyFollow, type MyProfile } from "../lib/api";
 import { REGIONS, SECTORS } from "../lib/profileOptions";
+import { getPushState, type PushState } from "../lib/push";
 
 // « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Pro : 3 secteurs et 2 régions ;
 // Entreprise : illimité, avec en plus des alertes instantanées. Free peut choisir mais ne reçoit rien.
@@ -83,6 +84,9 @@ export default function AlertesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
+  const [exampleSent, setExampleSent] = useState(false);
+  const [confirmExample, setConfirmExample] = useState(false);
+  const [devicePush, setDevicePush] = useState<PushState | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [open, setOpen] = useState({ what: true, when: false, follows: false });
   const [volume, setVolume] = useState<number | null>(null);
@@ -95,6 +99,7 @@ export default function AlertesPage() {
         if (!profile) return navigate("/inscription", { replace: true });
         setMe(profile);
         if (alerts) {
+          setExampleSent(alerts.exampleSent === true);
           setSaved({ sectors: alerts.sectors, regions: alerts.regions, digestHour: alerts.digestHour });
           setSectors(alerts.sectors);
           setRegions(alerts.regions);
@@ -124,6 +129,10 @@ export default function AlertesPage() {
   const maxSectors = plan === "pro" ? LIMITS.pro.sectors : Infinity;
   const maxRegions = plan === "pro" ? LIMITS.pro.regions : Infinity;
   const dirty = !same(sectors, saved.sectors) || !same(regions, saved.regions) || hour !== saved.digestHour;
+
+  useEffect(() => {
+    void getPushState().then(setDevicePush);
+  }, []);
 
   // Volume estimé, recalculé (avec une courte attente) quand le choix change.
   const volumeKey = `${sectors.join("|")}#${regions.join("|")}`;
@@ -212,28 +221,32 @@ export default function AlertesPage() {
     setMessage(null);
     try {
       const result = await sendTestAlert();
+      setExampleSent(true);
+      setConfirmExample(false);
       setMessage({
         kind: "ok",
-        text: result.devices > 0 ? "Exemple envoyé dans ta cloche et sur ton appareil." : "Exemple envoyé dans ta cloche. Active les notifications sur cet appareil pour le recevoir aussi ici.",
+        text: result.devices > 0 ? "Exemple envoyé dans ta cloche et sur ton appareil." : "Exemple envoyé dans ta cloche.",
       });
     } catch (error) {
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Impossible d'envoyer l'exemple." });
+      setConfirmExample(false);
+      const text = error instanceof Error ? error.message : "Impossible d'envoyer l'exemple.";
+      if (text.startsWith("Tu as déjà reçu")) setExampleSent(true);
+      setMessage({ kind: "error", text });
     } finally {
       setTesting(false);
     }
   }
 
   const channels = [digestEmail && "par email", reportInApp && "dans la cloche"].filter(Boolean).join(" et ");
-  const summary =
+  const summaryRows: Array<[string, string]> =
     plan === "free"
-      ? "Tes préférences sont prêtes pour le jour où tu passes en Pro."
+      ? [["Alertes", "Tes préférences sont prêtes pour le jour où tu passes en Pro."]]
       : [
-          channels ? `Rapport chaque jour à ${hh(saved.digestHour)}, ${channels}` : "Rapport quotidien désactivé",
-          saved.sectors.length + saved.regions.length === 0 ? "aucun secteur ni région choisi" : `${listText(saved.sectors, "tous secteurs")} × ${listText(saved.regions, "toutes régions")}`,
-          volume !== null && !dirty ? `environ ${volume} appel${volume > 1 ? "s" : ""} d'offres par semaine` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ");
+          ["Rapport", channels ? `Chaque jour à ${hh(saved.digestHour)}, ${channels}` : "Désactivé"],
+          ["Secteurs", saved.sectors.length === 0 ? "Aucun choisi" : saved.sectors.join(", ")],
+          ["Régions", saved.regions.length === 0 ? "Aucune choisie" : saved.regions.join(", ")],
+          ...(volume !== null && !dirty ? ([["Volume", `Environ ${volume} appel${volume > 1 ? "s" : ""} d'offres par semaine`]] as Array<[string, string]>) : []),
+        ];
 
   const sectorsAtLimit = plan === "pro" && sectors.length >= maxSectors;
   const regionsAtLimit = plan === "pro" && regions.length >= maxRegions;
@@ -276,19 +289,48 @@ export default function AlertesPage() {
               </div>
             )}
 
-            <section className="rounded-xl border border-lime/40 bg-lime/10 p-4" aria-label="Résumé de tes alertes">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">En résumé</p>
-              <p className="mt-1 text-[15px] font-semibold text-ink">{summary}</p>
-              {plan !== "free" && (
+            <section className="rounded-xl border border-line bg-white p-5" aria-label="Résumé de tes alertes">
+              <h2 className="font-head text-lg font-bold text-ink">En résumé</h2>
+              <dl className="mt-3 divide-y divide-line">
+                {summaryRows.map(([label, value]) => (
+                  <div key={label} className="flex gap-4 py-2.5">
+                    <dt className="w-20 shrink-0 text-sm text-ink-soft">{label}</dt>
+                    <dd className="min-w-0 text-[15px] font-semibold text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              {plan !== "free" && exampleSent && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-soft">Tu as reçu ton exemple de notification : retrouve-le dans ta cloche.</p>}
+              {plan !== "free" && !exampleSent && !confirmExample && (
                 <button
                   type="button"
-                  onClick={handleTest}
-                  disabled={testing}
-                  className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded border border-ink/20 bg-white px-4 text-sm font-semibold text-ink hover:border-lime disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={() => setConfirmExample(true)}
+                  className="mt-3 inline-flex min-h-10 cursor-pointer items-center rounded border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime"
                 >
-                  {testing && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
                   Envoyer un exemple
                 </button>
+              )}
+              {plan !== "free" && !exampleSent && confirmExample && (
+                <div className="mt-3 rounded-lg border border-line bg-[#f0f3ee] p-3" role="alertdialog" aria-label="Confirmer l'envoi de l'exemple">
+                  <p className="text-sm font-semibold text-ink">Tu ne pourras l'envoyer qu'une seule fois.</p>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Il arrivera dans ta cloche{devicePush === "on" ? " et sur cet appareil." : "."}
+                    {devicePush !== "on" && devicePush !== null && " Les notifications de cet appareil ne sont pas activées : active-les d'abord (bloc « Quand et où ») pour le recevoir aussi ici."}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleTest}
+                      disabled={testing}
+                      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {testing && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                      Envoyer maintenant
+                    </button>
+                    <button type="button" onClick={() => setConfirmExample(false)} disabled={testing} className="inline-flex min-h-10 cursor-pointer items-center rounded px-3 text-sm font-semibold text-ink-soft hover:text-ink">
+                      Annuler
+                    </button>
+                  </div>
+                </div>
               )}
             </section>
 
