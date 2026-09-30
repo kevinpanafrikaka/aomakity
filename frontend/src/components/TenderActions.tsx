@@ -59,7 +59,7 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
       <SavesIcon className="h-5 w-5 shrink-0" />
-      {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Enregistrés" />}
+      {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Favoris" />}
     </button>
   );
 }
@@ -109,7 +109,7 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
 
 // Libellé d'une interaction : son nom au pluriel tant qu'il y en a 0 ou 1, puis le nombre à partir de MIN_COUNT_DISPLAY (2).
 function CountLabel({ count, plural }: { count: number; plural: string }) {
-  return count >= MIN_COUNT_DISPLAY ? <span className="tabular-nums">{count}</span> : <>{plural}</>;
+  return <span className="max-w-full truncate tabular-nums">{count >= MIN_COUNT_DISPLAY ? count : plural}</span>;
 }
 
 const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
@@ -125,7 +125,7 @@ export function DownloadButton({ tenderId, count }: { tenderId: string; count?: 
       className={BAR_BUTTON}
     >
       <DownloadsIcon className="h-5 w-5 shrink-0" />
-      <CountLabel count={count ?? 0} plural="Téléchargés" />
+      <CountLabel count={count ?? 0} plural="PDF" />
     </a>
   );
 }
@@ -137,7 +137,7 @@ export function OpenButton({ tenderId, url, count }: { tenderId: string; url: st
       className={BAR_BUTTON}
     >
       <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <CountLabel count={count ?? 0} plural="Ouvertures" />
+      <CountLabel count={count ?? 0} plural="Clics" />
     </a>
   );
 }
