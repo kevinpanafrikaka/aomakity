@@ -1,5 +1,7 @@
-import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
+import { useState } from "react";
+import { Bookmark, CalendarClock, Archive, Rss, Search, SlidersHorizontal } from "lucide-react";
 import Dropdown from "./Dropdown";
+import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
 import { NO_FAV_FILTERS } from "../../lib/favorites";
 
@@ -16,6 +18,7 @@ export function MyFavoritesHero({
   shown,
   query,
   onClear,
+  onClearQuery,
 }: {
   stats: { total: number; soon: number; closed: number };
   tile: FavTile;
@@ -26,7 +29,9 @@ export function MyFavoritesHero({
   shown: number;
   query: string;
   onClear: () => void;
+  onClearQuery: () => void;
 }) {
+  const [open, setOpen] = useState(false);
   const { total, soon, closed } = stats;
   const parts = [
     `${total} enregistré${total > 1 ? "s" : ""}`,
@@ -34,18 +39,21 @@ export function MyFavoritesHero({
     closed > 0 ? `${closed} clôturé${closed > 1 ? "s" : ""}` : null,
   ].filter(Boolean);
   const sentence = total === 0 ? "Tu n'as encore rien enregistré." : parts.join(" · ");
-  const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FAV_FILTERS) || tile !== null || query !== "";
   const set = <K extends keyof FavFilters>(key: K, value: FavFilters[K]) => onFilters({ ...filters, [key]: value });
 
-  const tiles: Array<{ key: FavTile; icon: typeof Bookmark; value: number; label: string; short: string; urgent: boolean }> = [
-    { key: null, icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", urgent: false },
-    { key: "soon", icon: CalendarClock, value: soon, label: "se terminent cette semaine", short: "cette semaine", urgent: soon > 0 },
-    { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", urgent: false },
+  const SORT_LABELS: Record<FavSort, string> = { deadline: "Clôture proche", saved: "Enregistrés récemment", recent: "Plus récents" };
+  const chips = [
+    ...(filters.sector ? [{ key: "sector", label: filters.sector, onRemove: () => set("sector", "") }] : []),
+    ...(filters.region ? [{ key: "region", label: filters.region, onRemove: () => set("region", "") }] : []),
+    ...(filters.type ? [{ key: "type", label: filters.type, onRemove: () => set("type", "") }] : []),
+    ...(tile ? [{ key: "tile", label: tile === "soon" ? "Cette semaine" : "Clôturés", onRemove: () => onTile(null) }] : []),
+    ...(filters.sort !== NO_FAV_FILTERS.sort ? [{ key: "sort", label: SORT_LABELS[filters.sort], onRemove: () => set("sort", NO_FAV_FILTERS.sort) }] : []),
+    ...(query ? [{ key: "query", label: `« ${query} »`, onRemove: onClearQuery }] : []),
   ];
 
   return (
-    <section className="mt-4 rounded-xl border border-line bg-white">
-      <div className={`${total === 0 ? "rounded-xl" : "rounded-t-xl"} bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5`}>
+    <section className={HERO_SECTION}>
+      <div className="px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
           <Bookmark className="h-4 w-4 text-lime" aria-hidden="true" /> Ta liste de suivi
         </p>
@@ -55,36 +63,33 @@ export function MyFavoritesHero({
 
       {total > 0 && (
         <div className="px-4 pb-4 sm:px-5">
-          <div className="grid grid-cols-3 gap-2">
-            {tiles.map((t) => {
-              const Icon = t.icon;
-              const active = tile === t.key;
-              return (
-                <button
-                  key={t.label}
-                  type="button"
-                  onClick={() => onTile(active ? null : t.key)}
-                  aria-pressed={active}
-                  className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${active ? "border-lime ring-2 ring-lime/30" : t.urgent ? "border-red-200" : "border-line"}`}
-                >
-                  <span className={`font-head text-lg font-bold leading-none sm:text-xl ${t.urgent ? "text-red-700" : "text-ink"}`}>{t.value}</span>
-                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
-                    <span className="sm:hidden">{t.short}</span>
-                    <span className="hidden sm:inline">{t.label}</span>
-                  </span>
-                  <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${t.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
-                </button>
-              );
-            })}
-          </div>
+          <HeroTiles
+            tiles={[
+              { key: "all", icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
+              { key: "soon", icon: CalendarClock, value: soon, label: "se terminent cette semaine", short: "cette semaine", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
+              { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
+            ]}
+          />
 
-          <div className="mt-3 flex flex-col gap-3 border-t border-line pt-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="grid min-w-0 grid-cols-3 gap-2 sm:flex-1">
-              <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous" value={filters.sector} onChange={(v) => set("sector", v)} options={options.sectors.map((v) => ({ value: v, label: v }))} />
-              <Dropdown label="Région" placeholder="Région" clearLabel="Toutes" value={filters.region} onChange={(v) => set("region", v)} options={options.regions.map((v) => ({ value: v, label: v }))} />
-              <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous" value={filters.type} onChange={(v) => set("type", v)} options={options.types.map((v) => ({ value: v, label: v }))} />
+          {/* Téléphone : « Filtres » et « Trier » sur la même ligne, les trois menus s'ouvrent dessous (comme les autres écrans). */}
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3 sm:flex-nowrap sm:justify-between">
+            <button
+              type="button"
+              onClick={() => setOpen((value) => !value)}
+              aria-expanded={open}
+              className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              Filtres{[filters.sector, filters.region, filters.type].filter(Boolean).length > 0 && ` (${[filters.sector, filters.region, filters.type].filter(Boolean).length})`}
+            </button>
+            <div className={`${open ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>
+              <div className="grid grid-cols-3 gap-2">
+                <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous" value={filters.sector} onChange={(v) => set("sector", v)} options={options.sectors.map((v) => ({ value: v, label: v }))} />
+                <Dropdown label="Région" placeholder="Région" clearLabel="Toutes" value={filters.region} onChange={(v) => set("region", v)} options={options.regions.map((v) => ({ value: v, label: v }))} />
+                <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous" value={filters.type} onChange={(v) => set("type", v)} options={options.types.map((v) => ({ value: v, label: v }))} />
+              </div>
             </div>
-            <div className="flex items-center gap-1 sm:self-end">
+            <div className="order-2 ml-auto flex items-center gap-1 sm:ml-0">
               <span className="text-sm font-semibold text-ink-soft">Trier</span>
               <Dropdown
                 label="Trier par"
@@ -102,14 +107,7 @@ export function MyFavoritesHero({
             </div>
           </div>
 
-          {filtered && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-ink-soft" aria-live="polite">
-              <span>{shown} {shown > 1 ? "favoris affichés" : "favori affiché"}{query ? ` pour « ${query} »` : ""}</span>
-              <button type="button" onClick={onClear} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#f0f3ee] px-3 text-ink hover:bg-line">
-                Tout effacer
-              </button>
-            </p>
-          )}
+          <ActiveFilters chips={chips} onClear={onClear} summary={`${shown} ${shown > 1 ? "favoris affichés" : "favori affiché"}`} />
         </div>
       )}
     </section>

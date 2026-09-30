@@ -12,6 +12,7 @@ import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
 import NotificationsPanel from "../components/app/NotificationsPanel";
+import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../components/app/HeroParts";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
@@ -447,6 +448,7 @@ export default function AppPage() {
           options={favOptions}
           shown={favView.list.length}
           query={query}
+          onClearQuery={() => setSearch("")}
           onClear={() => {
             setFavFilters(NO_FAV_FILTERS);
             setFavTile(null);
@@ -480,16 +482,14 @@ export default function AppPage() {
           feedRef={feedRef}
         />
       ) : tab === "pour-toi" && !query ? (
-        <section className="mt-4 rounded-xl border border-line bg-white">
-          <div className="rounded-t-xl bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5">
-            <div className="flex items-start justify-between gap-3">
-              <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft first-letter:uppercase">
-                <DayIcon hour={new Date().getHours()} />
-                <span className="first-letter:uppercase">
-                  {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
-                </span>
-              </p>
-            </div>
+        <section className={HERO_SECTION}>
+          <div className="px-4 pb-3 pt-4 sm:px-5">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+              <DayIcon hour={new Date().getHours()} />
+              <span className="first-letter:uppercase">
+                {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
+              </span>
+            </p>
             <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
             <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
               {counts ? greeting.sentence : "Chargement de ton résumé…"}
@@ -497,67 +497,40 @@ export default function AppPage() {
           </div>
 
           <div className="px-4 pb-4 sm:px-5">
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS, urgent: false },
-                  {
-                    key: "soon",
-                    icon: CalendarClock,
-                    value: counts?.soon,
-                    label: "se terminent cette semaine", short: "cette semaine",
-                    active: filters.deadline === "7" && filters.sort === "deadline",
-                    apply: { ...NO_FILTERS, deadline: "7", sort: "deadline" } as FeedFilters,
-                    urgent: !!counts && counts.soon > 0 && counts.nearestDays !== null && counts.nearestDays <= 3,
-                  },
-                  {
-                    key: "today",
-                    icon: Spark,
-                    value: counts?.today,
-                    label: "nouveaux aujourd'hui", short: "aujourd'hui",
-                    active: filters.published === "today",
-                    apply: { ...NO_FILTERS, published: "today" } as FeedFilters,
-                    urgent: false,
-                  },
-                ] as const
-              ).map((tile) => {
-                const Icon = tile.icon;
-                return (
-                  <button
-                    key={tile.key}
-                    type="button"
-                    onClick={() => selectTile(tile.key, tile.active, tile.apply)}
-                    aria-pressed={tile.active}
-                    className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${
-                      tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
-                    }`}
-                  >
-                    <span className={`font-head text-lg font-bold leading-none sm:text-xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
-                    <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
-                      <span className="sm:hidden">{tile.short}</span>
-                      <span className="hidden sm:inline">{tile.label}</span>
-                    </span>
-                    <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${tile.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
+            <HeroTiles
+              tiles={[
+                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
+                {
+                  key: "soon",
+                  icon: CalendarClock,
+                  value: counts?.soon,
+                  label: "se terminent cette semaine",
+                  short: "cette semaine",
+                  active: filters.deadline === "7" && filters.sort === "deadline",
+                  urgent: !!counts && counts.soon > 0 && counts.nearestDays !== null && counts.nearestDays <= 3,
+                  onClick: () => selectTile("soon", filters.deadline === "7" && filters.sort === "deadline", { ...NO_FILTERS, deadline: "7", sort: "deadline" }),
+                },
+                {
+                  key: "today",
+                  icon: Spark,
+                  value: counts?.today,
+                  label: "nouveaux aujourd'hui",
+                  short: "aujourd'hui",
+                  active: filters.published === "today",
+                  urgent: false,
+                  onClick: () => selectTile("today", filters.published === "today", { ...NO_FILTERS, published: "today" }),
+                },
+              ]}
+            />
 
-            <div ref={feedRef} className="mt-3 scroll-mt-16 border-t border-line pt-3">
+            <div ref={feedRef} className="mt-2 scroll-mt-16 border-t border-line pt-3">
               <FilterBar filters={filters} onChange={setFilters} />
             </div>
-            {JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) && (
-              <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-ink-soft" aria-live="polite">
-                <span>{loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}</span>
-                <button
-                  type="button"
-                  onClick={() => setFilters(NO_FILTERS)}
-                  className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#f0f3ee] px-3 text-ink hover:bg-line"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" /> Tout effacer
-                </button>
-              </p>
-            )}
+            <ActiveFilters
+              chips={feedFilterChips(filters, setFilters)}
+              onClear={() => setFilters(NO_FILTERS)}
+              summary={loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
+            />
           </div>
         </section>
       ) : (

@@ -1,7 +1,8 @@
 import type { RefObject } from "react";
-import { BellRing, CalendarClock, Rss, Sparkles, Users, X } from "lucide-react";
+import { BellRing, CalendarClock, Rss, Sparkles, Users } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
-import FilterBar, { NO_FILTERS, type FeedFilters } from "./FilterBar";
+import FilterBar, { type FeedFilters } from "./FilterBar";
+import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "./HeroParts";
 import { toggleFollow, type SourceProfile } from "../../lib/api";
 
 // En-tête de « Mes sources » (30/09/2026), construit comme la carte de « Appels d'offres » : titre et phrase de résumé,
@@ -41,23 +42,21 @@ export function MySourcesHero({
   const sentence =
     n === 0
       ? "Tu ne suis aucune source pour le moment."
-      : `${n} source${n > 1 ? "s" : ""} suivie${n > 1 ? "s" : ""} · ${news > 0 ? `${news} nouveau${news > 1 ? "x" : ""} depuis ta dernière visite` : "rien de nouveau depuis ta dernière visite"}`;
-  const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) || activeTile === "news" || activeSlug !== null;
+      : `${n} source${n > 1 ? "s" : ""} suivie${n > 1 ? "s" : ""} · ${news > 0 ? `${news} non vu${news > 1 ? "s" : ""}` : "rien de nouveau"}`;
 
-  const tiles: Array<{ key: SourceTile; icon: typeof Rss; value: number | undefined; label: string; short: string; urgent: boolean }> = [
-    { key: "news", icon: BellRing, value: counts?.news, label: "nouveaux pour toi", short: "nouveaux", urgent: false },
-    { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent cette semaine", short: "cette semaine", urgent: (counts?.soon ?? 0) > 0 },
-    { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", urgent: false },
+  const chips = [
+    ...(activeTile === "news" ? [{ key: "news", label: "Non vus", onRemove: () => onTile("news") }] : []),
+    ...feedFilterChips(filters, onFilters),
   ];
 
   return (
-    <section className="mt-4 rounded-xl border border-line bg-white">
-      <div className={`${n === 0 ? "rounded-xl" : "rounded-t-xl"} bg-gradient-to-br from-[#eef6e0] via-[#f6faef] to-white px-4 pb-4 pt-4 sm:px-5`}>
-        <div className="flex items-start justify-between gap-3">
+    <section className={HERO_SECTION}>
+      <div className="px-4 pb-3 pt-4 sm:px-5">
+        <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
             <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Ton fil de sources
           </p>
-          <a href="/app/sources" className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
+          <a href="/app/sources" className="-my-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
             <Users className="h-4 w-4 text-lime" aria-hidden="true" />
             Toutes les sources
           </a>
@@ -88,7 +87,7 @@ export function MySourcesHero({
                 <SourceAvatar source={source} size={30} />
                 <span className="text-ink">{source.name}</span>
                 {(source.new_count ?? 0) > 0 && (
-                  <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${source.new_count} nouveaux`}>
+                  <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${source.new_count} non vus`}>
                     {source.new_count}
                   </span>
                 )}
@@ -96,41 +95,24 @@ export function MySourcesHero({
             ))}
           </div>
 
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {tiles.map((tile) => {
-              const Icon = tile.icon;
-              const active = activeTile === tile.key;
-              const urgent = tile.urgent && tile.key === "soon";
-              return (
-                <button
-                  key={tile.key}
-                  type="button"
-                  onClick={() => onTile(tile.key)}
-                  aria-pressed={active}
-                  className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${active ? "border-lime ring-2 ring-lime/30" : urgent ? "border-red-200" : "border-line"}`}
-                >
-                  <span className={`font-head text-lg font-bold leading-none sm:text-xl ${urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
-                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
-                    <span className="sm:hidden">{tile.short}</span>
-                    <span className="hidden sm:inline">{tile.label}</span>
-                  </span>
-                  <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
-                </button>
-              );
-            })}
+          <div className="mt-2">
+            <HeroTiles
+              tiles={[
+                { key: "news", icon: BellRing, value: counts?.news, label: "non vus depuis ta dernière visite", short: "non vus", active: activeTile === "news", urgent: false, onClick: () => onTile("news") },
+                { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent cette semaine", short: "cette semaine", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
+                { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
+              ]}
+            />
           </div>
 
-          <div ref={feedRef} className="mt-3 scroll-mt-16 border-t border-line pt-3">
+          <div ref={feedRef} className="mt-2 scroll-mt-16 border-t border-line pt-3">
             <FilterBar filters={filters} onChange={onFilters} />
           </div>
-          {filtered && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-ink-soft" aria-live="polite">
-              <span>{loading && total === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}</span>
-              <button type="button" onClick={onClear} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#f0f3ee] px-3 text-ink hover:bg-line">
-                <X className="h-3.5 w-3.5" aria-hidden="true" /> Tout effacer
-              </button>
-            </p>
-          )}
+          <ActiveFilters
+            chips={chips}
+            onClear={onClear}
+            summary={loading && total === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
+          />
         </div>
       )}
     </section>
