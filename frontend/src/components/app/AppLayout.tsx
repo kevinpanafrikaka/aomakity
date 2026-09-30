@@ -46,7 +46,7 @@ export default function AppLayout({
     { tab: "pour-toi", label: "Pour toi", Icon: House },
     { tab: "tous", label: "Tous les appels d'offres", Icon: Search },
     { tab: "mes-sources", label: "Mes sources", Icon: Rss },
-    { tab: "enregistres", label: "Enregistrés", Icon: Bookmark },
+    { tab: "enregistres", label: "Favoris", Icon: Bookmark },
   ];
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
   const avatar = (size: string) =>
@@ -88,7 +88,7 @@ export default function AppLayout({
             {[
               { label: "Accueil", Icon: House, active: tab === "pour-toi" || tab === "tous", onClick: () => onTab("pour-toi") },
               { label: "Mes sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
-              { label: "Enregistrés", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
+              { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
                 key={label}
@@ -217,7 +217,7 @@ export default function AppLayout({
           {[
             { label: "Accueil", Icon: House, active: tab === "pour-toi" || tab === "tous", onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
             { label: "Recherche", Icon: Search, active: false, onClick: focusSearch },
-            { label: "Enregistrés", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
+            { label: "Favoris", Icon: Bookmark, active: tab === "enregistres", onClick: () => onTab("enregistres") },
             { label: "Sources", Icon: Rss, active: tab === "mes-sources", onClick: () => onTab("mes-sources") },
           ].map(({ label, Icon, active, onClick }) => (
             <li key={label}>

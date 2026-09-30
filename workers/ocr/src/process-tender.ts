@@ -10,20 +10,28 @@ import { ocrImage } from "./ai-gateway-client";
 // (chaque page = un rendu + un appel au modèle vision).
 const MAX_PAGES = 3;
 
-// Navigateur local d'abord ; s'il refuse (429, quota du jour) et que le renfort Efficience Globale est configuré,
-// on lui confie le rendu. Si les deux échouent, l'erreur du navigateur local est relancée (index.ts s'en sert).
+// Ordre des navigateurs : local (Makony) d'abord par défaut ; avec REMOTE_RENDER_FIRST=1, le quota d'Efficience Globale est
+// utilisé en premier (choix de Kevin le 30/09/2026, le quota de Makony étant saturé par les rattrapages). Si le premier
+// refuse (429, quota du jour), on essaie l'autre ; si les deux échouent, les deux erreurs sont relancées (index.ts s'en sert).
 async function renderWithFallback(env: Env, pdfBytes: ArrayBuffer): Promise<Buffer[]> {
-  try {
-    return await renderPdfPages(env, pdfBytes, MAX_PAGES);
-  } catch (localError) {
-    if (!remoteRenderConfigured(env)) throw localError;
-    console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Navigateur local refusé, renfort EF : ${localError}` }));
+  const remote = remoteRenderConfigured(env);
+  const remoteFirst = remote && env.REMOTE_RENDER_FIRST === "1";
+  const attempts: Array<[string, () => Promise<Buffer[]>]> = [
+    ["local", () => renderPdfPages(env, pdfBytes, MAX_PAGES)],
+    ...(remote ? ([["renfort EF", () => renderPdfPagesRemote(env, pdfBytes, MAX_PAGES)]] as Array<[string, () => Promise<Buffer[]>]>) : []),
+  ];
+  if (remoteFirst) attempts.reverse();
+
+  const errors: string[] = [];
+  for (const [name, run] of attempts) {
     try {
-      return await renderPdfPagesRemote(env, pdfBytes, MAX_PAGES);
-    } catch (remoteError) {
-      throw new Error(`${localError} | ${remoteError}`);
+      return await run();
+    } catch (error) {
+      errors.push(String(error));
+      console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Navigateur ${name} refusé : ${error}` }));
     }
   }
+  throw new Error(errors.join(" | "));
 }
 
 export async function processTender(env: Env, message: OcrQueueMessage): Promise<void> {

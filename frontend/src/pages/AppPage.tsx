@@ -30,7 +30,7 @@ const TABS: Array<[Tab, string]> = [
   ["pour-toi", "Pour toi"],
   ["tous", "Tous"],
   ["mes-sources", "Mes sources"],
-  ["enregistres", "Enregistrés"],
+  ["enregistres", "Favoris"],
 ];
 
 function DayIcon({ hour }: { hour: number }) {

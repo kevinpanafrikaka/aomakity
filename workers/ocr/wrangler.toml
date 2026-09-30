@@ -9,6 +9,8 @@ binding = "BROWSER"
 [vars]
 # Renfort navigateur sur le compte Efficience Globale (workers/ocr-render-ef) ; le secret REMOTE_RENDER_SECRET est posé via wrangler secret put.
 REMOTE_RENDER_URL = "https://ocr-render-ef.efficienceglobale.workers.dev"
+# "1" = utiliser d'abord le quota d'Efficience Globale (choix de Kevin, 30/09/2026).
+REMOTE_RENDER_FIRST = "1"
 
 [[r2_buckets]]
 binding = "PDFS"
