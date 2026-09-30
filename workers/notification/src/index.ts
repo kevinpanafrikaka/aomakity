@@ -4,6 +4,7 @@ import { runDigest } from "./digest";
 import { runDailyDigest } from "./daily-digest";
 import { runFavoriteReminders } from "./favorite-reminders";
 import { pushAnnouncements } from "./push";
+import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
@@ -61,6 +62,13 @@ export default {
       }
       await sendPaymentConfirmationEmail(env, email, receipt);
       return Response.json({ ok: true });
+    }
+
+    if (url.pathname === "/send-test") {
+      const parsed = await parseJsonBody<{ userId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      if (!parsed.data.userId) return Response.json({ ok: false, error: { code: "bad_request", message: "userId manquant" } }, { status: 400 });
+      return sendTestNotification(env, parsed.data.userId);
     }
 
     return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });

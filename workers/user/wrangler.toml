@@ -11,6 +11,10 @@ database_id = "9f74e300-ec59-4cb2-ad04-a40b0d796a9f"
 binding = "MEDIA"
 bucket_name = "makony-media"
 
+[[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
 [[tail_consumers]]
 service = "monitoring"
 

@@ -492,6 +492,23 @@ export async function saveAlerts(settings: AlertsSettings): Promise<AlertsSettin
   return data.alerts;
 }
 
+// Notification d'exemple (cloche + appareils). Renvoie le nombre d'appareils atteints.
+export async function sendTestAlert(): Promise<{ devices: number; registeredDevices: number }> {
+  const response = await fetch(`${API_URL}/api/alerts/test`, { method: "POST", credentials: "include" });
+  const data = (await response.json()) as { ok: boolean; devices?: number; registeredDevices?: number; error?: { message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { devices: data.devices ?? 0, registeredDevices: data.registeredDevices ?? 0 };
+}
+
+// Estimation du volume : AO publiés ces 28 derniers jours qui correspondent aux secteurs ET régions choisis, ramenés à la semaine.
+// Null si pas assez de recul pour donner un chiffre honnête.
+export async function estimateWeeklyVolume(sectors: string[], regions: string[]): Promise<number | null> {
+  if (sectors.length === 0 || regions.length === 0) return null;
+  const page = await fetchTenders(1, 1, { sectors, regions, marketTypes: [] }, undefined, { publishedWithin: 28 });
+  if (page.total < 4) return null;
+  return Math.max(1, Math.round(page.total / 4));
+}
+
 // Envoi d'une image déjà redimensionnée (voir lib/image.ts). `target` : photo de profil ou logo d'entreprise.
 export async function uploadProfileImage(target: "avatar" | "logo", image: Blob): Promise<string> {
   const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";

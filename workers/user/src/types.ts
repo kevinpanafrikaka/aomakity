@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   MEDIA: R2Bucket;
+  NOTIFICATION: Fetcher;
   JWT_SECRET: string;
   INTERNAL_SECRET: string;
   VAPID_PUBLIC_KEY?: string;

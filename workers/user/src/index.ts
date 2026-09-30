@@ -125,6 +125,17 @@ export default {
       return updateCompany(env, auth, parsed.data);
     }
 
+    if (request.method === "POST" && url.pathname === "/alerts/test") {
+      if (auth.plan === "free") {
+        return Response.json({ ok: false, error: { code: "plan_required", message: "Les alertes sont réservées à Pro et Entreprise" } }, { status: 403 });
+      }
+      const response = await env.NOTIFICATION.fetch("https://notification/send-test", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: auth.userId }),
+      });
+      return new Response(response.body, { status: response.status, headers: { "Content-Type": "application/json" } });
+    }
     if (request.method === "GET" && url.pathname === "/alerts") return getAlerts(env, auth);
     if (request.method === "PUT" && url.pathname === "/alerts") {
       const parsed = await parseJsonBody<UpdateAlertsRequest>(request);
