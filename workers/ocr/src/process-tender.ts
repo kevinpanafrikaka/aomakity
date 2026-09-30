@@ -34,7 +34,23 @@ async function renderWithFallback(env: Env, pdfBytes: ArrayBuffer): Promise<Buff
   throw new Error(errors.join(" | "));
 }
 
+// Pages d'annonce déjà conservées en images (30/09/2026) : OCR direct, sans PDF ni navigateur. 6 pages au plus.
+async function processImages(env: Env, message: OcrQueueMessage, keys: string[]): Promise<void> {
+  const pageTexts: string[] = [];
+  for (const key of keys.slice(0, 6)) {
+    const object = await env.PDFS.get(key);
+    if (!object) continue;
+    const mime = key.endsWith(".png") ? "image/png" : key.endsWith(".jpg") ? "image/jpeg" : null;
+    if (!mime) continue;
+    const text = await ocrImage(env, new Uint8Array(await object.arrayBuffer()), mime);
+    if (text.trim()) pageTexts.push(text.trim());
+  }
+  const { imageKeys: _keys, ...rest } = message;
+  await env.ENRICHMENT_QUEUE.send({ ...rest, ocrText: pageTexts.join("\n\n") });
+}
+
 export async function processTender(env: Env, message: OcrQueueMessage): Promise<void> {
+  if (message.imageKeys && message.imageKeys.length > 0) return processImages(env, message, message.imageKeys);
   const pdfObject = await env.PDFS.get(message.pdfKey);
   if (!pdfObject) {
     throw new Error(`PDF introuvable dans R2 : ${message.pdfKey}`);

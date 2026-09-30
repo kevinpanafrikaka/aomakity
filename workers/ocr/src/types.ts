@@ -15,6 +15,8 @@ export interface Env {
 export interface OcrQueueMessage {
   tenderId: string;
   pdfKey: string;
+  // Annonce publiée en images (224 Business) : clés des pages dans makony-pdfs, lues directement (pas de PDF ni de navigateur).
+  imageKeys?: string[];
 }
 
 // Message renvoyé vers enrichment-queue une fois l'OCR terminé — enrichment (déjà codé)
