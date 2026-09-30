@@ -11,7 +11,7 @@ export default function Countdown({ deadline }: { deadline: string | null }) {
   const { text, urgent, closed } = formatRemaining(end - now);
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold tabular-nums ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
         closed ? "bg-line text-ink-soft" : urgent ? "bg-red-50 text-red-700" : "bg-[#f3f6ef] text-ink-soft"
       }`}
       title="Temps restant avant la date limite"

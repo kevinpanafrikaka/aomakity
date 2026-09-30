@@ -17,9 +17,16 @@ export function formatDate(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : DATE_FORMAT.format(date);
 }
 
+const SHORT_DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+function shortDate(value: string | null): string {
+  if (!value) return "";
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? "" : SHORT_DATE.format(d);
+}
+
 function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
       <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
       {children}
     </span>
@@ -182,7 +189,7 @@ export default function TenderItem({
           )}
         </div>
 
-        <h3 className="mt-3 !font-sans text-[19px] font-bold leading-snug text-ink">{tender.title}</h3>
+        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{tender.title}</h3>
         {tender.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
             Lancé par : <span className="font-semibold">{tender.buyer}</span>
@@ -191,16 +198,16 @@ export default function TenderItem({
 
         {tender.summary && <Summary text={tender.summary} />}
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
           {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
           {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <p className="flex items-center gap-1.5 text-xs text-ink-soft">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-            {deadline ? `Date limite : ${deadline}` : "Date limite non précisée"}
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
+            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{deadline ? `Limite : ${shortDate(tender.deadline_at)}` : "Date limite non précisée"}</span>
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>

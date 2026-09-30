@@ -54,10 +54,10 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
       onClick={handleClick}
       aria-pressed={saved}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${
-        bar ? "min-w-0 flex-1 justify-center gap-1 rounded-md px-0.5 text-[13px] hover:bg-[#f0f3ee] sm:text-sm" : "rounded-md px-2 hover:text-lime"
+        bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
-      <SavesIcon className="h-5 w-5" />
+      <SavesIcon className="h-5 w-5 shrink-0" />
       {saved ? "Enregistré" : "Enregistrer"}
       <Count value={count} label="enregistrements" />
     </button>
@@ -97,10 +97,10 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
       type="button"
       onClick={handleClick}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
-        bar ? "min-w-0 flex-1 justify-center gap-1 rounded-md px-0.5 text-[13px] hover:bg-[#f0f3ee] sm:text-sm" : "rounded-md px-2 hover:text-lime"
+        bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       }`}
     >
-      <SharesIcon className="h-5 w-5" />
+      <SharesIcon className="h-5 w-5 shrink-0" />
       {copied ? "Lien copié" : "Partager"}
       <Count value={count} label="partages" />
     </button>
@@ -118,7 +118,7 @@ export function Count({ value, label }: { value?: number; label: string }) {
   );
 }
 
-const BAR_BUTTON = "inline-flex min-h-11 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md px-0.5 text-[13px] font-semibold sm:gap-1.5 sm:text-sm text-ink-soft hover:bg-[#f0f3ee]";
+const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
 
 export function DownloadButton({ tenderId, count }: { tenderId: string; count?: number }) {
   return (
@@ -129,7 +129,7 @@ export function DownloadButton({ tenderId, count }: { tenderId: string; count?: 
       onClick={() => recordEvent(tenderId, "download")}
       className={BAR_BUTTON}
     >
-      <DownloadsIcon className="h-5 w-5" />
+      <DownloadsIcon className="h-5 w-5 shrink-0" />
       <span className="sm:hidden">PDF</span>
       <span className="hidden sm:inline">Télécharger</span>
       <Count value={count} label="téléchargements" />
@@ -140,7 +140,7 @@ export function DownloadButton({ tenderId, count }: { tenderId: string; count?: 
 export function OpenButton({ tenderId, url, count }: { tenderId: string; url: string; count?: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordEvent(tenderId, "open")} className={BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5" aria-hidden="true" />
+      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
       <span className="sm:hidden">Annonce</span>
       <span className="hidden sm:inline">Voir l'annonce</span>
       <Count value={count} label="ouvertures de l'annonce" />
