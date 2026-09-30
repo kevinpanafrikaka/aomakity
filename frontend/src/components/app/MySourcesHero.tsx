@@ -44,10 +44,10 @@ export function MySourcesHero({
       : `${n} source${n > 1 ? "s" : ""} suivie${n > 1 ? "s" : ""} · ${news > 0 ? `${news} nouveau${news > 1 ? "x" : ""} depuis ta dernière visite` : "rien de nouveau depuis ta dernière visite"}`;
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FILTERS) || activeTile === "news" || activeSlug !== null;
 
-  const tiles: Array<{ key: SourceTile; icon: typeof Rss; value: number | undefined; label: string; urgent: boolean }> = [
-    { key: "news", icon: BellRing, value: counts?.news, label: "nouveaux pour toi", urgent: false },
-    { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent cette semaine", urgent: (counts?.soon ?? 0) > 0 },
-    { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", urgent: false },
+  const tiles: Array<{ key: SourceTile; icon: typeof Rss; value: number | undefined; label: string; short: string; urgent: boolean }> = [
+    { key: "news", icon: BellRing, value: counts?.news, label: "nouveaux pour toi", short: "nouveaux", urgent: false },
+    { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent cette semaine", short: "cette semaine", urgent: (counts?.soon ?? 0) > 0 },
+    { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", urgent: false },
   ];
 
   return (
@@ -107,10 +107,13 @@ export function MySourcesHero({
                   type="button"
                   onClick={() => onTile(tile.key)}
                   aria-pressed={active}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-left transition hover:border-lime ${active ? "border-lime ring-2 ring-lime/30" : urgent ? "border-red-200" : "border-line"}`}
+                  className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${active ? "border-lime ring-2 ring-lime/30" : urgent ? "border-red-200" : "border-line"}`}
                 >
-                  <span className={`font-head text-xl font-bold leading-none ${urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
-                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">{tile.label}</span>
+                  <span className={`font-head text-lg font-bold leading-none sm:text-xl ${urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
+                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
+                    <span className="sm:hidden">{tile.short}</span>
+                    <span className="hidden sm:inline">{tile.label}</span>
+                  </span>
                   <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
                 </button>
               );

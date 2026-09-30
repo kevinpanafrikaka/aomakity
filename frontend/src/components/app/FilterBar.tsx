@@ -23,21 +23,22 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const activeCount = [filters.sector, filters.region, filters.type, filters.deadline, filters.published].filter(Boolean).length;
 
+  // Mobile : le bouton « Filtres » et « Trier » sont sur la même ligne, la grille des filtres s'ouvre en dessous ; à partir de
+  // sm, les filtres sont en ligne et « Trier » reste à droite (l'ordre visuel change avec `order`, pas l'ordre de lecture).
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" role="group" aria-label="Filtres et tri">
-      <div className="min-w-0 sm:flex-1">
-        <div className="flex items-center gap-2 sm:hidden">
-          <button
-            type="button"
-            onClick={() => setOpen((v) => !v)}
-            aria-expanded={open}
-            className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink"
-          >
-            <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
-            Filtres{activeCount > 0 && ` (${activeCount})`}
-          </button>
-        </div>
-        <div className={`${open ? "grid" : "hidden"} mt-2 grid-cols-2 gap-2 sm:mt-0 sm:grid sm:grid-cols-[1.5fr_1fr_1fr_1fr]`}>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-between" role="group" aria-label="Filtres et tri">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+      >
+        <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+        Filtres{activeCount > 0 && ` (${activeCount})`}
+      </button>
+
+      <div className={`${open ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>
+        <div className={`${open ? "grid" : "hidden"} grid-cols-2 gap-2 sm:grid sm:grid-cols-[1.5fr_1fr_1fr_1fr]`}>
           <Dropdown label="Secteur" placeholder="Secteur" clearLabel="Tous" value={filters.sector} onChange={(v) => set("sector", v)} options={SECTORS.map((v) => ({ value: v, label: v }))} />
           <Dropdown label="Région" placeholder="Région" clearLabel="Toutes" value={filters.region} onChange={(v) => set("region", v)} options={REGIONS.map((v) => ({ value: v, label: v }))} />
           <Dropdown label="Type de marché" placeholder="Type" clearLabel="Tous" value={filters.type} onChange={(v) => set("type", v)} options={TYPES.map((v) => ({ value: v, label: v }))} />
@@ -56,7 +57,7 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
         </div>
       </div>
 
-      <div className="flex items-center gap-1 sm:self-end">
+      <div className="order-2 ml-auto flex items-center gap-1 sm:order-2 sm:ml-0">
         <span className="text-sm font-semibold text-ink-soft">Trier</span>
         <Dropdown
           label="Trier par"

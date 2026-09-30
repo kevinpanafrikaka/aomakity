@@ -37,10 +37,10 @@ export function MyFavoritesHero({
   const filtered = JSON.stringify(filters) !== JSON.stringify(NO_FAV_FILTERS) || tile !== null || query !== "";
   const set = <K extends keyof FavFilters>(key: K, value: FavFilters[K]) => onFilters({ ...filters, [key]: value });
 
-  const tiles: Array<{ key: FavTile; icon: typeof Bookmark; value: number; label: string; urgent: boolean }> = [
-    { key: null, icon: Bookmark, value: total, label: "enregistrés", urgent: false },
-    { key: "soon", icon: CalendarClock, value: soon, label: "se terminent cette semaine", urgent: soon > 0 },
-    { key: "closed", icon: Archive, value: closed, label: "clôturés", urgent: false },
+  const tiles: Array<{ key: FavTile; icon: typeof Bookmark; value: number; label: string; short: string; urgent: boolean }> = [
+    { key: null, icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", urgent: false },
+    { key: "soon", icon: CalendarClock, value: soon, label: "se terminent cette semaine", short: "cette semaine", urgent: soon > 0 },
+    { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", urgent: false },
   ];
 
   return (
@@ -65,10 +65,13 @@ export function MyFavoritesHero({
                   type="button"
                   onClick={() => onTile(active ? null : t.key)}
                   aria-pressed={active}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-left transition hover:border-lime ${active ? "border-lime ring-2 ring-lime/30" : t.urgent ? "border-red-200" : "border-line"}`}
+                  className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${active ? "border-lime ring-2 ring-lime/30" : t.urgent ? "border-red-200" : "border-line"}`}
                 >
-                  <span className={`font-head text-xl font-bold leading-none ${t.urgent ? "text-red-700" : "text-ink"}`}>{t.value}</span>
-                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">{t.label}</span>
+                  <span className={`font-head text-lg font-bold leading-none sm:text-xl ${t.urgent ? "text-red-700" : "text-ink"}`}>{t.value}</span>
+                  <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
+                    <span className="sm:hidden">{t.short}</span>
+                    <span className="hidden sm:inline">{t.label}</span>
+                  </span>
                   <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${t.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
                 </button>
               );

@@ -16,7 +16,7 @@ import { MySourcesHero, SuggestSources, type SourceTile } from "../components/ap
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TenderItem from "../components/TenderItem";
-import { Bell, CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
@@ -430,25 +430,6 @@ export default function AppPage() {
         </div>
       )}
 
-      <div role="tablist" aria-label="Affichage" className="mt-4 flex overflow-x-auto rounded-lg bg-line p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
-        {TABS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="tab"
-            aria-selected={tab === value}
-            onClick={() => {
-              setTab(value);
-              setSourceFilter(null);
-            }}
-            className={`min-h-10 shrink-0 cursor-pointer rounded-md px-4 text-sm font-semibold transition-colors ${
-              tab === value ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       {tab !== "enregistres" && !(tab === "pour-toi" && !query) && !(tab === "mes-sources" && !query) && (
         <div className="mt-3">
@@ -508,13 +489,6 @@ export default function AppPage() {
                   {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
                 </span>
               </p>
-              <a
-                href={me.plan === "free" ? "/abonnement?plan=pro" : "/alertes"}
-                className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink"
-              >
-                <Bell className="h-4 w-4 text-lime" aria-hidden="true" />
-                {me.plan === "free" ? "Activer les alertes" : "Mes alertes"}
-              </a>
             </div>
             <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
             <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
@@ -526,12 +500,12 @@ export default function AppPage() {
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS, urgent: false },
+                  { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), apply: NO_FILTERS, urgent: false },
                   {
                     key: "soon",
                     icon: CalendarClock,
                     value: counts?.soon,
-                    label: "se terminent cette semaine",
+                    label: "se terminent cette semaine", short: "cette semaine",
                     active: filters.deadline === "7" && filters.sort === "deadline",
                     apply: { ...NO_FILTERS, deadline: "7", sort: "deadline" } as FeedFilters,
                     urgent: !!counts && counts.soon > 0 && counts.nearestDays !== null && counts.nearestDays <= 3,
@@ -540,7 +514,7 @@ export default function AppPage() {
                     key: "today",
                     icon: Spark,
                     value: counts?.today,
-                    label: "nouveaux aujourd'hui",
+                    label: "nouveaux aujourd'hui", short: "aujourd'hui",
                     active: filters.published === "today",
                     apply: { ...NO_FILTERS, published: "today" } as FeedFilters,
                     urgent: false,
@@ -554,12 +528,15 @@ export default function AppPage() {
                     type="button"
                     onClick={() => selectTile(tile.key, tile.active, tile.apply)}
                     aria-pressed={tile.active}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border bg-white px-2.5 py-2 text-left transition hover:border-lime ${
+                    className={`flex min-w-0 cursor-pointer flex-col items-start gap-0.5 rounded-lg border bg-white px-2.5 py-1.5 text-left transition hover:border-lime sm:flex-row sm:items-center sm:gap-2 sm:py-2 ${
                       tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
                     }`}
                   >
-                    <span className={`font-head text-xl font-bold leading-none ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
-                    <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">{tile.label}</span>
+                    <span className={`font-head text-lg font-bold leading-none sm:text-xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
+                    <span className="min-w-0 text-[11px] font-semibold leading-tight text-ink-soft sm:text-xs">
+                      <span className="sm:hidden">{tile.short}</span>
+                      <span className="hidden sm:inline">{tile.label}</span>
+                    </span>
                     <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${tile.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
                   </button>
                 );
