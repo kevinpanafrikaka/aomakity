@@ -35,9 +35,24 @@ export function installSessionRefresh(): void {
 
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const response = await nativeFetch(input, init);
-    if (response.status !== 401 || typeof input !== "string" || init?.credentials !== "include") return response;
+    if (typeof input !== "string" || init?.credentials !== "include") return response;
     // Les appels d'authentification eux-mêmes (connexion, renouvellement…) ne se rejouent pas.
     if (!input.startsWith(API_URL) || input.includes("/api/auth/")) return response;
+
+    // Forfait refusé : le forfait est écrit dans le cookie d'accès (15 min), donc un abonnement tout juste activé n'y figure
+    // pas encore. Un renouvellement relit le forfait en base ; on rejoue une seule fois avec le nouveau cookie.
+    if (response.status === 403) {
+      const denied = await response.clone().json().then((body: { error?: { code?: string } }) => body.error?.code === "plan_forbidden").catch(() => false);
+      if (!denied) return response;
+      // Même verrou que pour les 401 : le jeton de renouvellement change à chaque usage.
+      const renew = () =>
+        nativeFetch(`${API_URL}/api/auth/refresh`, { method: "POST", credentials: "include" })
+          .then((r) => r.ok)
+          .catch(() => false);
+      const refreshed = await (navigator.locks ? navigator.locks.request("makony-session-refresh", renew) : renew());
+      return refreshed ? nativeFetch(input, init) : response;
+    }
+    if (response.status !== 401) return response;
 
     const renewAndRetry = async (): Promise<Response> => {
       const retry = await nativeFetch(input, init); // déjà renouvelé par un autre onglet ou une autre requête ?
