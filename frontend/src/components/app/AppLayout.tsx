@@ -153,7 +153,7 @@ export default function AppLayout({
 
       <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
         <nav aria-label="Raccourcis" className="hidden lg:block">
-          <ul className="sticky top-[72px] space-y-1 xl:ml-auto xl:w-[260px]">
+          <ul className="sticky top-[72px] space-y-1 xl:w-[260px]">
             <li>
               <a href="/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{avatar("h-9 w-9")}</span>
