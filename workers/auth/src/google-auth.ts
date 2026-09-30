@@ -23,6 +23,48 @@ async function unusablePasswordHash(): Promise<string> {
   return `google-oauth:${generateOpaqueToken()}`;
 }
 
+// Photo de profil Google : recopiée dans notre bucket (jamais liée en direct, l'adresse Google peut changer). Seules les
+// adresses googleusercontent.com en https sont téléchargées, taille plafonnée, type vérifié par les premiers octets.
+const MAX_AVATAR_BYTES = 512 * 1024;
+
+async function importGooglePicture(env: Env, userId: string, picture: string | undefined): Promise<void> {
+  if (!picture) return;
+  try {
+    const url = new URL(picture);
+    if (url.protocol !== "https:" || !url.hostname.endsWith(".googleusercontent.com")) return;
+    // Google sert « =s96-c » par défaut ; on demande 256 px, comme nos photos importées à la main.
+    const href = url.href.replace(/=s\d+(-c)?$/, "") + "=s256-c";
+    const response = await fetch(href);
+    if (!response.ok) return;
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > MAX_AVATAR_BYTES) return;
+    let ext: "jpg" | "png" | "webp" | null = null;
+    let type = "";
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) [ext, type] = ["jpg", "image/jpeg"];
+    else if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) [ext, type] = ["png", "image/png"];
+    else if (bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) [ext, type] = ["webp", "image/webp"];
+    if (!ext) return;
+    const id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const key = `avatars/users/${userId}/${id}.${ext}`;
+    await env.MEDIA.put(key, bytes, { httpMetadata: { contentType: type } });
+    // Ne remplace jamais une photo déjà choisie par la personne.
+    const result = await env.DB.prepare(`UPDATE users SET avatar_key = ? WHERE id = ? AND avatar_key IS NULL`).bind(key, userId).run();
+    if (!result.meta.changes) await env.MEDIA.delete(key);
+  } catch {
+    // La photo est un confort : un échec ne doit jamais empêcher la connexion.
+  }
+}
+
+// Prénom et nom pour préremplir le formulaire de profil : champs Google, sinon découpage du nom complet.
+function splitName(payload: { given_name?: unknown; family_name?: unknown }, fullName: string | undefined): { first: string | null; last: string | null } {
+  const given = typeof payload.given_name === "string" ? payload.given_name.trim() : "";
+  const family = typeof payload.family_name === "string" ? payload.family_name.trim() : "";
+  if (given || family) return { first: given || null, last: family || null };
+  const parts = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return { first: null, last: null };
+  return { first: parts[0] ?? null, last: parts.length > 1 ? parts.slice(1).join(" ") : null };
+}
+
 export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Response> {
   let payload;
   try {
@@ -48,6 +90,7 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
     .first<Pick<UserRow, "id" | "company_id" | "email" | "email_verified" | "plan">>();
 
   let isNewUser = false;
+  const names = splitName(payload, name);
 
   if (!user) {
     // Pas encore lié par google_sub — un compte email/mot de passe existant sur le même
@@ -74,14 +117,22 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
       await env.DB.batch([
         env.DB.prepare(`INSERT INTO companies (id, name) VALUES (?, ?)`).bind(companyId, placeholderCompanyName),
         env.DB.prepare(
-          `INSERT INTO users (id, company_id, email, password_hash, email_verified, plan, auth_provider, google_sub, full_name)
-           VALUES (?, ?, ?, ?, 1, 'free', 'google', ?, ?)`
-        ).bind(userId, companyId, email, passwordHash, googleSub, name ?? null),
+          `INSERT INTO users (id, company_id, email, password_hash, email_verified, plan, auth_provider, google_sub, full_name, first_name, last_name)
+           VALUES (?, ?, ?, ?, 1, 'free', 'google', ?, ?, ?, ?)`
+        ).bind(userId, companyId, email, passwordHash, googleSub, name ?? null, names.first, names.last),
       ]);
 
       user = { id: userId, company_id: companyId, email, email_verified: 1, plan: "free" };
     }
   }
+
+  // Prénom, nom et photo Google : complétés seulement s'ils sont vides (ne remplace rien de saisi par la personne).
+  await env.DB.prepare(
+    `UPDATE users SET first_name = COALESCE(first_name, ?), last_name = COALESCE(last_name, ?) WHERE id = ?`
+  )
+    .bind(names.first, names.last, user.id)
+    .run();
+  await importGooglePicture(env, user.id, typeof payload.picture === "string" ? payload.picture : undefined);
 
   const accessToken = await signAccessToken(env, { sub: user.id, companyId: user.company_id, plan: user.plan });
   const refreshToken = generateOpaqueToken();

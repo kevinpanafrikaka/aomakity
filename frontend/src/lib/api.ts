@@ -139,6 +139,8 @@ export type Plan = "free" | "pro" | "entreprise";
 export interface MyProfile {
   plan: Plan;
   firstName: string | null;
+  fullFirstName: string | null; // prénom complet, pour préremplir le formulaire de profil
+  lastName: string | null;
   profileCompleted: boolean;
   sectors: string[];
   regions: string[];
@@ -161,7 +163,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
   }
   const data = (await response.json()) as {
     ok: boolean;
-    user?: { plan: Plan; first_name: string | null };
+    user?: { plan: Plan; first_name: string | null; last_name: string | null };
     profileCompleted?: boolean;
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
@@ -174,6 +176,8 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     plan: data.user.plan,
     // Seul le premier mot sert aux salutations (« Kevin Kandet Bomboh » → « Kevin ») ; « Jean-Pierre » reste entier.
     firstName: data.user.first_name?.trim().split(/\s+/)[0] || null,
+    fullFirstName: data.user.first_name?.trim() || null,
+    lastName: data.user.last_name?.trim() || null,
     profileCompleted: data.profileCompleted ?? false,
     sectors: data.profile?.sectors ?? [],
     regions: data.profile?.regions ?? [],

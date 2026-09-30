@@ -247,6 +247,8 @@ export default function ProfilPage() {
           return;
         }
         setMe(profile);
+        // Prénom et nom déjà connus (compte Google) : le formulaire est prérempli, la personne peut les corriger.
+        setForm((f) => ({ ...f, firstName: f.firstName || profile.fullFirstName || "", lastName: f.lastName || profile.lastName || "" }));
         if (profile.profileCompleted) {
           setStep(4);
           void loadCount(profile.sectors, profile.regions, profile.marketTypes);

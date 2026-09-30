@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   NOTIFICATION: Fetcher;
+  MEDIA: R2Bucket; // bucket makony-media (photo de profil reprise de Google)
   JWT_SECRET: string;
   INTERNAL_SECRET: string;
   GOOGLE_CLIENT_ID: string;
