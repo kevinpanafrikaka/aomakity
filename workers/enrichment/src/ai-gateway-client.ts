@@ -284,5 +284,9 @@ Réponds UNIQUEMENT avec un objet JSON valide : {"title": "..."}`;
   const known = `${title} ${summary}`;
   const knownDigits = new Set(known.match(/\d+/g) ?? []);
   for (const number of candidate.match(/\d{2,}/g) ?? []) if (!knownDigits.has(number)) return null; // chiffre inventé
+  // Le type d'avis du titre d'origine prime sur celui déduit du résumé : « AMI » = avis à manifestation d'intérêt, jamais « appel d'offres ».
+  if (/\bAMI\b|manifestation/i.test(title) && !/manifestation/i.test(candidate)) {
+    return candidate.replace(/^(?:Appel d['’]offres(?: national| ouvert)?)\s*[:\-–]?\s*/i, "Avis à manifestation d'intérêt : ");
+  }
   return candidate;
 }
