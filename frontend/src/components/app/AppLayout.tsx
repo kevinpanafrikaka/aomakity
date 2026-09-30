@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Bell, Bookmark, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Building2, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 export type Tab = "pour-toi" | "mes-sources" | "enregistres";
@@ -48,8 +48,15 @@ export default function AppLayout({
     { tab: "enregistres", label: "Favoris", Icon: Bookmark },
   ];
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
+  // Free et Pro : la photo de l'utilisateur ; Entreprise : le logo de l'entreprise (repli sur la photo, puis l'initiale).
   const avatar = (size: string) =>
-    me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
+    me.plan === "entreprise" && me.companyLogoUrl ? (
+      <img src={me.companyLogoUrl} alt="" className={`${size} rounded-full bg-white object-contain`} />
+    ) : me.avatarUrl ? (
+      <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
+    ) : (
+      <span aria-hidden="true">{initial}</span>
+    );
 
   return (
     <div className="min-h-screen bg-[#f0f3ee]">
@@ -159,7 +166,6 @@ export default function AppLayout({
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-bold text-ink">{me.firstName ?? "Mon profil"}</span>
                   <span className="flex items-center gap-1.5 text-xs font-semibold capitalize text-ink-soft">
-                    {me.companyLogoUrl && <img src={me.companyLogoUrl} alt="" className="h-4 w-4 rounded-sm object-cover" />}
                     Forfait {me.plan}
                   </span>
                 </span>
@@ -189,6 +195,11 @@ export default function AppLayout({
             <li>
               <a href="/sources" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
                 <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
+              </a>
+            </li>
+            <li>
+              <a href="/acheteurs" className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold text-ink-soft hover:bg-white/70 hover:text-ink">
+                <Building2 className="h-5 w-5 text-lime" aria-hidden="true" /> Acheteurs
               </a>
             </li>
             <li>
