@@ -4,13 +4,19 @@ import type { Env } from "./types";
 // Creator, CreationDate...) même quand le PDF est un scan pur sans aucun texte réel dans
 // ses pages. Si on ne gardait pas que la section "## Contents", un PDF scanné vide passerait
 // le test de longueur minimale côté enrich.ts à cause de ce bloc de métadonnées à lui seul.
-function extractContentOnly(markdown: string): string {
+// Plafond avant les regex : sur un gros PDF (plans de passation de plusieurs centaines de Ko), le nettoyage dépassait
+// la limite CPU du plan Free (« exceeded CPU time limit », 30/09/2026). Les appelants n'utilisent que le début du texte.
+const MAX_MARKDOWN_CHARS = 60000;
+
+function extractContentOnly(fullMarkdown: string): string {
+  const markdown = fullMarkdown.slice(0, MAX_MARKDOWN_CHARS + 2000);
   const marker = "## Contents";
   const idx = markdown.indexOf(marker);
   const contentSection = idx === -1 ? markdown : markdown.slice(idx + marker.length);
   return contentSection
     .replace(/^###\s*Page\s*\d+\s*$/gm, "") // retire les en-têtes "### Page N", ne garde que le texte de page
-    .trim();
+    .trim()
+    .slice(0, MAX_MARKDOWN_CHARS);
 }
 
 // Extrait le texte d'un PDF déjà stocké dans R2 (makony-pdfs) via env.AI.toMarkdown —

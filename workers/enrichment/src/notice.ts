@@ -68,6 +68,15 @@ const fold = (s: string) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 
+// Un montant rendu par l'IA n'est gardé que si ses chiffres figurent tels quels dans le texte (espaces, points et virgules
+// ignorés) : contrôle du 30/09/2026 sur les vrais PDF, l'IA avait inversé deux chiffres (10 383 440 572 -> 10 383 404 572)
+// et confondu 120 631 USD avec 6 120 631 GNF. Mieux vaut pas de montant qu'un montant faux.
+function amountInText(amount: number | null, sourceText: string): number | null {
+  if (!amount) return null;
+  const digits = sourceText.replace(/[\s\u00a0.,']/g, "");
+  return digits.includes(String(amount)) ? amount : null;
+}
+
 // Un nom rendu par l'IA doit apparaître dans le texte source, sinon on le rejette (anti-invention).
 function appearsIn(value: string | null, sourceText: string): string | null {
   if (!value) return null;
@@ -124,7 +133,7 @@ async function handleAttribution(env: Env, id: string, text: string, row: Notice
 """
 ${text.slice(0, 9000)}
 """
-Extrais uniquement ce qui est écrit dans le texte. Si une information n'y figure pas, mets null : n'invente rien.
+Extrais uniquement ce qui est écrit dans le texte. Si une information n'y figure pas, mets null : n'invente rien. Recopie le montant chiffre par chiffre, tel qu'il est écrit.
 Réponds UNIQUEMENT avec un objet JSON valide :
 {"object": "objet du marché en une phrase", "buyer": "organisation qui a lancé le marché ou null", "winner": "entreprise attributaire (nom exact) ou null", "amount": nombre entier du montant attribué (sans espace) ou null, "currency": "GNF | EUR | USD | autre ou null", "reference": "numéro de l'appel d'offres ou null", "date": "AAAA-MM-JJ ou null", "provisional": true si l'attribution est provisoire sinon false, "sector": "${SECTORS.join(" | ")}"}`
   );
@@ -140,7 +149,7 @@ Réponds UNIQUEMENT avec un objet JSON valide :
     `INSERT OR REPLACE INTO awards (notice_id, tender_id, buyer, object, winner, amount, currency, reference, awarded_at, provisional, sector)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(id, original, buyer, object, winner, winner ? int(parsed.amount) : null, str(parsed.currency, 10), reference, awardedAt, parsed.provisional === true ? 1 : 0, sector)
+    .bind(id, original, buyer, object, winner, winner ? amountInText(int(parsed.amount), text) : null, str(parsed.currency, 10), reference, awardedAt, parsed.provisional === true ? 1 : 0, sector)
     .run();
 
   // L'AO d'origine est terminé : on le retire des appels d'offres ouverts (réversible : remettre 'active').
