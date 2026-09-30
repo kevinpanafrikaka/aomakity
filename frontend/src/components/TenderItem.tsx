@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Building2, Calendar, MapPin, Tag } from "lucide-react";
-import { recordEvent, type SourceProfile, type TenderCard } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { recordEvent, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton } from "./TenderActions";
@@ -101,8 +102,37 @@ function useViewOnce(tenderId: string) {
 
 // Carte du fil, façon publication : en-tête (source, date d'ajout), titre, « Lancé par », résumé déroulant, repères,
 // échéance avec temps restant, puis actions avec leurs compteurs.
-export default function TenderItem({ tender, source }: { tender: TenderCard; source?: SourceProfile }) {
+export default function TenderItem({
+  tender,
+  source,
+  onFollowChange,
+}: {
+  tender: TenderCard;
+  source?: SourceProfile;
+  onFollowChange?: (slug: string, following: boolean) => void; // le parent met à jour toutes les cartes de la même source
+}) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(tender.saved ?? false);
+  const [followBusy, setFollowBusy] = useState(false);
+  const following = source?.following ?? false;
+
+  async function handleFollow() {
+    if (!source || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const result = await toggleFollow(source.slug);
+      if (result === null) {
+        rememberNext(window.location.pathname + window.location.search);
+        navigate("/inscription");
+        return;
+      }
+      onFollowChange?.(source.slug, result);
+    } catch {
+      // échec réseau : l'état ne change pas
+    } finally {
+      setFollowBusy(false);
+    }
+  }
   const ref = useViewOnce(tender.id);
   const published = formatDate(tender.published_at);
   const deadline = formatDate(tender.deadline_at);
@@ -119,10 +149,22 @@ export default function TenderItem({ tender, source }: { tender: TenderCard; sou
           )}
           <div className="min-w-0 flex-1 leading-tight">
             {source && (
-              <a href={`/sources/${source.slug}`} className="flex items-center gap-1 text-[15px] font-bold text-ink hover:underline">
-                <span className="truncate">{source.name}</span>
-                {source.verified === 1 && <VerifiedBadge />}
-              </a>
+              <div className="flex items-center gap-1.5">
+                <a href={`/sources/${source.slug}`} className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-ink hover:underline">
+                  <span className="truncate">{source.name}</span>
+                  {source.verified === 1 && <VerifiedBadge />}
+                </a>
+                <span aria-hidden="true" className="text-ink-soft">·</span>
+                <button
+                  type="button"
+                  onClick={handleFollow}
+                  disabled={followBusy}
+                  aria-pressed={following}
+                  className={`shrink-0 cursor-pointer text-[15px] font-bold ${following ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                >
+                  {following ? "Suivi" : "Suivre"}
+                </button>
+              </div>
             )}
             <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
               {published ? `Ajouté ${timeAgo(tender.published_at)}` : timeAgo(tender.published_at)}

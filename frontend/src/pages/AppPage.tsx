@@ -405,7 +405,12 @@ export default function AppPage() {
 
       <div className="mt-3 space-y-4">
         {tenders.map((tender) => (
-          <TenderItem key={tender.id} tender={tender} source={sourceById.get(tender.source)} />
+          <TenderItem
+            key={tender.id}
+            tender={tender}
+            source={sourceById.get(tender.source)}
+            onFollowChange={(slug, following) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following } : s)))}
+          />
         ))}
       </div>
 
