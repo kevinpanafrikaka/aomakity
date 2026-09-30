@@ -20,6 +20,10 @@ max_batch_size = 10
 max_concurrency = 10
 
 [[queues.producers]]
+queue = "enrichment-queue"
+binding = "NOTICE_SELF"
+
+[[queues.producers]]
 queue = "ocr-queue"
 binding = "OCR_QUEUE"
 

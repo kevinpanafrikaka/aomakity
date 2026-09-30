@@ -1,16 +1,23 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
-import { processNotice } from "./notice";
-import { classifyProcurementType, extractDeadline, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
+import { noticeKindFromText, processNotice } from "./notice";
+import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
 // comme un AO légitimement très court.
 const MIN_TEXT_LENGTH = 200;
 
-// Une date limite antérieure ou égale à la publication est une erreur de lecture (mauvaise année, autre date) : on l'ignore.
-function plausibleDeadline(deadline: string | null, publishedAt: string | null): string | null {
+// Une date limite doit (1) figurer telle quelle dans le texte du document (jamais une date « devinée » par l'IA) et (2) ne pas être
+// absurdement antérieure à la publication. Avant le 30/09/2026 toute date <= publication était rejetée, ce qui laissait « non
+// précisée » des avis ARMP légitimes publiés tardivement (date limite le 22/08/2025, mise en ligne le 09/09/2025).
+function plausibleDeadline(deadline: string | null, publishedAt: string | null, text?: string): string | null {
   if (!deadline) return null;
-  if (publishedAt && deadline <= publishedAt.slice(0, 10)) return null;
+  if (text !== undefined && !datesIn(text).has(deadline)) return null;
+  if (publishedAt) {
+    const floor = new Date(publishedAt);
+    floor.setUTCDate(floor.getUTCDate() - 400);
+    if (!Number.isNaN(floor.getTime()) && deadline < floor.toISOString().slice(0, 10)) return null;
+  }
   return deadline;
 }
 
@@ -29,7 +36,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
         // PDF illisible : on tente quand même avec le titre et le résumé
       }
     }
-    const deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at);
+    const deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at, text);
     if (deadline) {
       await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
     }
@@ -56,6 +63,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   // Si le worker ocr a déjà fait le travail (message rebondi depuis ocr-queue), on saute
   // l'extraction native — inutile de rappeler /extract-pdf sur un PDF déjà su scanné.
+  // Rejeu à partir du texte déjà lu et conservé (source_text), sans relire le PDF ni les images.
+  if (message.retext) {
+    const saved = await env.DB.prepare(`SELECT source_text FROM tenders WHERE id = ?`).bind(message.tenderId).first<{ source_text: string | null }>();
+    if (!saved?.source_text) return;
+    message = { ...message, ocrText: saved.source_text };
+  }
   const text = message.ocrText ?? (await extractPdfText(env, message.pdfKey));
 
   if (text.trim().length < MIN_TEXT_LENGTH) {
@@ -66,6 +79,16 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     }
     // Pas de texte natif exploitable — on bascule vers l'OCR.
     await env.OCR_QUEUE.send(message);
+    return;
+  }
+
+  // Avis qui n'est pas un appel d'offres malgré son titre (attribution, liste restreinte, plan) : écarté et traité à part.
+  const kind = noticeKindFromText(text);
+  if (kind) {
+    await env.DB.prepare(`UPDATE tenders SET notice_type = ?, status = 'excluded', source_text = ?, updated_at = datetime('now') WHERE id = ? AND notice_type = 'opportunity'`)
+      .bind(kind, text.slice(0, 30000), message.tenderId)
+      .run();
+    await env.NOTICE_SELF.send({ tenderId: message.tenderId, pdfKey: message.pdfKey, ocrText: text, noticeOnly: true });
     return;
   }
 
@@ -97,7 +120,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
       sector,
       procurementType,
       buyer,
-      plausibleDeadline(deadline, existing?.published_at ?? null),
+      plausibleDeadline(deadline, existing?.published_at ?? null, text),
       // Texte lu (PDF ou OCR) conservé (30/09/2026) : permet de refaire résumé et date limite sans relire les images.
       text.slice(0, 30000),
       message.tenderId

@@ -264,3 +264,19 @@ export async function processNotice(env: Env, message: EnrichmentQueueMessage): 
 
   await env.DB.prepare(`UPDATE tenders SET notice_processed = 1 WHERE id = ?`).bind(message.tenderId).run();
 }
+
+// Nature d'un avis d'après son texte (30/09/2026) : certains avis ARMP ont un titre neutre (« MUHAT - TRAVAUX DE CONSTRUCTION »)
+// mais sont en réalité une notification d'attribution ou une liste restreinte. Seuls les 800 premiers caractères comptent (en-tête
+// de l'avis) : les conditions d'un vrai appel d'offres parlent aussi d'« attribution » plus loin dans le texte.
+export function noticeKindFromText(text: string): "attribution" | "plan" | null {
+  const head = fold(text.slice(0, 800).replace(/[’`]/g, "'"));
+  if (/plan de passation|plan previsionnel/.test(head)) return "plan";
+  if (
+    /notifi\w*\s+(?:definitive\s+|provisoire\s+)?(?:de\s+|d')?l?'?attribution|attribution\s+(?:definitive|provisoire)\s+du\s+marche|avis\s+d'?\s*attribution|proces verbal d'?\s*attribution|short\s?list|liste\s+restreinte|je vous notifie/.test(
+      head
+    )
+  ) {
+    return "attribution";
+  }
+  return null;
+}

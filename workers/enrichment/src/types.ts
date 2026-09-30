@@ -2,6 +2,7 @@ export interface Env {
   DB: D1Database;
   AI_GATEWAY: Fetcher; // Service Binding vers ai-gateway
   OCR_QUEUE: Queue<EnrichmentQueueMessage>;
+  NOTICE_SELF: Queue<EnrichmentQueueMessage>; // enrichment-queue elle-même, pour traiter à part un avis reconnu à la lecture
   NOTIFICATION_QUEUE: Queue<NotificationQueueMessage>;
   INTERNAL_SECRET: string; // même valeur que le secret INTERNAL_SECRET d'ai-gateway
 }
@@ -21,6 +22,8 @@ export interface EnrichmentQueueMessage {
   deadlineOnly?: boolean;
   // Avis écarté (attribution, plan de passation, rectificatif) : en tirer des données structurées (voir notice.ts).
   noticeOnly?: boolean;
+  // Rejeu à partir du texte déjà lu (colonne source_text), sans relire le PDF ni les images.
+  retext?: boolean;
 }
 
 export interface NotificationQueueMessage {

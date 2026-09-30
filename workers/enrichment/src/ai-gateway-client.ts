@@ -105,6 +105,7 @@ export function datesIn(text: string): Set<string> {
   const folded = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const pad = (n: string) => n.padStart(2, "0");
   for (const m of folded.matchAll(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(20\d\d)\b/g)) found.add(`${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`);
+  for (const m of folded.matchAll(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{2})\b(?![\/.-]?\d)/g)) found.add(`20${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`);
   for (const m of folded.matchAll(/\b(\d{1,2})(?:er)?\s+(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre)\s+(20\d\d)\b/g)) {
     found.add(`${m[3]}-${MONTHS[m[2]!]}-${pad(m[1]!)}`);
   }
