@@ -53,13 +53,13 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
       type="button"
       onClick={handleClick}
       aria-pressed={saved}
+      aria-label={count === undefined ? undefined : `${saved ? "Retirer des enregistrés" : "Enregistrer"}${count >= MIN_COUNT_DISPLAY ? `, ${count} enregistrements` : ""}`}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${
         bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
       <SavesIcon className="h-5 w-5 shrink-0" />
-      {saved ? "Enregistré" : "Enregistrer"}
-      <Count value={count} label="enregistrements" />
+      {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Enregistrés" />}
     </button>
   );
 }
@@ -96,26 +96,20 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
     <button
       type="button"
       onClick={handleClick}
+      aria-label={count === undefined ? undefined : `Partager${count >= MIN_COUNT_DISPLAY ? `, ${count} partages` : ""}`}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
         bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       }`}
     >
       <SharesIcon className="h-5 w-5 shrink-0" />
-      {copied ? "Lien copié" : "Partager"}
-      <Count value={count} label="partages" />
+      {copied ? "Lien copié" : count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
     </button>
   );
 }
 
-// Petit compteur à côté d'un bouton : affiché à partir de MIN_COUNT_DISPLAY (2), comme les autres.
-export function Count({ value, label }: { value?: number; label: string }) {
-  if (!value || value < MIN_COUNT_DISPLAY) return null;
-  return (
-    <span className="text-xs font-bold tabular-nums text-ink-soft/80" title={`${value} ${label}`}>
-      {value}
-      <span className="sr-only"> {label}</span>
-    </span>
-  );
+// Libellé d'une interaction : son nom au pluriel tant qu'il y en a 0 ou 1, puis le nombre à partir de MIN_COUNT_DISPLAY (2).
+function CountLabel({ count, plural }: { count: number; plural: string }) {
+  return count >= MIN_COUNT_DISPLAY ? <span className="tabular-nums">{count}</span> : <>{plural}</>;
 }
 
 const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
@@ -127,40 +121,36 @@ export function DownloadButton({ tenderId, count }: { tenderId: string; count?: 
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => recordEvent(tenderId, "download")}
+      aria-label={`Télécharger le PDF${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} téléchargements` : ""}`}
       className={BAR_BUTTON}
     >
       <DownloadsIcon className="h-5 w-5 shrink-0" />
-      <span className="sm:hidden">PDF</span>
-      <span className="hidden sm:inline">Télécharger</span>
-      <Count value={count} label="téléchargements" />
+      <CountLabel count={count ?? 0} plural="Téléchargés" />
     </a>
   );
 }
 
 export function OpenButton({ tenderId, url, count }: { tenderId: string; url: string; count?: number }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordEvent(tenderId, "open")} className={BAR_BUTTON}>
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordEvent(tenderId, "open")}
+      aria-label={`Voir l'annonce${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} ouvertures` : ""}`}
+      className={BAR_BUTTON}
+    >
       <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <span className="sm:hidden">Annonce</span>
-      <span className="hidden sm:inline">Voir l'annonce</span>
-      <Count value={count} label="ouvertures de l'annonce" />
+      <CountLabel count={count ?? 0} plural="Ouvertures" />
     </a>
   );
 }
 
 // Vues : pas un bouton, mais rangée avec les actions pour que tous les compteurs se lisent au même endroit.
-export function ViewsStat({ count }: { count?: number }) {
-  if (!count || count < MIN_COUNT_DISPLAY) return null;
+export function ViewsStat({ count }: { count: number }) {
   return (
     <span
       className="inline-flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[12px] font-semibold text-ink-soft/80 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
-      title={`${count} vues`}
+      title={`${count} vue${count > 1 ? "s" : ""}`}
     >
       <ViewsIcon className="h-5 w-5 shrink-0" />
-      <span className="tabular-nums">
-        {count}
-        <span className="ml-1">vues</span>
-      </span>
+      <CountLabel count={count} plural="Vues" />
     </span>
   );
 }
