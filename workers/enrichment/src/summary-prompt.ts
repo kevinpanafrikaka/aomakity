@@ -118,3 +118,40 @@ export function parseDetailedSummary(raw: string, sourceTextLength: number): Det
   }
   return { accroche: accroche.slice(0, 300), nature_avis: nature, details };
 }
+
+// ---- Texte accrocheur (01/10/2026, demande de Kevin) : 2 à 3 phrases affichées sur la carte fermée, en entier une fois dépliée ----
+export const CONTEXTE_MAX = 380;
+
+export function buildContextePrompt(input: { text: string; title: string; buyer: string | null; accroche: string | null }): string {
+  const buyerLine = input.buyer ? `L'acheteur est : "${input.buyer}".` : "";
+  const hookLine = input.accroche ? `Résumé court déjà écrit : "${input.accroche}".` : "";
+  return `Tu rédiges, pour une plateforme guinéenne d'appels d'offres, le court texte qui donne envie à une entreprise de lire un avis jusqu'au bout.
+
+Titre : ${input.title}
+${buyerLine}
+${hookLine}
+
+Texte de l'avis :
+"""
+${input.text.slice(0, 9000)}
+"""
+
+CE QUE TU DOIS ÉCRIRE
+2 à 3 phrases, 330 caractères au maximum, en français simple et vivant. Dis concrètement ce qui est recherché, par qui ou pour quoi faire, et ce qui rend l'avis intéressant à lire (la taille du marché, la zone, la nature du projet, ce que l'entreprise devra savoir faire), en n'utilisant que des faits du texte.
+
+RÈGLES
+1. Fidélité absolue : n'écris aucun chiffre, nom, lieu ou date qui ne soit pas dans le texte. Pas de superlatif ni de promesse (« opportunité exceptionnelle », « ne manquez pas »).
+2. Ne donne pas la date limite de dépôt : elle est affichée ailleurs. Ne commence pas par « Cet avis » ni « L'appel d'offres ». N'écris pas le mot « contexte ».
+3. Ton direct, à la troisième personne, phrases courtes, pas de liste, pas de crochets.
+4. Si le texte est trop pauvre pour dire autre chose que le titre, écris une seule phrase fidèle au titre.
+
+Réponds UNIQUEMENT avec le texte, sans guillemets, sans titre, sans commentaire.`;
+}
+
+export function parseContexte(raw: string): string | null {
+  let text = raw.replace(/```[a-z]*\n?|```/gi, "").trim();
+  text = text.replace(/^["«\s]+|["»\s]+$/g, "").replace(/\s+/g, " ").trim();
+  text = text.replace(/^(contexte|accroche)\s*:\s*/i, "");
+  if (text.length < 40 || PLACEHOLDER.test(text) || EMPTY_WORDS.test(text) || /\bcontexte\b/i.test(text)) return null;
+  return text.length > CONTEXTE_MAX ? text.slice(0, CONTEXTE_MAX).replace(/\s+\S*$/, "") + "…" : text;
+}

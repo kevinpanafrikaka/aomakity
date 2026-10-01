@@ -4,7 +4,7 @@ import { findDeadlineInText } from "./deadline-regex";
 import { focusText } from "./text-focus";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 import { embedTender } from "./embed";
-import { writeDetails } from "./details";
+import { writeContexte, writeDetails } from "./details";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -79,6 +79,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // Résumé détaillé à deux niveaux (voir details.ts) : appel à part, rattrapage possible par le même message.
   if (message.detailsOnly) {
     await writeDetails(env, message.tenderId);
+    return;
+  }
+
+  // Rattrapage du texte accrocheur seul (les rubriques déjà écrites ne sont pas touchées).
+  if (message.contexteOnly) {
+    await writeContexte(env, message.tenderId);
     return;
   }
 

@@ -31,6 +31,8 @@ export interface EnrichmentQueueMessage {
   embedOnly?: boolean;
   // Écrit seulement le résumé détaillé (accroche + rubriques) à partir de source_text (voir details.ts).
   detailsOnly?: boolean;
+  // Écrit seulement le texte accrocheur (`contexte` de summary_details) d'un AO déjà résumé (voir details.ts).
+  contexteOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {

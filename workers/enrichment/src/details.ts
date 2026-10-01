@@ -1,4 +1,4 @@
-import { buildDetailedSummaryPrompt, MIN_TEXT_FOR_DETAILS, parseDetailedSummary, SUMMARY_PROMPT_VERSION, type DetailedSummary } from "./summary-prompt";
+import { buildContextePrompt, buildDetailedSummaryPrompt, MIN_TEXT_FOR_DETAILS, parseContexte, parseDetailedSummary, SUMMARY_PROMPT_VERSION, type DetailedSummary } from "./summary-prompt";
 import { callAiGateway, datesIn } from "./ai-gateway-client";
 import { focusText } from "./text-focus";
 import type { Env } from "./types";
@@ -95,5 +95,48 @@ export async function writeDetails(env: Env, tenderId: string): Promise<void> {
   if (!result.ok) throw new Error(`détails : réponse inexploitable pour ${tenderId}`);
   await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
     .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok }), tenderId)
+    .run();
+  // Texte accrocheur : un échec ne doit pas défaire les rubriques (le message contexteOnly le refera).
+  try {
+    await writeContexte(env, tenderId);
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId, message: error instanceof Error ? error.message : String(error) }));
+  }
+}
+
+// Texte accrocheur de la carte (champ `contexte` de summary_details, 01/10/2026). Appel court à part : il n'y touche pas aux rubriques déjà écrites.
+// Mêmes contrôles anti-invention que les rubriques (tout nombre ou date du texte doit figurer dans l'avis, mots significatifs présents).
+export async function writeContexte(env: Env, tenderId: string): Promise<void> {
+  const row = await env.DB.prepare(`SELECT title, buyer, source_text, summary_details, status, notice_type FROM tenders WHERE id = ?`)
+    .bind(tenderId)
+    .first<{ title: string; buyer: string | null; source_text: string | null; summary_details: string | null; status: string; notice_type: string | null }>();
+  if (!row || row.status !== "active" || (row.notice_type && row.notice_type !== "opportunity") || !row.summary_details) return;
+  let current: Record<string, unknown>;
+  try {
+    current = JSON.parse(row.summary_details) as Record<string, unknown>;
+  } catch {
+    return;
+  }
+  const source = `${row.title}\n${row.source_text ?? ""}`;
+  const index = indexSource(source);
+  const accroche = typeof current.accroche === "string" ? current.accroche : null;
+
+  const ask = async (extra: string): Promise<string | null> => {
+    const prompt = buildContextePrompt({ text: focusText(source, 9000), title: row.title, buyer: row.buyer, accroche }) + extra;
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-contexte", maxTokens: 400 });
+    const text = parseContexte(data.text);
+    if (!text) return null;
+    if (unverifiable(text, index) || support(text, index) < 0.6) {
+      console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId, message: `texte accrocheur refusé : ${text.slice(0, 160)}` }));
+      return null;
+    }
+    return text;
+  };
+
+  let contexte = await ask("");
+  if (!contexte) contexte = await ask("\n\nRAPPEL : ta réponse précédente contenait un chiffre, un nom ou une date absents du texte. N'écris que ce qui y figure.");
+  if (!contexte) throw new Error(`texte accrocheur : réponse inexploitable pour ${tenderId}`);
+  await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
+    .bind(JSON.stringify({ ...current, contexte }), tenderId)
     .run();
 }
