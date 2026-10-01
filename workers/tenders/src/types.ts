@@ -34,6 +34,7 @@ export interface TenderRow {
   status: string;
   enriched: number;
   created_at?: string | null; // arrivée dans AOMakity (UTC)
+  also_sources?: string | null; // autres sources qui ont publié le même avis (doublons masqués), identifiants séparés par des virgules
 }
 
 export interface SearchParams {

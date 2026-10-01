@@ -10,8 +10,14 @@ const PROFILE_FIELDS = `s.id, s.slug, s.name, s.description, s.url, s.accent_col
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'view') AS total_views,
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'download') AS total_downloads`;
 
+// AO visibles (ouverts, règle des 90 jours) rattachés à chaque source : la sienne, et celles de ses doublons masqués (un même avis publié par
+// plusieurs sources compte pour chacune, migration 048).
+const visible = (a: string) => `${a}.status = 'active' AND ((${a}.deadline_at IS NULL AND (${a}.published_at IS NULL OR date(${a}.published_at) >= date('now', '-90 days'))) OR date(${a}.deadline_at) >= date('now'))`;
+const TENDER_SOURCES = `SELECT x.id AS tender_id, x.source AS source, x.created_at AS created_at FROM tenders x WHERE ${visible("x")}
+  UNION ALL SELECT k.id, d.source, k.created_at FROM tenders d JOIN tenders k ON k.id = d.duplicate_of WHERE d.status = 'duplicate' AND d.source != k.source AND ${visible("k")}`;
+
 const FROM_CLAUSE = `FROM sources s
-  LEFT JOIN (SELECT source, COUNT(*) AS n, MAX(created_at) AS latest FROM tenders WHERE status = 'active' AND ((deadline_at IS NULL AND (published_at IS NULL OR date(published_at) >= date('now', '-90 days'))) OR date(deadline_at) >= date('now')) GROUP BY source) t
+  LEFT JOIN (SELECT source, COUNT(*) AS n, MAX(created_at) AS latest FROM (${TENDER_SOURCES}) GROUP BY source) t
     ON t.source = s.id
   WHERE s.active = 1 AND s.profile_public = 1 AND s.slug IS NOT NULL`;
 
@@ -23,9 +29,8 @@ async function withFollowing(env: Env, rows: SourceRow[], auth: AuthedUser | nul
   const followed = new Set(results.map((r) => r.source_id));
   // Nouveaux AO depuis la dernière consultation de la source (ou depuis l'abonnement si jamais consultée).
   const { results: fresh } = await env.DB.prepare(
-    `SELECT f.source_id, COUNT(t.id) AS n FROM source_follows f
-       LEFT JOIN tenders t ON t.source = f.source_id AND t.status = 'active' AND t.created_at > COALESCE(f.last_seen_at, f.created_at)
-        AND ((t.deadline_at IS NULL AND (t.published_at IS NULL OR date(t.published_at) >= date('now', '-90 days'))) OR date(t.deadline_at) >= date('now'))
+    `SELECT f.source_id, COUNT(t.tender_id) AS n FROM source_follows f
+       LEFT JOIN (${TENDER_SOURCES}) t ON t.source = f.source_id AND t.created_at > COALESCE(f.last_seen_at, f.created_at)
       WHERE f.user_id = ? GROUP BY f.source_id`
   )
     .bind(auth.userId)

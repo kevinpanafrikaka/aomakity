@@ -32,6 +32,7 @@ import {
   type MyProfile,
   type SourceProfile,
   type TenderCard,
+  alsoSourceProfiles,
 } from "../lib/api";
 
 // Accueil connecté, inspiré de Facebook (docs/accueil-facebook.md) : rangée de sources, onglets, filtres, fil en
@@ -575,6 +576,7 @@ export default function AppPage() {
             <TenderItem
               tender={tender}
               source={sourceById.get(tender.source)}
+              alsoSources={alsoSourceProfiles(tender, sourceById)}
               onFollowChange={(slug, following) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following } : s)))}
               onSaveChange={
                 tab === "enregistres"

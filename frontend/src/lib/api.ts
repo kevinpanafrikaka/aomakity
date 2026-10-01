@@ -258,6 +258,7 @@ export interface TenderCard {
   status?: string; // active, closed (attribué), cancelled...
   saved_at?: string; // date d'enregistrement (liste des favoris)
   is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
+  also_sources?: string | null; // autres sources qui ont publié le même avis (identifiants séparés par des virgules)
 }
 
 // Résumé à deux niveaux écrit par l'IA (workers/enrichment/src/details.ts) : l'accroche s'affiche sur la carte, les rubriques au clic sur « Voir plus ».
@@ -852,4 +853,10 @@ export async function markInboxRead(item?: Pick<InboxItem, "type" | "id">): Prom
     headers: { "Content-Type": "application/json" },
     body: item ? JSON.stringify({ type: item.type, id: item.id }) : undefined,
   }).catch(() => undefined);
+}
+
+// Autres sources ayant publié le même avis (doublons masqués côté serveur), dans l'ordre reçu, hors sources inconnues ou inactives.
+export function alsoSourceProfiles(tender: Pick<TenderCard, "also_sources">, byId: Map<string, SourceProfile>): SourceProfile[] {
+  if (!tender.also_sources) return [];
+  return tender.also_sources.split(",").map((id) => byId.get(id)).filter((s): s is SourceProfile => !!s);
 }

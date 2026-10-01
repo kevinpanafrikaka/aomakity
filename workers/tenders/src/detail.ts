@@ -2,7 +2,8 @@ import type { AuthedUser, Env, TenderRow } from "./types";
 import { attachStats } from "./stats";
 
 const SELECT_FIELDS = `id, reference, title, description, summary, summary_details, buyer, source, source_url, country, region, sector,
-  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title`;
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title,
+  (SELECT group_concat(DISTINCT d.source) FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate' AND d.source != tenders.source) AS also_sources`;
 
 export async function getTenderDetail(env: Env, id: string, auth: AuthedUser | null = null): Promise<Response> {
   const tender = await env.DB.prepare(`SELECT ${SELECT_FIELDS} FROM tenders WHERE id = ?`).bind(id).first<TenderRow>();

@@ -3,7 +3,7 @@ import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle,
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import { PushPrompt } from "./PushSettings";
-import { fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
+import { alsoSourceProfiles, fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
 import { daysUntil } from "../../lib/dates";
 
 // Page « Notifications » (30/09/2026). S'affiche dans la colonne centrale à la place du fil : rapport du jour (Pro et Entreprise)
@@ -164,7 +164,7 @@ export default function NotificationsPanel({
             )}
             {tenders?.length === 0 && <p className="rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Ces appels d'offres ne sont plus actifs.</p>}
             {tenders?.map((tender) => (
-              <TenderItem key={tender.id} tender={tender} source={sourceById.get(tender.source)} onFollowChange={() => undefined} />
+              <TenderItem key={tender.id} tender={tender} source={sourceById.get(tender.source)} alsoSources={alsoSourceProfiles(tender, sourceById)} onFollowChange={() => undefined} />
             ))}
           </div>
         )}

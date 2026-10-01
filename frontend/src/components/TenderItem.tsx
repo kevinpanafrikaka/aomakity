@@ -210,11 +210,13 @@ function useViewOnce(tenderId: string) {
 export default function TenderItem({
   tender,
   source,
+  alsoSources = [],
   onFollowChange,
   onSaveChange,
 }: {
   tender: TenderCard;
   source?: SourceProfile;
+  alsoSources?: SourceProfile[]; // autres sources du même avis : « JAO Guinée & O'boulot »
   onSaveChange?: (tenderId: string, saved: boolean) => void; // la liste des favoris en tient compte (annulation possible)
   onFollowChange?: (slug: string, following: boolean) => void; // le parent met à jour toutes les cartes de la même source
 }) {
@@ -250,9 +252,16 @@ export default function TenderItem({
       <div className="px-4 pt-3 sm:px-5">
         <div className="flex items-center gap-3">
           {source && (
-            <a href={`/sources/${source.slug}`} aria-label={`Fiche de ${source.name}`} className="shrink-0">
-              <SourceAvatar source={source} size={40} />
-            </a>
+            <div className="flex shrink-0 items-center">
+              <a href={`/sources/${source.slug}`} aria-label={`Fiche de ${source.name}`} className="shrink-0">
+                <SourceAvatar source={source} size={40} />
+              </a>
+              {alsoSources[0] && (
+                <a href={`/sources/${alsoSources[0].slug}`} aria-label={`Fiche de ${alsoSources[0].name}`} className="-ml-3 shrink-0 rounded-full ring-2 ring-white">
+                  <SourceAvatar source={alsoSources[0]} size={40} />
+                </a>
+              )}
+            </div>
           )}
           <div className="min-w-0 flex-1 leading-tight">
             {source && (
@@ -261,6 +270,13 @@ export default function TenderItem({
                   <span className="truncate">{source.name}</span>
                   {source.verified === 1 && <VerifiedBadge />}
                 </a>
+                {alsoSources.length > 0 && (
+                  <span className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-ink">
+                    <span aria-hidden="true">&amp;</span>
+                    <a href={`/sources/${alsoSources[0]!.slug}`} className="truncate hover:underline">{alsoSources[0]!.name}</a>
+                    {alsoSources.length > 1 && <span className="shrink-0 text-ink-soft">+{alsoSources.length - 1}</span>}
+                  </span>
+                )}
                 <span aria-hidden="true" className="text-ink-soft">·</span>
                 <button
                   type="button"

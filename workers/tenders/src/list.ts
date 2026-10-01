@@ -7,12 +7,15 @@ const MAX_PAGE_SIZE = 100;
 const SELECT_FIELDS = `id, reference, title, description, summary, summary_details, buyer, source, source_url, country, region, sector,
   market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title, created_at,
   (SELECT slug FROM buyers b WHERE b.id = tenders.buyer_id AND b.profile_public = 1) AS buyer_slug,
-  CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count`;
+  CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count,
+  (SELECT group_concat(DISTINCT d.source) FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate' AND d.source != tenders.source) AS also_sources`;
 
 const MAX_LIST_VALUES = 20;
 
 // Sous-requête « cet AO est nouveau pour l'utilisateur » (un seul paramètre : l'identifiant de l'utilisateur).
-const NEW_FOR_USER = `SELECT 1 FROM source_follows f WHERE f.user_id = ? AND f.source_id = tenders.source AND tenders.created_at > COALESCE(f.last_seen_at, f.created_at)`;
+// Un AO publié par plusieurs sources (doublons masqués, voir migration 048) est « nouveau » pour qui suit l'une d'elles.
+const NEW_FOR_USER = `SELECT 1 FROM source_follows f WHERE f.user_id = ? AND tenders.created_at > COALESCE(f.last_seen_at, f.created_at)
+  AND (f.source_id = tenders.source OR f.source_id IN (SELECT d.source FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate'))`;
 
 function listParam(url: URL, name: string, max = MAX_LIST_VALUES): string[] {
   return (url.searchParams.get(name) ?? "")
@@ -121,8 +124,10 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
     bindings.push(...params.buyers);
   }
   if (params.sources && params.sources.length > 0) {
-    conditions.push(`source IN (SELECT id FROM sources WHERE slug IN (${marks(params.sources.length)}))`);
-    bindings.push(...params.sources);
+    // Une carte publiée par plusieurs sources apparaît pour chacune d'elles (doublons masqués rattachés par duplicate_of).
+    const ids = `SELECT id FROM sources WHERE slug IN (${marks(params.sources.length)})`;
+    conditions.push(`(source IN (${ids}) OR EXISTS (SELECT 1 FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate' AND d.source IN (${ids})))`);
+    bindings.push(...params.sources, ...params.sources);
   }
   // Échéances : « bientôt clôturés » = date limite à venir (pas déjà passée) dans les N jours ; le tri par échéance
   // ne montre que les AO dont la date limite est encore devant nous.
@@ -170,7 +175,10 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
     const followed = auth
       ? (await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>()).results.map((r) => r.source_id)
       : [];
-    const followedScore = followed.length > 0 ? `(CASE WHEN source IN (${followed.map(() => "?").join(",")}) THEN 3 ELSE 0 END)` : "0";
+    const followedMarks = followed.map(() => "?").join(",");
+    const followedScore = followed.length > 0
+      ? `(CASE WHEN source IN (${followedMarks}) OR EXISTS (SELECT 1 FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate' AND d.source IN (${followedMarks})) THEN 3 ELSE 0 END)`
+      : "0";
     // Profil d'abord : un AO « correspond » si, pour chaque dimension renseignée dans le profil, sa valeur en fait partie
     // (une région « National » convient à toute région). Sans profil, tout correspond et l'ordre ne change pas.
     const inList = (column: string, values: string[] | undefined, national = false) =>
@@ -184,7 +192,7 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
       + (CASE WHEN date(published_at) >= date('now', '-3 days') THEN 2 WHEN date(published_at) >= date('now', '-7 days') THEN 1 ELSE 0 END)
       + MIN(2, 0.5 * (SELECT COUNT(*) FROM tender_events e WHERE e.tender_id = tenders.id AND e.kind = 'view' AND e.day >= ?))
       DESC, published_at DESC`;
-    orderBindings = [...profileBindings, ...followed, weekAgo];
+    orderBindings = [...profileBindings, ...followed, ...followed, weekAgo];
   }
 
   // « Nouveaux d'abord » (Mes sources) : les AO nouveaux pour l'utilisateur passent devant, le reste garde l'ordre demandé.
@@ -213,7 +221,10 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
     sinceBySource = new Map(follows.map((f) => [f.source_id, f.since]));
   }
   const withNew = rows.results.map((row) => {
-    const since = row.source && sinceBySource ? sinceBySource.get(row.source) : undefined;
+    // La carte compte comme suivie si l'une de ses sources l'est (la plus ancienne consultation fait foi).
+    const all = [row.source, ...(row.also_sources ? row.also_sources.split(",") : [])].filter((x): x is string => !!x);
+    const sinces = sinceBySource ? all.map((id) => sinceBySource!.get(id)).filter((x): x is string => x !== undefined) : [];
+    const since = sinces.length > 0 ? sinces.sort()[0] : undefined;
     return since === undefined ? row : { ...row, is_new: !!row.created_at && row.created_at > since };
   });
 
