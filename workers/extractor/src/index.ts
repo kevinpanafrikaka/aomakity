@@ -6,6 +6,7 @@ import { parseOboulot } from "./parse/oboulot";
 import { parseDgcmp } from "./parse/dgcmp";
 import { parseJ360 } from "./parse/j360";
 import { parseLeTravail224 } from "./parse/letravail224";
+import { parsePubGuinee } from "./parse/pubguinee";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
 // COLLECTORS côté collector (src/index.ts).
@@ -17,6 +18,7 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_dgcmp: parseDgcmp,
   src_j360: parseJ360,
   src_letravail224: parseLeTravail224,
+  src_pubguinee: parsePubGuinee,
 };
 
 export default {

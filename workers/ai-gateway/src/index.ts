@@ -188,6 +188,14 @@ export default {
       if (!env.COMPARE_SECRET || request.headers.get("Authorization") !== `Bearer ${env.COMPARE_SECRET}`) return new Response("Unauthorized", { status: 401 });
       const { provider, prompt } = (await request.json()) as { provider: string; prompt: string };
       const started = Date.now();
+      if (provider === "deepseek-raw") {
+        const r = await fetch("https://api.deepseek.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: prompt }], temperature: 0.3, max_tokens: 1024, thinking: { type: "disabled" } }),
+        });
+        return Response.json({ status: r.status, body: (await r.text()).slice(0, 1500), ms: Date.now() - started });
+      }
       try {
         const result = provider === "llama" ? await callWorkersAI(env, prompt) : provider === "deepseek" ? await callDeepseek(env, prompt) : await callSummarizer(env, prompt);
         return Response.json({ ok: true, text: result.text, model: result.model, ms: Date.now() - started, promptTokens: result.promptTokens, completionTokens: result.completionTokens });

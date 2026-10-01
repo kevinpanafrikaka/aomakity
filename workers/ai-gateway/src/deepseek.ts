@@ -16,6 +16,10 @@ export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> 
       model: MODEL,
       messages: [{ role: "user", content: prompt }],
       temperature: 0.3,
+      // deepseek-flash raisonne par défaut (« thinking » activé) : sur un prompt un peu long, les 1 024 jetons partaient dans
+      // reasoning_content et la réponse revenait vide, donc ce filet de sécurité échouait (constaté le 01/10/2026 : 20 échecs sur 20 avec le
+      // prompt des résumés détaillés, alors que le même prompt passe en 3 s une fois le raisonnement désactivé). Doc DeepSeek : thinking.type = disabled.
+      thinking: { type: "disabled" },
       // Même garde-fou que workers-ai.ts contre une réponse JSON tronquée — voir son
       // commentaire pour le cas réel qui a révélé le problème.
       max_tokens: 1024,
