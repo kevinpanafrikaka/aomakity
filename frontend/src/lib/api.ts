@@ -263,6 +263,7 @@ export interface TenderCard {
 // Résumé à deux niveaux écrit par l'IA (workers/enrichment/src/details.ts) : l'accroche s'affiche sur la carte, les rubriques au clic sur « Voir plus ».
 export interface SummaryDetails {
   accroche: string;
+  contexte?: string; // texte accrocheur de la carte (01/10/2026) ; absent des anciens AO, qui gardent l'accroche courte
   nature_avis: string;
   details: Record<string, string | string[] | null>;
 }
@@ -272,7 +273,8 @@ export function parseSummaryDetails(value: string | null | undefined): SummaryDe
   try {
     const parsed = JSON.parse(value) as Partial<SummaryDetails>;
     if (typeof parsed.accroche !== "string" || !parsed.accroche.trim()) return null;
-    return { accroche: parsed.accroche, nature_avis: String(parsed.nature_avis ?? ""), details: parsed.details ?? {} };
+    const contexte = typeof parsed.contexte === "string" && parsed.contexte.trim() ? parsed.contexte.trim() : undefined;
+    return { accroche: parsed.accroche, contexte, nature_avis: String(parsed.nature_avis ?? ""), details: parsed.details ?? {} };
   } catch {
     return null;
   }

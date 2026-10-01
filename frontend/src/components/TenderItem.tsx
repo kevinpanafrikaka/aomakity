@@ -302,7 +302,7 @@ export default function TenderItem({
         )}
 
         {detailed ? (
-          <Summary text={detailed.accroche} more={detailSections(detailed).length > 0 ? <DetailSections summary={detailed} /> : undefined} />
+          <Summary text={detailed.contexte ?? detailed.accroche} more={detailSections(detailed).length > 0 ? <DetailSections summary={detailed} /> : undefined} />
         ) : tender.summary ? (
           <Summary text={tender.summary} />
         ) : (
