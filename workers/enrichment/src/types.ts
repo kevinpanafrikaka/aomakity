@@ -29,6 +29,8 @@ export interface EnrichmentQueueMessage {
   titleOnly?: boolean;
   // Calcule seulement le vecteur « AO similaires » (voir embed.ts).
   embedOnly?: boolean;
+  // Écrit seulement le résumé détaillé (accroche + rubriques) à partir de source_text (voir details.ts).
+  detailsOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {

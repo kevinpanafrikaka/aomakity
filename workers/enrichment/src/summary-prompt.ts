@@ -1,6 +1,6 @@
 // Résumé détaillé à deux niveaux (accroche + détails). Brouillon validé par Kevin le 30/09/2026 ; voir
 // docs/prompt-resume-detaille.md pour le raisonnement. Pas encore utilisé par enrich.ts : d'abord un essai sur 10 AO.
-export const SUMMARY_PROMPT_VERSION = 2;
+export const SUMMARY_PROMPT_VERSION = 3;
 
 // Limite ai-gateway : 20 000 caractères pour tout le prompt ; le gabarit fait environ 4 700 caractères.
 const MAX_TEXT = 13000;
@@ -57,9 +57,9 @@ CE QUE TU DOIS PRODUIRE
   - "garantie" : la garantie ou caution de soumission (montant, forme, durée de validité), si elle existe.
   - "depot" : où, comment et sous quelle forme déposer l'offre (adresse, courriel, plateforme, plis fermés, nombre d'exemplaires, langue) et, si indiqué, l'heure de la date limite.
   - "duree" : la durée d'exécution du marché, la durée de validité des offres, ou le calendrier des étapes.
-  - "documents" : liste des pièces à fournir dans le dossier de candidature ou d'offre.
+  - "documents" : liste des pièces nommées à fournir dans le dossier de candidature ou d'offre. Pas de formule vague comme "joint en annexe" ou "dossier complet" : si aucune pièce n'est nommée, null.
   - "contact" : la personne, le service, le téléphone ou le courriel à contacter pour obtenir le dossier ou des précisions, tels que donnés dans l'avis.
-  - "visite_reunion" : visite de site, réunion préparatoire ou séance de questions, avec date et lieu si indiqués.
+  - "visite_reunion" : visite de site, réunion préparatoire ou séance de questions, avec date et lieu si indiqués. Ce n'est PAS l'ouverture des plis : n'y mets pas la séance d'ouverture des offres.
 
 SI LE TEXTE EST TRÈS COURT OU ILLISIBLE
 Produis au minimum "accroche" et "nature_avis" à partir de ce qui est lisible, et laisse "details" avec des valeurs null. Ne remplis jamais un vide par une supposition.

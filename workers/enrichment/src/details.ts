@@ -1,0 +1,99 @@
+import { buildDetailedSummaryPrompt, MIN_TEXT_FOR_DETAILS, parseDetailedSummary, SUMMARY_PROMPT_VERSION, type DetailedSummary } from "./summary-prompt";
+import { callAiGateway, datesIn } from "./ai-gateway-client";
+import { focusText } from "./text-focus";
+import type { Env } from "./types";
+
+// Résumé détaillé à deux niveaux (01/10/2026) : appel à part, après le résumé principal, à partir du texte conservé (source_text).
+// Tout chiffre (montant, quantité, année, date) écrit par le modèle doit figurer dans le texte source : sinon la rubrique est retirée
+// (le premier essai du 30/09 avait inventé des conditions). Aucune rubrique n'est jamais complétée « au jugé ».
+
+// Contrôle des rubriques (durci le 01/10/2026 après un cas réel : « 10 ans d'expérience » et « chiffre d'affaires de 10 millions de FCFA »
+// inventés pour un avis qui n'en disait rien). Deux règles : (1) TOUT nombre écrit doit figurer dans le texte source, même court ;
+// (2) la plupart des mots significatifs (5 lettres et plus) d'une rubrique ou d'un élément de liste doivent figurer dans le source.
+const NUMBER_RE = /\d+(?:[ .,]\d{3})*(?:[.,]\d+)?/g;
+const digitsOnly = (value: string) => value.replace(/\D/g, "");
+const fold = (value: string) => value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+interface SourceIndex {
+  numbers: Set<string>;
+  digits: string;
+  words: Set<string>;
+  dates: Set<string>;
+}
+
+function indexSource(source: string): SourceIndex {
+  const numbers = new Set<string>();
+  for (const m of source.matchAll(NUMBER_RE)) {
+    numbers.add(digitsOnly(m[0]));
+    for (const part of m[0].split(/[ .,]/)) if (part) numbers.add(part); // « 150 000 000 » mais aussi ses morceaux
+  }
+  const words = new Set(fold(source).match(/[a-z]{5,}/g) ?? []);
+  return { numbers, digits: digitsOnly(source), words, dates: datesIn(source) };
+}
+
+function unverifiable(text: string, index: SourceIndex): boolean {
+  for (const m of text.matchAll(NUMBER_RE)) {
+    const d = digitsOnly(m[0]);
+    if (!d) continue;
+    if (!index.numbers.has(d) && !(d.length >= 6 && index.digits.includes(d))) return true;
+  }
+  return [...datesIn(text)].some((date) => !index.dates.has(date));
+}
+
+// Part des mots significatifs de `text` présents dans le source ; 1 si le texte n'en a aucun.
+function support(text: string, index: SourceIndex): number {
+  const words = fold(text).match(/[a-z]{5,}/g) ?? [];
+  if (words.length === 0) return 1;
+  return words.filter((w) => index.words.has(w) || index.words.has(w.replace(/s$/, ""))).length / words.length;
+}
+
+export function verifyDetails(summary: DetailedSummary, source: string): { ok: DetailedSummary | null; dropped: number } {
+  const index = indexSource(source);
+  const bad = (text: string) => unverifiable(text, index) || support(text, index) < 0.6;
+  if (unverifiable(summary.accroche, index)) return { ok: null, dropped: 0 };
+  let dropped = 0;
+  const details: DetailedSummary["details"] = {};
+  for (const [key, value] of Object.entries(summary.details)) {
+    if (Array.isArray(value)) {
+      const kept = value.filter((item) => !bad(item));
+      dropped += value.length - kept.length;
+      details[key] = kept.length > 0 ? kept : null;
+    } else if (typeof value === "string" && bad(value)) {
+      dropped++;
+      details[key] = null;
+    } else {
+      details[key] = value;
+    }
+  }
+  return { ok: { ...summary, details }, dropped };
+}
+
+export async function writeDetails(env: Env, tenderId: string): Promise<void> {
+  const row = await env.DB.prepare(`SELECT title, buyer, published_at, source_text, status, notice_type FROM tenders WHERE id = ?`)
+    .bind(tenderId)
+    .first<{ title: string; buyer: string | null; published_at: string | null; source_text: string | null; status: string; notice_type: string | null }>();
+  if (!row || row.status !== "active" || (row.notice_type && row.notice_type !== "opportunity")) return;
+  const source = `${row.title}\n${row.source_text ?? ""}`;
+  if ((row.source_text ?? "").length < MIN_TEXT_FOR_DETAILS) return; // trop peu de texte : le modèle inventerait
+
+  const ask = async (extra: string) => {
+    const prompt = buildDetailedSummaryPrompt({ text: focusText(source, 13000), buyer: row.buyer, publishedAt: row.published_at }) + extra;
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-details" });
+    const parsed = parseDetailedSummary(data.text, source.length);
+    const verified = parsed ? verifyDetails(parsed, source) : { ok: null, dropped: 0 };
+    if (!verified.ok) {
+      console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId, message: `détails refusés (${parsed ? "chiffre ou date absents du texte" : "JSON inexploitable"}) : ${data.text.slice(0, 160).replace(/\s+/g, " ")}` }));
+    }
+    return verified;
+  };
+
+  let result = await ask("");
+  if (!result.ok) {
+    // Le cache d'ai-gateway renverrait la même réponse : on change le prompt.
+    result = await ask("\n\nRAPPEL : ta réponse précédente contenait un chiffre ou une date absents du texte, ou n'était pas un JSON complet. Recopie uniquement ce qui est écrit dans le texte.");
+  }
+  if (!result.ok) throw new Error(`détails : réponse inexploitable pour ${tenderId}`);
+  await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
+    .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok }), tenderId)
+    .run();
+}

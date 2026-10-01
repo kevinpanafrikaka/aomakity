@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { fetchSimilar, recordEvent, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
+import { fetchSimilar, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
@@ -33,8 +33,52 @@ function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string 
   );
 }
 
+// Rubriques du résumé détaillé, dans l'ordre d'affichage (clé de l'IA → intitulé).
+const DETAIL_SECTIONS: [string, string][] = [
+  ["objet", "Ce qui est demandé"],
+  ["beneficiaire", "Bénéficiaire"],
+  ["financement", "Financement"],
+  ["lots", "Lots"],
+  ["eligibilite", "Conditions pour candidater"],
+  ["documents", "Pièces à fournir"],
+  ["criteres", "Critères d'évaluation"],
+  ["garantie", "Garantie de soumission"],
+  ["depot", "Dépôt de l'offre"],
+  ["duree", "Durée"],
+  ["visite_reunion", "Visite ou réunion"],
+  ["contact", "Contact"],
+];
+
+function detailSections(summary: SummaryDetails) {
+  return DETAIL_SECTIONS.map(([key, label]) => ({ label, value: summary.details[key] })).filter((s) => (Array.isArray(s.value) ? s.value.length > 0 : Boolean(s.value)));
+}
+
+function DetailSections({ summary }: { summary: SummaryDetails }) {
+  const sections = detailSections(summary);
+  if (sections.length === 0) return null;
+  return (
+    <div className="mt-3 space-y-3 rounded-lg bg-[#f7f9f4] px-3.5 py-3">
+      {sections.map(({ label, value }) => (
+        <div key={label}>
+          <h4 className="!font-sans text-[13px] font-bold uppercase tracking-wide text-ink-soft">{label}</h4>
+          {Array.isArray(value) ? (
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[14.5px] leading-relaxed text-ink">
+              {value.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-1 whitespace-pre-line text-[14.5px] leading-relaxed text-ink">{value}</p>
+          )}
+        </div>
+      ))}
+      <p className="text-xs text-ink-soft/80">Résumé écrit par l'IA à partir de l'avis : vérifie les détails importants dans le document.</p>
+    </div>
+  );
+}
+
 // Résumé sur 3 lignes ; « Voir plus » se pose au bout de la 3e ligne et déplie la carte sur place (pas d'écran de détail).
-function Summary({ text }: { text: string }) {
+function Summary({ text, more }: { text: string; more?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
@@ -55,7 +99,7 @@ function Summary({ text }: { text: string }) {
         <p ref={ref} className={`whitespace-pre-line text-[15px] leading-relaxed text-ink-soft ${expanded ? "" : "line-clamp-3"}`}>
           {text}
         </p>
-        {!expanded && overflowing && (
+        {!expanded && (overflowing || Boolean(more)) && (
           <button
             type="button"
             onClick={() => setExpanded(true)}
@@ -65,6 +109,7 @@ function Summary({ text }: { text: string }) {
           </button>
         )}
       </div>
+      {expanded && more}
       {expanded && (
         <button type="button" onClick={() => setExpanded(false)} className="mt-1 cursor-pointer text-sm font-bold text-ink-soft hover:text-lime">
           Voir moins
@@ -196,6 +241,7 @@ export default function TenderItem({
     }
   }
   const ref = useViewOnce(tender.id);
+  const detailed = useMemo(() => parseSummaryDetails(tender.summary_details), [tender.summary_details]);
   const deadline = formatDate(tender.deadline_at);
   const stats = tender.stats;
 
@@ -255,7 +301,9 @@ export default function TenderItem({
           </p>
         )}
 
-        {tender.summary ? (
+        {detailed ? (
+          <Summary text={detailed.accroche} more={detailSections(detailed).length > 0 ? <DetailSections summary={detailed} /> : undefined} />
+        ) : tender.summary ? (
           <Summary text={tender.summary} />
         ) : (
           (tender.pdf_url || (tender.image_count ?? 0) > 0) && (

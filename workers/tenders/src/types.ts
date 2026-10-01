@@ -17,6 +17,7 @@ export interface TenderRow {
   title: string;
   description: string | null;
   summary: string | null;
+  summary_details?: string | null; // JSON du résumé détaillé (voir enrichment/src/details.ts)
   buyer: string | null;
   source: string | null;
   source_url: string | null;

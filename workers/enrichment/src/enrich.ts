@@ -4,6 +4,7 @@ import { findDeadlineInText } from "./deadline-regex";
 import { focusText } from "./text-focus";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 import { embedTender } from "./embed";
+import { writeDetails } from "./details";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -72,6 +73,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   if (message.noticeOnly) {
     await processNotice(env, message);
+    return;
+  }
+
+  // Résumé détaillé à deux niveaux (voir details.ts) : appel à part, rattrapage possible par le même message.
+  if (message.detailsOnly) {
+    await writeDetails(env, message.tenderId);
     return;
   }
 
@@ -185,6 +192,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   } catch (error) {
     console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId: message.tenderId, message: `embedding : ${error}` }));
   }
+
+  // Détails du résumé : message séparé (jamais bloquant pour l'alerte), seulement si assez de texte a été lu.
+  if (text.length >= 600) await env.NOTICE_SELF.send({ tenderId: message.tenderId, pdfKey: message.pdfKey, detailsOnly: true });
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });
 }

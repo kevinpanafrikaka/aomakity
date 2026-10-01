@@ -242,6 +242,7 @@ export interface TenderCard {
   buyer_slug?: string | null; // fiche publique de l'acheteur, si elle existe
   display_title?: string | null; // titre lisible écrit par l'IA quand le titre d'origine est un nom de fichier (ARMP)
   summary: string | null;
+  summary_details?: string | null; // JSON du résumé détaillé (accroche + rubriques), voir parseSummaryDetails
   buyer: string | null;
   region: string | null;
   sector: string | null;
@@ -257,6 +258,24 @@ export interface TenderCard {
   status?: string; // active, closed (attribué), cancelled...
   saved_at?: string; // date d'enregistrement (liste des favoris)
   is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
+}
+
+// Résumé à deux niveaux écrit par l'IA (workers/enrichment/src/details.ts) : l'accroche s'affiche sur la carte, les rubriques au clic sur « Voir plus ».
+export interface SummaryDetails {
+  accroche: string;
+  nature_avis: string;
+  details: Record<string, string | string[] | null>;
+}
+
+export function parseSummaryDetails(value: string | null | undefined): SummaryDetails | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as Partial<SummaryDetails>;
+    if (typeof parsed.accroche !== "string" || !parsed.accroche.trim()) return null;
+    return { accroche: parsed.accroche, nature_avis: String(parsed.nature_avis ?? ""), details: parsed.details ?? {} };
+  } catch {
+    return null;
+  }
 }
 
 export interface TenderStats {
