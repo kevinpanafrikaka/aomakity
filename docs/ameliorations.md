@@ -1,0 +1,28 @@
+# Améliorations à faire (liste tenue avec Kevin)
+
+Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vient. Ajouter ici toute nouvelle idée ; le détail technique est dans `CLAUDE.md`.
+
+## Infrastructure
+
+### Secrets Store de Cloudflare (ajouté le 01/10/2026, demande de Kevin)
+- **Quoi** : coffre-fort de secrets au niveau du **compte** Cloudflare (menu Stockage et bases de données › Secrets Store). Un secret créé une fois se lie à plusieurs workers. Journal d'accès et rôles inclus. Limite : 100 secrets par magasin.
+- **État** : le magasin existe, **vide (0/100)**. Rien n'y est branché ; les secrets sont posés worker par worker avec `wrangler secret put`.
+- **Pourquoi** : changer une clé partagée en un seul endroit au lieu de plusieurs (risque d'oubli), et savoir qui y accède.
+- **Candidats** : `INTERNAL_SECRET` (liens de désabonnement, communications internes), `REMOTE_GATEWAY_SECRET` / `REMOTE_RENDER_SECRET` (renforts Efficience Globale), clé ChapChapPay, clés VAPID, clé DeepSeek.
+- **Comment** : créer le secret avec la portée `workers`, ajouter un bloc `[[secrets_store_secrets]]` (binding, `store_id`, `secret_name`) dans le `wrangler.toml` du worker, lire la valeur par `await env.BINDING.get()` (à vérifier dans la doc au moment de le faire, l'accès diffère d'un secret classique), puis supprimer l'ancien secret du worker.
+- **Précautions** : migrer **un secret à la fois**, commencer par un secret peu critique, vérifier par un appel réel après chaque migration ; **ne pas toucher** à la clé ChapChapPay ni au webhook sans test de paiement. Ne jamais coller la valeur d'un secret dans une capture ou une discussion. Un bon moment : en changeant de clé, ou à l'achat du domaine.
+- **Priorité** : basse. Tout fonctionne aujourd'hui.
+
+### Domaine `aomakity.com` et emails Cloudflare
+- À l'achat : onboarder le domaine, passer l'envoi de Brevo à Cloudflare Email Service (3 000 emails/mois inclus), Email Routing pour `contact@aomakity.com`, cookies même site (`api.aomakity.com`), ré-abonnement aux notifications de l'appareil. Voir `CLAUDE.md`.
+
+## Produit
+- **Chatbot « Pose une question sur cet AO »** (Vectorize + petit modèle, Entreprise, plafond de questions) : voir `CLAUDE.md`, section « Idée notée ».
+- **Vectorize** pour « AO similaires », classement « Pour toi » par le sens, dédoublonnage entre sources.
+- **Passage de Workers AI en paiement à l'usage** si le quota gratuit de 10 000 neurones/jour reste le goulot (à chiffrer avant).
+
+## Sources
+- **Telemo** : collecteur des vrais avis (1 avis le 01/10/2026), onglet « Année précédente » des plans, attributions, filtrer les lignes budgétaires, alerte « marché prévu qui te concerne ». Recompter dans quelques semaines.
+- **DGCMP** : envoyer `docs/message-dgcmp.md` après vérification de l'adresse.
+- **J360** : demander l'API/licence (source désactivée, bloquée par Anubis).
+- **Guinée Baara** : revoir si le volume et la qualité des données augmentent (5 avis, 4 clôturés, contacts factices le 01/10/2026).
