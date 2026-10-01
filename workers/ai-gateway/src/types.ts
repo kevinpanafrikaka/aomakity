@@ -9,7 +9,6 @@ export interface Env {
   REMOTE_GATEWAY_SECRET?: string;
   // Service binding vers le worker summarizer (conteneur Gemma, dernier recours) — optionnel.
   SUMMARIZER?: Fetcher;
-  COMPARE_SECRET?: string; // TEMPORAIRE (comparatif)
   SUMMARIZER_SECRET?: string; // secret partagé avec le worker summarizer (posé sur les deux avec wrangler secret put)
 }
 

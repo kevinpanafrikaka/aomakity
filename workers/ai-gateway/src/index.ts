@@ -187,27 +187,6 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // ROUTE D'ESSAI TEMPORAIRE (comparatif des fournisseurs, 01/10/2026) — à retirer après l'essai.
-    if (request.method === "POST" && url.pathname === "/_compare") {
-      if (!env.COMPARE_SECRET || request.headers.get("Authorization") !== `Bearer ${env.COMPARE_SECRET}`) return new Response("Unauthorized", { status: 401 });
-      const { provider, prompt } = (await request.json()) as { provider: string; prompt: string };
-      const started = Date.now();
-      if (provider === "deepseek-raw") {
-        const r = await fetch("https://api.deepseek.com/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${env.DEEPSEEK_API_KEY}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: "deepseek-flash", messages: [{ role: "user", content: prompt }], temperature: 0.3, max_tokens: 1024, thinking: { type: "disabled" } }),
-        });
-        return Response.json({ status: r.status, body: (await r.text()).slice(0, 1500), ms: Date.now() - started });
-      }
-      try {
-        const result = provider === "llama" ? await callWorkersAI(env, prompt, 2048) : provider === "deepseek" ? await callDeepseek(env, prompt, 2048) : await callSummarizer(env, prompt, 2048);
-        return Response.json({ ok: true, text: result.text, model: result.model, ms: Date.now() - started, promptTokens: result.promptTokens, completionTokens: result.completionTokens });
-      } catch (error) {
-        return Response.json({ ok: false, error: String(error).slice(0, 300), ms: Date.now() - started });
-      }
-    }
-
     // ai-gateway est le seul détenteur des accès IA — un accès non protégé exposerait
     // le crédit/quota IA à n'importe qui trouvant l'URL publique du worker.
     if (request.method === "POST" && !isAuthorized(request, env)) {
