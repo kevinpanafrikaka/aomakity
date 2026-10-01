@@ -223,19 +223,23 @@ export default function TenderItem({
   const navigate = useNavigate();
   const [saved, setSaved] = useState(tender.saved ?? false);
   const [followBusy, setFollowBusy] = useState(false);
+  const [followMenu, setFollowMenu] = useState(false);
   const following = source?.following ?? false;
+  // Plusieurs sources pour le même avis : un seul bouton, un petit menu avec l'état de chacune.
+  const allSources = source ? [source, ...alsoSources] : [];
+  const followedCount = allSources.filter((s) => s.following).length;
 
-  async function handleFollow() {
-    if (!source || followBusy) return;
+  async function handleFollow(target: SourceProfile | undefined = source) {
+    if (!target || followBusy) return;
     setFollowBusy(true);
     try {
-      const result = await toggleFollow(source.slug);
+      const result = await toggleFollow(target.slug);
       if (result === null) {
         rememberNext(window.location.pathname + window.location.search);
         navigate("/inscription");
         return;
       }
-      onFollowChange?.(source.slug, result);
+      onFollowChange?.(target.slug, result);
     } catch {
       // échec réseau : l'état ne change pas
     } finally {
@@ -273,20 +277,63 @@ export default function TenderItem({
                 {alsoSources.length > 0 && (
                   <span className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-ink">
                     <span aria-hidden="true">&amp;</span>
-                    <a href={`/sources/${alsoSources[0]!.slug}`} className="truncate hover:underline">{alsoSources[0]!.name}</a>
+                    <a href={`/sources/${alsoSources[0]!.slug}`} className="flex min-w-0 items-center gap-1 hover:underline">
+                      <span className="truncate">{alsoSources[0]!.name}</span>
+                      {alsoSources[0]!.verified === 1 && <VerifiedBadge />}
+                    </a>
                     {alsoSources.length > 1 && <span className="shrink-0 text-ink-soft">+{alsoSources.length - 1}</span>}
                   </span>
                 )}
                 <span aria-hidden="true" className="text-ink-soft">·</span>
-                <button
-                  type="button"
-                  onClick={handleFollow}
-                  disabled={followBusy}
-                  aria-pressed={following}
-                  className={`shrink-0 cursor-pointer text-[15px] font-bold ${following ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
-                >
-                  {following ? "Suivi" : "Suivre"}
-                </button>
+                {alsoSources.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => handleFollow()}
+                    disabled={followBusy}
+                    aria-pressed={following}
+                    className={`shrink-0 cursor-pointer text-[15px] font-bold ${following ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                  >
+                    {following ? "Suivi" : "Suivre"}
+                  </button>
+                ) : (
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setFollowMenu((open) => !open)}
+                      aria-expanded={followMenu}
+                      aria-haspopup="true"
+                      className={`cursor-pointer text-[15px] font-bold ${followedCount > 0 ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                    >
+                      {followedCount === 0 ? "Suivre" : followedCount === allSources.length ? "Suivi" : `Suivi (${followedCount}/${allSources.length})`} ▾
+                    </button>
+                    {followMenu && (
+                      <>
+                        <button type="button" aria-label="Fermer" onClick={() => setFollowMenu(false)} className="fixed inset-0 z-10 cursor-default" />
+                        <div role="menu" className="absolute right-0 top-full z-20 mt-1 w-60 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+                          {allSources.map((s) => (
+                            <div key={s.slug} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+                              <SourceAvatar source={s} size={28} />
+                              <span className="flex min-w-0 flex-1 items-center gap-1 text-sm font-bold text-ink">
+                                <span className="truncate">{s.name}</span>
+                                {s.verified === 1 && <VerifiedBadge />}
+                              </span>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleFollow(s)}
+                                disabled={followBusy}
+                                aria-pressed={s.following ?? false}
+                                className={`shrink-0 cursor-pointer text-sm font-bold ${s.following ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                              >
+                                {s.following ? "Suivi" : "Suivre"}
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             )}
             <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
