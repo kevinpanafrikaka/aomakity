@@ -15,6 +15,8 @@ interface GenerateRequest {
   // milieu à 1024 (10 réponses sur 39 au comparatif du 01/10/2026) : ils demandent 2048.
   maxTokens?: number;
   caller: string; // nom du worker appelant (pour ai_usage.caller) — ex: "enrichment"
+  // true : essayer DeepSeek avant Workers AI (tâches de rédaction où Llama 3.1 8B écrit mal, ex. le texte accrocheur des cartes). Repli sur la chaîne habituelle si DeepSeek échoue.
+  preferDeepseek?: boolean;
 }
 
 interface ExtractPdfRequest {
@@ -66,7 +68,14 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
   // Globale (second quota gratuit) ; DeepSeek officiel (payant, compte séparé) en dernier.
   let result;
   const errors: string[] = [];
-  try {
+  if (body.preferDeepseek && env.DEEPSEEK_API_KEY) {
+    try {
+      result = await callDeepseek(env, body.prompt, maxTokens);
+    } catch (err) {
+      errors.push(`DeepSeek: ${String(err)}`);
+    }
+  }
+  if (!result) try {
     result = await callWorkersAI(env, body.prompt, maxTokens);
   } catch (err) {
     errors.push(`Workers AI: ${String(err)}`);
@@ -81,7 +90,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
       errors.push(`Renfort EF: ${String(err)}`);
     }
   }
-  if (!result) {
+  if (!result && !body.preferDeepseek) {
     try {
       result = await callDeepseek(env, body.prompt, maxTokens);
     } catch (err) {

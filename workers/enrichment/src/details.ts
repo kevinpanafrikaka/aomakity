@@ -1,4 +1,4 @@
-import { buildContextePrompt, buildDetailedSummaryPrompt, MIN_TEXT_FOR_DETAILS, parseContexte, parseDetailedSummary, SUMMARY_PROMPT_VERSION, type DetailedSummary } from "./summary-prompt";
+import { buildContextePrompt, buildDetailedSummaryPrompt, MIN_TEXT_FOR_DETAILS, CONTEXTE_HARD_MAX, CONTEXTE_MAX, parseContexte, parseDetailedSummary, trimToSentences, SUMMARY_PROMPT_VERSION, type DetailedSummary } from "./summary-prompt";
 import { callAiGateway, datesIn } from "./ai-gateway-client";
 import { focusText } from "./text-focus";
 import type { Env } from "./types";
@@ -121,20 +121,29 @@ export async function writeContexte(env: Env, tenderId: string): Promise<void> {
   const index = indexSource(source);
   const accroche = typeof current.accroche === "string" ? current.accroche : null;
 
-  const ask = async (extra: string): Promise<string | null> => {
+  const ask = async (extra: string): Promise<{ text: string | null; tooLong: number }> => {
     const prompt = buildContextePrompt({ text: focusText(source, 9000), title: row.title, buyer: row.buyer, accroche }) + extra;
-    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-contexte", maxTokens: 400 });
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-contexte", maxTokens: 400, preferDeepseek: true });
     const text = parseContexte(data.text);
-    if (!text) return null;
+    if (!text) return { text: null, tooLong: 0 };
     if (unverifiable(text, index) || support(text, index) < 0.6) {
       console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId, message: `texte accrocheur refusé : ${text.slice(0, 160)}` }));
-      return null;
+      return { text: null, tooLong: 0 };
     }
-    return text;
+    return { text, tooLong: text.length > CONTEXTE_MAX ? text.length : 0 };
   };
 
-  let contexte = await ask("");
-  if (!contexte) contexte = await ask("\n\nRAPPEL : ta réponse précédente contenait un chiffre, un nom ou une date absents du texte. N'écris que ce qui y figure.");
+  // Jamais de coupure en plein mot : un texte trop long ou refusé est redemandé (le prompt change, donc le cache d'ai-gateway ne rejoue pas la même réponse).
+  let tries = await ask("");
+  if (!tries.text || tries.tooLong) {
+    const reminder = tries.tooLong
+      ? `\n\nTa réponse précédente faisait ${tries.tooLong} caractères : réécris-la en ${CONTEXTE_MAX} caractères maximum, en gardant des phrases entières.`
+      : "\n\nTa réponse précédente contenait un fait absent du texte, une formule interdite ou un format incorrect. N'écris que ce qui figure dans l'avis.";
+    const again = await ask(reminder);
+    if (again.text && !again.tooLong) tries = again;
+    else if (again.text) tries = again;
+  }
+  const contexte = tries.text ? trimToSentences(tries.text, CONTEXTE_HARD_MAX) : null;
   if (!contexte) throw new Error(`texte accrocheur : réponse inexploitable pour ${tenderId}`);
   await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
     .bind(JSON.stringify({ ...current, contexte }), tenderId)

@@ -120,12 +120,15 @@ export function parseDetailedSummary(raw: string, sourceTextLength: number): Det
 }
 
 // ---- Texte accrocheur (01/10/2026, demande de Kevin) : 2 à 3 phrases affichées sur la carte fermée, en entier une fois dépliée ----
-export const CONTEXTE_MAX = 380;
+// Premier essai avec Llama 3.1 8B (01/10/2026) : textes trop longs, une affirmation inventée (« marché à forte demande »), du remplissage
+// (« pour avoir la chance de devenir le fournisseur retenu ») : DeepSeek rédige ce texte (preferDeepseek), avec des exemples et des interdits.
+export const CONTEXTE_MAX = 330;
+export const CONTEXTE_HARD_MAX = 380;
 
 export function buildContextePrompt(input: { text: string; title: string; buyer: string | null; accroche: string | null }): string {
-  const buyerLine = input.buyer ? `L'acheteur est : "${input.buyer}".` : "";
-  const hookLine = input.accroche ? `Résumé court déjà écrit : "${input.accroche}".` : "";
-  return `Tu rédiges, pour une plateforme guinéenne d'appels d'offres, le court texte qui donne envie à une entreprise de lire un avis jusqu'au bout.
+  const buyerLine = input.buyer ? `Acheteur : ${input.buyer}.` : "";
+  const hookLine = input.accroche ? `Résumé court déjà écrit : ${input.accroche}` : "";
+  return `Tu rédiges, pour une plateforme guinéenne d'appels d'offres, le court texte d'ouverture d'une carte : celui qui fait qu'une entreprise s'arrête sur l'avis et a envie de le lire.
 
 Titre : ${input.title}
 ${buyerLine}
@@ -136,22 +139,40 @@ Texte de l'avis :
 ${input.text.slice(0, 9000)}
 """
 
-CE QUE TU DOIS ÉCRIRE
-2 à 3 phrases, 330 caractères au maximum, en français simple et vivant. Dis concrètement ce qui est recherché, par qui ou pour quoi faire, et ce qui rend l'avis intéressant à lire (la taille du marché, la zone, la nature du projet, ce que l'entreprise devra savoir faire), en n'utilisant que des faits du texte.
+CE QUE TU ÉCRIS
+2 phrases, 3 au plus, ${CONTEXTE_MAX} caractères au maximum (compte-les). Elles disent concrètement qui cherche quoi, où ou pour quel projet, et le détail le plus parlant du texte (une quantité, une zone, le bailleur, une exigence marquante). Écris comme un bon rédacteur d'actualité économique : direct, précis, sans emphase.
 
-RÈGLES
-1. Fidélité absolue : n'écris aucun chiffre, nom, lieu ou date qui ne soit pas dans le texte. Pas de superlatif ni de promesse (« opportunité exceptionnelle », « ne manquez pas »).
-2. Ne donne pas la date limite de dépôt : elle est affichée ailleurs. Ne commence pas par « Cet avis » ni « L'appel d'offres ». N'écris pas le mot « contexte ».
-3. Ton direct, à la troisième personne, phrases courtes, pas de liste, pas de crochets.
-4. Si le texte est trop pauvre pour dire autre chose que le titre, écris une seule phrase fidèle au titre.
+Exemples de forme (autres avis, ne les recopie pas) :
+- « Une société minière cherche à acheter deux groupes électrogènes de 1 800 kW, à livrer en neuf mois. Les fournisseurs doivent être immatriculés au registre du commerce. »
+- « Un projet financé par la Banque mondiale recrute un cabinet pour auditer ses comptes sur trois exercices. Le dossier se retire par courriel. »
 
-Réponds UNIQUEMENT avec le texte, sans guillemets, sans titre, sans commentaire.`;
+INTERDIT
+- Tout fait absent du texte : chiffre, date, nom, lieu, bailleur. Aucune déduction ni généralité (« marché à forte demande », « acteur majeur », « secteur stratégique »).
+- Les formules vides et promotionnelles : « avoir la chance de », « ne manquez pas », « opportunité », « avant la date limite », « les entreprises éligibles peuvent soumettre ».
+- La date limite de dépôt (affichée ailleurs), les adresses email, le mot « contexte », un début par « Cet avis » ou « L'appel d'offres ».
+- Les listes, les guillemets, les crochets, les points de suspension.
+Si le texte ne dit presque rien, une seule phrase fidèle au titre suffit.
+
+Réponds UNIQUEMENT avec le texte.`;
 }
 
+// Ne coupe jamais en plein mot : un texte trop long est redemandé par writeContexte (voir details.ts), et seulement en dernier recours coupé à la fin d'une phrase.
 export function parseContexte(raw: string): string | null {
   let text = raw.replace(/```[a-z]*\n?|```/gi, "").trim();
   text = text.replace(/^["«\s]+|["»\s]+$/g, "").replace(/\s+/g, " ").trim();
   text = text.replace(/^(contexte|accroche)\s*:\s*/i, "");
-  if (text.length < 40 || PLACEHOLDER.test(text) || EMPTY_WORDS.test(text) || /\bcontexte\b/i.test(text)) return null;
-  return text.length > CONTEXTE_MAX ? text.slice(0, CONTEXTE_MAX).replace(/\s+\S*$/, "") + "…" : text;
+  if (text.length < 40 || PLACEHOLDER.test(text) || EMPTY_WORDS.test(text) || /\bcontexte\b/i.test(text) || /…|\.\.\./.test(text)) return null;
+  return text;
+}
+
+// Dernier recours quand le modèle dépasse la limite deux fois : on garde les phrases entières qui tiennent, sinon on refuse.
+export function trimToSentences(text: string, max: number): string | null {
+  if (text.length <= max) return text;
+  const sentences = text.match(/[^.!?]+[.!?]+/g) ?? [];
+  let out = "";
+  for (const sentence of sentences) {
+    if ((out + sentence).trim().length > max) break;
+    out = (out + sentence).trim();
+  }
+  return out.length >= 60 ? out : null;
 }
