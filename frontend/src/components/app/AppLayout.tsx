@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Building2, House, LogOut, Rss, Search, Trophy, User, Users, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Rss, Search, Trophy, User, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["sources", "acheteurs", "resultats", "alertes", "compte"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "resultats", "alertes", "compte"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -38,6 +38,8 @@ export default function AppLayout({
 }) {
   const navigate = useNavigate();
   const section = sectionOf(useLocation().pathname);
+  // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
+  const inWorld = section === "monde" || section === "sources" || section === "acheteurs";
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
@@ -91,7 +93,7 @@ export default function AppLayout({
     if (!link || link.target === "_blank") return;
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
-    const path = /^\/(sources|acheteurs|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    const path = /^\/(monde|sources|acheteurs|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
     if (!path) return;
     event.preventDefault();
     navigate(path);
@@ -150,14 +152,14 @@ export default function AppLayout({
               </button>
             ))}
             <a
-              href="/app/acheteurs"
-              title="Acheteurs"
-              aria-label="Acheteurs"
-              aria-current={section === "acheteurs" ? "page" : undefined}
-              className={`relative flex w-24 items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${section === "acheteurs" ? "text-lime" : "text-ink-soft"}`}
+              href="/app/monde"
+              title="AOMakity World"
+              aria-label="AOMakity World"
+              aria-current={inWorld ? "page" : undefined}
+              className={`relative flex w-24 items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${inWorld ? "text-lime" : "text-ink-soft"}`}
             >
-              <Building2 className="h-7 w-7" aria-hidden="true" />
-              {section === "acheteurs" && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
+              <Globe className="h-7 w-7" aria-hidden="true" />
+              {inWorld && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
             </a>
           </nav>
 
@@ -204,7 +206,7 @@ export default function AppLayout({
                   <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes photos</a>
                   <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
-                  <a href="/app/sources" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Toutes les sources</a>
+                  <a href="/app/monde" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">AOM World</a>
                   <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
                     <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
                   </button>
@@ -286,13 +288,8 @@ export default function AppLayout({
               </li>
             )}
             <li>
-              <a href="/app/sources" aria-current={section === "sources" ? "page" : undefined} className={pageLink(section === "sources")}>
-                <Users className="h-5 w-5 text-lime" aria-hidden="true" /> Toutes les sources
-              </a>
-            </li>
-            <li>
-              <a href="/app/acheteurs" aria-current={section === "acheteurs" ? "page" : undefined} className={pageLink(section === "acheteurs")}>
-                <Building2 className="h-5 w-5 text-lime" aria-hidden="true" /> Acheteurs
+              <a href="/app/monde" aria-current={inWorld ? "page" : undefined} className={pageLink(inWorld)}>
+                <Globe className="h-5 w-5 text-lime" aria-hidden="true" /> AOM World
               </a>
             </li>
             <li>

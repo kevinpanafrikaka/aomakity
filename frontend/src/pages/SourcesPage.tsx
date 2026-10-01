@@ -41,7 +41,7 @@ function Loading() {
   );
 }
 
-export function SourcesListPage() {
+export function SourcesListPage({ hideTitle = false }: { hideTitle?: boolean }) {
   const [sources, setSources] = useState<SourceProfile[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -51,10 +51,14 @@ export function SourcesListPage() {
 
   return (
     <Shell>
-      <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
-      <p className="mt-1.5 text-ink-soft">
-        AOMakity rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
-      </p>
+      {!hideTitle && (
+        <>
+          <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
+          <p className="mt-1.5 text-ink-soft">
+            AOMakity rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
+          </p>
+        </>
+      )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

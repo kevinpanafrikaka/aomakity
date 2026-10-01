@@ -52,7 +52,7 @@ const Loading = () => (
   </div>
 );
 
-export function BuyersListPage() {
+export function BuyersListPage({ hideTitle = false }: { hideTitle?: boolean }) {
   const [buyers, setBuyers] = useState<BuyerProfile[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -60,8 +60,12 @@ export function BuyersListPage() {
   }, []);
   return (
     <Shell>
-      <h1 className="font-head text-3xl font-bold text-ink">Les acheteurs</h1>
-      <p className="mt-1.5 text-ink-soft">Les organisations qui lancent les appels d'offres. Chacune a sa fiche : ses avis, ce qu'elle achète et ses contacts.</p>
+      {!hideTitle && (
+        <>
+          <h1 className="font-head text-3xl font-bold text-ink">Les acheteurs</h1>
+          <p className="mt-1.5 text-ink-soft">Les organisations qui lancent les appels d'offres. Chacune a sa fiche : ses avis, ce qu'elle achète et ses contacts.</p>
+        </>
+      )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les acheteurs. Réessaie dans un instant.</p>}
       {!buyers && !error && <Loading />}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

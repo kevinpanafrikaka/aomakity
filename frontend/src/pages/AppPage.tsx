@@ -5,6 +5,7 @@ import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage } from "./MarchesPage";
+import { MondePage } from "./MondePage";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
@@ -393,6 +394,7 @@ export default function AppPage() {
       {section ? (
         <EmbeddedProvider>
           <Routes>
+            <Route path="monde/*" element={<MondePage />} />
             <Route path="sources" element={<SourcesListPage />} />
             <Route path="sources/:slug" element={<SourceDetailPage />} />
             <Route path="acheteurs" element={<BuyersListPage />} />
