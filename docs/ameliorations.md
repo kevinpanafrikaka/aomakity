@@ -13,6 +13,13 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 - **Précautions** : migrer **un secret à la fois**, commencer par un secret peu critique, vérifier par un appel réel après chaque migration ; **ne pas toucher** à la clé ChapChapPay ni au webhook sans test de paiement. Ne jamais coller la valeur d'un secret dans une capture ou une discussion. Un bon moment : en changeant de clé, ou à l'achat du domaine.
 - **Priorité** : basse. Tout fonctionne aujourd'hui.
 
+### Protéger l'administration avec Cloudflare Access (ajouté le 01/10/2026, demande de Kevin)
+- **Quoi** : Zero Trust › Access. Mettre une connexion Cloudflare devant les routes d'administration (`/api/admin/health`, `/events`, `/stats`, `/sources` : worker `monitoring` et `collector` via `api-gateway`), en plus du contrôle administrateur actuel (`requireAdmin` dans `api-gateway/src/router.ts`).
+- **Pourquoi** : une deuxième barrière avant même d'atteindre le code ; journal des accès.
+- **Quand** : plus simple avec le domaine `aomakity.com` (application Access sur un nom d'hôte). Ne pas lancer l'assistant « Commencer » de Zero Trust sans projet précis : il crée une organisation Zero Trust.
+- **Priorité** : basse. Le reste de Zero Trust (filtrage des appareils, tunnels, passerelles) ne sert à rien tant qu'il n'y a pas d'équipe ni de réseau à protéger.
+- **Piste lointaine, non retenue pour l'instant** : Monetization Gateway (faire payer les agents d'IA qui lisent un site ou une API, accès sur demande). Nos données viennent de sources tierces : ne rien revendre tel quel ; seuls nos résumés, classements et fiches acheteurs nous appartiennent. À étudier avec un juriste, pas avant la fin du produit.
+
 ### Turnstile (anti-robots) sur les formulaires d'authentification (ajouté le 01/10/2026, demande de Kevin)
 - **Quoi** : « Sécurité des applications › Turnstile », vérification « tu n'es pas un robot » gratuite (20 widgets), indépendante des autres services Cloudflare (pas besoin de domaine à nous). Le jeton du widget doit **obligatoirement** être vérifié côté serveur (Siteverify) ; il expire en 5 minutes et ne sert qu'une fois.
 - **Où** : `/signup/send-code` (envoie un email), mot de passe oublié (envoie un email), connexion.
