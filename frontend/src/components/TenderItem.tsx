@@ -260,11 +260,11 @@ export default function TenderItem({
               <a href={`/sources/${source.slug}`} aria-label={`Fiche de ${source.name}`} className="shrink-0">
                 <SourceAvatar source={source} size={40} />
               </a>
-              {alsoSources[0] && (
-                <a href={`/sources/${alsoSources[0].slug}`} aria-label={`Fiche de ${alsoSources[0].name}`} className="-ml-3 shrink-0 rounded-full ring-2 ring-white">
-                  <SourceAvatar source={alsoSources[0]} size={40} />
+              {alsoSources.slice(0, 2).map((extra) => (
+                <a key={extra.slug} href={`/sources/${extra.slug}`} aria-label={`Fiche de ${extra.name}`} className="-ml-3 shrink-0 rounded-full ring-2 ring-white">
+                  <SourceAvatar source={extra} size={40} />
                 </a>
-              )}
+              ))}
             </div>
           )}
           <div className="min-w-0 flex-1 leading-tight">
@@ -281,7 +281,11 @@ export default function TenderItem({
                       <span className="truncate">{alsoSources[0]!.name}</span>
                       {alsoSources[0]!.verified === 1 && <VerifiedBadge />}
                     </a>
-                    {alsoSources.length > 1 && <span className="shrink-0 text-ink-soft">+{alsoSources.length - 1}</span>}
+                    {alsoSources.length > 1 && (
+                      <button type="button" onClick={() => setFollowMenu(true)} aria-label={`Voir les ${allSources.length} sources`} className="shrink-0 cursor-pointer text-ink-soft hover:text-ink">
+                        +{alsoSources.length - 1}
+                      </button>
+                    )}
                   </span>
                 )}
                 {alsoSources.length === 0 && (
