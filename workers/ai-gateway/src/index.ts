@@ -183,6 +183,19 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // ROUTE D'ESSAI TEMPORAIRE (comparatif des fournisseurs, 01/10/2026) — à retirer après l'essai.
+    if (request.method === "POST" && url.pathname === "/_compare") {
+      if (!env.COMPARE_SECRET || request.headers.get("Authorization") !== `Bearer ${env.COMPARE_SECRET}`) return new Response("Unauthorized", { status: 401 });
+      const { provider, prompt } = (await request.json()) as { provider: string; prompt: string };
+      const started = Date.now();
+      try {
+        const result = provider === "llama" ? await callWorkersAI(env, prompt) : provider === "deepseek" ? await callDeepseek(env, prompt) : await callSummarizer(env, prompt);
+        return Response.json({ ok: true, text: result.text, model: result.model, ms: Date.now() - started, promptTokens: result.promptTokens, completionTokens: result.completionTokens });
+      } catch (error) {
+        return Response.json({ ok: false, error: String(error).slice(0, 300), ms: Date.now() - started });
+      }
+    }
+
     // ai-gateway est le seul détenteur des accès IA — un accès non protégé exposerait
     // le crédit/quota IA à n'importe qui trouvant l'URL publique du worker.
     if (request.method === "POST" && !isAuthorized(request, env)) {
