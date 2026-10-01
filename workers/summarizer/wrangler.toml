@@ -1,0 +1,28 @@
+name = "summarizer"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+compatibility_flags = ["nodejs_compat"]
+
+# Conteneur de résumé IA (Gemma 4 E4B, llama.cpp, 01/10/2026) : DERNIER recours d'ai-gateway, quand Workers AI, le renfort
+# Efficience Globale et DeepSeek échouent tous. Grosse instance (modèle de ~5 Go en mémoire) mais éveillée seulement le temps
+# d'un résumé : sleepAfter court, car la mémoire réservée est facturée tant que l'instance est éveillée.
+[[containers]]
+class_name = "SummaryContainer"
+image = "./container/Dockerfile"
+max_instances = 1
+instance_type = "standard-4"
+
+[[durable_objects.bindings]]
+name = "SUMMARY_CONTAINER"
+class_name = "SummaryContainer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SummaryContainer"]
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1
