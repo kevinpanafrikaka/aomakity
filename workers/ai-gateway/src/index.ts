@@ -11,6 +11,9 @@ import { callSummarizer } from "./summarizer";
 
 interface GenerateRequest {
   prompt: string;
+  // Longueur maximale de la réponse (jetons), 1024 par défaut. Les résumés détaillés (JSON de ~1 500 jetons) étaient coupés en plein
+  // milieu à 1024 (10 réponses sur 39 au comparatif du 01/10/2026) : ils demandent 2048.
+  maxTokens?: number;
   caller: string; // nom du worker appelant (pour ai_usage.caller) — ex: "enrichment"
 }
 
@@ -52,6 +55,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     );
   }
 
+  const maxTokens = Math.min(Math.max(Math.floor(body.maxTokens ?? 1024), 256), 2048);
   const cached = await getCached(env, body.prompt);
   if (cached) {
     await logUsage(env, body.caller, cached.model, true);
@@ -63,7 +67,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
   let result;
   const errors: string[] = [];
   try {
-    result = await callWorkersAI(env, body.prompt);
+    result = await callWorkersAI(env, body.prompt, maxTokens);
   } catch (err) {
     errors.push(`Workers AI: ${String(err)}`);
     // Trace de la cause : sans elle, on ne peut pas distinguer un quota épuisé (AiError 4006) d'une
@@ -79,7 +83,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
   }
   if (!result) {
     try {
-      result = await callDeepseek(env, body.prompt);
+      result = await callDeepseek(env, body.prompt, maxTokens);
     } catch (err) {
       errors.push(`DeepSeek: ${String(err)}`);
     }
@@ -89,7 +93,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     // Une ligne par tentative, réussie ou non : le worker monitoring compte ces lignes pour alerter si le conteneur se réveille trop souvent.
     await logUsage(env, body.caller, "summarizer@attempt", false).catch(() => undefined);
     try {
-      result = await callSummarizer(env, body.prompt);
+      result = await callSummarizer(env, body.prompt, maxTokens);
     } catch (err) {
       errors.push(`Conteneur: ${String(err).slice(0, 200)}`);
     }
@@ -197,7 +201,7 @@ export default {
         return Response.json({ status: r.status, body: (await r.text()).slice(0, 1500), ms: Date.now() - started });
       }
       try {
-        const result = provider === "llama" ? await callWorkersAI(env, prompt) : provider === "deepseek" ? await callDeepseek(env, prompt) : await callSummarizer(env, prompt);
+        const result = provider === "llama" ? await callWorkersAI(env, prompt, 2048) : provider === "deepseek" ? await callDeepseek(env, prompt, 2048) : await callSummarizer(env, prompt, 2048);
         return Response.json({ ok: true, text: result.text, model: result.model, ms: Date.now() - started, promptTokens: result.promptTokens, completionTokens: result.completionTokens });
       } catch (error) {
         return Response.json({ ok: false, error: String(error).slice(0, 300), ms: Date.now() - started });

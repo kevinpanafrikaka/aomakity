@@ -78,7 +78,7 @@ export async function writeDetails(env: Env, tenderId: string): Promise<void> {
 
   const ask = async (extra: string) => {
     const prompt = buildDetailedSummaryPrompt({ text: focusText(source, 13000), buyer: row.buyer, publishedAt: row.published_at }) + extra;
-    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-details" });
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-details", maxTokens: 2048 });
     const parsed = parseDetailedSummary(data.text, source.length);
     const verified = parsed ? verifyDetails(parsed, source) : { ok: null, dropped: 0 };
     if (!verified.ok) {

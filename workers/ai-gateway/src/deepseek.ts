@@ -5,7 +5,7 @@ import type { AiResult, Env } from "./types";
 const ENDPOINT = "https://api.deepseek.com/v1/chat/completions";
 const MODEL = "deepseek-flash";
 
-export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> {
+export async function callDeepseek(env: Env, prompt: string, maxTokens = 1024): Promise<AiResult> {
   const response = await fetch(ENDPOINT, {
     method: "POST",
     headers: {
@@ -22,9 +22,9 @@ export async function callDeepseek(env: Env, prompt: string): Promise<AiResult> 
       thinking: { type: "disabled" },
       // Même garde-fou que workers-ai.ts contre une réponse JSON tronquée — voir son
       // commentaire pour le cas réel qui a révélé le problème.
-      max_tokens: 1024,
+      max_tokens: maxTokens,
     }),
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(maxTokens > 1024 ? 60000 : 20000),
   });
 
   if (!response.ok) {

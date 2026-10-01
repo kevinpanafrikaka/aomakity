@@ -9,7 +9,7 @@ import type { AiResult, Env } from "./types";
 // épuisé, panne...), index.ts bascule sur callDeepseek (deepseek.ts) comme filet de sécurité.
 const MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8";
 
-export async function callWorkersAI(env: Env, prompt: string): Promise<AiResult> {
+export async function callWorkersAI(env: Env, prompt: string, maxTokens = 1024): Promise<AiResult> {
   // Les modèles Workers AI ne renvoient pas tous la même forme : certains { response, usage },
   // d'autres (format OpenAI) { choices: [{ message: { content } }] } — on gère les deux.
   // max_tokens explicite : sans lui, le défaut du modèle (bas, ~256) tronque la réponse JSON
@@ -19,7 +19,7 @@ export async function callWorkersAI(env: Env, prompt: string): Promise<AiResult>
   // un vrai tender ARMP (src_armp_30009) dont la réponse s'arrêtait juste avant le "}" final.
   const raw = (await env.AI.run(MODEL, {
     messages: [{ role: "user", content: prompt }],
-    max_tokens: 1024,
+    max_tokens: maxTokens,
   })) as {
     response?: string;
     choices?: { message: { content: string } }[];
