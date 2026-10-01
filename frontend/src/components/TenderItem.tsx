@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Building2, Calendar, MapPin, Tag } from "lucide-react";
+import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { recordEvent, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
+import { fetchSimilar, recordEvent, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
@@ -69,6 +69,59 @@ function Summary({ text }: { text: string }) {
         <button type="button" onClick={() => setExpanded(false)} className="mt-1 cursor-pointer text-sm font-bold text-ink-soft hover:text-lime">
           Voir moins
         </button>
+      )}
+    </div>
+  );
+}
+
+// « AO similaires » : chargé au premier clic seulement (un appel par carte ouverte), trois propositions au plus, aucune s'il n'y a rien de proche.
+function SimilarTenders({ tenderId }: { tenderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<TenderCard[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && items === null) {
+      try {
+        setItems(await fetchSimilar(tenderId));
+      } catch {
+        setFailed(true);
+      }
+    }
+  }
+
+  return (
+    <div className="mx-4 border-t border-line sm:mx-5">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 py-2.5 text-sm font-bold text-ink-soft hover:text-lime">
+        <Sparkles className="h-4 w-4 text-lime" aria-hidden="true" />
+        AO similaires
+        <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="pb-3">
+          {failed ? (
+            <p className="text-sm text-ink-soft">Impossible de charger les AO similaires pour le moment.</p>
+          ) : items === null ? (
+            <p className="text-sm text-ink-soft">Recherche en cours…</p>
+          ) : items.length === 0 ? (
+            <p className="text-sm text-ink-soft">Aucun autre appel d'offres ouvert ne ressemble assez à celui-ci.</p>
+          ) : (
+            <ul className="space-y-2">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <a href={`/ao/${item.id}`} className="block rounded-lg bg-[#f3f6ef] px-3 py-2 hover:bg-[#e9efe2]">
+                    <span className="line-clamp-2 text-sm font-bold text-ink">{item.display_title || item.title}</span>
+                    <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                      {[item.buyer, item.deadline_at ? `Limite : ${shortDate(item.deadline_at)}` : "Sans date limite"].filter(Boolean).join(" · ")}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );
@@ -235,6 +288,7 @@ export default function TenderItem({
         <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} />
         {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>
+      {tender.summary && <SimilarTenders tenderId={tender.id} />}
     </article>
   );
 }

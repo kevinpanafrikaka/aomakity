@@ -366,6 +366,16 @@ export async function fetchTender(id: string): Promise<TenderDetail | null> {
   return ((await response.json()) as { tender: TenderDetail }).tender;
 }
 
+// AO proches par le sens (vecteurs MiniLM, voir workers/tenders/src/similar.ts) : jusqu'à 3 cartes, rien si aucun n'est assez proche.
+export async function fetchSimilar(id: string): Promise<TenderCard[]> {
+  const response = await fetch(`${API_URL}/api/tenders/${encodeURIComponent(id)}/similar`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const ids = ((await response.json()) as { similar: { id: string }[] }).similar.map((item) => item.id);
+  if (ids.length === 0) return [];
+  const page = await fetchTenders(1, ids.length, undefined, undefined, { ids });
+  return ids.map((id) => page.tenders.find((t) => t.id === id)).filter((t): t is TenderCard => Boolean(t));
+}
+
 export function tenderPdfUrl(id: string): string {
   return `${API_URL}/api/tenders/${encodeURIComponent(id)}/pdf`;
 }

@@ -1,6 +1,6 @@
 import type { Env, OcrQueueMessage } from "./types";
 import { processTender } from "./process-tender";
-import { planRowsWithContainer } from "./container-client";
+import { embedWithContainer, planRowsWithContainer } from "./container-client";
 
 export { OcrContainer } from "./container";
 
@@ -8,8 +8,15 @@ export default {
   // Appel interne (service binding depuis enrichment) : POST /plan-rows {pdfKey} → lignes du plan de passation lues par le conteneur (sans IA).
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (request.method !== "POST" || url.pathname !== "/plan-rows") return new Response("Not found", { status: 404 });
+    if (request.method !== "POST" || (url.pathname !== "/plan-rows" && url.pathname !== "/embed")) return new Response("Not found", { status: 404 });
     if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) return new Response("Unauthorized", { status: 401 });
+    // POST /embed {texts} → {vectors} : vecteurs de sens (AO similaires).
+    if (url.pathname === "/embed") {
+      const { texts } = (await request.json().catch(() => ({}))) as { texts?: string[] };
+      if (!Array.isArray(texts) || texts.length === 0 || texts.length > 64) return Response.json({ ok: false, error: "texts requis (1 à 64)" }, { status: 400 });
+      const vectors = await embedWithContainer(env, texts);
+      return vectors ? Response.json({ ok: true, vectors }) : Response.json({ ok: false, error: "embedding impossible" }, { status: 502 });
+    }
     const { pdfKey } = (await request.json().catch(() => ({}))) as { pdfKey?: string };
     if (!pdfKey) return Response.json({ ok: false, error: "pdfKey requis" }, { status: 400 });
     const object = await env.PDFS.get(pdfKey);

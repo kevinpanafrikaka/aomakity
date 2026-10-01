@@ -93,6 +93,23 @@ def read_pdf(body: bytes, max_pages: int) -> dict:
     return {"pages": pages, "total": total, "skipped": sorted(i + 1 for i in skipped)}
 
 
+_EMBEDDER = None
+
+
+def embed_texts(texts: list[str]) -> list[list[float]]:
+    """Vecteurs de 384 dimensions (paraphrase-multilingual-MiniLM-L12-v2, modèle cuit dans l'image), normalisés."""
+    global _EMBEDDER
+    if _EMBEDDER is None:
+        from fastembed import TextEmbedding
+
+        _EMBEDDER = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", cache_dir="/app/models")
+    out = []
+    for vector in _EMBEDDER.embed([t[:1500] for t in texts]):
+        norm = sum(float(x) ** 2 for x in vector) ** 0.5 or 1.0
+        out.append([round(float(x) / norm, 6) for x in vector])  # normalisés : le produit scalaire = la similarité cosinus
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, status: int, payload: dict) -> None:
         raw = json.dumps(payload, ensure_ascii=False).encode()
@@ -116,6 +133,9 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/plan-rows":
                 # Plan de passation (xlsx, xls ou PDF à tableaux) → lignes structurées, sans IA (voir plan_rows.py).
                 self._send(200, {"ok": True, **plan_rows.read_plan(body)})
+            elif url.path == "/embed":
+                texts = json.loads(body)["texts"][:64]
+                self._send(200, {"ok": True, "vectors": embed_texts(texts)})
             elif url.path == "/ocr-image":
                 self._send(200, {"ok": True, "pages": [{"page": 1, **read_image(Image.open(io.BytesIO(body))), "native": False}]})
             else:

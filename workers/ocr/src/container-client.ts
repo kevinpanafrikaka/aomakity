@@ -84,3 +84,20 @@ export async function planRowsWithContainer(env: Env, file: ArrayBuffer, label: 
     return null;
   }
 }
+
+// Vecteurs de sens (384 dimensions, normalisés) pour « AO similaires » : MiniLM multilingue dans le conteneur (route /embed).
+export async function embedWithContainer(env: Env, texts: string[]): Promise<number[][] | null> {
+  if (env.CONTAINER_OCR !== "1") return null;
+  try {
+    const stub = getContainer(env.OCR_CONTAINER, "ocr");
+    const response = await stub.fetch(
+      new Request("http://container/embed", { method: "POST", body: JSON.stringify({ texts }), signal: AbortSignal.timeout(TIMEOUT_MS) })
+    );
+    if (!response.ok) throw new Error(`HTTP ${response.status} — ${(await response.text().catch(() => "")).slice(0, 300)}`);
+    const data = await response.json<{ ok: boolean; vectors?: number[][] }>();
+    return data.ok && data.vectors ? data.vectors : null;
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Conteneur indisponible (embed, ${texts.length} textes) : ${error}` }));
+    return null;
+  }
+}

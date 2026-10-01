@@ -8,6 +8,7 @@ import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen, listMyFollows, setFollowNotify } from "./sources";
+import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned } from "./insights";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
@@ -130,6 +131,10 @@ export default {
 
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "images.pdf") {
       return getTenderImagesPdf(env, segments[1] as string);
+    }
+
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "similar") {
+      return getSimilar(env, segments[1] as string);
     }
 
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[2] === "pdf") {

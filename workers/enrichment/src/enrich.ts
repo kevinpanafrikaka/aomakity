@@ -3,6 +3,7 @@ import { noticeKindFromText, processNotice } from "./notice";
 import { findDeadlineInText } from "./deadline-regex";
 import { focusText } from "./text-focus";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
+import { embedTender } from "./embed";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -71,6 +72,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   if (message.noticeOnly) {
     await processNotice(env, message);
+    return;
+  }
+
+  // Rattrapage des vecteurs « AO similaires » (voir embed.ts) : ni PDF, ni IA, ni notification.
+  if (message.embedOnly) {
+    await embedTender(env, message.tenderId);
     return;
   }
 
@@ -170,6 +177,13 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     } catch {
       // le titre d'origine reste affiché
     }
+  }
+
+  // Vecteur de sens pour « AO similaires » : un échec ne doit jamais bloquer l'alerte (le rattrapage embedOnly le refera).
+  try {
+    await embedTender(env, message.tenderId);
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", worker: "enrichment", tenderId: message.tenderId, message: `embedding : ${error}` }));
   }
 
   await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });

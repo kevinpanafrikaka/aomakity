@@ -27,6 +27,8 @@ export interface EnrichmentQueueMessage {
   retext?: boolean;
   // Écrit seulement le titre lisible (display_title) à partir du titre, du résumé et de l'acheteur déjà en base.
   titleOnly?: boolean;
+  // Calcule seulement le vecteur « AO similaires » (voir embed.ts).
+  embedOnly?: boolean;
 }
 
 export interface NotificationQueueMessage {
