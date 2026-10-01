@@ -691,6 +691,14 @@ export interface PlannedItem {
   sector: string | null;
   planned_period: string | null;
   estimated_amount: number | null;
+  reference: string | null;
+  method: string | null;
+  deadline_at: string | null;
+  award_at: string | null;
+  sign_at: string | null;
+  start_at: string | null;
+  source_id: string | null;
+  buyer_slug: string | null;
 }
 
 // Erreur portée par l'accès refusé : « login » (pas connecté) ou « plan » (forfait insuffisant).
@@ -702,8 +710,9 @@ export class AccessError extends Error {
   }
 }
 
-async function fetchInsights<T>(path: string, page: number, q: string, sector: string): Promise<{ items: T[]; total: number }> {
+async function fetchInsights<T>(path: string, page: number, q: string, sector: string, includePast = false): Promise<{ items: T[]; total: number }> {
   const params = new URLSearchParams({ page: String(page) });
+  if (includePast) params.set("includePast", "1");
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
   const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
@@ -715,7 +724,7 @@ async function fetchInsights<T>(path: string, page: number, q: string, sector: s
 }
 
 export const fetchAwards = (page: number, q: string, sector: string) => fetchInsights<AwardItem>("awards", page, q, sector);
-export const fetchPlanned = (page: number, q: string, sector: string) => fetchInsights<PlannedItem>("planned", page, q, sector);
+export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, includePast);
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {

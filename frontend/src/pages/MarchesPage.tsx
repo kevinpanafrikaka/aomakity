@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { Lock, LoaderCircle, Search } from "lucide-react";
 import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
@@ -191,23 +191,60 @@ export function ResultatsPage() {
 }
 
 export function AVenirPage() {
-  const s = useInsights<PlannedItem>(fetchPlanned);
+  const [includePast, setIncludePast] = useState(false);
+  // key : changer le réglage relance la liste depuis la première page.
+  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} />;
+}
+
+function daysUntil(iso: string): number {
+  const today = new Date();
+  const start = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const [y, m, d] = iso.split("-").map(Number);
+  return Math.round((Date.UTC(y as number, (m as number) - 1, d as number) - start) / 86_400_000);
+}
+
+function AVenirList({ includePast, setIncludePast }: { includePast: boolean; setIncludePast: (v: boolean) => void }) {
+  const load = useCallback((page: number, q: string, sector: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
+  const s = useInsights<PlannedItem>(load);
   return (
-    <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : c'est le moment de te préparer.">
+    <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. C'est le moment de te préparer.">
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" />
+      <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
+        <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
+        Afficher aussi les marchés dont la date prévue est dépassée
+      </label>
       <ul className="mt-5 space-y-3">
         {s.items.map((p) => {
           const amount = formatAmount(p.estimated_amount, "GNF");
+          const days = p.deadline_at ? daysUntil(p.deadline_at) : null;
           return (
             <li key={p.id} className="rounded-xl border border-line bg-white p-4">
+              {days !== null && days >= 0 && days <= 30 && (
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                  Dépôt des offres prévu {days === 0 ? "aujourd'hui" : days === 1 ? "demain" : `dans ${days} jours`}
+                </p>
+              )}
               <p className="text-[15px] leading-snug text-ink">{p.object}</p>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                {p.buyer && <div><dt className="inline text-ink-soft">Organisme : </dt><dd className="inline font-semibold text-ink">{p.buyer}</dd></div>}
+                {p.buyer && (
+                  <div>
+                    <dt className="inline text-ink-soft">Organisme : </dt>
+                    <dd className="inline font-semibold text-ink">
+                      {p.buyer_slug ? <a href={`/acheteurs/${p.buyer_slug}`} className="underline decoration-line underline-offset-2 hover:decoration-ink">{p.buyer}</a> : p.buyer}
+                    </dd>
+                  </div>
+                )}
                 {p.planned_period && <div><dt className="inline text-ink-soft">Période prévue : </dt><dd className="inline font-semibold text-ink">{p.planned_period}</dd></div>}
+                {p.deadline_at && <div><dt className="inline text-ink-soft">Dépôt des offres prévu : </dt><dd className="inline font-semibold text-ink">{dateFmt(p.deadline_at)}</dd></div>}
+                {p.award_at && <div><dt className="inline text-ink-soft">Attribution prévue : </dt><dd className="inline text-ink">{dateFmt(p.award_at)}</dd></div>}
+                {p.start_at && <div><dt className="inline text-ink-soft">Début prévu : </dt><dd className="inline text-ink">{dateFmt(p.start_at)}</dd></div>}
+                {p.method && <div><dt className="inline text-ink-soft">Méthode : </dt><dd className="inline text-ink">{p.method}</dd></div>}
                 {p.procurement_type && <div><dt className="inline text-ink-soft">Nature : </dt><dd className="inline text-ink">{p.procurement_type}</dd></div>}
                 {p.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{p.sector}</dd></div>}
                 {amount && <div><dt className="inline text-ink-soft">Montant estimé : </dt><dd className="inline text-ink">{amount}</dd></div>}
+                {p.reference && <div><dt className="inline text-ink-soft">Référence : </dt><dd className="inline text-ink">{p.reference}</dd></div>}
               </dl>
+              {p.source_id === "src_telemo" && <p className="mt-2 text-xs text-ink-soft">Source : plan de passation publié sur Telemo (dates prévisionnelles).</p>}
             </li>
           );
         })}

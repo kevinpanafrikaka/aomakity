@@ -5,6 +5,7 @@ import { collectJaoGuinee } from "./sources/jaoguinee";
 import { collectOboulot } from "./sources/oboulot";
 import { collectDgcmp } from "./sources/dgcmp";
 import { collectJ360 } from "./sources/j360";
+import { collectTelemo } from "./sources/telemo";
 import { listSources } from "./handlers/listSources";
 import { toggleSource } from "./handlers/toggleSource";
 import { ensureSourceProfile } from "./ensure-profile";
@@ -18,6 +19,7 @@ const COLLECTORS: Record<string, (env: Env, source: Source) => Promise<void>> = 
   src_oboulot: collectOboulot,
   src_dgcmp: collectDgcmp,
   src_j360: collectJ360,
+  src_telemo: collectTelemo,
 };
 
 async function runActiveSources(env: Env): Promise<void> {

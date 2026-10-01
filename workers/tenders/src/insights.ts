@@ -63,11 +63,19 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
     conditions.push("pp.procurement_type = ?");
     bindings.push(type);
   }
+  // Les marchés dont la date limite prévue est dépassée sont masqués par défaut (comme les AO clôturés) ; includePast=1 les remontre.
+  if (url.searchParams.get("includePast") !== "1") conditions.push("(pp.deadline_at IS NULL OR pp.deadline_at >= date('now'))");
   const where = conditions.join(" AND ");
   const [rows, count] = await Promise.all([
     env.DB.prepare(
-      `SELECT pp.id, pp.buyer, pp.object, pp.procurement_type, pp.sector, pp.planned_period, pp.estimated_amount
-       FROM planned_procurements pp WHERE ${where} ORDER BY pp.id DESC LIMIT ? OFFSET ?`
+      `SELECT pp.id, pp.buyer, pp.object, pp.procurement_type, pp.sector, pp.planned_period, pp.estimated_amount,
+              pp.external_ref AS reference, pp.method, pp.deadline_at, pp.award_at, pp.sign_at, pp.start_at, pp.source_id,
+              CASE WHEN b.profile_public = 1 THEN b.slug END AS buyer_slug
+       FROM planned_procurements pp LEFT JOIN buyers b ON b.id = pp.buyer_id
+       WHERE ${where}
+       ORDER BY CASE WHEN pp.deadline_at >= date('now') THEN 0 WHEN pp.deadline_at IS NULL THEN 1 ELSE 2 END,
+                CASE WHEN pp.deadline_at >= date('now') THEN pp.deadline_at END ASC, pp.deadline_at DESC, pp.id DESC
+       LIMIT ? OFFSET ?`
     )
       .bind(...bindings, PAGE_SIZE, offset)
       .all(),

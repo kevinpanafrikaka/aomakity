@@ -56,3 +56,23 @@ export async function fetchJson<T>(url: string, extraHeaders?: Record<string, st
   const response = await fetchWithRetry(url, extraHeaders);
   return response.json() as Promise<T>;
 }
+
+// Requête POST de formulaire (sites à l'ancienne, ex. Telemo : les fiches s'ouvrent par un formulaire, pas par une adresse).
+export async function postForm(url: string, fields: Record<string, string>): Promise<FetchedPage> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    try {
+      const response = await proxiedFetch(url, {
+        method: "POST",
+        headers: { "User-Agent": USER_AGENT, "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(fields).toString(),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status} pour ${url}`);
+      return { url, html: await response.text(), status: response.status };
+    } catch (err) {
+      lastError = err;
+      if (attempt < MAX_ATTEMPTS) await sleep(RETRY_DELAY_MS * attempt);
+    }
+  }
+  throw new Error(`Échec de récupération de ${url} après ${MAX_ATTEMPTS} tentatives : ${String(lastError)}`);
+}
