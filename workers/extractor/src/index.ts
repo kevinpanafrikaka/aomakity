@@ -8,6 +8,7 @@ import { parseJ360 } from "./parse/j360";
 import { parseLeTravail224 } from "./parse/letravail224";
 import { parsePubGuinee } from "./parse/pubguinee";
 import { parseGuineeJobs } from "./parse/guineejobs";
+import { parseEnabel } from "./parse/enabel";
 import { parseWorldBank } from "./parse/worldbank";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
@@ -22,6 +23,7 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_letravail224: parseLeTravail224,
   src_pubguinee: parsePubGuinee,
   src_guineejobs: parseGuineeJobs,
+  src_enabel: parseEnabel,
   src_worldbank: parseWorldBank,
 };
 
