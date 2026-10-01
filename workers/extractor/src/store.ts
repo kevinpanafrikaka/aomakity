@@ -1,6 +1,6 @@
 import type { Env } from "./types";
 import { ocrImage } from "./ai-gateway-client";
-import { classifyNotice } from "./notice-type";
+import { classifyNotice, type NoticeType } from "./notice-type";
 
 export interface NormalizedTenderBase {
   id: string;
@@ -19,6 +19,8 @@ export interface NormalizedTenderBase {
   publishedAt: string | null;
   // Date limite officielle si la source la fournit (AAAA-MM-JJ) ; sinon null, à extraire par l'IA (enrichment).
   deadlineAt?: string | null;
+  // Type d'avis imposé par la source quand le titre ne le dit pas (ex. « Contract Award » de la Banque mondiale, dont le titre est celui du marché).
+  noticeType?: NoticeType;
 }
 
 // Trois façons d'acquérir le document source selon la source : un PDF téléchargeable
@@ -48,7 +50,7 @@ async function insertTenderRow(
   pdfHash: string | null
 ): Promise<boolean> {
   // Attribution, PV, plan de passation, rectificatif : conservé mais masqué ('excluded') et jamais résumé par l'IA.
-  const noticeType = classifyNotice(tender.title);
+  const noticeType = tender.noticeType ?? classifyNotice(tender.title);
   const status = noticeType === "opportunity" ? "active" : "excluded";
   await env.DB.prepare(
     `INSERT INTO tenders
@@ -96,7 +98,11 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
   const pdfKey = `pdfs/${tender.source}/${tender.id}.pdf`;
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
 
-  if (!(await insertTenderRow(env, tender, pdfKey, pdfHash))) return;
+  if (!(await insertTenderRow(env, tender, pdfKey, pdfHash))) {
+    // Attribution, plan, rectificatif : lu quand même (résultats, marchés prévus, mises à jour), sans résumé ni alerte.
+    await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey, noticeOnly: true });
+    return;
+  }
 
   // On ne sait pas encore distinguer un PDF scanné (image) d'un PDF texte natif sans
   // l'ouvrir — enrichment fait ce tri lui-même (bascule vers ocr-queue si le texte extrait
@@ -150,7 +156,10 @@ async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls
   await env.DB.prepare(`UPDATE tenders SET image_keys = ?, source_text = ? WHERE id = ?`)
     .bind(images.length > 0 ? JSON.stringify(images.map((i) => i.key)) : null, ocrText ? ocrText.slice(0, 30000) : null, tender.id)
     .run();
-  if (!opportunity) return;
+  if (!opportunity) {
+    if (ocrText) await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText, noticeOnly: true });
+    return;
+  }
 
   // pdfKey n'a pas de sens ici (pas de PDF) — ignoré par enrichment dès que ocrText est
   // fourni (voir enrichment/src/enrich.ts), donc une chaîne vide suffit.
@@ -160,7 +169,10 @@ async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls
 // Le texte intégral de l'avis est déjà en clair dans le HTML — pas besoin d'OCR, on
 // l'envoie tel quel à enrichment-queue, comme pour storeWithImages.
 async function storeWithText(env: Env, tender: NormalizedTenderBase, text: string): Promise<void> {
-  if (!(await insertTenderRow(env, tender, null, null))) return;
+  if (!(await insertTenderRow(env, tender, null, null))) {
+    await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText: text, noticeOnly: true });
+    return;
+  }
   await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText: text });
 }
 

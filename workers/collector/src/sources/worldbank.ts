@@ -5,16 +5,17 @@ import type { Env, Source } from "../types";
 // Banque mondiale (avis de passation des marchés), ajoutée le 01/10/2026 sur décision de Kevin. API ouverte, sans clé :
 // search.worldbank.org/api/v2/procnotices, jeu de données « World Bank Procurement Notices » sous licence CC BY 4.0 (mention de la source
 // obligatoire : voir la description de la fiche, migration 043). Filtre pays : project_ctry_name=Guinea (1 662 avis en tout, ~7 opportunités par mois).
-// On ne garde que les appels à manifestation d'intérêt et les invitations à soumissionner : les attributions (Contract Award) ne sont pas des
-// opportunités (elles pourront alimenter la page Résultats plus tard) et l'avis général de passation est un plan, pas un appel d'offres.
+// On garde les appels à manifestation d'intérêt et les invitations à soumissionner (opportunités), ainsi que les attributions (Contract Award :
+// gagnant, prix signé, offres des concurrents), enregistrées comme avis « attribution » donc masquées du fil et lues pour la page Résultats.
+// L'avis général de passation est un plan, pas un appel d'offres : ignoré pour l'instant.
 // Politesse (conditions de l'API : volume raisonnable) : un seul passage par jour, 1 à 3 requêtes de 100 avis, User-Agent AOMakity.
 const API = "https://search.worldbank.org/api/v2/procnotices";
 const ROWS = 100;
 const MAX_PAGES = 3;
 const HISTORY_DAYS = 120;
-const MAX_NEW_ITEMS_PER_RUN = 60;
+const MAX_NEW_ITEMS_PER_RUN = 120;
 const MIN_HOURS_BETWEEN_RUNS = 20;
-const KEPT_TYPES = new Set(["Request for Expression of Interest", "Invitation for Bids"]);
+const KEPT_TYPES = new Set(["Request for Expression of Interest", "Invitation for Bids", "Contract Award"]);
 
 interface WbNotice {
   id: string;

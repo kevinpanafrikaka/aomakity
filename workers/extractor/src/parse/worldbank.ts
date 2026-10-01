@@ -72,14 +72,16 @@ export async function parseWorldBank(env: Env, message: ParserQueueMessage): Pro
 
   // Le même avis est souvent republié par un autre site (Le Travail 224, Pub-Guinée...) : on n'en garde qu'un. Si l'autre version n'a pas de
   // date limite, on lui donne la date officielle de la Banque.
-  const duplicate = await duplicateElsewhere(env, message.sourceId, title);
+  const isAward = notice.notice_type === "Contract Award";
+  // Une attribution porte le titre du marché : elle ressemble forcément à l'appel d'offres d'origine, qu'on ne doit pas confondre avec un doublon.
+  const duplicate = isAward ? null : await duplicateElsewhere(env, message.sourceId, title);
   if (duplicate) {
     if (deadline && !duplicate.deadline_at) await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, duplicate.id).run();
     return;
   }
 
   const text = buildNoticeText(notice, deadline);
-  if (text.length < 200) return; // rien d'exploitable
+  if (text.length < (isAward ? 120 : 200)) return; // rien d'exploitable
 
   await storeTender(env, {
     id: `${message.sourceId}_${notice.id}`,
@@ -93,7 +95,8 @@ export async function parseWorldBank(env: Env, message: ParserQueueMessage): Pro
     sector: null,
     marketType: "appel_offres",
     publishedAt: notice.submission_date ?? null,
-    deadlineAt: deadline,
+    deadlineAt: isAward ? null : deadline,
+    noticeType: isAward ? "attribution" : undefined,
     document: { kind: "text", text },
   });
 }
