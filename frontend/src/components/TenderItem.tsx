@@ -284,8 +284,9 @@ export default function TenderItem({
                     {alsoSources.length > 1 && <span className="shrink-0 text-ink-soft">+{alsoSources.length - 1}</span>}
                   </span>
                 )}
+                {alsoSources.length === 0 && (
+                  <>
                 <span aria-hidden="true" className="text-ink-soft">·</span>
-                {alsoSources.length === 0 ? (
                   <button
                     type="button"
                     onClick={() => handleFollow()}
@@ -295,7 +296,19 @@ export default function TenderItem({
                   >
                     {following ? "Suivi" : "Suivre"}
                   </button>
-                ) : (
+
+                  </>
+                )}
+              </div>
+            )}
+            <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+              {timeAgo(tender.published_at)}
+              {(tender.is_new ?? isRecent(tender.published_at)) && (
+                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
+              )}
+              {alsoSources.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
                   <div className="relative shrink-0">
                     <button
                       type="button"
@@ -333,13 +346,7 @@ export default function TenderItem({
                       </>
                     )}
                   </div>
-                )}
-              </div>
-            )}
-            <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-              {timeAgo(tender.published_at)}
-              {(tender.is_new ?? isRecent(tender.published_at)) && (
-                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
+                </>
               )}
             </span>
           </div>
