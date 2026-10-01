@@ -7,6 +7,16 @@ binding = "DB"
 database_name = "db-monitoring"
 database_id = "33e36dbd-3fb2-47ab-a417-b542cef559c0"
 
+# Lecture de ai_usage (db-ai) pour compter les réveils du conteneur de résumé (lecture seule, pas de jointure entre bases).
+[[d1_databases]]
+binding = "DB_AI"
+database_name = "db-ai"
+database_id = "860eda89-9ec3-44d8-bd41-b532c49baadd"
+
+[[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
 [triggers]
 crons = ["*/5 * * * *"]
 

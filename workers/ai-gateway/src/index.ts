@@ -86,6 +86,8 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
   }
   // Dernier recours (01/10/2026) : Gemma 4 E4B dans un conteneur dédié (workers/summarizer), lent (1 à 5 min) mais sans quota ni fournisseur payant.
   if (!result && env.SUMMARIZER && env.SUMMARIZER_SECRET) {
+    // Une ligne par tentative, réussie ou non : le worker monitoring compte ces lignes pour alerter si le conteneur se réveille trop souvent.
+    await logUsage(env, body.caller, "summarizer@attempt", false).catch(() => undefined);
     try {
       result = await callSummarizer(env, body.prompt);
     } catch (err) {

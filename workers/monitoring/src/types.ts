@@ -1,6 +1,9 @@
 export interface Env {
   DB: D1Database;
   ADMIN_ALERT_WEBHOOK?: string;
+  DB_AI: D1Database;
+  NOTIFICATION: Fetcher;
+  ADMIN_ALERT_SECRET?: string; // secret partagé avec le worker notification
   EVOLUTION_API_URL: string;
   EVOLUTION_API_KEY: string;
   EVOLUTION_INSTANCE: string;

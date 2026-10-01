@@ -2,6 +2,7 @@ import type { Env } from "./types";
 import { getHealth, getEvents, getStats } from "./routes";
 import { runHealthChecks } from "./health-check";
 import { handleTailEvents } from "./tail-handler";
+import { checkContainerWakeups } from "./container-alert";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -16,6 +17,7 @@ export default {
 
   async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
     await runHealthChecks(env);
+    await checkContainerWakeups(env).catch((error) => console.log(JSON.stringify({ level: "error", worker: "monitoring", message: `container-alert : ${error}` })));
   },
 
   async tail(events: TraceItem[], env: Env): Promise<void> {

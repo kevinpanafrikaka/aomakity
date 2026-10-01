@@ -7,6 +7,8 @@ export interface Env {
   EVOLUTION_API_KEY: string;
   EVOLUTION_INSTANCE: string;
   INTERNAL_SECRET: string;
+  ADMIN_ALERT_SECRET?: string; // secret partagé avec le worker monitoring (alertes d'administration)
+  ADMIN_EMAIL?: string; // destinataire des alertes d'administration
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string; // secret : clé privée VAPID (JWK)
   FRONTEND_URL?: string;

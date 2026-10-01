@@ -11,6 +11,7 @@ import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
 import type { PaymentReceipt } from "./templates";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
+import { sendEmail } from "./channels/email";
 
 interface SendVerificationRequest {
   email: string;
@@ -35,6 +36,20 @@ export default {
     }
     // Désabonnement depuis un email : public, protégé par le jeton signé du lien (voir unsubscribe.ts).
     if (url.pathname === "/unsubscribe") return handleUnsubscribe(env, request);
+    // Alerte d'administration (worker monitoring) : secret dédié, envoyée à l'adresse ADMIN_EMAIL uniquement.
+    if (url.pathname === "/send-admin-alert") {
+      if (!env.ADMIN_ALERT_SECRET || request.headers.get("Authorization") !== `Bearer ${env.ADMIN_ALERT_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ subject?: string; text?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      if (!env.ADMIN_EMAIL || !parsed.data.subject || !parsed.data.text) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "subject et text requis (ADMIN_EMAIL configuré)" } }, { status: 400 });
+      }
+      const escaped = parsed.data.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
+      await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
+      return Response.json({ ok: true });
+    }
     if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
     }
