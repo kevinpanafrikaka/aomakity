@@ -4,9 +4,10 @@ import type { Env } from "./types";
 // Creator, CreationDate...) même quand le PDF est un scan pur sans aucun texte réel dans
 // ses pages. Si on ne gardait pas que la section "## Contents", un PDF scanné vide passerait
 // le test de longueur minimale côté enrich.ts à cause de ce bloc de métadonnées à lui seul.
-// Plafond avant les regex : sur un gros PDF (plans de passation de plusieurs centaines de Ko), le nettoyage dépassait
-// la limite CPU du plan Free (« exceeded CPU time limit », 30/09/2026). Les appelants n'utilisent que le début du texte.
-const MAX_MARKDOWN_CHARS = 60000;
+// Plafond avant les regex. Il était à 60 000 caractères à cause de la limite CPU du plan Free (« exceeded CPU time limit »,
+// 30/09/2026) ; relevé le 01/10/2026 avec le plan Workers Paid (30 s de CPU), car une date limite écrite à la fin d'un long document
+// doit être lue. Les appelants réduisent ensuite le texte avec focusText (début, fin, lignes de date limite).
+const MAX_MARKDOWN_CHARS = 400000;
 
 function extractContentOnly(fullMarkdown: string): string {
   const markdown = fullMarkdown.slice(0, MAX_MARKDOWN_CHARS + 2000);

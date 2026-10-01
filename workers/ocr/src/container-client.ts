@@ -3,15 +3,20 @@ import type { Env } from "./types";
 
 // Appel du conteneur Tesseract (voir ../container/server.py). Renvoie null si le conteneur est désactivé, en erreur ou peu sûr de sa
 // lecture : l'appelant retombe alors sur l'ancien chemin (JPEG du PDF, navigateur, DeepSeek).
-const TIMEOUT_MS = 150_000;
+// Le conteneur lit toutes les pages (budget de 170 s côté serveur, voir container/server.py) : l'appelant attend un peu plus.
+const TIMEOUT_MS = 240_000;
+// Garde-fou contre un document démesuré, pas une économie (le conteneur coûte le même prix, à la seconde, quel que soit le nombre de pages).
+export const MAX_PDF_PAGES = 80;
 // Confiance minimale (mots gardés) et quantité minimale de texte pour accepter la lecture du conteneur.
 const MIN_CONFIDENCE = 80;
 const MIN_TOTAL_CHARS = 200;
 
 interface ContainerPage {
+  page?: number;
   text: string;
   confidence: number;
   words: number;
+  native?: boolean; // page lue directement dans la couche de texte du PDF (sans OCR)
 }
 
 async function call(env: Env, path: string, body: ArrayBuffer | Uint8Array, label: string): Promise<ContainerPage[] | null> {
@@ -20,7 +25,10 @@ async function call(env: Env, path: string, body: ArrayBuffer | Uint8Array, labe
     const stub = getContainer(env.OCR_CONTAINER, "ocr");
     const response = await stub.fetch(new Request(`http://container${path}`, { method: "POST", body, signal: AbortSignal.timeout(TIMEOUT_MS) }));
     if (!response.ok) throw new Error(`HTTP ${response.status} — ${(await response.text().catch(() => "")).slice(0, 300)}`);
-    const data = await response.json<{ ok: boolean; pages?: ContainerPage[] }>();
+    const data = await response.json<{ ok: boolean; pages?: ContainerPage[]; total?: number; skipped?: number[] }>();
+    if (data.skipped && data.skipped.length > 0) {
+      console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Pages non lues (${label}) : ${data.skipped.join(",")} sur ${data.total ?? "?"}` }));
+    }
     return data.ok && data.pages ? data.pages : null;
   } catch (error) {
     console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Conteneur Tesseract indisponible (${label}, ${body.byteLength} octets) : ${error}` }));

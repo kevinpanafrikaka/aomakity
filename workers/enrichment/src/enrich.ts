@@ -1,5 +1,7 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
 import { noticeKindFromText, processNotice } from "./notice";
+import { findDeadlineInText } from "./deadline-regex";
+import { focusText } from "./text-focus";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
@@ -23,22 +25,36 @@ function plausibleDeadline(deadline: string | null, publishedAt: string | null, 
 
 export async function enrichTender(env: Env, message: EnrichmentQueueMessage): Promise<void> {
   if (message.deadlineOnly) {
-    // Rattrapage de deadline_at : texte déjà en base ; le PDF n'est lu que si ce texte est court (ARMP, JAO Guinée).
-    const row = await env.DB.prepare(`SELECT title, summary, description, published_at, deadline_at FROM tenders WHERE id = ?`)
+    // Rattrapage de deadline_at (refait le 01/10/2026) : le document est lu EN ENTIER (texte natif, sinon OCR de toutes les pages), car la
+    // date limite est souvent écrite à la dernière page. D'abord la recherche déterministe (formule « date limite de dépôt... » + date),
+    // puis l'IA sur un extrait qui garde le début, la fin et les lignes de date limite.
+    const row = await env.DB.prepare(`SELECT title, summary, description, published_at, deadline_at, source_text FROM tenders WHERE id = ?`)
       .bind(message.tenderId)
-      .first<{ title: string; summary: string | null; description: string | null; published_at: string | null; deadline_at: string | null }>();
+      .first<{ title: string; summary: string | null; description: string | null; published_at: string | null; deadline_at: string | null; source_text: string | null }>();
     if (!row || row.deadline_at) return;
-    let text = [row.title, row.summary ?? "", row.description ?? ""].join("\n");
-    if ((row.description ?? "").length < 400 && message.pdfKey) {
+    let full = message.ocrText ?? "";
+    if (message.ocrText === undefined && message.pdfKey) {
       try {
-        text += "\n" + (await extractPdfText(env, message.pdfKey)).slice(0, 12000);
+        full = await extractPdfText(env, message.pdfKey);
       } catch {
-        // PDF illisible : on tente quand même avec le titre et le résumé
+        // PDF illisible : on tente quand même avec le titre, le résumé et le texte déjà conservé
+      }
+      if (full.trim().length < MIN_TEXT_LENGTH) {
+        // Pas de texte natif (scan) : l'OCR lit toutes les pages et renvoie le message ici avec ocrText.
+        await env.OCR_QUEUE.send(message);
+        return;
       }
     }
-    const deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at, text);
+    if (!full.trim()) full = row.source_text ?? "";
+    const text = [row.title, row.summary ?? "", row.description ?? "", full].join("\n");
+    let deadline = plausibleDeadline(findDeadlineInText(text), row.published_at, text);
+    if (!deadline) deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at, text);
     if (deadline) {
       await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
+    }
+    // Le texte complet remplace un texte conservé plus court (l'ancien OCR s'arrêtait à la page 3).
+    if (full.length > (row.source_text?.length ?? 0) + 200) {
+      await env.DB.prepare(`UPDATE tenders SET source_text = ? WHERE id = ?`).bind(focusText(full, 100000), message.tenderId).run();
     }
     return;
   }
@@ -96,7 +112,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   const kind = noticeKindFromText(text);
   if (kind) {
     await env.DB.prepare(`UPDATE tenders SET notice_type = ?, status = 'excluded', source_text = ?, updated_at = datetime('now') WHERE id = ? AND notice_type = 'opportunity'`)
-      .bind(kind, text.slice(0, 30000), message.tenderId)
+      .bind(kind, focusText(text, 100000), message.tenderId)
       .run();
     await env.NOTICE_SELF.send({ tenderId: message.tenderId, pdfKey: message.pdfKey, ocrText: text, noticeOnly: true });
     return;
@@ -130,9 +146,10 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
       sector,
       procurementType,
       buyer,
-      plausibleDeadline(deadline, existing?.published_at ?? null, text),
+      // Recherche déterministe d'abord (formule explicite + date, dans TOUT le texte), puis la date proposée par l'IA.
+      plausibleDeadline(findDeadlineInText(text), existing?.published_at ?? null, text) ?? plausibleDeadline(deadline, existing?.published_at ?? null, text),
       // Texte lu (PDF ou OCR) conservé (30/09/2026) : permet de refaire résumé et date limite sans relire les images.
-      text.slice(0, 30000),
+      focusText(text, 100000),
       message.tenderId
     )
     .run();

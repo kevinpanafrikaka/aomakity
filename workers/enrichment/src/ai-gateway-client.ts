@@ -1,3 +1,4 @@
+import { focusText } from "./text-focus";
 import type { Env } from "./types";
 
 // Les 8 régions administratives de Guinée — seule une valeur de cette liste est acceptée
@@ -132,7 +133,8 @@ export function datesIn(text: string): Set<string> {
 function buildPrompt(text: string, existingBuyer: string | null): string {
   // Texte tronqué pour rester sous MAX_PROMPT_LENGTH côté ai-gateway (20 000 caractères) —
   // laisse de la marge pour le reste du prompt.
-  const truncated = text.slice(0, 15000);
+  // Début + fin + lignes de date limite (focusText) : une date écrite à la dernière page ne doit plus être perdue (01/10/2026).
+  const truncated = focusText(text, 15000);
 
   const buyerContext = existingBuyer
     ? `L'acheteur de ce marché est déjà connu : "${existingBuyer}". Utilise ce nom pour t'aider à déterminer la région (un acheteur régional le mentionne souvent dans son nom, ex. "Direction Préfectorale de la Santé de Kindia").`
@@ -255,7 +257,7 @@ export function normalizeDeadline(value: unknown): string | null {
 export async function extractDeadline(env: Env, text: string, publishedAt: string | null): Promise<string | null> {
   const prompt = `Voici le texte d'un appel d'offres publié en Guinée.
 """
-${text.slice(0, 15000)}
+${focusText(text, 15000)}
 """
 
 Date du jour : ${new Date().toISOString().slice(0, 10)}. ${publishedAt ? `Date de publication : ${publishedAt.slice(0, 10)}.` : ""}

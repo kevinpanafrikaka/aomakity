@@ -1,4 +1,9 @@
-"""Petit service OCR : POST /ocr-pdf?max=3 (corps = PDF) ou POST /ocr-image (corps = image) → JSON {pages:[{text, confidence, words}]}.
+"""Petit service OCR : POST /ocr-pdf?max=80 (corps = PDF) ou POST /ocr-image (corps = image) → JSON {pages:[{page, text, confidence, words, native}], total, skipped}.
+
+Toutes les pages sont lues (01/10/2026 : l'ancienne limite de 3 pages venait du plan Workers Free et faisait manquer des dates limites
+écrites en fin de document). Une page qui a une couche de texte est lue directement (instantané, confiance 100) ; seules les pages sans
+texte passent par Tesseract. Les pages sont traitées dans l'ordre 1-3, puis les 3 dernières, puis le milieu, et un budget de temps
+(BUDGET_S) évite qu'un très long scan dépasse le délai de l'appelant : les pages non lues sont listées dans `skipped`.
 
 Une ligne n'est gardée que si la confiance moyenne de ses mots est >= LINE_MIN (tampons et en-têtes illisibles écartés), un mot
 seulement s'il atteint WORD_MIN. `confidence` = confiance moyenne des mots gardés de la page (0-100) : le worker ocr s'en sert pour décider
@@ -6,6 +11,7 @@ s'il faut relire la page avec le modèle de vision (DeepSeek).
 """
 import io
 import json
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -17,6 +23,9 @@ LINE_MIN = 60
 WORD_MIN = 30
 DPI = 200
 MIN_SIDE = 2000  # une image plus petite est agrandie (photos d'affiches)
+MAX_PAGES = 80  # garde-fou contre un document démesuré
+BUDGET_S = 170  # temps maximum de lecture d'un PDF (l'appelant attend 240 s)
+NATIVE_MIN_CHARS = 60  # une page avec au moins ce texte est lue sans OCR
 
 
 def read_image(image: Image.Image) -> dict:
@@ -52,14 +61,34 @@ def read_image(image: Image.Image) -> dict:
     }
 
 
-def read_pdf(body: bytes, max_pages: int) -> list:
+def page_order(count: int) -> list:
+    """1-3, puis les 3 dernières (modalités de dépôt), puis le milieu."""
+    head = list(range(min(3, count)))
+    tail = [i for i in range(max(0, count - 3), count) if i not in head]
+    rest = [i for i in range(count) if i not in head and i not in tail]
+    return head + tail + rest
+
+
+def read_pdf(body: bytes, max_pages: int) -> dict:
     doc = fitz.open(stream=body, filetype="pdf")
+    total = len(doc)
+    limit = min(total, max_pages)
+    started = time.monotonic()
     pages = []
-    for index in range(min(len(doc), max_pages)):
+    skipped = list(range(limit, total))
+    for position, index in enumerate(i for i in page_order(total) if i < limit):
+        native = doc[index].get_text().strip()
+        if len(native) >= NATIVE_MIN_CHARS:
+            pages.append({"page": index + 1, "text": native, "confidence": 100.0, "words": len(native.split()), "rawConfidence": 100.0, "native": True})
+            continue
+        if time.monotonic() - started > BUDGET_S:
+            skipped.append(index)
+            continue
         pix = doc[index].get_pixmap(dpi=DPI, colorspace=fitz.csGRAY)
         image = Image.frombytes("L", (pix.width, pix.height), pix.samples)
-        pages.append(read_image(image))
-    return pages
+        pages.append({"page": index + 1, **read_image(image), "native": False})
+    pages.sort(key=lambda p: p["page"])
+    return {"pages": pages, "total": total, "skipped": sorted(i + 1 for i in skipped)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -80,10 +109,10 @@ class Handler(BaseHTTPRequestHandler):
         body = self.rfile.read(length)
         try:
             if url.path == "/ocr-pdf":
-                limit = int(parse_qs(url.query).get("max", ["3"])[0])
-                self._send(200, {"ok": True, "pages": read_pdf(body, max(1, min(limit, 6)))})
+                limit = int(parse_qs(url.query).get("max", [str(MAX_PAGES)])[0])
+                self._send(200, {"ok": True, **read_pdf(body, max(1, min(limit, MAX_PAGES)))})
             elif url.path == "/ocr-image":
-                self._send(200, {"ok": True, "pages": [read_image(Image.open(io.BytesIO(body)))]})
+                self._send(200, {"ok": True, "pages": [{"page": 1, **read_image(Image.open(io.BytesIO(body))), "native": False}]})
             else:
                 self._send(404, {"ok": False})
         except Exception as error:  # noqa: BLE001 — le worker retombe sur l'ancien chemin
