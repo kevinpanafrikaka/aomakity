@@ -7,6 +7,7 @@ import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
+import { callSummarizer } from "./summarizer";
 
 interface GenerateRequest {
   prompt: string;
@@ -81,11 +82,21 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
       result = await callDeepseek(env, body.prompt);
     } catch (err) {
       errors.push(`DeepSeek: ${String(err)}`);
-      return Response.json(
-        { ok: false, error: { code: "upstream_error", message: errors.join(" — ") } },
-        { status: 502 }
-      );
     }
+  }
+  // Dernier recours (01/10/2026) : Gemma 4 E4B dans un conteneur dédié (workers/summarizer), lent (1 à 5 min) mais sans quota ni fournisseur payant.
+  if (!result && env.SUMMARIZER && env.SUMMARIZER_SECRET) {
+    try {
+      result = await callSummarizer(env, body.prompt);
+    } catch (err) {
+      errors.push(`Conteneur: ${String(err).slice(0, 200)}`);
+    }
+  }
+  if (!result) {
+    return Response.json(
+      { ok: false, error: { code: "upstream_error", message: errors.join(" — ") } },
+      { status: 502 }
+    );
   }
 
   // Ne jamais mettre en cache une réponse vide : ai_cache n'écrase jamais une entrée

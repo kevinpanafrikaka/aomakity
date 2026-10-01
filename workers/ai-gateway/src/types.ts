@@ -7,6 +7,9 @@ export interface Env {
   // Renfort sur le compte Efficience Globale (voir remote.ts) — optionnels : sans eux, pas de repli.
   REMOTE_GATEWAY_URL?: string;
   REMOTE_GATEWAY_SECRET?: string;
+  // Service binding vers le worker summarizer (conteneur Gemma, dernier recours) — optionnel.
+  SUMMARIZER?: Fetcher;
+  SUMMARIZER_SECRET?: string; // secret partagé avec le worker summarizer (posé sur les deux avec wrangler secret put)
 }
 
 // Forme commune renvoyée par chaque fournisseur (Workers AI ou DeepSeek officiel),

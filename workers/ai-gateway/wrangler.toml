@@ -12,6 +12,11 @@ database_id = "860eda89-9ec3-44d8-bd41-b532c49baadd"
 [vars]
 REMOTE_GATEWAY_URL = "https://ai-gateway-ef.efficienceglobale.workers.dev"
 
+# Dernier recours : résumé par Gemma 4 E4B dans un conteneur (workers/summarizer, 01/10/2026). Déployer summarizer AVANT ce worker.
+[[services]]
+binding = "SUMMARIZER"
+service = "summarizer"
+
 [ai]
 binding = "AI"
 
