@@ -13,6 +13,13 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 - **Précautions** : migrer **un secret à la fois**, commencer par un secret peu critique, vérifier par un appel réel après chaque migration ; **ne pas toucher** à la clé ChapChapPay ni au webhook sans test de paiement. Ne jamais coller la valeur d'un secret dans une capture ou une discussion. Un bon moment : en changeant de clé, ou à l'achat du domaine.
 - **Priorité** : basse. Tout fonctionne aujourd'hui.
 
+### Images Cloudflare : logos en bonne taille (ajouté le 01/10/2026, demande de Kevin)
+- **Quoi** : menu Images & Stream › Transformations. Livrer les logos des sources et des acheteurs (et les miniatures d'annonces en image) à la taille réellement affichée (par exemple 48 px pour une pastille) et en WebP, au lieu de l'image d'origine (256 px).
+- **Pourquoi** : pages plus légères sur les téléphones à connexion faible. Les images restent dans R2 ; le binding Images est déjà utilisé pour le PDF assemblé des annonces en images.
+- **Coût** : 5 000 transformations uniques par mois gratuites, puis 0,50 $ par 1 000 ; une même transformation répétée dans le mois ne compte qu'une fois.
+- **Hors sujet pour nous** : Hosted images (nos images sont dans R2), Stream et vidéos en direct (aucune vidéo dans le produit). Les vidéos ne serviraient que pour de futurs tutoriels (1 $ pour 1 000 minutes regardées, 5 $ par mois pour 1 000 minutes stockées).
+- **Priorité** : basse.
+
 ### Domaine `aomakity.com` et emails Cloudflare
 - À l'achat : onboarder le domaine, passer l'envoi de Brevo à Cloudflare Email Service (3 000 emails/mois inclus), Email Routing pour `contact@aomakity.com`, cookies même site (`api.aomakity.com`), ré-abonnement aux notifications de l'appareil. Voir `CLAUDE.md`.
 
