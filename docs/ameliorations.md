@@ -13,6 +13,13 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 - **Précautions** : migrer **un secret à la fois**, commencer par un secret peu critique, vérifier par un appel réel après chaque migration ; **ne pas toucher** à la clé ChapChapPay ni au webhook sans test de paiement. Ne jamais coller la valeur d'un secret dans une capture ou une discussion. Un bon moment : en changeant de clé, ou à l'achat du domaine.
 - **Priorité** : basse. Tout fonctionne aujourd'hui.
 
+### Turnstile (anti-robots) sur les formulaires d'authentification (ajouté le 01/10/2026, demande de Kevin)
+- **Quoi** : « Sécurité des applications › Turnstile », vérification « tu n'es pas un robot » gratuite (20 widgets), indépendante des autres services Cloudflare (pas besoin de domaine à nous). Le jeton du widget doit **obligatoirement** être vérifié côté serveur (Siteverify) ; il expire en 5 minutes et ne sert qu'une fois.
+- **Où** : `/signup/send-code` (envoie un email), mot de passe oublié (envoie un email), connexion.
+- **Déjà en place** (`workers/auth/src/index.ts`, `rate-limit.ts`) : limites par IP et par email : envoi du code d'inscription 10/h par IP et 3/h par email, mot de passe oublié 3/h par IP, connexion 10 / 15 min par IP et 5 / 15 min par email, inscription 5/h par IP, code à 6 chiffres limité à 5 essais.
+- **Risque restant** : un réseau de robots qui change d'adresse IP et d'email pourrait quand même déclencher beaucoup d'envois (quota Brevo, réputation de l'expéditeur).
+- **Priorité** : moyenne-basse. À faire avant l'ouverture au public. Autres outils du menu (WAF, Security Insights, BotBase réservé à Enterprise) : rien à faire avant l'achat du domaine ; le WAF protégera alors `aomakity.com` et `api.aomakity.com`.
+
 ### Images Cloudflare : logos en bonne taille (ajouté le 01/10/2026, demande de Kevin)
 - **Quoi** : menu Images & Stream › Transformations. Livrer les logos des sources et des acheteurs (et les miniatures d'annonces en image) à la taille réellement affichée (par exemple 48 px pour une pastille) et en WebP, au lieu de l'image d'origine (256 px).
 - **Pourquoi** : pages plus légères sur les téléphones à connexion faible. Les images restent dans R2 ; le binding Images est déjà utilisé pour le PDF assemblé des annonces en images.
