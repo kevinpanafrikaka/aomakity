@@ -50,3 +50,6 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 - **DGCMP** : envoyer `docs/message-dgcmp.md` après vérification de l'adresse.
 - **J360** : demander l'API/licence (source désactivée, bloquée par Anubis).
 - **Guinée Baara** : revoir si le volume et la qualité des données augmentent (5 avis, 4 clôturés, contacts factices le 01/10/2026).
+
+## Source à surveiller : Guinée Jobs (vérifiée le 01/10/2026)
+`guineejobs.com/appels-doffres/` : portail d'emploi WordPress neuf (thème Jobster, articles de démonstration, créé en août 2026). La rubrique « Appels d'offres » (catégorie `job_category` 134) contient **0 annonce** ; le site entier n'a que 2 « jobs » (aucun appel d'offres). API REST ouverte et `robots.txt` permissif : si la rubrique se remplit, la collecte serait simple (`/wp-json/wp/v2/job?job_category=134`, même modèle que Le Travail 224 / Pub-Guinée). À retester dans quelques semaines ; tester depuis un worker avant de brancher.
