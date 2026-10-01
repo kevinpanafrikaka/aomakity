@@ -88,7 +88,8 @@ export async function parseWorldBank(env: Env, message: ParserQueueMessage): Pro
     reference: notice.bid_reference_no || `${message.sourceId}_${notice.id}`,
     title,
     description: null,
-    buyer: (notice.contact_organization ?? "").replace(/^Guinea\s*-\s*/i, "").trim() || null,
+    // `contact_organization` contient le plus souvent le nom du projet financé, pas l'acheteur : on laisse l'IA lire l'organisme dans le texte.
+    buyer: null,
     source: message.sourceId,
     sourceUrl: message.url,
     region: null,
