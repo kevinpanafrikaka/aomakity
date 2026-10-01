@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   AI_GATEWAY: Fetcher; // Service Binding vers ai-gateway
+  OCR: Fetcher; // Service Binding vers ocr (POST /plan-rows : lecture des plans de passation par le conteneur)
   OCR_QUEUE: Queue<EnrichmentQueueMessage>;
   NOTICE_SELF: Queue<EnrichmentQueueMessage>; // enrichment-queue elle-même, pour traiter à part un avis reconnu à la lecture
   NOTIFICATION_QUEUE: Queue<NotificationQueueMessage>;

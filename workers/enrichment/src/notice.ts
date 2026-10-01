@@ -1,4 +1,5 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
+import { guessSector } from "./plan-sector";
 import { callAiGateway, extractPdfText, normalizeDeadline } from "./ai-gateway-client";
 
 // Exploitation des avis écartés (30/09/2026, migration 023) :
@@ -234,6 +235,52 @@ Réponds UNIQUEMENT avec un objet JSON valide :
   await env.DB.batch(statements);
 }
 
+interface OcrPlanRow {
+  number: string | null;
+  object: string;
+  amount: number | null;
+  method: string | null;
+  deadline: string | null;
+  category: string | null;
+}
+
+const MONTH_NAMES = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+
+// Plan de passation lu EN ENTIER par le conteneur (01/10/2026) : la plupart des « PDF » de plans publiés par l'ARMP sont des classeurs Excel
+// (6 sur 9 en .xlsx, 2 en .xls) que l'IA ne lisait qu'en partie (1 à 9 lignes par plan). Le conteneur lit toutes les lignes sans IA ;
+// renvoie false si rien n'est lisible (l'ancien chemin par l'IA prend alors le relais).
+async function planFromContainer(env: Env, id: string, pdfKey: string, fallbackBuyer: string | null): Promise<boolean> {
+  let data: { ok: boolean; authority: string | null; rows: OcrPlanRow[] } | null = null;
+  try {
+    const response = await env.OCR.fetch("https://ocr/plan-rows", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ pdfKey }),
+    });
+    if (response.ok) data = await response.json();
+  } catch {
+    data = null;
+  }
+  if (!data?.ok || data.rows.length === 0) return false;
+
+  const buyer = str((data.authority ?? "").replace(/\s+/g, " "), 200) ?? fallbackBuyer;
+  const alias = buyer ? await env.DB.prepare(`SELECT buyer_id FROM buyer_aliases WHERE lower(alias) = lower(?)`).bind(buyer).first<{ buyer_id: string }>() : null;
+  const statements = [env.DB.prepare(`DELETE FROM planned_procurements WHERE notice_id = ?`).bind(id)];
+  data.rows.forEach((item, index) => {
+    const object = str(item.object, 300);
+    if (!object) return;
+    const period = item.deadline ? `${MONTH_NAMES[Number(item.deadline.slice(5, 7)) - 1]} ${item.deadline.slice(0, 4)}` : null;
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO planned_procurements (notice_id, buyer, object, procurement_type, sector, planned_period, estimated_amount, source_id, external_ref, method, deadline_at, buyer_id, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'src_armp', ?, ?, ?, ?, datetime('now'))`
+      ).bind(id, buyer, object, item.category, guessSector(object), period, item.amount, `${id}:${index + 1}`, str(item.method, 80), item.deadline, alias?.buyer_id ?? null)
+    );
+  });
+  for (let i = 0; i < statements.length; i += 50) await env.DB.batch(statements.slice(i, i + 50));
+  return true;
+}
+
 export async function processNotice(env: Env, message: EnrichmentQueueMessage): Promise<void> {
   const row = await env.DB.prepare(
     `SELECT title, description, buyer, published_at, notice_type, reference, status FROM tenders WHERE id = ?`
@@ -241,6 +288,12 @@ export async function processNotice(env: Env, message: EnrichmentQueueMessage): 
     .bind(message.tenderId)
     .first<NoticeRow>();
   if (!row || row.notice_type === "opportunity") return;
+
+  // Plan de passation : lecture complète par le conteneur (Excel ou PDF à tableaux), sans IA ni limite de lignes.
+  if (row.notice_type === "plan" && message.pdfKey && (await planFromContainer(env, message.tenderId, message.pdfKey, row.buyer))) {
+    await env.DB.prepare(`UPDATE tenders SET notice_processed = 1 WHERE id = ?`).bind(message.tenderId).run();
+    return;
+  }
 
   let text = message.ocrText ?? "";
   if (!text && message.pdfKey) {

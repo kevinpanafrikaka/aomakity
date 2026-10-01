@@ -1,4 +1,4 @@
-"""Petit service OCR : POST /ocr-pdf?max=80 (corps = PDF) ou POST /ocr-image (corps = image) → JSON {pages:[{page, text, confidence, words, native}], total, skipped}.
+"""Petit service OCR (+ POST /plan-rows : plans de passation Excel/PDF → lignes) : POST /ocr-pdf?max=80 (corps = PDF) ou POST /ocr-image (corps = image) → JSON {pages:[{page, text, confidence, words, native}], total, skipped}.
 
 Toutes les pages sont lues (01/10/2026 : l'ancienne limite de 3 pages venait du plan Workers Free et faisait manquer des dates limites
 écrites en fin de document). Une page qui a une couche de texte est lue directement (instantané, confiance 100) ; seules les pages sans
@@ -18,6 +18,8 @@ from urllib.parse import urlparse, parse_qs
 import fitz
 import pytesseract
 from PIL import Image
+
+import plan_rows
 
 LINE_MIN = 60
 WORD_MIN = 30
@@ -111,6 +113,9 @@ class Handler(BaseHTTPRequestHandler):
             if url.path == "/ocr-pdf":
                 limit = int(parse_qs(url.query).get("max", [str(MAX_PAGES)])[0])
                 self._send(200, {"ok": True, **read_pdf(body, max(1, min(limit, MAX_PAGES)))})
+            elif url.path == "/plan-rows":
+                # Plan de passation (xlsx, xls ou PDF à tableaux) → lignes structurées, sans IA (voir plan_rows.py).
+                self._send(200, {"ok": True, **plan_rows.read_plan(body)})
             elif url.path == "/ocr-image":
                 self._send(200, {"ok": True, "pages": [{"page": 1, **read_image(Image.open(io.BytesIO(body))), "native": False}]})
             else:

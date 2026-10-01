@@ -1,9 +1,23 @@
 import type { Env, OcrQueueMessage } from "./types";
 import { processTender } from "./process-tender";
+import { planRowsWithContainer } from "./container-client";
 
 export { OcrContainer } from "./container";
 
 export default {
+  // Appel interne (service binding depuis enrichment) : POST /plan-rows {pdfKey} → lignes du plan de passation lues par le conteneur (sans IA).
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (request.method !== "POST" || url.pathname !== "/plan-rows") return new Response("Not found", { status: 404 });
+    if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) return new Response("Unauthorized", { status: 401 });
+    const { pdfKey } = (await request.json().catch(() => ({}))) as { pdfKey?: string };
+    if (!pdfKey) return Response.json({ ok: false, error: "pdfKey requis" }, { status: 400 });
+    const object = await env.PDFS.get(pdfKey);
+    if (!object) return Response.json({ ok: false, error: "fichier introuvable" }, { status: 404 });
+    const result = await planRowsWithContainer(env, await object.arrayBuffer(), pdfKey);
+    return result ? Response.json({ ok: true, ...result }) : Response.json({ ok: false, error: "lecture impossible" }, { status: 502 });
+  },
+
   async queue(batch: MessageBatch<OcrQueueMessage>, env: Env): Promise<void> {
     for (const message of batch.messages) {
       try {

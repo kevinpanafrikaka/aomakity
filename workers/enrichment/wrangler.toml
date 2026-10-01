@@ -11,6 +11,11 @@ database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
 binding = "AI_GATEWAY"
 service = "ai-gateway"
 
+# Lecture des plans de passation (Excel / PDF à tableaux) par le conteneur du worker ocr, sans IA (01/10/2026).
+[[services]]
+binding = "OCR"
+service = "ocr"
+
 [[queues.consumers]]
 queue = "enrichment-queue"
 # Sans réglage explicite, Cloudflare ne monte la concurrence que progressivement — trop lent

@@ -5,9 +5,9 @@ FROM python:3.12-slim
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-fra \
  && rm -rf /var/lib/apt/lists/*
-RUN pip install --no-cache-dir pymupdf pytesseract pillow
+RUN pip install --no-cache-dir pymupdf pytesseract pillow openpyxl xlrd
 ENV OMP_THREAD_LIMIT=1 PYTHONUNBUFFERED=1
 WORKDIR /app
-COPY server.py .
+COPY server.py plan_rows.py ./
 EXPOSE 8080
 CMD ["python", "server.py"]

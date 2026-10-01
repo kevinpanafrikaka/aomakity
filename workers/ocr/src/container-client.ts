@@ -54,3 +54,33 @@ export async function ocrImageWithContainer(env: Env, image: Uint8Array, label: 
   const page = pages?.[0];
   return page && page.text.trim().length >= 40 && page.confidence >= MIN_CONFIDENCE ? page.text.trim() : null;
 }
+
+// Plan de passation (classeur Excel, souvent déguisé en PDF, ou PDF à tableaux) lu par le conteneur sans IA : toutes les lignes (01/10/2026).
+export interface PlanRow {
+  number: string | null;
+  object: string;
+  amount: number | null;
+  method: string | null;
+  deadline: string | null; // AAAA-MM-JJ
+  sheet: string;
+  category: string | null; // Fournitures | Travaux | Consultance | Services
+}
+export interface PlanRowsResult {
+  authority: string | null;
+  year: string | null;
+  rows: PlanRow[];
+}
+
+export async function planRowsWithContainer(env: Env, file: ArrayBuffer, label: string): Promise<PlanRowsResult | null> {
+  if (env.CONTAINER_OCR !== "1") return null;
+  try {
+    const stub = getContainer(env.OCR_CONTAINER, "ocr");
+    const response = await stub.fetch(new Request("http://container/plan-rows", { method: "POST", body: file, signal: AbortSignal.timeout(TIMEOUT_MS) }));
+    if (!response.ok) throw new Error(`HTTP ${response.status} — ${(await response.text().catch(() => "")).slice(0, 300)}`);
+    const data = await response.json<{ ok: boolean } & PlanRowsResult>();
+    return data.ok ? { authority: data.authority, year: data.year, rows: data.rows } : null;
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Lecture du plan impossible (${label}) : ${error}` }));
+    return null;
+  }
+}

@@ -42,6 +42,9 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 - **Vectorize** pour « AO similaires », classement « Pour toi » par le sens, dédoublonnage entre sources.
 - **Passage de Workers AI en paiement à l'usage** si le quota gratuit de 10 000 neurones/jour reste le goulot (à chiffrer avant).
 
+- **« AO similaires » / recherche par le sens** : embeddings calculés dans le conteneur (modèle ouvert sur processeur, 0 neurone) + index Vectorize. Test du 01/10/2026 concluant ; reste à créer l'index, la route `/embed` du conteneur et l'affichage.
+- **Plans de passation ARMP 2026** : lus en entier par le conteneur dès leur publication (modèle DGCMP). À surveiller : nouveaux formats de classeur.
+
 ## Sources
 - **Telemo** : collecteur des vrais avis (1 avis le 01/10/2026), onglet « Année précédente » des plans, attributions, filtrer les lignes budgétaires, alerte « marché prévu qui te concerne ». Recompter dans quelques semaines.
 - **DGCMP** : envoyer `docs/message-dgcmp.md` après vérification de l'adresse.
