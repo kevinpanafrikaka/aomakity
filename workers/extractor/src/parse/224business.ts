@@ -57,6 +57,25 @@ function frDateToIso(label: string | null): string | null {
   return match ? `${match[3]}-${match[2]}-${match[1]}` : null;
 }
 
+const MONTHS: Record<string, string> = {
+  janvier: "01", fevrier: "02", mars: "03", avril: "04", mai: "05", juin: "06", juillet: "07",
+  aout: "08", septembre: "09", octobre: "10", novembre: "11", decembre: "12",
+};
+
+// Date de clôture OFFICIELLE affichée par 224 Business (01/10/2026) : « Clôture le <strong>1 juin 2026</strong> » en tête de page et ligne
+// « Clôture » de la fiche récapitulative (« 01/06/2026 » ou « 1 juin 2026 »). Elle n'était pas lue : des AO sans date limite en avaient une.
+// Absente de certaines pages (alors null, et l'IA cherche dans le texte). Comme pour O'boulot, elle prime sur l'IA (COALESCE dans enrich.ts).
+export function extractClosingDate(html: string): string | null {
+  const raw = extractRecapValue(html, "Clôture") ?? /Clôture le\s*<strong>([^<]+)<\/strong>/i.exec(html)?.[1] ?? null;
+  if (!raw) return null;
+  const numeric = frDateToIso(raw.trim());
+  if (numeric) return numeric;
+  const folded = raw.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const m = /(\d{1,2})(?:\s*er)?\s+([a-z]+)\s+(20\d\d)/.exec(folded);
+  const month = m ? MONTHS[m[2] as string] : undefined;
+  return m && month ? `${m[3]}-${month}-${(m[1] as string).padStart(2, "0")}` : null;
+}
+
 // Le r2Key suit le format raw/{sourceId}/{itemId}.html (voir collector/src/enqueue.ts,
 // enqueueRawItem) — on en retire l'itemId plutôt que de le faire transiter par le message,
 // pour rester compatible avec le contrat ParserQueueMessage partagé avec collector.
@@ -88,6 +107,7 @@ export async function parse224Business(env: Env, message: ParserQueueMessage): P
     sector: extractRecapValue(html, "Secteur"),
     marketType: "appel_offres",
     publishedAt: frDateToIso(extractRecapValue(html, "Publié le")),
+    deadlineAt: extractClosingDate(html),
   };
 
   if (realPdfUrl) {

@@ -137,8 +137,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // écrasait un secteur déjà correctement classé lors d'un passage précédent (trouvé le
   // 28/09/2026 sur src_jaoguinee_7584 pendant le backfill région). La classification IA reste
   // autoritaire quand elle réussit, seul l'échec est désormais protégé.
+  // Date limite : celle d'O'boulot (champ officiel fiable) prime sur le texte. Celle de 224 Business (« Clôture le... » de la page, posée à l'insertion)
+  // est parfois la date des questions ou de l'ouverture des plis (vu le 01/10/2026 sur 12 AO sur 29) : la date lue dans le document passe donc
+  // avant, et celle de la page ne sert que de repli quand le document n'en donne pas.
+  const deadlineSql = message.tenderId.startsWith("src_224business_") ? "COALESCE(?, deadline_at)" : "COALESCE(deadline_at, ?)";
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = COALESCE(deadline_at, ?), source_text = COALESCE(?, source_text), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = ${deadlineSql}, source_text = COALESCE(?, source_text), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
     .bind(
       summary,

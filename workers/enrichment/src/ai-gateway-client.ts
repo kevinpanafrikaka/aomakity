@@ -120,7 +120,7 @@ const MONTHS: Record<string, string> = {
 // Toutes les dates complètes d'un texte, ramenées à AAAA-MM-JJ (« 24/02/2024 », « 19 Octobre 2026 »...).
 export function datesIn(text: string): Set<string> {
   const found = new Set<string>();
-  const folded = text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const folded = text.replace(/<br\s*\/?>/gi, " ").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const pad = (n: string) => n.padStart(2, "0");
   for (const m of folded.matchAll(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(20\d\d)\b/g)) found.add(`${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`);
   for (const m of folded.matchAll(/\b(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{2})\b(?![\/.-]?\d)/g)) found.add(`20${m[3]}-${pad(m[2]!)}-${pad(m[1]!)}`);

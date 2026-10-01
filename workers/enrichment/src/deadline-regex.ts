@@ -13,7 +13,8 @@ const NEGATIVE = /(livr|execution|ouverture|visite|validite|valable|a compter|ga
 // Un titre numéroté (« 10. Date prévue... ») entre la formule et la date : la date appartient à une autre rubrique.
 const HEADING = /\n\s*\d{1,2}\s*[.)]\s*\S/;
 
-const fold = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’`]/g, "'");
+// Les tableaux lus par Markdown/OCR contiennent des <br> en pleine date (« Mercredi 29<br>octobre 2025 ») : remplacés par une espace.
+const fold = (text: string) => text.replace(/<br\s*\/?>/gi, " ").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[’`]/g, "'");
 const pad = (n: string) => n.padStart(2, "0");
 
 interface Found {
