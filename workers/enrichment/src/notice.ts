@@ -1,5 +1,6 @@
 import type { EnrichmentQueueMessage, Env } from "./types";
 import { guessSector } from "./plan-sector";
+import { ensureFirm } from "./firm-name";
 import { callAiGateway, extractPdfText, normalizeDeadline } from "./ai-gateway-client";
 
 // Exploitation des avis écartés (30/09/2026, migration 023) :
@@ -160,6 +161,12 @@ Réponds UNIQUEMENT avec un objet JSON valide :
   )
     .bind(id, original, buyer, object, winner, winner ? amountInText(int(parsed.amount), text) : null, str(parsed.currency, 10), reference, awardedAt, parsed.provisional === true ? 1 : 0, sector)
     .run();
+
+  // Fiche entreprise (brouillon, à valider par Kevin) rattachée au gagnant.
+  if (winner) {
+    const firmId = await ensureFirm(env.DB, winner);
+    await env.DB.prepare(`UPDATE awards SET firm_id = ? WHERE notice_id = ?`).bind(firmId, id).run();
+  }
 
   // L'AO d'origine est terminé : on le retire des appels d'offres ouverts (réversible : remettre 'active').
   if (original) await env.DB.prepare(`UPDATE tenders SET status = 'closed' WHERE id = ? AND status = 'active'`).bind(original).run();
