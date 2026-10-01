@@ -5,6 +5,7 @@ import { focusText } from "./text-focus";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 import { embedTender } from "./embed";
 import { writeContexte, writeDetails } from "./details";
+import { markIfDuplicate } from "./dedupe";
 
 // En dessous de ce seuil, le texte extrait du PDF est considéré comme non exploitable
 // (PDF scanné/image sans couche texte — env.AI.toMarkdown ne fait pas d'OCR) plutôt que
@@ -180,6 +181,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   // L'acheteur peut venir d'être trouvé par l'IA : rattachement à sa fiche (migration 027) si le nom est connu.
   await env.DB.prepare(`UPDATE tenders SET buyer_id = (SELECT buyer_id FROM buyer_aliases WHERE alias = trim(tenders.buyer)) WHERE id = ? AND buyer_id IS NULL AND buyer IS NOT NULL`).bind(message.tenderId).run();
+
+  // Doublon d'un AO arrivé avant (autre source ou même source) : masqué, sans alerte ni détails (voir dedupe.ts).
+  if (await markIfDuplicate(env, message.tenderId)) return;
 
   // ARMP : titres = noms de fichier, un titre lisible est écrit à partir du résumé (échec sans conséquence).
   if (message.tenderId.startsWith("src_armp_")) {
