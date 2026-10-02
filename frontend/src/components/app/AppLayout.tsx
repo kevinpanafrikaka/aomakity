@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Globe, House, LogOut, Rss, Search, Trophy, User, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Search, Trophy, User, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
@@ -39,7 +39,7 @@ export default function AppLayout({
   const navigate = useNavigate();
   const section = sectionOf(useLocation().pathname);
   // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
-  const inWorld = section === "monde" || section === "sources" || section === "acheteurs";
+  const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || (tab === "mes-sources" && !section);
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
@@ -71,7 +71,6 @@ export default function AppLayout({
 
   const shortcuts: Array<{ tab: Tab; label: string; Icon: typeof House }> = [
     { tab: "pour-toi", label: "Appels d'offres", Icon: House },
-    { tab: "mes-sources", label: "Mes sources", Icon: Rss },
     { tab: "enregistres", label: "Favoris", Icon: Bookmark },
   ];
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
@@ -135,7 +134,6 @@ export default function AppLayout({
           <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
             {[
               { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-              { label: "Mes sources", Icon: Rss, active: tab === "mes-sources" && !section, onClick: () => onTab("mes-sources") },
               { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
@@ -316,7 +314,7 @@ export default function AppLayout({
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
             { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-            { label: "Sources", Icon: Rss, active: tab === "mes-sources" && !section, badge: 0, onClick: () => onTab("mes-sources") },
+            { label: "AOM World", Icon: Globe, active: inWorld, badge: 0, onClick: () => navigate("/app/monde") },
             { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
             { label: "Notifications", Icon: Bell, active: tab === "notifications" && !section, badge: alertBadge, onClick: () => onTab("notifications") },
           ].map(({ label, Icon, active, badge, onClick }) => (

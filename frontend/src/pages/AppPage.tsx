@@ -6,6 +6,7 @@ import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
+import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
@@ -394,7 +395,19 @@ export default function AppPage() {
       {section ? (
         <EmbeddedProvider>
           <Routes>
-            <Route path="monde/*" element={<MondePage />} />
+            <Route
+              path="monde/*"
+              element={
+                <MondePage
+                  onMySources={() => {
+                    navigate("/app");
+                    setTab("mes-sources");
+                    setSourceFilter(null);
+                    setOnlyNew(false);
+                  }}
+                />
+              }
+            />
             <Route path="sources" element={<SourcesListPage />} />
             <Route path="sources/:slug" element={<SourceDetailPage />} />
             <Route path="acheteurs" element={<BuyersListPage />} />
@@ -418,6 +431,7 @@ export default function AppPage() {
         />
       ) : (
         <>
+      {tab === "mes-sources" && <WorldHeader active="mes-sources" compact onMySources={() => undefined} />}
       {me.plan === "free" && bannerOpen && (
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />
