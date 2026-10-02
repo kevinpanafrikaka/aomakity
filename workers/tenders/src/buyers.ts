@@ -49,12 +49,19 @@ export async function getBuyerProfile(env: Env, slug: string, auth: AuthedUser |
     top("t.sector"),
     top("t.region"),
     top("t.procurement_type"),
+    // Dédoublonné par (kind, value) : un même contact republié dans plusieurs avis ne doit apparaître qu'une fois sur la
+    // fiche, avec le nombre d'avis où il a été vu et l'avis le plus récent (celui dont le lien est affiché).
     env.DB.prepare(
-      `SELECT c.kind, c.value, c.tender_id, c.seen_at, COALESCE(t.display_title, t.title) AS tender_title
-         FROM buyer_contacts c LEFT JOIN tenders t ON t.id = c.tender_id WHERE c.buyer_id = ? ORDER BY c.kind, c.seen_at DESC`
+      `WITH deduped AS (
+         SELECT c.kind, c.value, COUNT(*) AS seen_count, MAX(c.seen_at) AS seen_at,
+           (SELECT c2.tender_id FROM buyer_contacts c2 WHERE c2.buyer_id = c.buyer_id AND c2.kind = c.kind AND c2.value = c.value ORDER BY c2.seen_at DESC LIMIT 1) AS tender_id
+         FROM buyer_contacts c WHERE c.buyer_id = ? GROUP BY c.kind, c.value
+       )
+       SELECT d.kind, d.value, d.seen_count, d.seen_at, d.tender_id, COALESCE(t.display_title, t.title) AS tender_title
+         FROM deduped d LEFT JOIN tenders t ON t.id = d.tender_id ORDER BY d.kind, d.seen_at DESC`
     )
       .bind(buyer.id)
-      .all<{ kind: string; value: string; tender_id: string | null; seen_at: string | null; tender_title: string | null }>(),
+      .all<{ kind: string; value: string; seen_count: number; tender_id: string | null; seen_at: string | null; tender_title: string | null }>(),
     env.DB.prepare(`SELECT MIN(published_at) AS first_at, MAX(published_at) AS last_at FROM tenders WHERE buyer_id = ? AND status IN ('active','closed','cancelled')`)
       .bind(buyer.id)
       .first<{ first_at: string | null; last_at: string | null }>(),

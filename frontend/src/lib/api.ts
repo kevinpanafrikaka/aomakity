@@ -790,6 +790,7 @@ export interface BuyerContact {
   tender_id: string | null;
   seen_at: string | null;
   tender_title: string | null;
+  seen_count: number; // nombre d'avis où ce contact a été vu (dédoublonné côté backend, voir buyers.ts)
 }
 
 export interface BuyerDetail {

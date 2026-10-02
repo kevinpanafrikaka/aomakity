@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
-import { ExternalLink, Flag, LoaderCircle, Mail, Phone, Share2 } from "lucide-react";
+import { Briefcase, ExternalLink, Flag, LoaderCircle, Mail, MapPin, Phone, Share2, Tag } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import ShareSheet from "../components/ShareSheet";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -316,6 +316,12 @@ export function BuyerDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenders.length, total, loading, error, page, filters]);
 
+  // Clic sur un chip « Ce qu'il achète » : pivote le fil d'AO de cet émetteur (juste en dessous) sur ce filtre, via le
+  // même état `filters` que la FilterBar — un second clic sur le chip déjà actif retire le filtre.
+  function toggleStat(key: "sector" | "region" | "type", value: string) {
+    setFilters((f) => ({ ...f, [key]: f[key] === value ? "" : value }));
+  }
+
   async function follow() {
     if (busy) return;
     setBusy(true);
@@ -441,12 +447,36 @@ export function BuyerDetailPage() {
         {(stats.sectors.length > 0 || stats.types.length > 0 || stats.regions.length > 0) && (
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Ce qu'il achète</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {[...stats.sectors, ...stats.types, ...stats.regions].map((x) => (
-                <span key={x.label} className="rounded-full bg-[#f3f6ef] px-3 py-1 text-xs font-semibold text-ink-soft">
-                  {x.label} · {x.n}
-                </span>
-              ))}
+            <p className="mt-0.5 text-xs text-ink-soft">Clique un critère pour filtrer ses avis ci-dessous.</p>
+            <div className="mt-2 space-y-2">
+              {([
+                { key: "sector" as const, icon: Tag, label: "Secteurs", items: stats.sectors },
+                { key: "type" as const, icon: Briefcase, label: "Types de marché", items: stats.types },
+                { key: "region" as const, icon: MapPin, label: "Régions", items: stats.regions },
+              ]).map(
+                ({ key, icon: Icon, label, items }) =>
+                  items.length > 0 && (
+                    <div key={key} className="flex flex-wrap items-center gap-2">
+                      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-soft">
+                        <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
+                        {label}
+                      </span>
+                      {items.map((x) => (
+                        <button
+                          key={x.label}
+                          type="button"
+                          onClick={() => toggleStat(key, x.label)}
+                          aria-pressed={filters[key] === x.label}
+                          className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
+                            filters[key] === x.label ? "bg-lime text-ink" : "bg-[#f3f6ef] text-ink-soft hover:bg-[#e8eddf]"
+                          }`}
+                        >
+                          {x.label} · {x.n}
+                        </button>
+                      ))}
+                    </div>
+                  )
+              )}
             </div>
           </div>
         )}
@@ -479,7 +509,8 @@ export function BuyerDetailPage() {
                     </a>
                     {c.tender_id && (
                       <p className="text-xs text-ink-soft">
-                        Vu dans <a href={`/ao/${encodeURIComponent(c.tender_id)}`} className="underline">un de ses avis</a>
+                        {c.seen_count > 1 ? `Vu dans ${c.seen_count} de ses avis, ` : "Vu dans "}
+                        <a href={`/ao/${encodeURIComponent(c.tender_id)}`} className="underline">{c.seen_count > 1 ? "le plus récent" : "un de ses avis"}</a>
                         {c.seen_at ? `, publié le ${formatDate(c.seen_at)}` : ""}
                       </p>
                     )}
