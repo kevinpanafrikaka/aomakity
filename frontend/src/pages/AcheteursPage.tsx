@@ -35,8 +35,7 @@ const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
   prive: "Entreprise privée",
 };
 const KIND_SHORT: Record<BuyerProfile["kind"], string> = { public: "Public", bailleur: "Bailleur", ong: "ONG", prive: "Privé" };
-const KIND_FILTERS: Array<[BuyerProfile["kind"] | "all", string]> = [
-  ["all", "Tous"],
+const KIND_FILTERS: Array<[BuyerProfile["kind"], string]> = [
   ["public", "Publics"],
   ["bailleur", "Bailleurs"],
   ["ong", "ONG"],
@@ -117,14 +116,14 @@ export function BuyersListPage({ hideTitle = false, query = "", preloaded = null
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
       {!buyers && !error && <Loading />}
       {buyers && (
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Type d'émetteur">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'émetteur">
           {KIND_FILTERS.map(([value, label]) => (
             <button
               key={value}
               type="button"
-              onClick={() => setKind(value)}
+              onClick={() => setKind((current) => (current === value ? "all" : value))}
               aria-pressed={kind === value}
-              className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
                 kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
               }`}
             >
