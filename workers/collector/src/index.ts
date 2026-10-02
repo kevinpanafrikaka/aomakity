@@ -10,6 +10,7 @@ import { collectLeTravail224 } from "./sources/letravail224";
 import { collectPubGuinee } from "./sources/pubguinee";
 import { collectGuineeJobs } from "./sources/guineejobs";
 import { collectEnabel } from "./sources/enabel";
+import { collectEcowas } from "./sources/ecowas";
 import { collectWorldBank } from "./sources/worldbank";
 import { collectIati } from "./sources/iati";
 import { listSources } from "./handlers/listSources";
@@ -30,6 +31,7 @@ const COLLECTORS: Record<string, (env: Env, source: Source) => Promise<void>> = 
   src_pubguinee: collectPubGuinee,
   src_guineejobs: collectGuineeJobs,
   src_enabel: collectEnabel,
+  src_ecowas: collectEcowas,
   src_worldbank: collectWorldBank,
   src_iati: collectIati,
 };
