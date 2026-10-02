@@ -13,12 +13,13 @@ import { fetchFirm, fetchFirms, type FirmDetail, type FirmProfile } from "../lib
 // Seules les fiches `profile_public = 1` sortent de l'API (validées à la main, voir docs/entreprises.md) : les
 // entreprises propres (needs_review = 0) d'abord, les cas à trancher (groupements, personnes probables…) restent en
 // brouillon.
-const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", association: "Association", public: "Organisme public" };
+const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", association: "Association", public: "Organisme public", groupement: "Groupement d'entreprises" };
 const KIND_SHORT = KIND_LABEL;
 const KIND_FILTERS: Array<[string, string]> = [
   ["entreprise", "Entreprises"],
   ["association", "Associations"],
   ["public", "Organismes publics"],
+  ["groupement", "Groupements"],
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {

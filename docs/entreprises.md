@@ -1,82 +1,58 @@
-# Fiches entreprises (attributaires) — à valider
+# Fiches entreprises (attributaires) — revue terminée le 02/10/2026
 
-Brouillons créés le 01/10/2026 à partir des 51 attributions lues (`awards.winner`, 50 noms -> 47 fiches). Tout est en `profile_public = 0`. Les **personnes** ne seront jamais publiées. Dites quelles fiches publier, fusionner ou corriger.
+Brouillons créés le 01/10/2026 à partir des avis d'attribution lus (`awards.winner`). Revue complète faite le
+02/10/2026 (noms, montants, classification) en vérifiant chaque cas douteux contre sa source d'origine (PDF ARMP,
+API Banque mondiale, page ISDB) plutôt que de deviner. **52 fiches publiques**, 5 personnes physiques jamais
+publiées (règle du produit).
 
-## Entreprises (29)
+## Corrections faites
 
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| 2-ETS VERDURE PNEU | 1 |  |
-| ABS CONSTRUCTION | 1 |  |
-| AFRICA GERMANY S.A | 1 |  |
-| ALLIANCE STUDIO GRAPHICS | 1 |  |
-| ALLO PRINT PRESTATIONS SARLU | 1 |  |
-| ALTITUDE ENTREPRISE | 1 |  |
-| BEGEC-TRAVAUX | 1 |  |
-| BF MULTISERVICES SARLU | 1 |  |
-| Société BONIFE MULTI SERVICES (BMS) | 2 | Bonife Multi-Services |
-| Cinq milliards deux cent Socomind SARL | 1 |  |
-| DSK Business Center Sarl | 1 |  |
-| ENTREPRISE GUINEENNE DES TRAVAUX PUBLICS-SARL (EGTP- SARL) | 1 |  |
-| ENTREPRISE SOGENYL SARL | 1 |  |
-| ETS FAYOL DIENG BUSINESS MULTI SERVICES | 1 |  |
-| FIDEC IMPRIMERIE | 1 |  |
-| GARAGE ALIMOU | 1 |  |
-| GUICOPRES-BTP | 3 | GUICOPRES BTP |
-| HAMDIA SARLU | 1 |  |
-| ISIA Sarl | 1 |  |
-| MATIERE SA-IC TRANSPORT | 2 | Matière SA-IC Transport |
-| METAL PLUS CONSTRUCTION UNIQUE | 1 |  |
-| ODYSSEY ENERGY SOLUTIONS INC | 1 |  |
-| ROMAC SERVICES | 1 |  |
-| SOCIETE TOMATE | 1 |  |
-| SOCIT WASSOLON PRESTATION GUINE SARLU | 1 |  |
-| SOFIXE PLUS Sarlu | 1 |  |
-| SONECI SA | 1 |  |
-| Société Corel Prestation Services SARLU | 1 |  |
-| TRANSWEST SAS | 1 |  |
+- **GUICOPRES-BTP** : deux attributions (RN6 Kankan-Kissidougou) affichaient 122 658 161 789 045 GNF au lieu de
+  1 226 581 617 890 GNF — l'IA avait collé les centimes à la fin du nombre au lieu de les retirer (« 1 226 581 617
+  890,45 GNF » lu comme un seul entier). Vérifié sur le PDF source. Même bug trouvé et corrigé sur l'attribution du
+  Groupement GOPA Worldwide Consultants (19 093 281 EUR → 190 932 EUR, vérifié sur l'API Banque mondiale). Tous les
+  autres montants EUR/USD et les montants GNF à centimes ont été revérifiés : aucune autre occurrence.
+- **« BORE »** n'était pas le gagnant du marché RN32 Kouroussa-Norassoba-Niandankoro : le PV ARMP (29962) montre
+  qu'« ENTREPRISE BORE CONSTRUCTION Seguicom BTP » était classée 2e, **non retenue**. Le vrai gagnant est
+  **QG CONSTRUCTION UK LIMITED (QGMI)**, 209 000 000 EUR, attribution provisoire — fiche recréée, l'ancienne
+  supprimée.
+- **Doublon SOGEFEL Sarl** : une fiche avait été créée avec l'adresse complète collée au nom
+  (« SOGEFEL Sarl — Almamya rue KA 038... ») au lieu de fusionner avec la fiche existante. Marché déplacé sur la
+  bonne fiche, doublon supprimé.
+- **KPMG GHANA** et **China Road and Bridge Corporation (CRBC)** avaient été classées « personne »/« inconnu » par
+  erreur de la règle automatique (sigles courts tout en majuscules) — ce sont des entreprises connues, reclassées
+  et publiées.
+- **VIDA** et **MAISON MERE** semblaient être des erreurs d'extraction (VIDA ressemble au nom du logiciel acheté,
+  MAISON MERE est une expression courante) — vérifiées sur l'API Banque mondiale : **ce sont bien les vrais noms
+  des attributaires** (VIDA, société allemande basée à Munich ; MAISON MERE, ONG guinéenne avec son propre domaine
+  email `maisonmere.net`). Publiées telles quelles (VIDA en entreprise, MAISON MERE en association).
+- **Cinq milliards deux cent Socomind SARL** : erreur de lecture confirmée (un fragment du texte collé au vrai nom)
+  → renommée **SOCOMIND SARL**.
+- **6 groupements** publiés avec le nom tel qu'il apparaît à la source, nettoyé d'une adresse ou d'un numéro de
+  référence ajoutés par erreur (ex. « Groupement CHIALI SERVICES / MTK SERVICES — Alger, lot 449... » → « Groupement
+  CHIALI SERVICES /MTK SERVICES », conforme au champ officiel ISDB). Décision de Kevin (02/10/2026) : une fiche par
+  groupement, pas une par membre.
+- **Accents restaurés** sur les noms dont la source (API Banque mondiale) les avait perdus — seulement pour des mots
+  non ambigus (SANTÉ, ÉDUCATION, GUINÉE, GÉNÉRALE, SOCIÉTÉ) ; aucun mot ajouté ou réordonné par supposition.
 
-## Associations / ONG (4)
+## Personnes physiques (5, jamais publiées)
 
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| ASSOCIATION POUR LA PROMOTION DE LA SANT ET DE LEDUCATION EN GUINE | 1 |  |
-| GUINE EMERGENCE POUR LA VALORISATION DES INITIATIVES COMMUNAUTAIRES (GEVIC) | 1 |  |
-| ONG REGUIZO | 1 |  |
-| SOUTIEN LA FORMATION EN GUINE (SFG) | 1 |  |
+Recrutements individuels de consultants par la Banque mondiale (UGP du PAAEG 2 et autres) — noms et intitulés de
+poste cohérents, confirmés comme de vraies personnes, pas d'erreur à corriger. Règle du produit : une fiche
+`kind = 'personne'` n'est jamais publique.
 
-## Organismes publics (2)
+| Nom | Poste recruté |
+|---|---|
+| BOUBACAR SADIO SOW | Spécialiste en Passation de Marchés |
+| IBRAHIMA KILL DIALLO | Spécialiste en Suivi & Évaluation |
+| ISSIAGA CAMARA | Comptable |
+| MAMADOU BAGNAN DIALLO | Spécialiste en Sauvegardes Environnementales |
+| SIDIKI MARIAME KOUROUMA | Spécialiste en Genre et Inclusion Financière |
 
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| DIRECTION GNRALE DES RADIOS RURALES DE GUINE | 1 |  |
-| INSTITUT NATIONAL DE LA STATISTIQUE (INS) | 1 |  |
+## Limite connue, pas corrigée
 
-## Groupements (à décider : une fiche par groupement ou par membre ?) (3)
-
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| GROUPEMENT GEC INTER & GROUPE SAGE-C SARL (1114572) | 1 |  |
-| GROUPEMENT GOPA WORLDWIDE CONSULTANTS, GRPT JMN - CONSULTANT / CJPN INTERNATIONAL | 1 |  |
-| MAZARS et Cabinet NIMBACONSEIL | 1 |  |
-
-## Personnes physiques probables (jamais publiées) (6)
-
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| BOUBACAR SADIO SOW | 1 |  |
-| IBRAHIMA KILL DIALLO | 1 |  |
-| ISSIAGA CAMARA | 1 |  |
-| MAISON MERE | 1 |  |
-| MAMADOU BAGNAN DIALLO | 1 |  |
-| SIDIKI MARIAME KOUROUMA | 1 |  |
-
-## Type inconnu (à classer) (3)
-
-| Nom | Marchés | Variantes regroupées |
-|---|---|---|
-| BORE | 1 |  |
-| VIDA | 1 |  |
-| Yes we can Guinée | 1 |  |
-
-Notes : les accents manquent dans plusieurs noms (« SANT », « GUINE ») car ils viennent déjà ainsi des avis ; « Cinq milliards deux cent Socomind SARL » est une erreur de lecture (probablement « Socomind SARL ») ; « MAISON MERE » n'est probablement pas une personne.
+Le cas « BORE » montre qu'un PV d'attribution qui liste plusieurs soumissionnaires (retenu + non retenus) dans un
+même tableau peut faire choisir le mauvais nom à l'IA. Une seule occurrence trouvée sur 58 fiches auditées, mais la
+règle d'extraction (`enrichment/src/notice.ts`) ne distingue pas explicitement la colonne « retenu » des colonnes
+« non retenus » — un prochain cas similaire n'est pas à exclure. Pas de correctif de fond apporté à l'extraction
+cette fois (portée : nettoyage des données existantes, pas la pipeline).
