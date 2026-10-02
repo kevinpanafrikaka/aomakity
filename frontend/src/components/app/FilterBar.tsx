@@ -18,7 +18,7 @@ const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
 // Filtres (« Affiner ») et tri (« Trier ») séparés, sur deux styles différents. Sur mobile, les filtres se replient
 // derrière un bouton qui indique combien sont actifs.
-export default function FilterBar({ filters, onChange }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void }) {
+export default function FilterBar({ filters, onChange, noRelevance = false }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void; noRelevance?: boolean }) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const activeCount = [filters.sector, filters.region, filters.type, filters.deadline, filters.published].filter(Boolean).length;
@@ -61,13 +61,13 @@ export default function FilterBar({ filters, onChange }: { filters: FeedFilters;
         <span className="text-sm font-semibold text-ink-soft">Trier</span>
         <Dropdown
           label="Trier par"
-          placeholder="Pertinence"
+          placeholder={noRelevance ? "Plus récents" : "Pertinence"}
           variant="plain"
           align="right"
           value={filters.sort}
           onChange={(v) => set("sort", (v || "auto") as FeedFilters["sort"])}
           options={[
-            { value: "auto", label: "Pertinence" },
+            ...(noRelevance ? [] : [{ value: "auto", label: "Pertinence" }]),
             { value: "recent", label: "Plus récents" },
             { value: "deadline", label: "Clôture proche" },
             { value: "popular", label: "Populaires" },

@@ -143,6 +143,9 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
   );
 }
 
+// Sur la page d'une source, pas de classement par pertinence : le tri par défaut est « Plus récents » (date de publication).
+const SOURCE_FILTERS: FeedFilters = { ...NO_FILTERS, sort: "recent" };
+
 export function SourceDetailPage() {
   const { slug = "" } = useParams();
   const [source, setSource] = useState<SourceProfile | null | undefined>(undefined);
@@ -152,7 +155,7 @@ export function SourceDetailPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
-  const [filters, setFilters] = useState<FeedFilters>(NO_FILTERS);
+  const [filters, setFilters] = useState<FeedFilters>(SOURCE_FILTERS);
   const [moreAbout, setMoreAbout] = useState(false);
   const navigate = useNavigate();
   const [following, setFollowing] = useState(false);
@@ -227,7 +230,7 @@ export function SourceDetailPage() {
   useEffect(() => {
     let cancelled = false;
     setSource(undefined);
-    setFilters(NO_FILTERS);
+    setFilters(SOURCE_FILTERS);
     fetchSource(slug)
       .then((found) => {
         if (cancelled) return;
@@ -373,7 +376,7 @@ export function SourceDetailPage() {
             {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
           </h2>
           <div className="mt-2">
-            <FilterBar filters={filters} onChange={setFilters} />
+            <FilterBar filters={filters} onChange={setFilters} noRelevance />
           </div>
         </div>
       </section>
