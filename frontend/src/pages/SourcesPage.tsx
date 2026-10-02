@@ -6,6 +6,7 @@ import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
 import { useEmbedded } from "../lib/embedded";
+import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import { HeroTiles } from "../components/app/HeroParts";
 import { useNavigate } from "react-router-dom";
@@ -268,7 +269,6 @@ export function SourceDetailPage() {
     return <Shell>{error ? <p role="alert" className="text-ink-soft">Impossible de charger cette source.</p> : <Loading />}</Shell>;
   }
 
-  const accent = source.accent_color || "#7CB342";
   const checked = ago(source.last_success_at);
   const latest = ago(source.latest_at);
   return (
@@ -278,7 +278,15 @@ export function SourceDetailPage() {
       </a>
 
       <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
-        <div className="h-20 sm:h-24" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}55)` }} aria-hidden="true" />
+        <div className="relative h-20 overflow-hidden bg-gradient-to-br from-[#dcecc2] via-[#eef6e0] to-white sm:h-24" aria-hidden="true">
+          <svg className="absolute -right-10 -top-16 h-52 w-52 text-lime/50" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2">
+            <circle cx="100" cy="100" r="95" />
+            <circle cx="100" cy="100" r="70" />
+            <circle cx="100" cy="100" r="45" />
+            <ellipse cx="100" cy="100" rx="95" ry="38" />
+            <ellipse cx="100" cy="100" rx="38" ry="95" />
+          </svg>
+        </div>
         <div className="px-4 pb-4 sm:px-5">
           <div className="-mt-9 flex items-end gap-3">
             <span className="rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
@@ -318,7 +326,7 @@ export function SourceDetailPage() {
           <HeroTiles
             tiles={[
               { key: "open", icon: ListChecks, value: source.tender_count, label: "AO en cours", short: "en cours", active: filters.sort === "auto" && !filters.deadline, urgent: false, onClick: () => toList(NO_FILTERS) },
-              { key: "followers", icon: Users, value: followers, label: followers > 1 ? "abonnés" : "abonné", short: "abonnés", active: false, urgent: false, onClick: () => undefined },
+              { key: "followers", icon: Users, value: followers, label: followers > 1 ? "abonnés" : "abonné", short: "abonnés", active: false, urgent: false, info: true, onClick: () => undefined },
               { key: "week", icon: CalendarClock, value: week ?? undefined, label: "publiés cette semaine", short: "7 jours", active: filters.sort === "recent" && filters.published === "", urgent: false, onClick: () => toList({ ...NO_FILTERS, sort: "recent" }) },
             ]}
           />
@@ -334,12 +342,24 @@ export function SourceDetailPage() {
               )}
             </>
           )}
-          <p className="mt-2 text-xs font-semibold text-ink-soft">
-            {checked ? `Vérifiée ${checked}` : "Pas encore vérifiée"}
-            {latest && source.tender_count > 0 ? ` · dernier AO ${latest}` : ""}
-            {source.total_views >= MIN_COUNT_DISPLAY ? ` · ${source.total_views} vues` : ""}
-            {source.total_downloads >= MIN_COUNT_DISPLAY ? ` · ${source.total_downloads} téléchargements` : ""}
-          </p>
+          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3 sm:grid-cols-4">
+            <div>
+              <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Dernier AO</dt>
+              <dd className="mt-0.5 text-sm font-bold text-ink">{latest && source.tender_count > 0 ? latest.replace(/^il y a /, "Il y a ") : "–"}</dd>
+            </div>
+            <div>
+              <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Dernière vérification</dt>
+              <dd className="mt-0.5 text-sm font-bold text-ink">{checked ? checked.replace(/^il y a /, "Il y a ") : "–"}</dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft"><ViewsIcon className="h-3.5 w-3.5" /> Vues</dt>
+              <dd className="mt-0.5 text-sm font-bold text-ink">{source.total_views >= MIN_COUNT_DISPLAY ? source.total_views : "–"}</dd>
+            </div>
+            <div>
+              <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft"><DownloadsIcon className="h-3.5 w-3.5" /> Téléchargements</dt>
+              <dd className="mt-0.5 text-sm font-bold text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</dd>
+            </div>
+          </dl>
         </div>
       </section>
 
@@ -367,7 +387,7 @@ export function SourceDetailPage() {
             onClick={() => void load(page + 1, filters)}
             className="min-h-11 cursor-pointer rounded-md border border-line bg-white px-6 text-[15px] font-semibold text-ink hover:border-lime"
           >
-            Voir plus
+            {`Afficher ${Math.min(PAGE_SIZE, total - tenders.length)} appels d'offres de plus (${total - tenders.length} restants)`}
           </button>
         </div>
       )}
