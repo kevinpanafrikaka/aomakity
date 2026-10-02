@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { ChevronDown, ExternalLink, LoaderCircle } from "lucide-react";
+import { ExternalLink, LoaderCircle } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -55,13 +55,12 @@ function ago(sql: string | null): string | null {
 }
 
 // Liste des sources (02/10/2026, demande de Kevin) : lignes compactes classées par nombre d'appels d'offres, bouton « Suivre » sur chaque ligne,
-// sources sans appel d'offres ouvert regroupées dans une section repliable.
+// sources sans appel d'offres ouvert à la fin de la même liste (sans rang).
 export function SourcesListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: SourceProfile[] | null }) {
   const [fetched, setSources] = useState<SourceProfile[] | null>(null);
   const sources = fetched ?? preloaded;
   const [error, setError] = useState(false);
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
-  const [showEmpty, setShowEmpty] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -90,8 +89,6 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
   const shown = [...(sources ?? [])]
     .sort((a, b) => b.tender_count - a.tender_count || a.name.localeCompare(b.name, "fr"))
     .filter((s) => !needle || norm(`${s.name} ${s.description ?? ""}`).includes(needle));
-  const active = shown.filter((s) => s.tender_count > 0);
-  const empty = shown.filter((s) => s.tender_count === 0);
 
   function row(source: SourceProfile, rank: number | null) {
     const isFollowed = followed[source.slug] ?? source.following ?? false;
@@ -139,16 +136,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
       {sources && shown.length === 0 && <p className="mt-6 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune source ne correspond à « {query.trim()} ».</p>}
-      <ul className="mt-4 space-y-2">{active.map((s, i) => row(s, i + 1))}</ul>
-      {empty.length > 0 && (
-        <div className="mt-5">
-          <button type="button" onClick={() => setShowEmpty((v) => !v)} aria-expanded={showEmpty} className="flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-1 text-left text-sm font-bold text-ink-soft hover:text-ink">
-            <span>Sans appel d'offres en ce moment ({empty.length})</span>
-            <ChevronDown className={`h-4 w-4 transition-transform ${showEmpty ? "rotate-180" : ""}`} aria-hidden="true" />
-          </button>
-          {(showEmpty || needle) && <ul className="mt-2 space-y-2">{empty.map((s) => row(s, null))}</ul>}
-        </div>
-      )}
+      <ul className="mt-4 space-y-2">{shown.map((s, i) => row(s, s.tender_count > 0 ? i + 1 : null))}</ul>
     </Shell>
   );
 }
