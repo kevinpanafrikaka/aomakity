@@ -160,6 +160,7 @@ export function SourceDetailPage() {
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   async function handleFollow() {
     if (busy) return;
@@ -207,6 +208,21 @@ export function SourceDetailPage() {
       if (mine === seq.current) setLoading(false);
     }
   }
+
+  // Fil continu : la page suivante se charge dès qu'on approche de la fin de la liste, jusqu'au dernier appel d'offres.
+  useEffect(() => {
+    const node = moreRef.current;
+    if (!node || loading || error || tenders.length >= total) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void load(page + 1, filters);
+      },
+      { rootMargin: "800px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenders.length, total, loading, error, page, filters]);
 
   useEffect(() => {
     let cancelled = false;
@@ -370,17 +386,7 @@ export function SourceDetailPage() {
       {!loading && !error && tenders.length === 0 && <p className="rounded-xl border border-line bg-white p-5 text-ink-soft">Aucun appel d'offres en cours pour ces critères.</p>}
       {loading && <Loading />}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">Impossible de charger les appels d'offres.</p>}
-      {!loading && tenders.length < total && (
-        <div className="mt-6 text-center">
-          <button
-            type="button"
-            onClick={() => void load(page + 1, filters)}
-            className="min-h-11 cursor-pointer rounded-md border border-line bg-white px-6 text-[15px] font-semibold text-ink hover:border-lime"
-          >
-            {`Afficher ${Math.min(PAGE_SIZE, total - tenders.length)} appels d'offres de plus (${total - tenders.length} restants)`}
-          </button>
-        </div>
-      )}
+      {tenders.length < total && !error && <div ref={moreRef} className="h-px" aria-hidden="true" />}
     </Shell>
   );
 }
