@@ -83,3 +83,52 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
   ]);
   return Response.json({ ok: true, planned: rows.results, pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
 }
+
+// Projets de développement (02/10/2026, migration 049) : projets de l'ONU et des grands bailleurs en Guinée (données ouvertes IATI).
+export async function listProjects(env: Env, url: URL): Promise<Response> {
+  const { page: p, offset } = page(url);
+  const conditions = ["(end_at IS NULL OR end_at >= date('now', '-180 days'))"];
+  const bindings: unknown[] = [];
+  const q = likeParam(url);
+  if (q) {
+    conditions.push("(title LIKE ? OR description LIKE ? OR publisher LIKE ?)");
+    bindings.push(q, q, q);
+  }
+  const sector = url.searchParams.get("sector");
+  if (sector) {
+    conditions.push("sector = ?");
+    bindings.push(sector);
+  }
+  const publisher = url.searchParams.get("publisher");
+  if (publisher) {
+    conditions.push("publisher_ref = ?");
+    bindings.push(publisher);
+  }
+  // Par défaut : les projets en cours ou à venir ; « all=1 » ajoute ceux terminés depuis moins de 6 mois.
+  if (url.searchParams.get("all") !== "1") conditions.push("(end_at IS NULL OR end_at >= date('now'))");
+  const where = conditions.join(" AND ");
+  const [rows, count, publishers, sectors] = await Promise.all([
+    env.DB.prepare(
+      `SELECT aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, sector, url
+       FROM dev_projects WHERE ${where}
+       ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
+       LIMIT ? OFFSET ?`
+    )
+      .bind(...bindings, PAGE_SIZE, offset)
+      .all(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM dev_projects WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
+    env.DB.prepare(
+      `SELECT publisher_ref AS ref, publisher AS name, COUNT(*) AS n FROM dev_projects WHERE end_at IS NULL OR end_at >= date('now') GROUP BY publisher_ref, publisher ORDER BY n DESC`
+    ).all(),
+    env.DB.prepare(
+      `SELECT sector AS name, COUNT(*) AS n FROM dev_projects WHERE sector IS NOT NULL AND (end_at IS NULL OR end_at >= date('now')) GROUP BY sector ORDER BY n DESC`
+    ).all(),
+  ]);
+  return Response.json({
+    ok: true,
+    projects: rows.results,
+    publishers: publishers.results,
+    sectors: sectors.results,
+    pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
+  });
+}

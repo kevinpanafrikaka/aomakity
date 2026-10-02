@@ -10,7 +10,7 @@ import { countMatching } from "./count";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen, listMyFollows, setFollowNotify } from "./sources";
 import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
-import { listAwards, listPlanned } from "./insights";
+import { listAwards, listPlanned, listProjects } from "./insights";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 
 function unauthorized(): Response {
@@ -93,6 +93,9 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {
       return listPlanned(env, url);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "projects") {
+      return listProjects(env, url);
     }
     // Fiches acheteurs — avant la route de détail d'un AO (/tenders/:id), qui accepterait « buyers » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "buyers") {

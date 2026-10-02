@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Building2, Rss, Search, Store, X } from "lucide-react";
+import { ArrowRight, Building2, Landmark, Rss, Search, Store, X } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
 import VerifiedBadge from "../icons/VerifiedBadge";
-import { fetchBuyers, fetchSources, type BuyerProfile, type SourceProfile } from "../../lib/api";
+import { fetchBuyers, fetchProjects, fetchSources, type BuyerProfile, type SourceProfile } from "../../lib/api";
 
 // Accueil d'AOMakity World (02/10/2026) : recherche unique dans l'annuaire, trois grandes portes (Sources, Émetteurs, Entreprises)
 // avec leurs chiffres, puis les sources et les émetteurs les plus actifs.
@@ -55,8 +55,10 @@ export default function WorldHome({ query }: { query: string }) {
   const [sources, setSources] = useState<SourceProfile[] | null>(null);
   const [buyers, setBuyers] = useState<BuyerProfile[] | null>(null);
   const [error, setError] = useState(false);
+  const [projects, setProjects] = useState<{ total: number; publishers: number } | null>(null);
 
   useEffect(() => {
+    fetchProjects({}).then((r) => setProjects({ total: r.pagination.total, publishers: r.publishers.length })).catch(() => undefined);
     fetchSources().then(setSources).catch(() => setError(true));
     fetchBuyers().then(setBuyers).catch(() => setError(true));
   }, []);
@@ -145,6 +147,21 @@ export default function WorldHome({ query }: { query: string }) {
           </a>
         ))}
       </div>
+
+      {projects && projects.total > 0 && (
+        <a href="/app/monde/projets" className="group flex items-center gap-4 rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] hover:border-lime">
+          <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[#4f7a22]">
+            <Landmark className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-head text-lg font-bold text-ink">Projets de l'ONU et des bailleurs en Guinée</span>
+            <span className="block text-[15px] text-ink-soft">
+              {projects.total} projets en cours ou à venir, de {projects.publishers} organismes : anticipe les futurs marchés.
+            </span>
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-ink-soft group-hover:text-ink" aria-hidden="true" />
+        </a>
+      )}
 
       {totalOpen > 0 && (
         <p className="rounded-xl bg-[#eef6e0] px-4 py-3 text-[15px] text-ink">

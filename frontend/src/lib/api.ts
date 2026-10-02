@@ -860,3 +860,37 @@ export function alsoSourceProfiles(tender: Pick<TenderCard, "also_sources">, byI
   if (!tender.also_sources) return [];
   return tender.also_sources.split(",").map((id) => byId.get(id)).filter((s): s is SourceProfile => !!s);
 }
+
+// ---- Projets de développement (02/10/2026) : ONU et grands bailleurs en Guinée, données ouvertes IATI ----
+export interface DevProject {
+  aid: string;
+  publisher_ref: string;
+  publisher: string;
+  title: string;
+  description: string | null;
+  status: string | null;
+  start_at: string | null;
+  end_at: string | null;
+  budget_eur: number | null;
+  sector: string | null;
+  url: string;
+}
+
+export interface ProjectsResult {
+  projects: DevProject[];
+  publishers: Array<{ ref: string; name: string; n: number }>;
+  sectors: Array<{ name: string; n: number }>;
+  pagination: { page: number; pageSize: number; total: number };
+}
+
+export async function fetchProjects(params: { q?: string; sector?: string; publisher?: string; all?: boolean; page?: number }): Promise<ProjectsResult> {
+  const search = new URLSearchParams();
+  if (params.q) search.set("q", params.q);
+  if (params.sector) search.set("sector", params.sector);
+  if (params.publisher) search.set("publisher", params.publisher);
+  if (params.all) search.set("all", "1");
+  search.set("page", String(params.page ?? 1));
+  const response = await fetch(`${API_URL}/api/tenders/projects?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as ProjectsResult;
+}

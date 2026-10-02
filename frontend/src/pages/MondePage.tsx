@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import WorldHome, { WorldSearchBox } from "../components/app/WorldHome";
 import WorldHeader, { type WorldView } from "../components/app/WorldHeader";
 import { BuyersListPage } from "./AcheteursPage";
+import ProjetsPage from "./ProjetsPage";
 import { SourcesListPage } from "./SourcesPage";
 
 // AOMakity World (01/10/2026, demande de Kevin) : l'annuaire du marché guinéen au même endroit : « Mes sources » (le fil des sources suivies, qui reste
@@ -25,6 +26,7 @@ export function MondePage({ onMySources }: { onMySources: () => void }) {
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const [query, setQuery] = useState("");
+  if (last === "projets") return <ProjetsPage />;
 
   return (
     <div className="pb-6">

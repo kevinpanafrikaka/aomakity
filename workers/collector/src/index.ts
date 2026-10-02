@@ -11,6 +11,7 @@ import { collectPubGuinee } from "./sources/pubguinee";
 import { collectGuineeJobs } from "./sources/guineejobs";
 import { collectEnabel } from "./sources/enabel";
 import { collectWorldBank } from "./sources/worldbank";
+import { collectIati } from "./sources/iati";
 import { listSources } from "./handlers/listSources";
 import { toggleSource } from "./handlers/toggleSource";
 import { ensureSourceProfile } from "./ensure-profile";
@@ -30,6 +31,7 @@ const COLLECTORS: Record<string, (env: Env, source: Source) => Promise<void>> = 
   src_guineejobs: collectGuineeJobs,
   src_enabel: collectEnabel,
   src_worldbank: collectWorldBank,
+  src_iati: collectIati,
 };
 
 async function runActiveSources(env: Env): Promise<void> {
