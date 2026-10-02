@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 // utilisateur). Pas de connexion requise : la provenance d'un appel d'offres n'est pas un secret.
 
 const PAGE_SIZE = 10;
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function Shell({ children }: { children: React.ReactNode }) {
   if (useEmbedded()) return <div className="pb-6">{children}</div>;
@@ -41,7 +42,7 @@ function Loading() {
   );
 }
 
-export function SourcesListPage({ hideTitle = false }: { hideTitle?: boolean }) {
+export function SourcesListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
   const [sources, setSources] = useState<SourceProfile[] | null>(null);
   const [error, setError] = useState(false);
 
@@ -62,7 +63,7 @@ export function SourcesListPage({ hideTitle = false }: { hideTitle?: boolean }) 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {sources?.map((source) => (
+        {sources?.filter((s) => query.trim().length < 2 || norm(`${s.name} ${s.description ?? ""}`).includes(norm(query.trim()))).map((source) => (
           <a
             key={source.slug}
             href={`/sources/${source.slug}`}

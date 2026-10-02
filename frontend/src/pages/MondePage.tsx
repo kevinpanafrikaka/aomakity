@@ -23,7 +23,7 @@ function EntreprisesSoon() {
   );
 }
 
-export function MondePage({ onMySources }: { onMySources: () => void }) {
+export function MondePage({ onMySources, query }: { onMySources: () => void; query: string }) {
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const data = useWorldData();
@@ -32,9 +32,9 @@ export function MondePage({ onMySources }: { onMySources: () => void }) {
   return (
     <div className="pb-6">
       {view === "accueil" ? <WorldHero /> : <WorldHeader active={view} onMySources={onMySources} />}
-      {view === "accueil" && <WorldHome query="" data={data} />}
-      {view === "sources" && <SourcesListPage hideTitle />}
-      {view === "acheteurs" && <BuyersListPage hideTitle />}
+      {view === "accueil" && <WorldHome query={query} data={data} />}
+      {view === "sources" && <SourcesListPage hideTitle query={query} />}
+      {view === "acheteurs" && <BuyersListPage hideTitle query={query} />}
       {view === "entreprises" && <EntreprisesSoon />}
     </div>
   );

@@ -52,7 +52,9 @@ const Loading = () => (
   </div>
 );
 
-export function BuyersListPage({ hideTitle = false }: { hideTitle?: boolean }) {
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+export function BuyersListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
   const [buyers, setBuyers] = useState<BuyerProfile[] | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -69,7 +71,7 @@ export function BuyersListPage({ hideTitle = false }: { hideTitle?: boolean }) {
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
       {!buyers && !error && <Loading />}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {buyers?.map((b) => (
+        {buyers?.filter((b) => query.trim().length < 2 || norm(b.name).includes(norm(query.trim()))).map((b) => (
           <a key={b.id} href={`/acheteurs/${b.slug}`} className="flex items-center gap-3 rounded-xl border border-line bg-white p-4 hover:border-lime">
             <SourceAvatar source={{ accent_color: b.accent_color, initials: b.initials, name: b.name, logo_url: b.logo_url }} size={44} />
             <span className="min-w-0">

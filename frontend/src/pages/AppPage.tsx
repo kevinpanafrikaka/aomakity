@@ -371,6 +371,7 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
+        if (section === "monde") setSearch("");
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
@@ -379,7 +380,7 @@ export default function AppPage() {
       }}
       search={search}
       onSearch={(value) => {
-        if (section) navigate("/app");
+        if (section && section !== "monde") navigate("/app");
         setSearch(value);
       }}
       onLogout={handleLogout}
@@ -399,6 +400,7 @@ export default function AppPage() {
               path="monde/*"
               element={
                 <MondePage
+                  query={search}
                   onMySources={() => {
                     navigate("/app");
                     setTab("mes-sources");
