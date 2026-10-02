@@ -66,7 +66,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {sources?.filter((s) => query.trim().length < 2 || norm(`${s.name} ${s.description ?? ""}`).includes(norm(query.trim()))).map((source) => (
+        {sources && [...sources].sort((a, b) => b.tender_count - a.tender_count || a.name.localeCompare(b.name, "fr")).filter((s) => query.trim().length < 2 || norm(`${s.name} ${s.description ?? ""}`).includes(norm(query.trim()))).map((source) => (
           <a
             key={source.slug}
             href={`/sources/${source.slug}`}

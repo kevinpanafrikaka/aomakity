@@ -1,6 +1,6 @@
 import { Store } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import WorldHome from "../components/app/WorldHome";
+import { Landmark, ArrowRight } from "lucide-react";
 import WorldHero from "../components/app/WorldHero";
 import { useWorldData } from "../lib/useWorldData";
 import { type WorldView } from "../components/app/WorldHeader";
@@ -32,8 +32,18 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   return (
     <div className="pb-6">
       <WorldHero view={view} data={data} firstName={firstName} />
-      {view === "accueil" && <WorldHome query={query} data={data} />}
-      {view === "sources" && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
+      {view === "accueil" && data.projects && data.projects.total > 0 && (
+        <a href="/app/monde/projets" className="group mb-4 flex items-center gap-3 rounded-xl border border-line bg-white p-4 hover:border-lime">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[#4f7a22]">
+            <Landmark className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 text-[15px] text-ink-soft">
+            <strong className="text-ink">Projets à venir</strong> : {data.projects.total} projets de l'ONU et des grands bailleurs en Guinée.
+          </span>
+          <ArrowRight className="h-5 w-5 shrink-0 text-ink-soft group-hover:text-ink" aria-hidden="true" />
+        </a>
+      )}
+      {(view === "accueil" || view === "sources") && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
       {view === "acheteurs" && <BuyersListPage hideTitle query={query} preloaded={data.buyers} />}
       {view === "entreprises" && <EntreprisesSoon />}
     </div>

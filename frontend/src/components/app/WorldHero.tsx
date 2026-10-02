@@ -61,7 +61,7 @@ export default function WorldHero({ view = "accueil", data, firstName }: { view?
       <div className="relative px-4 pb-4 sm:px-5">
         <HeroTiles
           tiles={[
-            { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources", urgent: false, onClick: () => navigate("/app/monde/sources") },
+            { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
             { key: "buyers", icon: Building2, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
             { key: "firms", icon: Store, value: undefined, valueText: "Bientôt", label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
