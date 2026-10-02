@@ -57,3 +57,7 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 ## UNGM / UNICEF (02/10/2026) : abandonné
 
 UNGM (`ungm.org`) répond sans anti-robot (liste via `POST /Public/Notice/Search`, jeton CSRF + filtre pays `[2378]` = Guinée : 43 avis ouverts, presque tous « Multiple destinations », donc surtout du bruit). Ses conditions interdisent tout usage commercial ou republication sans autorisation écrite (`registry@ungm.org`). Décision de Kevin : on ne demande rien et on ne construit pas. La page `unicef.org/wca/fr/topics/gavi-…` est derrière un anti-robot Cloudflare (non contourné). À reprendre seulement si une licence ou un flux officiel devient possible.
+
+## Portail UE Funding & Tenders (02/10/2026) : écarté, à revérifier de temps en temps
+
+API publique `POST https://api.tech.ec.europa.eu/search-api/prod/rest/search?apiKey=SEDIA&text=*&pageSize=30&pageNumber=1&sort=dateDesc` (formulaire `query` JSON + `languages`). Filtre exact sur la Guinée-Conakry : `{"bool":{"must":[{"terms":{"type":["0"]}},{"terms":{"status":["31094501","31094502"]}},{"terms":{"geographicalZones":["20000900"]}}]}}` (type 0 = marchés ; statuts 31094501 à venir, 31094502 ouvert, 31094503 clos). Résultat le 02/10/2026 : 6 avis en tout depuis 2021 pour la Guinée, aucun marché guinéen ouvert (les 2 ouverts sont des assistances techniques régionales à la CEDEAO). Les marchés de la délégation de l'UE à Conakry sont publiés ailleurs. Une recherche par mot (« Guinea ») ramène la Papouasie-Nouvelle-Guinée et la Guinée-Bissau : toujours filtrer par zone.
