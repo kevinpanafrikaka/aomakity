@@ -45,7 +45,7 @@ function Loading() {
 }
 
 // « il y a 2 h » à partir d'une date SQL UTC (« AAAA-MM-JJ hh:mm:ss »).
-function ago(sql: string | null): string | null {
+export function ago(sql: string | null): string | null {
   if (!sql) return null;
   const t = Date.parse(`${sql.replace(" ", "T")}Z`);
   if (Number.isNaN(t)) return null;

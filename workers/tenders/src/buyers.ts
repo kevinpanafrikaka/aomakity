@@ -16,7 +16,9 @@ const notFound = () => Response.json({ ok: false, error: { code: "not_found", me
 const PROFILE_FIELDS = `b.id, b.slug, b.name, b.kind, b.description, b.website, b.accent_color, b.initials, b.logo_url, b.verified, b.managed_by,
   (SELECT COUNT(*) FROM tenders t WHERE t.buyer_id = b.id AND t.status = 'active' AND ${OPEN}) AS open_count,
   (SELECT COUNT(*) FROM tenders t WHERE t.buyer_id = b.id AND t.status IN ('active','closed','cancelled')) AS total_count,
-  (SELECT COUNT(*) FROM buyer_follows f WHERE f.buyer_id = b.id) AS follower_count`;
+  (SELECT COUNT(*) FROM buyer_follows f WHERE f.buyer_id = b.id) AS follower_count,
+  (SELECT MAX(t.created_at) FROM tenders t WHERE t.buyer_id = b.id AND t.status = 'active' AND ${OPEN}) AS latest_at,
+  (SELECT COUNT(*) FROM tenders t WHERE t.buyer_id = b.id AND t.status = 'active' AND NOT ${OPEN}) AS closed_count`;
 
 async function withFollowing<T extends { id: string }>(env: Env, rows: T[], auth: AuthedUser | null): Promise<Array<T & { following?: boolean }>> {
   if (!auth || rows.length === 0) return rows;
@@ -43,7 +45,7 @@ export async function getBuyerProfile(env: Env, slug: string, auth: AuthedUser |
     )
       .bind(buyer.id)
       .all<{ label: string; n: number }>();
-  const [sectors, regions, types, contacts, dates] = await Promise.all([
+  const [sectors, regions, types, contacts, dates, sourceRows, activity] = await Promise.all([
     top("t.sector"),
     top("t.region"),
     top("t.procurement_type"),
@@ -56,11 +58,22 @@ export async function getBuyerProfile(env: Env, slug: string, auth: AuthedUser |
     env.DB.prepare(`SELECT MIN(published_at) AS first_at, MAX(published_at) AS last_at FROM tenders WHERE buyer_id = ? AND status IN ('active','closed','cancelled')`)
       .bind(buyer.id)
       .first<{ first_at: string | null; last_at: string | null }>(),
+    // Sources qui ont publié ses avis (les plus fréquentes d'abord).
+    env.DB.prepare(`SELECT s.slug AS slug, COUNT(*) AS n FROM tenders t JOIN sources s ON s.id = t.source WHERE t.buyer_id = ? AND t.status IN ('active','closed','cancelled') GROUP BY s.slug ORDER BY n DESC`)
+      .bind(buyer.id)
+      .all<{ slug: string; n: number }>(),
+    env.DB.prepare(
+      `SELECT SUM(CASE WHEN e.kind = 'view' THEN 1 ELSE 0 END) AS views, SUM(CASE WHEN e.kind = 'download' THEN 1 ELSE 0 END) AS downloads
+         FROM tender_events e JOIN tenders t ON t.id = e.tender_id WHERE t.buyer_id = ?`
+    )
+      .bind(buyer.id)
+      .first<{ views: number | null; downloads: number | null }>(),
   ]);
   const [withFlag] = await withFollowing(env, [buyer], auth);
   return Response.json({
     ok: true,
-    buyer: { ...withFlag, first_at: dates?.first_at ?? null, last_at: dates?.last_at ?? null },
+    buyer: { ...withFlag, first_at: dates?.first_at ?? null, last_at: dates?.last_at ?? null, total_views: activity?.views ?? 0, total_downloads: activity?.downloads ?? 0 },
+    sources: sourceRows.results,
     stats: { sectors: sectors.results, regions: regions.results, types: types.results },
     contacts: contacts.results.filter((c) => c.kind !== "email" || ROLE_ADDRESS.test(c.value.split("@")[0] ?? "")),
     withheld: contacts.results.filter((c) => c.kind === "email" && !ROLE_ADDRESS.test(c.value.split("@")[0] ?? "")).length,

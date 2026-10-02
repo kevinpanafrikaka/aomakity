@@ -776,6 +776,11 @@ export interface BuyerProfile {
   follower_count: number;
   first_at: string | null;
   last_at: string | null;
+  managed_by?: "makony" | "source";
+  latest_at?: string | null; // arrivée du dernier AO en cours chez AOMakity
+  closed_count?: number;
+  total_views?: number; // fiche seulement
+  total_downloads?: number;
   following?: boolean;
 }
 
@@ -792,6 +797,7 @@ export interface BuyerDetail {
   stats: { sectors: Array<{ label: string; n: number }>; regions: Array<{ label: string; n: number }>; types: Array<{ label: string; n: number }> };
   contacts: BuyerContact[];
   withheld: number; // adresses de personnes non affichées
+  sources: Array<{ slug: string; n: number }>; // sources qui ont publié ses avis
 }
 
 export async function fetchBuyers(): Promise<BuyerProfile[]> {
@@ -805,7 +811,7 @@ export async function fetchBuyer(slug: string): Promise<BuyerDetail | null> {
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as BuyerDetail & { ok: boolean };
-  return { buyer: data.buyer, stats: data.stats, contacts: data.contacts, withheld: data.withheld };
+  return { buyer: data.buyer, stats: data.stats, contacts: data.contacts, withheld: data.withheld, sources: data.sources ?? [] };
 }
 
 // null = non connecté (l'appelant renvoie vers la connexion).
