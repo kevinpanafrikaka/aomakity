@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Store } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import WorldHome, { WorldSearchBox } from "../components/app/WorldHome";
 import WorldHeader, { type WorldView } from "../components/app/WorldHeader";
 import { BuyersListPage } from "./AcheteursPage";
 import { SourcesListPage } from "./SourcesPage";
@@ -21,11 +23,15 @@ function EntreprisesSoon() {
 
 export function MondePage({ onMySources }: { onMySources: () => void }) {
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
-  const view: Exclude<WorldView, "mes-sources"> = last === "acheteurs" || last === "entreprises" ? last : "sources";
+  const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
+  const [query, setQuery] = useState("");
 
   return (
     <div className="pb-6">
-      <WorldHeader active={view} onMySources={onMySources} />
+      <WorldHeader active={view} onMySources={onMySources}>
+        {view === "accueil" && <WorldSearchBox query={query} onChange={setQuery} />}
+      </WorldHeader>
+      {view === "accueil" && <WorldHome query={query} />}
       {view === "sources" && <SourcesListPage hideTitle />}
       {view === "acheteurs" && <BuyersListPage hideTitle />}
       {view === "entreprises" && <EntreprisesSoon />}
