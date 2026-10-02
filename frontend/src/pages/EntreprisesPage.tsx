@@ -21,6 +21,10 @@ const KIND_FILTERS: Array<[string, string]> = [
   ["public", "Organismes publics"],
   ["groupement", "Groupements"],
 ];
+// Nationale/internationale (02/10/2026, demande de Kevin) : un marché remporté en Guinée n'implique pas une
+// entreprise guinéenne (financement international = souvent ouvert à l'international) — posé à la main après
+// vérification de chaque fiche contre sa source, voir docs/entreprises.md.
+const ORIGIN_LABEL: Record<"nationale" | "internationale", string> = { nationale: "Nationale", internationale: "Internationale" };
 
 function Shell({ children }: { children: React.ReactNode }) {
   if (useEmbedded()) return <div className="pb-6">{children}</div>;
@@ -108,7 +112,8 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
                     {f.verified === 1 && <VerifiedBadge />}
                   </span>
                   <span className="block truncate text-[13px] text-ink-soft">
-                    {KIND_SHORT[f.kind] ?? f.kind} · <strong className="text-ink">{f.awards_count}</strong> {f.awards_count === 1 ? "marché remporté" : "marchés remportés"}
+                    {KIND_SHORT[f.kind] ?? f.kind}
+                    {f.origin && ` · ${ORIGIN_LABEL[f.origin]}`} · <strong className="text-ink">{f.awards_count}</strong> {f.awards_count === 1 ? "marché remporté" : "marchés remportés"}
                     {fresh && <span className="hidden sm:inline"> · dernier {fresh}</span>}
                   </span>
                 </span>
@@ -172,7 +177,8 @@ export function FirmDetailPage() {
                   {firm.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
                 </h1>
                 <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-sm">
-                  {KIND_LABEL[firm.kind] ?? firm.kind} · fiche gérée par AOMakity
+                  {KIND_LABEL[firm.kind] ?? firm.kind}
+                  {firm.origin && ` · ${ORIGIN_LABEL[firm.origin]}`} · fiche gérée par AOMakity
                 </p>
               </div>
               <div className="hidden shrink-0 items-center gap-2 sm:flex">

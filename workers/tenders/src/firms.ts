@@ -4,11 +4,14 @@ import type { Env } from "./types";
 // brouillon par enrichment/src/firm-name.ts à chaque avis d'attribution lu, publiées à la main par Kevin après
 // validation du regroupement (voir docs/entreprises.md) — jamais une fiche dont `kind = 'personne'`. `awards.buyer`
 // reste du texte libre (pas de jointure avec buyers) : c'est le nom tel que l'avis d'attribution l'a publié.
+// `origin` (migration 057) : nationale/internationale — un marché remporté en Guinée n'implique pas une entreprise
+// guinéenne (financement international = souvent ouvert à l'international) ; posé à la main après vérification de
+// chaque fiche contre sa source, jamais deviné depuis le nom (voir docs/entreprises.md).
 const SLUG = /^[a-z0-9-]{1,80}$/;
 
 const notFound = () => Response.json({ ok: false, error: { code: "not_found", message: "Entreprise introuvable" } }, { status: 404 });
 
-const PROFILE_FIELDS = `f.id, f.slug, f.name, f.kind, f.description, f.website, f.accent_color, f.initials, f.logo_url, f.verified, f.managed_by,
+const PROFILE_FIELDS = `f.id, f.slug, f.name, f.kind, f.origin, f.description, f.website, f.accent_color, f.initials, f.logo_url, f.verified, f.managed_by,
   (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id) AS awards_count,
   (SELECT MAX(COALESCE(a.awarded_at, a.created_at)) FROM awards a WHERE a.firm_id = f.id) AS latest_award_at`;
 

@@ -807,6 +807,7 @@ export interface FirmProfile {
   slug: string;
   name: string;
   kind: "entreprise" | "association" | "public" | "groupement" | "personne" | "inconnu";
+  origin: "nationale" | "internationale" | null; // posé à la main après vérification, pas deviné depuis le nom
   description: string | null;
   website: string | null;
   accent_color: string | null;

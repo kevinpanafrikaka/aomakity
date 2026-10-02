@@ -49,6 +49,43 @@ poste cohérents, confirmés comme de vraies personnes, pas d'erreur à corriger
 | MAMADOU BAGNAN DIALLO | Spécialiste en Sauvegardes Environnementales |
 | SIDIKI MARIAME KOUROUMA | Spécialiste en Genre et Inclusion Financière |
 
+## Nationale / internationale (02/10/2026, demande de Kevin)
+
+Question de Kevin : « est-ce que ces entreprises ont eu un AO en Guinée ? » — oui, c'est garanti par construction
+(toutes les sources collectées sont des avis guinéens ou ciblant la Guinée). Mais gagner un marché en Guinée
+n'implique pas que l'entreprise soit guinéenne : un marché financé par la Banque mondiale, l'ISDB ou l'EBID est
+presque toujours ouvert à l'appel d'offres international par leurs propres règles. Colonne `firms.origin`
+(migration 057), posée à la main après vérification de **chaque** fiche contre sa source d'origine (jamais devinée
+depuis le seul nom — l'exemple "KPMG GHANA" montre bien qu'un nom à consonance étrangère est parfois guinéen, et
+inversement un nom neutre comme "VIDA" ou "MAISON MERE" peut être une vraie entreprise étrangère/association
+guinéenne).
+
+**16 internationales sur 52** :
+
+| Entreprise | Pays | Source vérifiée |
+|---|---|---|
+| VIDA | Allemagne | API Banque mondiale |
+| GROUPEMENT GOPA WORLDWIDE CONSULTANTS... | Allemagne | API Banque mondiale |
+| GROUPEMENT GEC INTER & GROUPE SAGE-C SARL | Bénin | API Banque mondiale |
+| Groupement Alpha Consult*/2M Consult | Mauritanie | Page ISDB |
+| Groupement CHIALI SERVICES /MTK SERVICES | Algérie | Page ISDB |
+| KPMG GHANA | Ghana | Nom + page EBID |
+| China Road and Bridge Corporation (CRBC) | Chine | Notoriété + page ISDB |
+| China Civil Engineering Construction Corporation (CCECC) | Chine | Notoriété + page ISDB |
+| QG CONSTRUCTION UK LIMITED (QGMI) | Royaume-Uni | PV ARMP (29962) |
+| ODYSSEY ENERGY SOLUTIONS INC | États-Unis | API Banque mondiale |
+| SOCIETE TOMATE | France | API Banque mondiale |
+| MAZARS et Cabinet NIMBACONSEIL | Sénégal | PV ARMP (29896), nationalité du groupement précisée |
+| KAMA SA | Mali | Page ISDB |
+| EMAK-SARL | Mali | Page ISDB |
+| FSE GROUPEMENT | Belgique | Page ISDB |
+| MATIERE SA-IC TRANSPORT | France | Notification AGEROUTE (29998) |
+
+**36 nationales** : toutes les autres fiches publiques, chacune vérifiée avec une adresse guinéenne dans son PV
+ARMP ou le champ `Country` de l'API Banque mondiale (Conakry, Coyah, Boké, Matam, Ratoma, Kaloum...).
+
+Affiché sur la fiche (sous le type) et sur la liste (dans la ligne, juste après le type).
+
 ## Limite connue, pas corrigée
 
 Le cas « BORE » montre qu'un PV d'attribution qui liste plusieurs soumissionnaires (retenu + non retenus) dans un
