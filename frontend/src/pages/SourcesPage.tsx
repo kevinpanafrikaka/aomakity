@@ -318,7 +318,7 @@ export function SourceDetailPage() {
         ← AOM World
       </a>
 
-      <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
+      <section className="mt-3 rounded-xl border border-line bg-white">
         <div className="px-4 pt-4 sm:px-5 sm:pt-5">
           <div className="flex items-center gap-3 sm:gap-4">
             <span className="shrink-0 rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
@@ -370,7 +370,7 @@ export function SourceDetailPage() {
             <span className="inline-flex items-center gap-1"><DownloadsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</strong> téléchargements</span>
           </p>
         </div>
-        <div ref={listRef} className="scroll-mt-16 border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
+        <div ref={listRef} className="scroll-mt-16 rounded-b-xl border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
           <h2 className="font-head text-lg font-bold text-ink" aria-live="polite">
             {!(loading && tenders.length === 0) && <span className="mr-1.5 text-[#4f7a22]">{total}</span>}
             {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
