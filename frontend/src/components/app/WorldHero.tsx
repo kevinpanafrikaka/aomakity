@@ -15,7 +15,7 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
   if (view === "entreprises") {
     if (!firms) return "Chargement de l'annuaire…";
     const repeat = firms.filter((f) => f.awards_count > 1).length;
-    return `${plural(firms.length, "entreprise", "entreprises")} ayant remporté un marché public, dont ${repeat} plusieurs fois. D'après les avis d'attribution publiés — chaque fiche est vérifiée avant d'apparaître ici.`;
+    return `${plural(firms.length, "entreprise", "entreprises")} ayant remporté un marché public, dont ${repeat} plusieurs fois. Touche-en une pour voir les marchés qu'elle a remportés.`;
   }
   if (!sources || !buyers) return "Chargement de l'annuaire…";
   if (view === "sources") {

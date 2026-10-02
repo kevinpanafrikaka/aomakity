@@ -58,7 +58,7 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
   const [fetched, setFirms] = useState<FirmProfile[] | null>(null);
   const firms = fetched ?? preloaded;
   const [error, setError] = useState(false);
-  const [kind, setKind] = useState<string>(""); // "" = tous les types
+  const [kind, setKind] = useState<string>("entreprise"); // « Entreprises » est le filtre par défaut, comme « Publics » sur Émetteurs
   useEffect(() => {
     if (preloaded) return;
     fetchFirms().then(setFirms).catch(() => setError(true));
@@ -86,7 +86,7 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
             <button
               key={value}
               type="button"
-              onClick={() => setKind((k) => (k === value ? "" : value))}
+              onClick={() => setKind(value)}
               aria-pressed={!needle && kind === value}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
                 !needle && kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
