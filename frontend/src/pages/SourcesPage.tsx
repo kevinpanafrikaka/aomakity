@@ -321,6 +321,18 @@ export function SourceDetailPage() {
           </div>
           <div className="mt-3 flex items-center gap-2 sm:hidden">{actions(true)}</div>
         </div>
+        <div className="px-4 pt-3 sm:px-5">
+          {source.description && (
+            <>
+              <p className={`text-[15px] leading-relaxed text-ink-soft ${moreAbout ? "" : "line-clamp-3"}`}>{source.description}</p>
+              {source.description.length > 180 && (
+                <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-[#4f7a22] hover:underline">
+                  {moreAbout ? "Voir moins" : "… Voir plus"}
+                </button>
+              )}
+            </>
+          )}
+        </div>
         <div className="mt-4 grid grid-cols-3 divide-x divide-line border-t border-line">
           {[
             { v: source.tender_count, l: "AO en cours", accent: true },
@@ -333,18 +345,7 @@ export function SourceDetailPage() {
             </div>
           ))}
         </div>
-        <div className="border-t border-line px-4 py-3 sm:px-5">
-          {source.description && (
-            <>
-              <p className={`text-[15px] leading-relaxed text-ink-soft ${moreAbout ? "" : "line-clamp-3"}`}>{source.description}</p>
-              {source.description.length > 180 && (
-                <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-[#4f7a22] hover:underline">
-                  {moreAbout ? "Voir moins" : "… Voir plus"}
-                </button>
-              )}
-            </>
-          )}
-          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[13px] text-ink-soft">
+          <div className="border-t border-line px-4 py-3 sm:px-5"><p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-soft">
             <span>Dernier AO : <strong className="text-ink">{latest && source.tender_count > 0 ? latest.replace(/^il y a /, "il y a ") : "–"}</strong></span>
             <span>Vérifiée : <strong className="text-ink">{checked ?? "–"}</strong></span>
             <span className="inline-flex items-center gap-1"><ViewsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_views >= MIN_COUNT_DISPLAY ? source.total_views : "–"}</strong> vues</span>
