@@ -13,7 +13,7 @@ const LINK_VIEWS: Array<{ id: Exclude<WorldView, "mes-sources">; label: string; 
 const pill = (active: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold ${active ? "bg-ink text-white" : "bg-[#f0f3ee] text-ink-soft hover:text-ink"}`;
 
-export default function WorldHeader({ active, onMySources, compact = false }: { active: WorldView; onMySources: () => void; compact?: boolean }) {
+export default function WorldHeader({ active, compact = false }: { active: WorldView; onMySources?: () => void; compact?: boolean }) {
   return (
     <section className="mb-4 rounded-xl border border-line bg-white p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5">
       <div className="flex items-center gap-3">
@@ -32,21 +32,10 @@ export default function WorldHeader({ active, onMySources, compact = false }: { 
             <a key={id} href={`/app/monde/${id}`} aria-current={on ? "page" : undefined} className={pill(on)}>
               <Icon className="h-4 w-4" aria-hidden="true" />
               {label}
-              {id === "entreprises" && <span className="rounded-full bg-lime/20 px-2 py-0.5 text-[11px] font-bold text-[#4f7a22]">bientôt</span>}
             </a>
           );
         })}
       </nav>
-      {(active === "sources" || active === "mes-sources") && (
-        <div className="mt-3 inline-flex rounded-full bg-[#f0f3ee] p-1 text-sm font-bold">
-          <a href="/app/monde/sources" className={`inline-flex min-h-9 items-center rounded-full px-4 ${active === "sources" ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
-            Toutes les sources
-          </a>
-          <button type="button" onClick={onMySources} className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 ${active === "mes-sources" ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
-            Mes sources
-          </button>
-        </div>
-      )}
     </section>
   );
 }
