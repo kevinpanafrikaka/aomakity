@@ -92,7 +92,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
 
   function row(source: SourceProfile, rank: number | null) {
     const isFollowed = followed[source.slug] ?? source.following ?? false;
-    const fresh = ago(source.last_success_at);
+    const fresh = ago(source.latest_at); // dernier avis arrivé chez AOMakity (et non la dernière vérification du site)
     return (
       <li key={source.slug} className="flex items-center gap-2 rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
         <a href={`/sources/${source.slug}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
@@ -105,7 +105,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
             </span>
             <span className="block truncate text-[13px] text-ink-soft">
               <strong className="text-ink">{source.tender_count}</strong> {source.tender_count > 1 ? "AO ouverts" : "AO ouvert"}
-              {fresh && ` · ${fresh}`}
+              {fresh && source.tender_count > 0 && ` · dernier ${fresh}`}
             </span>
           </span>
         </a>
@@ -136,7 +136,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
       {sources && shown.length === 0 && <p className="mt-6 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune source ne correspond à « {query.trim()} ».</p>}
-      <ul className="mt-4 space-y-2">{shown.map((s, i) => row(s, s.tender_count > 0 ? i + 1 : null))}</ul>
+      <ul className="mt-4 space-y-2">{shown.map((s, i) => row(s, i + 1))}</ul>
     </Shell>
   );
 }
