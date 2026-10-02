@@ -12,6 +12,7 @@ export interface HeroTile {
   key: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   value: number | undefined;
+  valueText?: string; // remplace le nombre (ex. « Bientôt »)
   label: string; // libellé complet (ordinateur)
   short: string; // libellé court (téléphone)
   active: boolean;
@@ -35,7 +36,7 @@ export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
               tile.active ? "border-lime ring-2 ring-lime/30" : tile.urgent ? "border-red-200" : "border-line"
             }`}
           >
-            <span className={`font-head text-base font-bold leading-none sm:text-xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.value ?? "–"}</span>
+            <span className={`font-head text-base font-bold leading-none sm:text-xl ${tile.urgent ? "text-red-700" : "text-ink"}`}>{tile.valueText ?? tile.value ?? "–"}</span>
             <span className="min-w-0 truncate text-[12px] font-semibold leading-tight text-ink-soft max-[380px]:text-[11px] sm:text-xs">
               <span className="sm:hidden">{tile.short}</span>
               <span className="hidden sm:inline">{tile.label}</span>
