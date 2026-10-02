@@ -104,7 +104,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
               {source.verified === 1 && <VerifiedBadge />}
             </span>
             <span className="block truncate text-[13px] text-ink-soft">
-              <strong className="text-ink">{source.tender_count}</strong> {source.tender_count > 1 ? "AO ouverts" : "AO ouvert"}
+              <strong className="text-ink">{source.tender_count}</strong> AO en cours
               {fresh && source.tender_count > 0 && ` · dernier ${fresh}`}
             </span>
           </span>
