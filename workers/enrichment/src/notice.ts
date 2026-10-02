@@ -54,6 +54,8 @@ function str(value: unknown, max = 300): string | null {
   if (typeof value !== "string") return null;
   const v = value.replace(/\s+/g, " ").trim();
   if (!v || /^(null|non pr[ée]cis[ée]e?|n\/a|inconnu)$/i.test(v) || /\[.*\]/.test(v)) return null;
+  // Morceaux de consigne recopiés par le modèle (« n'invente rien »), ou mention générique sans organisme précis.
+  if (/invente|organisation qui|ou null|pays membres de la bid/i.test(v)) return null;
   return v.slice(0, max);
 }
 
