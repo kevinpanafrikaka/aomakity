@@ -96,9 +96,20 @@ Corporation, QG Construction UK Limited (QGMI), Odyssey Energy Solutions, Socié
 EMAK-SARL, Groupement GOPA Worldwide Consultants, Groupement GEC Inter & Groupe Sage-C SARL (logo de GEC Inter,
 membre principal), Mazars et Cabinet Nimbaconseil (logo du groupe Forvis Mazars après fusion). **5 sans résultat**
 (aucune présence web fiable trouvée) : VIDA, Alpha Consult/2M Consult, Groupement Chiali/MTK Services, FSE
-Groupement, Kama SA — gardent leur cercle à initiales colorées. Les ~36 entreprises guinéennes n'ont pas été
-cherchées : très peu de chances d'avoir un logo en ligne (adresse Gmail, pas de site), pas fait pour ne pas chercher
-dans le vide.
+Groupement, Kama SA — gardent leur cercle à initiales colorées.
+
+**Les 36 guinéennes cherchées aussi (02/10/2026, demande de Kevin)** : seulement **4 trouvés** (taux de réussite
+~11 %, contre ~69 % pour les internationales — confirme l'attente : la plupart de ces petites entreprises n'ont
+qu'une adresse Gmail, pas de site). Trouvés et vérifiés :
+- **AFRICA GERMANY S.A** — logo sur son propre site `africa-germany.com`.
+- **FIDEC IMPRIMERIE** et **SOGEFEL Sarl** — logos déposés par l'entreprise elle-même sur sa fiche Go Africa Online
+  (annuaire d'entreprises guinéen).
+- **GUICOPRES-BTP** — logo du Groupe Guicopres (dont Guicopres-BTP est la filiale bâtiment/travaux publics), trouvé
+  sur `groupe-guicopres.com`.
+
+Les 32 autres n'ont donné aucun résultat exploitable malgré la recherche individuelle de chacune : pas de site, pas
+de fiche d'annuaire avec logo, souvent aucune trace en ligne au-delà du PV d'attribution lui-même. Gardent leur
+cercle à initiales colorées.
 
 ## Limite connue, pas corrigée
 
