@@ -96,9 +96,9 @@ export default function ProjetsPage() {
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> AOMakity World
       </a>
       <section className="rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white p-4 sm:p-5">
-        <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">Projets en Guinée</h1>
+        <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">Projets à venir</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
-          Les projets de l'ONU et des grands bailleurs (Banque mondiale, Banque africaine de développement, Gavi…). Ce sont des projets, pas des appels d'offres : ils
+          Les projets de l'ONU et des grands bailleurs en Guinée (Banque mondiale, Banque africaine de développement, Gavi…). Ce sont des projets, pas des appels d'offres : ils
           montrent ce qui se prépare et se finance, pour anticiper les futurs marchés.
         </p>
         <label className="relative mt-4 block">

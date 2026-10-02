@@ -154,9 +154,9 @@ export default function WorldHome({ query }: { query: string }) {
             <Landmark className="h-6 w-6" aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-head text-lg font-bold text-ink">Projets de l'ONU et des bailleurs en Guinée</span>
+            <span className="block font-head text-lg font-bold text-ink">Projets à venir</span>
             <span className="block text-[15px] text-ink-soft">
-              {projects.total} projets en cours ou à venir, de {projects.publishers} organismes : anticipe les futurs marchés.
+              {projects.total} projets de l'ONU et des grands bailleurs en Guinée, de {projects.publishers} organismes : anticipe les futurs marchés.
             </span>
           </span>
           <ArrowRight className="h-5 w-5 shrink-0 text-ink-soft group-hover:text-ink" aria-hidden="true" />
