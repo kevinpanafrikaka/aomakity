@@ -211,12 +211,14 @@ export default function TenderItem({
   tender,
   source,
   alsoSources = [],
+  publishedBy = [],
   onFollowChange,
   onSaveChange,
 }: {
   tender: TenderCard;
   source?: SourceProfile;
   alsoSources?: SourceProfile[]; // autres sources du même avis : « JAO Guinée & O'boulot »
+  publishedBy?: SourceProfile[]; // page d'une source (sans en-tête de source) : les autres sources qui ont publié le même avis
   onSaveChange?: (tenderId: string, saved: boolean) => void; // la liste des favoris en tient compte (annulation possible)
   onFollowChange?: (slug: string, following: boolean) => void; // le parent met à jour toutes les cartes de la même source
 }) {
@@ -254,6 +256,19 @@ export default function TenderItem({
   return (
     <article ref={ref} className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
       <div className="px-4 pt-3 sm:px-5">
+        {!source && publishedBy.length > 0 && (
+          <p className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-soft">
+            Aussi publié par
+            {publishedBy.slice(0, 3).map((other) => (
+              <a key={other.slug} href={`/sources/${other.slug}`} className="inline-flex items-center gap-1 rounded-full bg-[#f3f6ef] py-0.5 pl-0.5 pr-2 font-bold text-ink hover:underline">
+                <SourceAvatar source={other} size={20} />
+                {other.name}
+                {other.verified === 1 && <VerifiedBadge />}
+              </a>
+            ))}
+            {publishedBy.length > 3 && <span className="font-bold">+{publishedBy.length - 3}</span>}
+          </p>
+        )}
         <div className="flex items-center gap-3">
           {source && (
             <div className="flex shrink-0 items-center">

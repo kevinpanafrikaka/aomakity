@@ -235,6 +235,16 @@ export function SourceDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source?.slug, filters]);
 
+  const [allSources, setAllSources] = useState<Map<string, SourceProfile>>(new Map());
+  useEffect(() => {
+    fetchSources().then((all) => setAllSources(new Map(all.map((s) => [s.id, s])))).catch(() => undefined);
+  }, []);
+  // Autres sources ayant publié le même avis que celui de cette page (carte conservée d'une autre source, ou doublon masqué).
+  const otherSources = (tender: TenderCard): SourceProfile[] =>
+    [tender.source, ...(tender.also_sources ? tender.also_sources.split(",") : [])]
+      .filter((id) => id !== source?.id)
+      .map((id) => allSources.get(id))
+      .filter((s): s is SourceProfile => !!s);
   const [shareOpen, setShareOpen] = useState(false);
   const closeShare = useCallback(() => setShareOpen(false), []);
 
@@ -354,7 +364,7 @@ export function SourceDetailPage() {
 
       <div className="mt-4 space-y-4">
         {tenders.map((tender) => (
-          <TenderItem key={tender.id} tender={tender} />
+          <TenderItem key={tender.id} tender={tender} publishedBy={otherSources(tender)} />
         ))}
       </div>
       {!loading && !error && tenders.length === 0 && <p className="rounded-xl border border-line bg-white p-5 text-ink-soft">Aucun appel d'offres en cours pour ces critères.</p>}
