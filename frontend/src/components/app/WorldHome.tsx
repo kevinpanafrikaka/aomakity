@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ArrowRight, Building2, Landmark, Rss, Search, Store, X } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
 import VerifiedBadge from "../icons/VerifiedBadge";
-import { fetchBuyers, fetchProjects, fetchSources, type BuyerProfile, type SourceProfile } from "../../lib/api";
+import type { WorldData } from "../../lib/useWorldData";
 
 // Accueil d'AOMakity World (02/10/2026) : recherche unique dans l'annuaire, trois grandes portes (Sources, Émetteurs, Entreprises)
 // avec leurs chiffres, puis les sources et les émetteurs les plus actifs.
@@ -51,17 +51,8 @@ function Stack({ items }: { items: Array<Hit["avatar"]> }) {
   );
 }
 
-export default function WorldHome({ query }: { query: string }) {
-  const [sources, setSources] = useState<SourceProfile[] | null>(null);
-  const [buyers, setBuyers] = useState<BuyerProfile[] | null>(null);
-  const [error, setError] = useState(false);
-  const [projects, setProjects] = useState<{ total: number; publishers: number } | null>(null);
-
-  useEffect(() => {
-    fetchProjects({}).then((r) => setProjects({ total: r.pagination.total, publishers: r.publishers.length })).catch(() => undefined);
-    fetchSources().then(setSources).catch(() => setError(true));
-    fetchBuyers().then(setBuyers).catch(() => setError(true));
-  }, []);
+export default function WorldHome({ query, data }: { query: string; data: WorldData }) {
+  const { sources, buyers, projects, error } = data;
 
   const hits = useMemo<Hit[]>(() => {
     const q = strip(query.trim());

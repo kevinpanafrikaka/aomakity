@@ -13,6 +13,22 @@ const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; lab
 const pill = (active: boolean) =>
   `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold ${active ? "bg-ink text-white" : "bg-[#f0f3ee] text-ink-soft hover:text-ink"}`;
 
+export function WorldNav({ active }: { active: WorldView }) {
+  return (
+    <nav aria-label="AOMakity World" className="-mb-1 mt-4 flex gap-1 overflow-x-auto">
+      {LINK_VIEWS.map(({ id, label, Icon }) => {
+        const on = active === id || (id === "sources" && active === "mes-sources");
+        return (
+          <a key={id} href={`/app/monde/${id}`} aria-current={on ? "page" : undefined} className={pill(on)}>
+            <Icon className="h-4 w-4" aria-hidden="true" />
+            {label}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
 export default function WorldHeader({ active, compact = false, children }: { active: WorldView; onMySources?: () => void; compact?: boolean; children?: React.ReactNode }) {
   return (
     <section className={`mb-4 rounded-xl border border-line p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5 ${active === "accueil" ? "bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white" : "bg-white"}`}>
@@ -25,17 +41,7 @@ export default function WorldHeader({ active, compact = false, children }: { act
           {!compact && <p className="mt-0.5 text-[15px] text-ink-soft">L'annuaire du marché guinéen : sources, émetteurs et entreprises.</p>}
         </div>
       </div>
-      <nav aria-label="AOMakity World" className="-mb-1 mt-4 flex gap-1 overflow-x-auto">
-        {LINK_VIEWS.map(({ id, label, Icon }) => {
-          const on = active === id || (id === "sources" && active === "mes-sources");
-          return (
-            <a key={id} href={`/app/monde/${id}`} aria-current={on ? "page" : undefined} className={pill(on)}>
-              <Icon className="h-4 w-4" aria-hidden="true" />
-              {label}
-            </a>
-          );
-        })}
-      </nav>
+      <WorldNav active={active} />
       {children}
     </section>
   );
