@@ -1,6 +1,6 @@
 import { Building2, Globe, Rss, Store } from "lucide-react";
 
-// En-tête d'AOMakity World (01/10/2026) : titre + onglets. « Mes sources » (le fil des sources suivies) y est rangé avec les annuaires.
+// En-tête d'AOMakity World (01/10/2026) : titre + onglets. Trois boutons : Sources, Acheteurs, Entreprises. « Mes sources » (le fil des sources suivies) est un interrupteur dans Sources.
 // « Mes sources » est un état de l'accueil (pas une adresse) : son onglet est un bouton ; les trois autres sont des adresses /app/monde/...
 export type WorldView = "mes-sources" | "sources" | "acheteurs" | "entreprises";
 
@@ -26,18 +26,27 @@ export default function WorldHeader({ active, onMySources, compact = false }: { 
         </div>
       </div>
       <nav aria-label="AOMakity World" className="-mb-1 mt-4 flex gap-1 overflow-x-auto">
-        <button type="button" onClick={onMySources} aria-current={active === "mes-sources" ? "page" : undefined} className={`cursor-pointer ${pill(active === "mes-sources")}`}>
-          <Rss className="h-4 w-4" aria-hidden="true" />
-          Mes sources
-        </button>
-        {LINK_VIEWS.map(({ id, label, Icon }) => (
-          <a key={id} href={`/app/monde/${id}`} aria-current={active === id ? "page" : undefined} className={pill(active === id)}>
-            <Icon className="h-4 w-4" aria-hidden="true" />
-            {label}
-            {id === "entreprises" && <span className="rounded-full bg-lime/20 px-2 py-0.5 text-[11px] font-bold text-[#4f7a22]">bientôt</span>}
-          </a>
-        ))}
+        {LINK_VIEWS.map(({ id, label, Icon }) => {
+          const on = active === id || (id === "sources" && active === "mes-sources");
+          return (
+            <a key={id} href={`/app/monde/${id}`} aria-current={on ? "page" : undefined} className={pill(on)}>
+              <Icon className="h-4 w-4" aria-hidden="true" />
+              {label}
+              {id === "entreprises" && <span className="rounded-full bg-lime/20 px-2 py-0.5 text-[11px] font-bold text-[#4f7a22]">bientôt</span>}
+            </a>
+          );
+        })}
       </nav>
+      {(active === "sources" || active === "mes-sources") && (
+        <div className="mt-3 inline-flex rounded-full bg-[#f0f3ee] p-1 text-sm font-bold">
+          <a href="/app/monde/sources" className={`inline-flex min-h-9 items-center rounded-full px-4 ${active === "sources" ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
+            Toutes les sources
+          </a>
+          <button type="button" onClick={onMySources} className={`inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 ${active === "mes-sources" ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:text-ink"}`}>
+            Mes sources
+          </button>
+        </div>
+      )}
     </section>
   );
 }
