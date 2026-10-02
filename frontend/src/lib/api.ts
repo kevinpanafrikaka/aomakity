@@ -346,6 +346,7 @@ export interface SourceProfile {
   tender_count: number;
   latest_at: string | null;
   follower_count: number;
+  closed_count?: number; // AO de la source déjà clôturés (historique)
   total_views: number;
   total_downloads: number;
   following?: boolean; // présent seulement quand l'utilisateur est connecté

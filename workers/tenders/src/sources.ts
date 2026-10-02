@@ -7,6 +7,7 @@ import type { AuthedUser, Env } from "./types";
 const PROFILE_FIELDS = `s.id, s.slug, s.name, s.description, s.url, s.accent_color, s.initials, s.managed_by,
   s.verified, s.logo_url, s.last_success_at, COALESCE(t.n, 0) AS tender_count, t.latest AS latest_at,
   (SELECT COUNT(*) FROM source_follows f WHERE f.source_id = s.id) AS follower_count,
+  (SELECT COUNT(*) FROM tenders c WHERE c.source = s.id AND c.status = 'active' AND NOT ((c.deadline_at IS NULL AND (c.published_at IS NULL OR date(c.published_at) >= date('now', '-90 days'))) OR date(c.deadline_at) >= date('now'))) AS closed_count,
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'view') AS total_views,
   (SELECT COUNT(*) FROM tender_events e JOIN tenders x ON x.id = e.tender_id WHERE x.source = s.id AND e.kind = 'download') AS total_downloads`;
 

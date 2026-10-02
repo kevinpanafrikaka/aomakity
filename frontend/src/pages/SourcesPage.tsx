@@ -335,9 +335,9 @@ export function SourceDetailPage() {
         </div>
         <div className="mt-4 grid grid-cols-3 divide-x divide-line border-t border-line">
           {[
-            { v: source.tender_count, l: "AO en cours", accent: true },
+            { v: week ?? "–", l: "cette semaine", accent: true },
             { v: followers, l: followers > 1 ? "abonnés" : "abonné", accent: false },
-            { v: week ?? "–", l: "cette semaine", accent: false },
+            { v: source.closed_count ?? "–", l: source.closed_count === 1 ? "clôturé" : "clôturés", accent: false },
           ].map((x) => (
             <div key={x.l} className="px-2 py-3 text-center">
               <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-[#4f7a22]" : "text-ink"}`}>{x.v}</p>

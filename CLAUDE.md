@@ -473,3 +473,5 @@ API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /b
 **Page d'une source : compteur devant le titre (02/10/2026, Kevin)** : le total de la liste s'affiche devant le titre (« 44 Appels d'offres disponibles », chiffre en vert, singulier à 1) ; la ligne « N appels d'offres » sous les filtres est supprimée.
 
 **Page d'une source : lien de retour renommé (02/10/2026, Kevin)** : « ← Sources » devient « ← AOM World » (même destination : la liste des sources, `/app/monde/sources`, qui est la vue par défaut d'AOM World).
+
+**Page d'une source : bande de chiffres sans doublon (02/10/2026, Kevin, option 1)** : « AO en cours » (doublon du total devant « Appels d'offres disponibles ») est remplacé par **clôturés** (`closed_count` dans `GET /tenders/sources[/:slug]`, `workers/tenders/src/sources.ts` : AO `active` de la source dont la date limite est passée ou qui ont plus de 90 jours sans date). Bande = cette semaine (vert) · abonnés · clôturés. Le total « N Appels d'offres disponibles » suit les filtres.
