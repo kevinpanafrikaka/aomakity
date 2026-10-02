@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Bookmark, Globe, House, LogOut, Search, Trophy, User, X, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
@@ -134,6 +134,7 @@ export default function AppLayout({
           <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
             {[
               { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+              { label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
               { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
@@ -264,7 +265,8 @@ export default function AppLayout({
               </a>
             </li>
             {shortcuts.map(({ tab: value, label, Icon }) => (
-              <li key={value}>
+              <Fragment key={value}>
+              <li>
                 <button
                   type="button"
                   onClick={() => onTab(value)}
@@ -277,6 +279,14 @@ export default function AppLayout({
                   {label}
                 </button>
               </li>
+              {value === "pour-toi" && (
+              <li>
+              <a href="/app/monde" aria-current={inWorld ? "page" : undefined} className={pageLink(inWorld)}>
+                <Globe className="h-5 w-5 text-lime" aria-hidden="true" /> AOM World
+              </a>
+            </li>
+              )}
+              </Fragment>
             ))}
             {me.plan === "entreprise" && (
               <li className="pt-2">
@@ -285,11 +295,6 @@ export default function AppLayout({
                 </a>
               </li>
             )}
-            <li>
-              <a href="/app/monde" aria-current={inWorld ? "page" : undefined} className={pageLink(inWorld)}>
-                <Globe className="h-5 w-5 text-lime" aria-hidden="true" /> AOM World
-              </a>
-            </li>
             <li>
               <a href="/app/alertes" aria-current={section === "alertes" ? "page" : undefined} className={pageLink(section === "alertes")}>
                 <Bell className="h-5 w-5 text-lime" aria-hidden="true" /> Mes alertes
