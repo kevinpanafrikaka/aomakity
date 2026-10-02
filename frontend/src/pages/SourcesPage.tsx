@@ -278,19 +278,10 @@ export function SourceDetailPage() {
       </a>
 
       <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
-        <div className="relative h-20 overflow-hidden bg-gradient-to-br from-[#dcecc2] via-[#eef6e0] to-white sm:h-24" aria-hidden="true">
-          <svg className="absolute -right-10 -top-16 h-52 w-52 text-lime/50" viewBox="0 0 200 200" fill="none" stroke="currentColor" strokeWidth="1.2">
-            <circle cx="100" cy="100" r="95" />
-            <circle cx="100" cy="100" r="70" />
-            <circle cx="100" cy="100" r="45" />
-            <ellipse cx="100" cy="100" rx="95" ry="38" />
-            <ellipse cx="100" cy="100" rx="38" ry="95" />
-          </svg>
-        </div>
-        <div className="px-4 pb-4 sm:px-5">
-          <div className="-mt-9 flex items-end gap-3">
+        <div className="px-4 py-4 sm:px-5">
+          <div className="flex items-end gap-3">
             <span className="rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
-              <SourceAvatar source={source} size={72} />
+              <SourceAvatar source={source} size={64} />
             </span>
           </div>
           <h1 className="mt-2 flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
