@@ -764,7 +764,7 @@ export interface BuyerProfile {
   id: string;
   slug: string;
   name: string;
-  kind: "public" | "international" | "prive";
+  kind: "public" | "bailleur" | "ong" | "prive";
   description: string | null;
   website: string | null;
   accent_color: string | null;

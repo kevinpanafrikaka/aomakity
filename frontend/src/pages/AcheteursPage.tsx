@@ -23,7 +23,8 @@ import {
 const PAGE_SIZE = 10;
 const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
   public: "Institution publique",
-  international: "Organisation internationale ou ONG",
+  bailleur: "Bailleur de fonds",
+  ong: "ONG ou association",
   prive: "Entreprise privée",
 };
 
