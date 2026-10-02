@@ -52,6 +52,7 @@ function deadlineTag(deadline?: string): { text: string; urgent: boolean } | nul
 
 export default function NotificationsPanel({
   plan,
+  query = "",
   sourceById,
   sourceNews,
   onOpenSources,
@@ -61,6 +62,7 @@ export default function NotificationsPanel({
   onOpened,
 }: {
   plan: "free" | "pro" | "entreprise";
+  query?: string; // recherche de la barre du haut : filtre sur le titre et le texte
   sourceById: Map<string, SourceProfile>;
   sourceNews: number; // nouveaux AO dans les sources suivies (pastille historique de la cloche)
   onOpenSources: () => void;
@@ -227,7 +229,8 @@ export default function NotificationsPanel({
 
       {(() => {
         const active = FILTERS.find((f) => f.key === filter) ?? FILTERS[0]!;
-        const shown = (items ?? []).filter(active.test);
+        const needle = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const shown = (items ?? []).filter(active.test).filter((i) => needle.length < 2 || `${i.title} ${i.body ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(needle));
         const groups: Array<{ label: string; list: InboxItem[] }> = [];
         for (const item of shown) {
           const label = dayGroup(item.createdAt);

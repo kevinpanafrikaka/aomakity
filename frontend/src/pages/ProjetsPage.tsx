@@ -50,8 +50,9 @@ function ProjectCard({ project }: { project: DevProject }) {
   );
 }
 
-export default function ProjetsPage() {
-  const [q, setQ] = useState("");
+export default function ProjetsPage({ query }: { query?: string }) {
+  const [own, setQ] = useState("");
+  const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
   const [data, setData] = useState<ProjectsResult | null>(null);
@@ -101,17 +102,17 @@ export default function ProjetsPage() {
           Les projets de l'ONU et des grands bailleurs en Guinée (Banque mondiale, Banque africaine de développement, Gavi…). Ce sont des projets, pas des appels d'offres : ils
           montrent ce qui se prépare et se finance, pour anticiper les futurs marchés.
         </p>
-        <label className="relative mt-4 block">
+        {query === undefined && <label className="relative mt-4 block">
           <span className="sr-only">Rechercher un projet</span>
           <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
           <input
             type="search"
-            value={q}
+            value={own}
             onChange={(event) => setQ(event.target.value)}
             placeholder="Rechercher un projet (santé, eau, route, éducation…)"
             className="min-h-12 w-full rounded-full border border-line bg-white pl-12 pr-4 text-[16px] text-ink shadow-sm placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
           />
-        </label>
+        </label>}
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <select aria-label="Organisme" value={publisher} onChange={(event) => setPublisher(event.target.value)} className={select}>
             <option value="">Tous les organismes</option>

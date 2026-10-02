@@ -93,10 +93,10 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
   return { q, setQ: (v: string) => { setPage(1); setQ(v); }, sector, setSector: (v: string) => { setPage(1); setSector(v); }, items, total, loading, error, denied, more: () => setPage((p) => p + 1) };
 }
 
-function Filters({ q, setQ, sector, setSector, placeholder }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string }) {
+function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string; hideSearch?: boolean }) {
   return (
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-      <label className="relative flex-1">
+      {!hideSearch && <label className="relative flex-1">
         <span className="sr-only">Rechercher</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
         <input
@@ -106,7 +106,7 @@ function Filters({ q, setQ, sector, setSector, placeholder }: { q: string; setQ:
           placeholder={placeholder}
           className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
         />
-      </label>
+      </label>}
       <select value={sector} onChange={(event) => setSector(event.target.value)} aria-label="Secteur" className="h-11 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
         <option value="">Tous les secteurs</option>
         {SECTORS.map((s) => (
@@ -152,8 +152,13 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
   );
 }
 
-export function ResultatsPage() {
+export function ResultatsPage({ query }: { query?: string }) {
   const s = useInsights<AwardItem>(fetchAwards);
+  const setQ = s.setQ;
+  useEffect(() => {
+    if (query !== undefined) setQ(query.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
   if (s.denied) {
     return (
       <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
@@ -163,7 +168,7 @@ export function ResultatsPage() {
   }
   return (
     <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" />
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {
           const amount = formatAmount(a.amount, a.currency);

@@ -27,7 +27,7 @@ export function MondePage({ onMySources, query }: { onMySources: () => void; que
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const data = useWorldData();
-  if (last === "projets") return <ProjetsPage />;
+  if (last === "projets") return <ProjetsPage query={query} />;
 
   return (
     <div className="pb-6">

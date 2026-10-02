@@ -371,7 +371,7 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
-        if (section === "monde") setSearch("");
+        if (section === "monde" || section === "resultats" || tab === "notifications") setSearch("");
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
@@ -380,7 +380,7 @@ export default function AppPage() {
       }}
       search={search}
       onSearch={(value) => {
-        if (section && section !== "monde") navigate("/app");
+        if (section && section !== "monde" && section !== "resultats") navigate("/app");
         setSearch(value);
       }}
       onLogout={handleLogout}
@@ -414,7 +414,7 @@ export default function AppPage() {
             <Route path="sources/:slug" element={<SourceDetailPage />} />
             <Route path="acheteurs" element={<BuyersListPage />} />
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
-            <Route path="resultats" element={<ResultatsPage />} />
+            <Route path="resultats" element={<ResultatsPage query={search} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
@@ -423,6 +423,7 @@ export default function AppPage() {
       ) : tab === "notifications" ? (
         <NotificationsPanel
           plan={me.plan}
+          query={search}
           sourceById={sourceById}
           sourceNews={sourceNews}
           onOpenSources={() => setTab("mes-sources")}

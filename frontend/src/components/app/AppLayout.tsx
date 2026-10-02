@@ -230,7 +230,7 @@ export default function AppLayout({
                     setSearchOpen(false);
                   }
                 }}
-                placeholder={section === "monde" ? "Rechercher une source ou un émetteur" : "Rechercher un appel d'offres"}
+                placeholder={section === "monde" ? "Rechercher une source ou un émetteur" : section === "resultats" ? "Rechercher une attribution" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
                 className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
             </label>
