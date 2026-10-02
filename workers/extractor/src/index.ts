@@ -10,6 +10,7 @@ import { parsePubGuinee } from "./parse/pubguinee";
 import { parseGuineeJobs } from "./parse/guineejobs";
 import { parseEnabel } from "./parse/enabel";
 import { parseEcowas } from "./parse/ecowas";
+import { parseIsdb } from "./parse/isdb";
 import { parseWorldBank } from "./parse/worldbank";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
@@ -26,6 +27,7 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_guineejobs: parseGuineeJobs,
   src_enabel: parseEnabel,
   src_ecowas: parseEcowas,
+  src_isdb: parseIsdb,
   src_worldbank: parseWorldBank,
 };
 
