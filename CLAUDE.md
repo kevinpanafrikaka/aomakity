@@ -461,3 +461,5 @@ API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /b
 **Page d'une source : bande verte supprimée (02/10/2026, Kevin, option 2)** : plus de bandeau décoratif ni d'anneaux ; le logo (64 px) et le nom sont en haut de la carte, qui est plus compacte.
 
 **Page d'une source, disposition refaite (02/10/2026, Kevin : « pas de format bouton pour les stats, sois créatif »)** : logo (72 px) à gauche, nom + coche + « Source vérifiée · gérée par AOMakity » à droite, boutons Suivre / Visiter / Partager dessous ; les trois chiffres (AO en cours en vert, abonnés, cette semaine) sont une bande de grands chiffres Fraunces séparés par des filets, **sans cadre ni clic** (les filtres restent dans la barre de la liste) ; description, puis une ligne discrète « Dernier AO · Vérifiée · vues · téléchargements ».
+
+**Page d'une source : filtres dans la carte (02/10/2026, Kevin)** : le titre « Appels d'offres de cette source », la ligne Filtres / Trier et le compteur sont le dernier bloc de la carte d'en-tête (fond gris clair, sous la description et les repères) ; les cartes d'AO suivent juste dessous.

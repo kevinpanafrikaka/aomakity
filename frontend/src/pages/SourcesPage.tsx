@@ -339,18 +339,18 @@ export function SourceDetailPage() {
             <span className="inline-flex items-center gap-1"><DownloadsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</strong> téléchargements</span>
           </p>
         </div>
+        <div ref={listRef} className="scroll-mt-16 border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
+          <h2 className="font-head text-lg font-bold text-ink">Appels d'offres de cette source</h2>
+          <div className="mt-2">
+            <FilterBar filters={filters} onChange={setFilters} />
+          </div>
+          <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
+            {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
+          </p>
+        </div>
       </section>
 
-      <div ref={listRef} className="mt-5 scroll-mt-16">
-        <h2 className="font-head text-xl font-bold text-ink">Appels d'offres de cette source</h2>
-        <div className="mt-2">
-          <FilterBar filters={filters} onChange={setFilters} />
-        </div>
-        <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
-          {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
-        </p>
-      </div>
-      <div className="mt-3 space-y-4">
+      <div className="mt-4 space-y-4">
         {tenders.map((tender) => (
           <TenderItem key={tender.id} tender={tender} />
         ))}
