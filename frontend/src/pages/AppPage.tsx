@@ -57,6 +57,7 @@ function DayIcon({ hour }: { hour: number }) {
 export default function AppPage() {
   const navigate = useNavigate();
   const { pathname, search: locationSearch } = useLocation();
+  const [sharedTender, setSharedTender] = useState<TenderCard | null | undefined>(undefined); // AO ouvert par un lien partagé (/ao/:id) ; null = introuvable
   const [openNotif, setOpenNotif] = useState<string | null>(null); // notification à ouvrir (clic sur une notification de l'appareil)
   const section = sectionOf(pathname);
   const [me, setMe] = useState<MyProfile | null>(null);
@@ -112,6 +113,19 @@ export default function AppPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [section]);
+
+  // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
+  useEffect(() => {
+    const id = new URLSearchParams(locationSearch).get("ao");
+    if (!id) return;
+    setTab("pour-toi");
+    setSearch("");
+    setSharedTender(undefined);
+    navigate("/app", { replace: true });
+    fetchTenders(1, 1, undefined, undefined, { ids: [id], includeClosed: true })
+      .then((r) => setSharedTender(r.tenders[0] ?? null))
+      .catch(() => setSharedTender(null));
+  }, [locationSearch, navigate]);
 
   // Clic sur une notification de l'appareil : /app?notif=<id> ouvre la page Notifications sur cette notification.
   useEffect(() => {
@@ -569,6 +583,22 @@ export default function AppPage() {
           <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
             {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
           </p>
+        </div>
+      )}
+
+      {tab === "pour-toi" && !query && sharedTender !== undefined && (
+        <div className="mt-3">
+          <div className="mb-2 flex items-center justify-between gap-2 px-1">
+            <p className="text-sm font-bold text-[#4f7a22]">Appel d'offres partagé avec toi</p>
+            <button type="button" onClick={() => setSharedTender(undefined)} className="cursor-pointer text-sm font-semibold text-ink-soft hover:text-ink">
+              Masquer
+            </button>
+          </div>
+          {sharedTender ? (
+            <TenderItem tender={sharedTender} source={sourceById.get(sharedTender.source)} alsoSources={alsoSourceProfiles(sharedTender, sourceById)} />
+          ) : (
+            <p className="rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-soft">Cet appel d'offres n'est plus disponible, ou le lien est incomplet.</p>
+          )}
         </div>
       )}
 

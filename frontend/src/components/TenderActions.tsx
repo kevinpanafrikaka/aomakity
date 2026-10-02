@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderImagesPdfUrl, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
+import ShareSheet from "./ShareSheet";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
 
 // Compteurs d'interaction : affichés seulement à partir de MIN_COUNT_DISPLAY (2).
@@ -65,45 +66,25 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
 }
 
 export function ShareButton({ tenderId, title, bar = false, count }: { tenderId: string; title: string; bar?: boolean; count?: number }) {
-  const [copied, setCopied] = useState(false);
-
-  async function handleClick() {
-    const url = `${window.location.origin}/ao/${encodeURIComponent(tenderId)}`;
-    const text = `${title}\n${url}`;
-    recordEvent(tenderId, "share");
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title, text: title, url });
-        return;
-      } catch {
-        return; // partage annulé
-      }
-    }
-    // Repli : WhatsApp, le canal le plus utilisé ici ; sinon copie du lien.
-    const opened = window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
-    if (!opened) {
-      try {
-        await navigator.clipboard.writeText(url);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2000);
-      } catch {
-        // rien de plus à tenter
-      }
-    }
-  }
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const url = `${window.location.origin}/ao/${encodeURIComponent(tenderId)}`;
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      aria-label={count === undefined ? undefined : `Partager${count >= MIN_COUNT_DISPLAY ? `, ${count} partages` : ""}`}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
-        bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
-      }`}
-    >
-      <SharesIcon className="h-5 w-5 shrink-0" />
-      {copied ? "Lien copié" : count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={count === undefined ? undefined : `Partager${count >= MIN_COUNT_DISPLAY ? `, ${count} partages` : ""}`}
+        className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
+          bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
+        }`}
+      >
+        <SharesIcon className="h-5 w-5 shrink-0" />
+        {count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
+      </button>
+      <ShareSheet open={open} onClose={close} url={url} title={title} onShared={() => recordEvent(tenderId, "share")} />
+    </>
   );
 }
 

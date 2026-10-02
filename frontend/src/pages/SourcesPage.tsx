@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
+import ShareSheet from "../components/ShareSheet";
 import { ExternalLink, LoaderCircle, Share2 } from "lucide-react";
 import TenderItem from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
@@ -153,7 +154,6 @@ export function SourceDetailPage() {
   const [error, setError] = useState(false);
   const [filters, setFilters] = useState<FeedFilters>(NO_FILTERS);
   const [moreAbout, setMoreAbout] = useState(false);
-  const [shared, setShared] = useState(false);
   const navigate = useNavigate();
   const [following, setFollowing] = useState(false);
   const [followers, setFollowers] = useState(0);
@@ -235,19 +235,8 @@ export function SourceDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source?.slug, filters]);
 
-  async function share() {
-    const url = `${window.location.origin}/sources/${slug}`;
-    try {
-      if (navigator.share) await navigator.share({ title: source?.name ?? "AOMakity", url });
-      else {
-        await navigator.clipboard.writeText(url);
-        setShared(true);
-        setTimeout(() => setShared(false), 2000);
-      }
-    } catch {
-      // partage annulé
-    }
-  }
+  const [shareOpen, setShareOpen] = useState(false);
+  const closeShare = useCallback(() => setShareOpen(false), []);
 
   if (source === null) {
     return (
@@ -286,16 +275,16 @@ export function SourceDetailPage() {
           {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </a>
       )}
-      <button type="button" onClick={() => void share()} aria-label="Partager cette source" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
+      <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette source" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
         <Share2 className="h-4 w-4" aria-hidden="true" />
       </button>
-      {shared && <span className="text-sm font-semibold text-[#4f7a22]">Lien copié</span>}
     </>
   );
   const checked = ago(source.last_success_at);
   const latest = ago(source.latest_at);
   return (
     <Shell>
+      <ShareSheet open={shareOpen} onClose={closeShare} url={`${window.location.origin}/sources/${source.slug}`} title={source.name} text={`${source.name} sur AOMakity`} />
       <a href="/app/monde/sources" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-lime hover:underline">
         ← AOM World
       </a>

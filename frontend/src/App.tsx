@@ -22,6 +22,12 @@ function InApp({ to, children }: { to: string; children: React.ReactNode }) {
   return hasSessionHint() ? <Navigate to={slug ? `${to}/${slug}` : to} replace /> : <>{children}</>;
 }
 
+// Lien d'un appel d'offres partagé : une personne connectée arrive directement sur sa carte, dans le fil « Appels d'offres » ; un visiteur voit la page publique.
+function SharedTender() {
+  const { id = "" } = useParams();
+  return hasSessionHint() ? <Navigate to={`/app?ao=${encodeURIComponent(id)}`} replace /> : <TenderPage />;
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -36,7 +42,7 @@ function App() {
         <Route path="/a-venir" element={<AVenirPage />} />
         <Route path="/acheteurs" element={<InApp to="/app/acheteurs"><BuyersListPage /></InApp>} />
         <Route path="/acheteurs/:slug" element={<InApp to="/app/acheteurs"><BuyerDetailPage /></InApp>} />
-        <Route path="/ao/:id" element={<TenderPage />} />
+        <Route path="/ao/:id" element={<SharedTender />} />
         <Route path="/photos" element={<PhotosPage />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />
