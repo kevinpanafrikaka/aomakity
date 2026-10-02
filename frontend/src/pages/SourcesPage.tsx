@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { ExternalLink, LoaderCircle } from "lucide-react";
+import { ChevronDown, ExternalLink, LoaderCircle } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -42,16 +42,89 @@ function Loading() {
   );
 }
 
+// « il y a 2 h » à partir d'une date SQL UTC (« AAAA-MM-JJ hh:mm:ss »).
+function ago(sql: string | null): string | null {
+  if (!sql) return null;
+  const t = Date.parse(`${sql.replace(" ", "T")}Z`);
+  if (Number.isNaN(t)) return null;
+  const min = Math.max(0, Math.round((Date.now() - t) / 60000));
+  if (min < 2) return "à l'instant";
+  if (min < 60) return `il y a ${min} min`;
+  if (min < 60 * 24) return `il y a ${Math.round(min / 60)} h`;
+  return `il y a ${Math.round(min / 1440)} j`;
+}
+
+// Liste des sources (02/10/2026, demande de Kevin) : lignes compactes classées par nombre d'appels d'offres, bouton « Suivre » sur chaque ligne,
+// sources sans appel d'offres ouvert regroupées dans une section repliable.
 export function SourcesListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: SourceProfile[] | null }) {
   const [fetched, setSources] = useState<SourceProfile[] | null>(null);
   const sources = fetched ?? preloaded;
   const [error, setError] = useState(false);
+  const [followed, setFollowed] = useState<Record<string, boolean>>({});
+  const [showEmpty, setShowEmpty] = useState(false);
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (preloaded) return; // déjà chargées par AOM World : pas de nouvel appel ni de rotation de chargement
     fetchSources().then(setSources).catch(() => setError(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function toggle(slug: string, current: boolean) {
+    setFollowed((m) => ({ ...m, [slug]: !current })); // réponse immédiate, annulée en cas d'échec
+    try {
+      const result = await toggleFollow(slug);
+      if (result === null) {
+        setFollowed((m) => ({ ...m, [slug]: current }));
+        rememberNext("/app/monde/sources");
+        navigate("/inscription");
+        return;
+      }
+      setFollowed((m) => ({ ...m, [slug]: result }));
+    } catch {
+      setFollowed((m) => ({ ...m, [slug]: current }));
+    }
+  }
+
+  const needle = query.trim().length >= 2 ? norm(query.trim()) : "";
+  const shown = [...(sources ?? [])]
+    .sort((a, b) => b.tender_count - a.tender_count || a.name.localeCompare(b.name, "fr"))
+    .filter((s) => !needle || norm(`${s.name} ${s.description ?? ""}`).includes(needle));
+  const active = shown.filter((s) => s.tender_count > 0);
+  const empty = shown.filter((s) => s.tender_count === 0);
+
+  function row(source: SourceProfile, rank: number | null) {
+    const isFollowed = followed[source.slug] ?? source.following ?? false;
+    const fresh = ago(source.last_success_at);
+    return (
+      <li key={source.slug} className="flex items-center gap-2 rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
+        <a href={`/sources/${source.slug}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
+          <span className="w-5 shrink-0 text-center font-head text-sm font-bold text-ink-soft">{rank ?? ""}</span>
+          <SourceAvatar source={source} size={44} />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1 font-bold text-ink">
+              <span className="truncate">{source.name}</span>
+              {source.verified === 1 && <VerifiedBadge />}
+            </span>
+            <span className="block truncate text-[13px] text-ink-soft">
+              <strong className="text-ink">{source.tender_count}</strong> {source.tender_count > 1 ? "AO ouverts" : "AO ouvert"}
+              {fresh && ` · ${fresh}`}
+            </span>
+          </span>
+        </a>
+        <button
+          type="button"
+          onClick={() => void toggle(source.slug, isFollowed)}
+          aria-pressed={isFollowed}
+          className={`min-h-10 shrink-0 cursor-pointer rounded-full px-4 text-sm font-semibold transition-transform active:scale-[0.97] ${
+            isFollowed ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
+          }`}
+        >
+          {isFollowed ? "Suivi ✓" : "Suivre"}
+        </button>
+      </li>
+    );
+  }
 
   return (
     <Shell>
@@ -65,30 +138,17 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
       )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les sources. Réessaie dans un instant.</p>}
       {!sources && !error && <Loading />}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {sources && [...sources].sort((a, b) => b.tender_count - a.tender_count || a.name.localeCompare(b.name, "fr")).filter((s) => query.trim().length < 2 || norm(`${s.name} ${s.description ?? ""}`).includes(norm(query.trim()))).map((source) => (
-          <a
-            key={source.slug}
-            href={`/sources/${source.slug}`}
-            className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] transition-shadow hover:shadow-[0_6px_24px_rgba(22,33,26,0.08)]"
-          >
-            <div className="flex items-center gap-3">
-              <SourceAvatar source={source} size={44} />
-              <div>
-                <p className="flex items-center gap-1.5 font-head text-lg font-bold text-ink">
-                  {source.name}
-                  {source.verified === 1 && <VerifiedBadge className="h-5 w-5" />}
-                </p>
-                <p className="text-xs font-semibold text-ink-soft">
-                  {source.tender_count} {source.tender_count > 1 ? "appels d'offres" : "appel d'offres"}
-                  {source.follower_count >= MIN_COUNT_DISPLAY && ` · ${source.follower_count} abonnés`}
-                </p>
-              </div>
-            </div>
-            {source.description && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-soft">{source.description}</p>}
-          </a>
-        ))}
-      </div>
+      {sources && shown.length === 0 && <p className="mt-6 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune source ne correspond à « {query.trim()} ».</p>}
+      <ul className="mt-4 space-y-2">{active.map((s, i) => row(s, i + 1))}</ul>
+      {empty.length > 0 && (
+        <div className="mt-5">
+          <button type="button" onClick={() => setShowEmpty((v) => !v)} aria-expanded={showEmpty} className="flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-1 text-left text-sm font-bold text-ink-soft hover:text-ink">
+            <span>Sans appel d'offres en ce moment ({empty.length})</span>
+            <ChevronDown className={`h-4 w-4 transition-transform ${showEmpty ? "rotate-180" : ""}`} aria-hidden="true" />
+          </button>
+          {(showEmpty || needle) && <ul className="mt-2 space-y-2">{empty.map((s) => row(s, null))}</ul>}
+        </div>
+      )}
     </Shell>
   );
 }
