@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, LoaderCircle, Share2, Tag } from "lucide-react";
+import { Briefcase, ChevronDown, ExternalLink, LoaderCircle, Share2, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -15,12 +15,17 @@ import { fetchFirm, fetchFirms, type FirmDetail, type FirmProfile } from "../lib
 // brouillon.
 const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", association: "Association", public: "Organisme public", groupement: "Groupement d'entreprises" };
 const KIND_SHORT = KIND_LABEL;
-const KIND_FILTERS: Array<[string, string]> = [
-  ["entreprise", "Entreprises"],
-  ["association", "Associations"],
-  ["public", "Organismes publics"],
-  ["groupement", "Groupements"],
+// Trois catégories dans la liste (02/10/2026, décision de Kevin) : Public, Privé (entreprise + groupement — un
+// groupement reste économiquement plusieurs entreprises privées associées pour un marché) et Association (ONG,
+// à part : pas une activité commerciale). « Privé » ouvre une mini-carte pour affiner Entreprise/Groupement.
+type Category = "public" | "prive" | "association";
+const CATEGORY_FILTERS: Array<[Category, string]> = [
+  ["public", "Public"],
+  ["prive", "Privé"],
+  ["association", "Association"],
 ];
+const kindsOf = (category: Category, priveSub: "" | "entreprise" | "groupement"): string[] =>
+  category === "public" ? ["public"] : category === "association" ? ["association"] : priveSub ? [priveSub] : ["entreprise", "groupement"];
 // Nationale/internationale (02/10/2026, demande de Kevin) : un marché remporté en Guinée n'implique pas une
 // entreprise guinéenne (financement international = souvent ouvert à l'international) — posé à la main après
 // vérification de chaque fiche contre sa source, voir docs/entreprises.md.
@@ -58,17 +63,40 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
   const [fetched, setFirms] = useState<FirmProfile[] | null>(null);
   const firms = fetched ?? preloaded;
   const [error, setError] = useState(false);
-  const [kind, setKind] = useState<string>("entreprise"); // « Entreprises » est le filtre par défaut, comme « Publics » sur Émetteurs
+  const [category, setCategory] = useState<Category>("prive"); // « Privé » est le filtre par défaut (le plus gros groupe)
+  const [priveSub, setPriveSub] = useState<"" | "entreprise" | "groupement">(""); // "" = Entreprise + Groupement
+  const [priveMenuOpen, setPriveMenuOpen] = useState(false);
+  const priveRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (preloaded) return;
     fetchFirms().then(setFirms).catch(() => setError(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  useEffect(() => {
+    if (!priveMenuOpen) return;
+    const outside = (event: MouseEvent) => {
+      if (priveRef.current && !priveRef.current.contains(event.target as Node)) setPriveMenuOpen(false);
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [priveMenuOpen]);
 
   const needle = query.trim().length >= 2 ? norm(query.trim()) : "";
   const sorted = [...(firms ?? [])].sort((a, b) => b.awards_count - a.awards_count || a.name.localeCompare(b.name, "fr"));
-  const counts = (k: string) => sorted.filter((f) => f.kind === k).length;
-  const shown = sorted.filter((f) => (needle ? norm(`${f.name} ${f.description ?? ""}`).includes(needle) : kind ? f.kind === kind : true));
+  const countKinds = (kinds: string[]) => sorted.filter((f) => kinds.includes(f.kind)).length;
+  const activeKinds = kindsOf(category, priveSub);
+  const shown = sorted.filter((f) => (needle ? norm(`${f.name} ${f.description ?? ""}`).includes(needle) : activeKinds.includes(f.kind)));
+
+  function choose(c: Category) {
+    setCategory(c);
+    setPriveSub("");
+    setPriveMenuOpen(false);
+  }
+  function choosePriveSub(sub: "" | "entreprise" | "groupement") {
+    setCategory("prive");
+    setPriveSub(sub);
+    setPriveMenuOpen(false);
+  }
 
   return (
     <Shell>
@@ -81,20 +109,69 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les entreprises. Réessaie dans un instant.</p>}
       {!firms && !error && <Loading />}
       {firms && (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
-          {KIND_FILTERS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setKind(value)}
-              aria-pressed={!needle && kind === value}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
-                !needle && kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
-              }`}
-            >
-              {label} <span className={!needle && kind === value ? "text-white/70" : "text-ink-soft"}>{counts(value)}</span>
-            </button>
-          ))}
+        <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Type d'entreprise">
+          {CATEGORY_FILTERS.map(([value, label]) => {
+            const active = !needle && category === value;
+            if (value !== "prive") {
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => choose(value)}
+                  aria-pressed={active}
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
+                    active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+                  }`}
+                >
+                  {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{countKinds(kindsOf(value, ""))}</span>
+                </button>
+              );
+            }
+            // « Privé » ouvre une mini-carte pour choisir Entreprise ou Groupement (décision de Kevin, 02/10/2026) :
+            // un clic filtre déjà sur les deux (45), la carte affine ensuite sans fermer la liste.
+            return (
+              <div key={value} ref={priveRef} className="relative">
+                <button
+                  type="button"
+                  aria-haspopup="true"
+                  aria-expanded={priveMenuOpen}
+                  onClick={() => {
+                    choose("prive");
+                    setPriveMenuOpen((v) => !v);
+                  }}
+                  aria-pressed={active}
+                  className={`flex w-full cursor-pointer items-center justify-center gap-1 rounded-full border px-3 py-2 text-sm font-semibold ${
+                    active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+                  }`}
+                >
+                  <span className="truncate">{priveSub ? KIND_LABEL[priveSub] : label}</span>
+                  <span className={active ? "text-white/70" : "text-ink-soft"}>{countKinds(kindsOf("prive", priveSub))}</span>
+                  <ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${priveMenuOpen ? "rotate-180" : ""} ${active ? "text-white/80" : "text-ink-soft"}`} aria-hidden="true" />
+                </button>
+                {priveMenuOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setPriveMenuOpen(false)} />
+                    <div className="fixed inset-x-0 bottom-0 z-50 overflow-hidden rounded-t-2xl bg-white p-1 shadow-2xl sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-1.5 sm:w-48 sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)]">
+                      {([["", `Privé (${countKinds(["entreprise", "groupement"])})`], ["entreprise", `Entreprise (${countKinds(["entreprise"])})`], ["groupement", `Groupement (${countKinds(["groupement"])})`]] as const).map(
+                        ([sub, optLabel]) => (
+                          <button
+                            key={sub || "__all"}
+                            type="button"
+                            onClick={() => choosePriveSub(sub)}
+                            className={`flex min-h-11 w-full cursor-pointer items-center rounded-lg px-3 text-left text-sm sm:min-h-9 ${
+                              priveSub === sub ? "bg-[#f0f3ee] font-bold text-ink" : "font-medium text-ink hover:bg-[#f0f3ee]"
+                            }`}
+                          >
+                            {optLabel}
+                          </button>
+                        )
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
       {firms && shown.length === 0 && <p className="mt-4 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune entreprise ne correspond{needle ? ` à « ${query.trim()} »` : ""}.</p>}
