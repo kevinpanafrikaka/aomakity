@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { ExternalLink, LoaderCircle } from "lucide-react";
-import TenderItem, { formatDate } from "../components/TenderItem";
+import { CalendarClock, ExternalLink, ListChecks, LoaderCircle, Share2, Users } from "lucide-react";
+import TenderItem from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNext, toggleFollow, type SourceProfile, type TenderCard } from "../lib/api";
-import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import { useEmbedded } from "../lib/embedded";
+import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
+import { HeroTiles } from "../components/app/HeroParts";
 import { useNavigate } from "react-router-dom";
 
 // Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
@@ -146,13 +147,19 @@ export function SourceDetailPage() {
   const [source, setSource] = useState<SourceProfile | null | undefined>(undefined);
   const [tenders, setTenders] = useState<TenderCard[]>([]);
   const [total, setTotal] = useState(0);
+  const [week, setWeek] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [filters, setFilters] = useState<FeedFilters>(NO_FILTERS);
+  const [moreAbout, setMoreAbout] = useState(false);
+  const [shared, setShared] = useState(false);
   const navigate = useNavigate();
   const [following, setFollowing] = useState(false);
   const [followers, setFollowers] = useState(0);
   const [busy, setBusy] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const seq = useRef(0);
 
   async function handleFollow() {
     if (busy) return;
@@ -173,30 +180,47 @@ export function SourceDetailPage() {
     }
   }
 
-  async function load(nextPage: number) {
+  async function load(nextPage: number, current: FeedFilters) {
+    const mine = ++seq.current;
     setLoading(true);
+    setError(false);
     try {
-      const result = await fetchTenders(nextPage, PAGE_SIZE, undefined, [slug]);
-      setTenders((current) => (nextPage === 1 ? result.tenders : [...current, ...result.tenders]));
+      const result = await fetchTenders(
+        nextPage,
+        PAGE_SIZE,
+        { sectors: current.sector ? [current.sector] : [], regions: current.region ? [current.region] : [], marketTypes: current.type ? [current.type] : [] },
+        [slug],
+        {
+          sort: current.sort === "auto" ? "recent" : current.sort,
+          deadlineWithin: current.deadline === "7" || current.deadline === "30" ? Number(current.deadline) : undefined,
+          publishedWithin: current.published === "today" ? 0 : undefined,
+          includeClosed: current.deadline === "closed",
+        }
+      );
+      if (mine !== seq.current) return;
+      setTenders((previous) => (nextPage === 1 ? result.tenders : [...previous, ...result.tenders]));
       setTotal(result.total);
       setPage(nextPage);
     } catch {
-      setError(true);
+      if (mine === seq.current) setError(true);
     } finally {
-      setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     let cancelled = false;
     setSource(undefined);
+    setFilters(NO_FILTERS);
     fetchSource(slug)
       .then((found) => {
         if (cancelled) return;
         setSource(found);
         setFollowing(found?.following ?? false);
         setFollowers(found?.follower_count ?? 0);
-        if (found) void load(1);
+        if (found) {
+          fetchTenders(1, 1, undefined, [slug], { publishedWithin: 7 }).then((r) => !cancelled && setWeek(r.total)).catch(() => undefined);
+        }
       })
       .catch(() => {
         if (!cancelled) setError(true);
@@ -204,14 +228,37 @@ export function SourceDetailPage() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug]);
+
+  useEffect(() => {
+    if (source) void load(1, filters);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source?.slug, filters]);
+
+  function toList(next?: FeedFilters) {
+    if (next) setFilters(next);
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function share() {
+    const url = `${window.location.origin}/sources/${slug}`;
+    try {
+      if (navigator.share) await navigator.share({ title: source?.name ?? "AOMakity", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setShared(true);
+        setTimeout(() => setShared(false), 2000);
+      }
+    } catch {
+      // partage annulé
+    }
+  }
 
   if (source === null) {
     return (
       <Shell>
         <h1 className="font-head text-2xl font-bold text-ink">Source introuvable</h1>
-        <a href="/sources" className="mt-3 inline-block font-semibold text-ink underline underline-offset-4 hover:text-lime">
+        <a href="/app/monde/sources" className="mt-3 inline-block font-semibold text-ink underline underline-offset-4 hover:text-lime">
           Voir toutes les sources
         </a>
       </Shell>
@@ -221,89 +268,103 @@ export function SourceDetailPage() {
     return <Shell>{error ? <p role="alert" className="text-ink-soft">Impossible de charger cette source.</p> : <Loading />}</Shell>;
   }
 
-  const updated = formatDate(source.last_success_at);
+  const accent = source.accent_color || "#7CB342";
+  const checked = ago(source.last_success_at);
+  const latest = ago(source.latest_at);
   return (
     <Shell>
-      <a href="/sources" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-lime hover:underline">
-        ← Toutes les sources
+      <a href="/app/monde/sources" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-lime hover:underline">
+        ← Sources
       </a>
-      <section className="mt-4 rounded-xl border border-line bg-white p-5 sm:p-6">
-        <div className="flex items-center gap-4">
-          <SourceAvatar source={source} size={56} />
-          <div>
-            <h1 className="flex items-center gap-2 font-head text-2xl font-bold text-ink">
-              {source.name}
-              {source.verified === 1 && <VerifiedBadge className="h-6 w-6" />}
-            </h1>
-            <p className="text-sm text-ink-soft">
-              {source.managed_by === "makony" ? "Fiche gérée par AOMakity" : "Fiche gérée par la source"}
-            </p>
+
+      <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
+        <div className="h-20 sm:h-24" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}55)` }} aria-hidden="true" />
+        <div className="px-4 pb-4 sm:px-5">
+          <div className="-mt-9 flex items-end gap-3">
+            <span className="rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
+              <SourceAvatar source={source} size={72} />
+            </span>
           </div>
-        </div>
-        {source.description && <p className="mt-4 text-[15px] leading-relaxed text-ink-soft">{source.description}</p>}
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleFollow}
-            aria-pressed={following}
-            className={`min-h-11 cursor-pointer rounded px-5 text-[15px] font-semibold transition-transform active:scale-[0.97] ${
-              following ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
-            }`}
-          >
-            {following ? "Suivi" : "Suivre"}
-          </button>
-          {followers >= MIN_COUNT_DISPLAY && <span className="text-sm font-semibold text-ink-soft">{followers} abonnés</span>}
-        </div>
-        {(source.total_views >= MIN_COUNT_DISPLAY || source.total_downloads >= MIN_COUNT_DISPLAY) && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-4 text-xs font-semibold text-ink-soft">
-            {source.total_views >= MIN_COUNT_DISPLAY && (
-              <span className="inline-flex items-center gap-1.5">
-                <ViewsIcon className="h-4 w-4" /> {source.total_views} vues
-              </span>
-            )}
-            {source.total_downloads >= MIN_COUNT_DISPLAY && (
-              <span className="inline-flex items-center gap-1.5">
-                <DownloadsIcon className="h-4 w-4" /> {source.total_downloads} téléchargements
-              </span>
-            )}
+          <h1 className="mt-2 flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
+            {source.name}
+            {source.verified === 1 && <VerifiedBadge className="h-6 w-6" />}
+          </h1>
+          <p className="text-sm text-ink-soft">
+            {source.verified === 1 ? "Source vérifiée" : "Source"} · {source.managed_by === "makony" ? "fiche gérée par AOMakity" : "fiche gérée par la source"}
           </p>
-        )}
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 text-sm">
-          <div>
-            <dt className="text-ink-soft">Appels d'offres actifs</dt>
-            <dd className="font-head text-xl font-bold text-ink">{source.tender_count}</dd>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleFollow}
+              aria-pressed={following}
+              className={`min-h-11 cursor-pointer rounded-full px-6 text-[15px] font-semibold transition-transform active:scale-[0.97] ${
+                following ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
+              }`}
+            >
+              {following ? "Suivi ✓" : "Suivre"}
+            </button>
+            {source.url && (
+              <a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
+                Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            <button type="button" onClick={() => void share()} aria-label="Partager cette source" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
+              <Share2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+            {shared && <span className="text-sm font-semibold text-[#4f7a22]">Lien copié</span>}
           </div>
-          <div>
-            <dt className="text-ink-soft">Dernière collecte</dt>
-            <dd className="font-semibold text-ink">{updated ?? "—"}</dd>
-          </div>
-        </dl>
-        {source.url && (
-          <a
-            href={source.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex min-h-11 items-center gap-1.5 font-semibold text-ink underline underline-offset-4 hover:text-lime"
-          >
-            Visiter le site de la source
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </a>
-        )}
+        </div>
+        <div className="border-t border-line px-4 py-3 sm:px-5">
+          <HeroTiles
+            tiles={[
+              { key: "open", icon: ListChecks, value: source.tender_count, label: "AO en cours", short: "en cours", active: filters.sort === "auto" && !filters.deadline, urgent: false, onClick: () => toList(NO_FILTERS) },
+              { key: "followers", icon: Users, value: followers, label: followers > 1 ? "abonnés" : "abonné", short: "abonnés", active: false, urgent: false, onClick: () => undefined },
+              { key: "week", icon: CalendarClock, value: week ?? undefined, label: "publiés cette semaine", short: "7 jours", active: filters.sort === "recent" && filters.published === "", urgent: false, onClick: () => toList({ ...NO_FILTERS, sort: "recent" }) },
+            ]}
+          />
+        </div>
+        <div className="border-t border-line px-4 py-3 sm:px-5">
+          {source.description && (
+            <>
+              <p className={`text-[15px] leading-relaxed text-ink-soft ${moreAbout ? "" : "line-clamp-3"}`}>{source.description}</p>
+              {source.description.length > 180 && (
+                <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-[#4f7a22] hover:underline">
+                  {moreAbout ? "Voir moins" : "… Voir plus"}
+                </button>
+              )}
+            </>
+          )}
+          <p className="mt-2 text-xs font-semibold text-ink-soft">
+            {checked ? `Vérifiée ${checked}` : "Pas encore vérifiée"}
+            {latest && source.tender_count > 0 ? ` · dernier AO ${latest}` : ""}
+            {source.total_views >= MIN_COUNT_DISPLAY ? ` · ${source.total_views} vues` : ""}
+            {source.total_downloads >= MIN_COUNT_DISPLAY ? ` · ${source.total_downloads} téléchargements` : ""}
+          </p>
+        </div>
       </section>
 
-      <h2 className="mt-8 font-head text-xl font-bold text-ink">Appels d'offres de cette source</h2>
-      <div className="mt-4 space-y-4">
+      <div ref={listRef} className="mt-5 scroll-mt-16">
+        <h2 className="font-head text-xl font-bold text-ink">Appels d'offres de cette source</h2>
+        <div className="mt-2">
+          <FilterBar filters={filters} onChange={setFilters} />
+        </div>
+        <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
+          {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
+        </p>
+      </div>
+      <div className="mt-3 space-y-4">
         {tenders.map((tender) => (
           <TenderItem key={tender.id} tender={tender} />
         ))}
       </div>
+      {!loading && !error && tenders.length === 0 && <p className="rounded-xl border border-line bg-white p-5 text-ink-soft">Aucun appel d'offres en cours pour ces critères.</p>}
       {loading && <Loading />}
       {error && <p role="alert" className="mt-4 text-sm text-red-700">Impossible de charger les appels d'offres.</p>}
       {!loading && tenders.length < total && (
         <div className="mt-6 text-center">
           <button
             type="button"
-            onClick={() => void load(page + 1)}
+            onClick={() => void load(page + 1, filters)}
             className="min-h-11 cursor-pointer rounded-md border border-line bg-white px-6 text-[15px] font-semibold text-ink hover:border-lime"
           >
             Voir plus
