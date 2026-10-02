@@ -104,9 +104,9 @@ export default function AppLayout({
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex min-w-0 items-center gap-3">
-            <a href="/" className="font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
               AOMakity<span className="text-lime">.</span>
-            </a>
+            </span>
             <label className="relative hidden flex-1 sm:block sm:max-w-xs">
               <span className="sr-only">Rechercher un appel d'offres</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
