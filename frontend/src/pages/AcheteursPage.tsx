@@ -54,11 +54,14 @@ const Loading = () => (
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export function BuyersListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
-  const [buyers, setBuyers] = useState<BuyerProfile[] | null>(null);
+export function BuyersListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: BuyerProfile[] | null }) {
+  const [fetched, setBuyers] = useState<BuyerProfile[] | null>(null);
+  const buyers = fetched ?? preloaded;
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (preloaded) return;
     fetchBuyers().then(setBuyers).catch(() => setError(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
     <Shell>

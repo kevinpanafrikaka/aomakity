@@ -42,12 +42,15 @@ function Loading() {
   );
 }
 
-export function SourcesListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
-  const [sources, setSources] = useState<SourceProfile[] | null>(null);
+export function SourcesListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: SourceProfile[] | null }) {
+  const [fetched, setSources] = useState<SourceProfile[] | null>(null);
+  const sources = fetched ?? preloaded;
   const [error, setError] = useState(false);
 
   useEffect(() => {
+    if (preloaded) return; // déjà chargées par AOM World : pas de nouvel appel ni de rotation de chargement
     fetchSources().then(setSources).catch(() => setError(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
