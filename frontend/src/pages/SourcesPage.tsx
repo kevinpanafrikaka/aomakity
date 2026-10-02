@@ -297,7 +297,7 @@ export function SourceDetailPage() {
   return (
     <Shell>
       <a href="/app/monde/sources" className="text-sm font-semibold text-ink-soft underline-offset-4 hover:text-lime hover:underline">
-        ← Sources
+        ← AOM World
       </a>
 
       <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">

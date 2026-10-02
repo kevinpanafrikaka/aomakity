@@ -471,3 +471,5 @@ API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /b
 **Logo de la barre du haut non cliquable (02/10/2026, Kevin)** : dans l'espace connecté (`AppLayout.tsx`), « AOMakity. » est un simple texte (plus de lien vers `/`) : il ne se passe rien au clic.
 
 **Page d'une source : compteur devant le titre (02/10/2026, Kevin)** : le total de la liste s'affiche devant le titre (« 44 Appels d'offres disponibles », chiffre en vert, singulier à 1) ; la ligne « N appels d'offres » sous les filtres est supprimée.
+
+**Page d'une source : lien de retour renommé (02/10/2026, Kevin)** : « ← Sources » devient « ← AOM World » (même destination : la liste des sources, `/app/monde/sources`, qui est la vue par défaut d'AOM World).
