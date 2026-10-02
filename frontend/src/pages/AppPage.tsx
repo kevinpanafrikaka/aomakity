@@ -401,6 +401,7 @@ export default function AppPage() {
               element={
                 <MondePage
                   query={search}
+                  firstName={me?.firstName ?? null}
                   onMySources={() => {
                     navigate("/app");
                     setTab("mes-sources");
