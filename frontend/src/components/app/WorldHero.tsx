@@ -35,8 +35,6 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
   return variants[seed % variants.length]!;
 }
 
-const TITLES: Record<Exclude<HeroView, "accueil">, string> = { sources: "Les sources", acheteurs: "Les émetteurs", entreprises: "Les entreprises" };
-
 export default function WorldHero({ view = "accueil", data, firstName }: { view?: HeroView; data: WorldData; firstName: string | null }) {
   const navigate = useNavigate();
   const now = new Date();
@@ -55,7 +53,7 @@ export default function WorldHero({ view = "accueil", data, firstName }: { view?
           <Globe className="h-4 w-4 text-lime" aria-hidden="true" />
           <a href="/app/monde">AOMakity World</a>
         </p>
-        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{view === "accueil" ? cardTitle(firstName, now.getHours(), now) : TITLES[view]}</h1>
+        <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{cardTitle(firstName, now.getHours(), now)}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence(view, data, seed)}</p>
       </div>
       <div className="relative px-4 pb-4 sm:px-5">
