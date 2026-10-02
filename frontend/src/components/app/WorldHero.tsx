@@ -23,7 +23,7 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
     return `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours. Touche-en un pour voir ses avis et ses contacts.`;
   }
   const open = openTotal ?? buyers.reduce((n, b) => n + b.open_count, 0);
-  const o = `${plural(open, "appel d'offres ouvert", "appels d'offres en cours")}`;
+  const o = `${plural(open, "appel d'offres en cours", "appels d'offres en cours")}`;
   const s = plural(sources.length, "source", "sources");
   const b = plural(buyers.length, "émetteur", "émetteurs");
   const variants = [
