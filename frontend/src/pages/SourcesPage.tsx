@@ -383,7 +383,7 @@ export function SourceDetailPage() {
 
       <div className="mt-4 space-y-4">
         {tenders.map((tender) => (
-          <TenderItem key={tender.id} tender={tender} publishedBy={otherSources(tender)} />
+          <TenderItem key={tender.id} tender={tender} publishedBy={otherSources(tender)} showSimilar={false} />
         ))}
       </div>
       {!loading && !error && tenders.length === 0 && <p className="rounded-xl border border-line bg-white p-5 text-ink-soft">Aucun appel d'offres en cours pour ces critères.</p>}

@@ -212,12 +212,14 @@ export default function TenderItem({
   source,
   alsoSources = [],
   publishedBy = [],
+  showSimilar = true,
   onFollowChange,
   onSaveChange,
 }: {
   tender: TenderCard;
   source?: SourceProfile;
   alsoSources?: SourceProfile[]; // autres sources du même avis : « JAO Guinée & O'boulot »
+  showSimilar?: boolean; // bouton « AO similaires » (retiré sur la page d'une source)
   publishedBy?: SourceProfile[]; // page d'une source (sans en-tête de source) : les autres sources qui ont publié le même avis
   onSaveChange?: (tenderId: string, saved: boolean) => void; // la liste des favoris en tient compte (annulation possible)
   onFollowChange?: (slug: string, following: boolean) => void; // le parent met à jour toutes les cartes de la même source
@@ -425,7 +427,7 @@ export default function TenderItem({
         <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} />
         {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>
-      {tender.summary && <SimilarTenders tenderId={tender.id} />}
+      {showSimilar && tender.summary && <SimilarTenders tenderId={tender.id} />}
     </article>
   );
 }

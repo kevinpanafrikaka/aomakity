@@ -487,3 +487,5 @@ API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /b
 **Page d'une source : tri « Plus récents » (02/10/2026, Kevin, option 1)** : plus de « Pertinence » trompeuse sur la page d'une source ; le tri par défaut est « Plus récents » (`SOURCE_FILTERS`, prop `noRelevance` de `FilterBar`), les autres choix restent Clôture proche et Populaires. La pertinence reste dans le fil d'accueil.
 
 **Bug des menus déroulants coupés (02/10/2026)** : sur ordinateur, les menus de `FilterBar` (positionnés en `absolute`) étaient rognés par le `overflow-hidden` de la carte d'en-tête d'une source. Le `overflow-hidden` est retiré (le bloc gris du bas porte lui-même `rounded-b-xl`). Règle : pas d'`overflow-hidden` sur une carte qui contient un `Dropdown`.
+
+**Page d'une source : plus de « AO similaires » (02/10/2026, Kevin)** : le bouton est retiré des cartes de la page d'une source (prop `showSimilar={false}` de `TenderItem`) ; il reste dans le fil d'accueil, Mes sources, Favoris et le lien d'AO partagé.
