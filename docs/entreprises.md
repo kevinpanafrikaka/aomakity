@@ -86,6 +86,20 @@ ARMP ou le champ `Country` de l'API Banque mondiale (Conakry, Coyah, Boké, Mata
 
 Affiché sur la fiche (sous le type) et sur la liste (dans la ligne, juste après le type).
 
+## Logos (02/10/2026, demande de Kevin)
+
+Aucune source ne fournit de logo pour les entreprises (contrairement aux émetteurs, où O'boulot en donnait).
+Recherche ponctuelle (pas de pipeline automatique) sur les 16 internationales — les seules avec de vraies chances
+d'avoir un site officiel. **11 trouvés et vérifiés** (logo pris sur le site officiel de l'entreprise, jamais un
+logo similaire non confirmé) : KPMG Ghana, China Road and Bridge Corporation, China Civil Engineering Construction
+Corporation, QG Construction UK Limited (QGMI), Odyssey Energy Solutions, Société Tomate, Matière SA-IC Transport,
+EMAK-SARL, Groupement GOPA Worldwide Consultants, Groupement GEC Inter & Groupe Sage-C SARL (logo de GEC Inter,
+membre principal), Mazars et Cabinet Nimbaconseil (logo du groupe Forvis Mazars après fusion). **5 sans résultat**
+(aucune présence web fiable trouvée) : VIDA, Alpha Consult/2M Consult, Groupement Chiali/MTK Services, FSE
+Groupement, Kama SA — gardent leur cercle à initiales colorées. Les ~36 entreprises guinéennes n'ont pas été
+cherchées : très peu de chances d'avoir un logo en ligne (adresse Gmail, pas de site), pas fait pour ne pas chercher
+dans le vide.
+
 ## Limite connue, pas corrigée
 
 Le cas « BORE » montre qu'un PV d'attribution qui liste plusieurs soumissionnaires (retenu + non retenus) dans un
