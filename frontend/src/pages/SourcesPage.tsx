@@ -263,6 +263,35 @@ export function SourceDetailPage() {
     return <Shell>{error ? <p role="alert" className="text-ink-soft">Impossible de charger cette source.</p> : <Loading />}</Shell>;
   }
 
+  const actions = (compact: boolean) => (
+    <>
+      <button
+        type="button"
+        onClick={handleFollow}
+        aria-pressed={following}
+        className={`cursor-pointer rounded-full text-[15px] font-semibold transition-transform active:scale-[0.97] ${compact ? "h-10 flex-1" : "min-h-11 px-6"} ${
+          following ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
+        }`}
+      >
+        {following ? "Suivi ✓" : "Suivre"}
+      </button>
+      {source.url && (
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Visiter le site"
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-line text-[15px] font-semibold text-ink hover:border-lime ${compact ? "h-10 w-10" : "min-h-11 px-4"}`}
+        >
+          {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+        </a>
+      )}
+      <button type="button" onClick={() => void share()} aria-label="Partager cette source" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
+        <Share2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+      {shared && <span className="text-sm font-semibold text-[#4f7a22]">Lien copié</span>}
+    </>
+  );
   const checked = ago(source.last_success_at);
   const latest = ago(source.latest_at);
   return (
@@ -273,41 +302,24 @@ export function SourceDetailPage() {
 
       <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
         <div className="px-4 pt-4 sm:px-5 sm:pt-5">
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 sm:gap-4">
             <span className="shrink-0 rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
-              <SourceAvatar source={source} size={72} />
+              <SourceAvatar source={source} size={64} />
             </span>
-            <div className="min-w-0">
-              <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
-                <span className="min-w-0 break-words">{source.name}</span>
-                {source.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
-              </h1>
-              <p className="mt-0.5 text-sm text-ink-soft">
-                {source.verified === 1 ? "Source vérifiée" : "Source"} · {source.managed_by === "makony" ? "gérée par AOMakity" : "gérée par la source"}
-              </p>
+            <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
+              <div className="min-w-0">
+                <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
+                  <span className="min-w-0 break-words">{source.name}</span>
+                  {source.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
+                </h1>
+                <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-sm">
+                  {source.verified === 1 ? "Source vérifiée" : "Source"} · {source.managed_by === "makony" ? "gérée par AOMakity" : "gérée par la source"}
+                </p>
+              </div>
+              <div className="hidden shrink-0 items-center gap-2 sm:flex">{actions(false)}</div>
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleFollow}
-              aria-pressed={following}
-              className={`min-h-11 cursor-pointer rounded-full px-6 text-[15px] font-semibold transition-transform active:scale-[0.97] ${
-                following ? "border border-line bg-white text-ink hover:border-lime" : "bg-lime text-ink hover:bg-[#9ccc65]"
-              }`}
-            >
-              {following ? "Suivi ✓" : "Suivre"}
-            </button>
-            {source.url && (
-              <a href={source.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
-                Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-            <button type="button" onClick={() => void share()} aria-label="Partager cette source" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-            {shared && <span className="text-sm font-semibold text-[#4f7a22]">Lien copié</span>}
-          </div>
+          <div className="mt-3 flex items-center gap-2 sm:hidden">{actions(true)}</div>
         </div>
         <div className="mt-4 grid grid-cols-3 divide-x divide-line border-t border-line">
           {[
@@ -340,7 +352,7 @@ export function SourceDetailPage() {
           </p>
         </div>
         <div ref={listRef} className="scroll-mt-16 border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
-          <h2 className="font-head text-lg font-bold text-ink">Appels d'offres de cette source</h2>
+          <h2 className="font-head text-lg font-bold text-ink">Appels d'offres disponibles</h2>
           <div className="mt-2">
             <FilterBar filters={filters} onChange={setFilters} />
           </div>

@@ -14,7 +14,7 @@ const PROFILE_FIELDS = `s.id, s.slug, s.name, s.description, s.url, s.accent_col
 // plusieurs sources compte pour chacune, migration 048).
 const visible = (a: string) => `${a}.status = 'active' AND ((${a}.deadline_at IS NULL AND (${a}.published_at IS NULL OR date(${a}.published_at) >= date('now', '-90 days'))) OR date(${a}.deadline_at) >= date('now'))`;
 const TENDER_SOURCES = `SELECT x.id AS tender_id, x.source AS source, x.created_at AS created_at FROM tenders x WHERE ${visible("x")}
-  UNION ALL SELECT k.id, d.source, k.created_at FROM tenders d JOIN tenders k ON k.id = d.duplicate_of WHERE d.status = 'duplicate' AND d.source != k.source AND ${visible("k")}`;
+  UNION SELECT k.id, d.source, k.created_at FROM tenders d JOIN tenders k ON k.id = d.duplicate_of WHERE d.status = 'duplicate' AND d.source != k.source AND ${visible("k")}`;
 
 const FROM_CLAUSE = `FROM sources s
   LEFT JOIN (SELECT source, COUNT(*) AS n, MAX(created_at) AS latest FROM (${TENDER_SOURCES}) GROUP BY source) t
