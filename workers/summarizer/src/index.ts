@@ -12,7 +12,16 @@ interface Env {
 const TIMEOUT_MS = 290_000;
 
 // Appelé uniquement par ai-gateway (service binding) : POST /generate {prompt, maxTokens?} → {text, model, promptTokens, completionTokens}.
+// Un résumé peut durer jusqu'à ~5 minutes ; au-delà de 10 minutes sans aucun appel, l'instance est arrêtée (voir container.ts).
+const MAX_IDLE_MS = 10 * 60_000;
+
 export default {
+  // Cron toutes les 5 minutes : filet de sécurité contre une instance du conteneur qui resterait éveillée (12 Gio facturés en continu).
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const outcome = await getContainer(env.SUMMARY_CONTAINER, "summary").reapIfIdle(MAX_IDLE_MS);
+    if (outcome === "détruit") console.log(JSON.stringify({ level: "warn", worker: "summarizer", message: "instance du conteneur de résumé inactive arrêtée par le filet de sécurité" }));
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method !== "POST" || url.pathname !== "/generate") return new Response("Not found", { status: 404 });

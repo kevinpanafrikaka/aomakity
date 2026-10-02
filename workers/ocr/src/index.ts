@@ -1,10 +1,20 @@
 import type { Env, OcrQueueMessage } from "./types";
+import { getContainer } from "@cloudflare/containers";
 import { processTender } from "./process-tender";
 import { embedWithContainer, planRowsWithContainer } from "./container-client";
 
 export { OcrContainer } from "./container";
 
+// Plus longue lecture d'un document par le conteneur : ~3 minutes ; au-delà de 6 minutes sans aucun appel, l'instance est arrêtée (voir container.ts).
+const MAX_IDLE_MS = 6 * 60_000;
+
 export default {
+  // Cron toutes les 5 minutes : filet de sécurité contre une instance du conteneur qui resterait éveillée (facturation de la mémoire).
+  async scheduled(_event: ScheduledController, env: Env): Promise<void> {
+    const outcome = await getContainer(env.OCR_CONTAINER, "ocr").reapIfIdle(MAX_IDLE_MS);
+    if (outcome === "détruit") console.log(JSON.stringify({ level: "warn", worker: "ocr", message: "instance du conteneur OCR inactive arrêtée par le filet de sécurité" }));
+  },
+
   // Appel interne (service binding depuis enrichment) : POST /plan-rows {pdfKey} → lignes du plan de passation lues par le conteneur (sans IA).
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);

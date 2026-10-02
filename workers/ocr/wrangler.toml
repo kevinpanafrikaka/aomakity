@@ -68,3 +68,7 @@ persist = true
 enabled = true
 head_sampling_rate = 1
 persist = true
+
+# Filet de sécurité anti-facture : arrête l'instance du conteneur si elle est inactive (voir src/container.ts).
+[triggers]
+crons = ["*/5 * * * *"]
