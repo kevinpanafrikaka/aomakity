@@ -11,8 +11,12 @@ export type HeroView = "accueil" | "sources" | "acheteurs" | "entreprises";
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
 function sentence(view: HeroView, data: WorldData, seed: number): string {
-  const { sources, buyers, openTotal } = data;
-  if (view === "entreprises") return "Les entreprises qui remportent les marchés arrivent bientôt, d'après les avis d'attribution publiés.";
+  const { sources, buyers, firms, openTotal } = data;
+  if (view === "entreprises") {
+    if (!firms) return "Chargement de l'annuaire…";
+    const repeat = firms.filter((f) => f.awards_count > 1).length;
+    return `${plural(firms.length, "entreprise", "entreprises")} ayant remporté un marché public, dont ${repeat} plusieurs fois. D'après les avis d'attribution publiés — chaque fiche est vérifiée avant d'apparaître ici.`;
+  }
   if (!sources || !buyers) return "Chargement de l'annuaire…";
   if (view === "sources") {
     const live = sources.filter((s) => s.tender_count > 0).length;
@@ -26,10 +30,11 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
   const o = `${plural(open, "appel d'offres en cours", "appels d'offres en cours")}`;
   const s = plural(sources.length, "source", "sources");
   const b = plural(buyers.length, "émetteur", "émetteurs");
+  const f = firms ? plural(firms.length, "entreprise", "entreprises") : "des entreprises";
   const variants = [
-    `Qui publie, qui lance, qui remporte : ${s} et ${b} à portée de main.`,
+    `Qui publie, qui lance, qui remporte : ${s}, ${b} et ${f} à portée de main.`,
     `${o}, publiés par ${s} et lancés par ${b}. Explore le marché guinéen.`,
-    `Le marché guinéen en un seul endroit : ${s}, ${b} et bientôt les entreprises qui remportent.`,
+    `Le marché guinéen en un seul endroit : ${s}, ${b} et ${f} qui remportent.`,
     `Découvre qui se cache derrière chaque appel d'offres : ${b}, ${s}.`,
   ];
   return variants[seed % variants.length]!;
@@ -61,7 +66,7 @@ export default function WorldHero({ view = "accueil", data, firstName }: { view?
           tiles={[
             { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
             { key: "buyers", icon: Building2, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
-            { key: "firms", icon: Store, value: undefined, valueText: "Bientôt", label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
+            { key: "firms", icon: Store, value: data.firms?.length, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />
       </div>

@@ -4,7 +4,7 @@ import { Bell, Bookmark, Globe, House, LogOut, Search, Trophy, User, X, Sparkles
 import type { MyProfile } from "../../lib/api";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "resultats", "alertes", "compte"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "resultats", "alertes", "compte"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -39,7 +39,7 @@ export default function AppLayout({
   const navigate = useNavigate();
   const section = sectionOf(useLocation().pathname);
   // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
-  const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || (tab === "mes-sources" && !section);
+  const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || section === "entreprises" || (tab === "mes-sources" && !section);
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
@@ -92,7 +92,7 @@ export default function AppLayout({
     if (!link || link.target === "_blank") return;
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
-    const path = /^\/(monde|sources|acheteurs|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    const path = /^\/(monde|sources|acheteurs|entreprises|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
     if (!path) return;
     event.preventDefault();
     navigate(path);
@@ -230,7 +230,7 @@ export default function AppLayout({
                     setSearchOpen(false);
                   }
                 }}
-                placeholder={section === "monde" ? "Rechercher une source ou un émetteur" : section === "resultats" ? "Rechercher une attribution" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
+                placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
                 className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
             </label>

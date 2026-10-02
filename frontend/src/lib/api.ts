@@ -801,6 +801,43 @@ export interface BuyerDetail {
   sources: Array<{ slug: string; n: number }>; // sources qui ont publié ses avis
 }
 
+// ---- Fiches entreprises (02/10/2026) ----
+export interface FirmProfile {
+  id: string;
+  slug: string;
+  name: string;
+  kind: "entreprise" | "association" | "public" | "groupement" | "personne" | "inconnu";
+  description: string | null;
+  website: string | null;
+  accent_color: string | null;
+  initials: string | null;
+  logo_url: string | null;
+  verified: number;
+  managed_by?: "makony" | "owner";
+  awards_count: number;
+  latest_award_at: string | null;
+}
+
+export interface FirmDetail {
+  firm: FirmProfile;
+  stats: { sectors: Array<{ label: string; n: number }> };
+  awards: AwardItem[];
+}
+
+export async function fetchFirms(): Promise<FirmProfile[]> {
+  const response = await fetch(`${API_URL}/api/tenders/firms`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { firms: FirmProfile[] }).firms;
+}
+
+export async function fetchFirm(slug: string): Promise<FirmDetail | null> {
+  const response = await fetch(`${API_URL}/api/tenders/firms/${encodeURIComponent(slug)}`, { credentials: "include" });
+  if (response.status === 404) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as FirmDetail & { ok: boolean };
+  return { firm: data.firm, stats: data.stats, awards: data.awards };
+}
+
 export async function fetchBuyers(): Promise<BuyerProfile[]> {
   const response = await fetch(`${API_URL}/api/tenders/buyers`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);

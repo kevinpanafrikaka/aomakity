@@ -12,6 +12,7 @@ import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned, listProjects } from "./insights";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
+import { getFirmProfile, listFirmProfiles } from "./firms";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -116,6 +117,13 @@ export default {
     }
     if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "buyers" && segments[3] === "report") {
       return reportBuyer(env, request, await authenticate(request, env), segments[2] as string);
+    }
+    // Fiches entreprises — avant la route de détail d'un AO (/tenders/:id), qui accepterait « firms » comme identifiant.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "firms") {
+      return listFirmProfiles(env);
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "firms") {
+      return getFirmProfile(env, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "count") {
       return countMatching(env, url);

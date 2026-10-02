@@ -4,6 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
+import { FirmDetailPage, FirmsListPage } from "./EntreprisesPage";
 import { ResultatsPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import WorldHeader from "../components/app/WorldHeader";
@@ -429,6 +430,8 @@ export default function AppPage() {
             <Route path="sources/:slug" element={<SourceDetailPage />} />
             <Route path="acheteurs" element={<BuyersListPage />} />
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
+            <Route path="entreprises" element={<FirmsListPage />} />
+            <Route path="entreprises/:slug" element={<FirmDetailPage />} />
             <Route path="resultats" element={<ResultatsPage query={search} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />

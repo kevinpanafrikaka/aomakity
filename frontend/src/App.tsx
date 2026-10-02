@@ -12,6 +12,7 @@ import PhotosPage from "./pages/PhotosPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import DesabonnementPage from "./pages/DesabonnementPage";
 import { BuyerDetailPage, BuyersListPage } from "./pages/AcheteursPage";
+import { FirmDetailPage, FirmsListPage } from "./pages/EntreprisesPage";
 import TenderPage from "./pages/TenderPage";
 import { hasSessionHint } from "./lib/session";
 
@@ -42,6 +43,8 @@ function App() {
         <Route path="/a-venir" element={<AVenirPage />} />
         <Route path="/acheteurs" element={<InApp to="/app/acheteurs"><BuyersListPage /></InApp>} />
         <Route path="/acheteurs/:slug" element={<InApp to="/app/acheteurs"><BuyerDetailPage /></InApp>} />
+        <Route path="/entreprises" element={<InApp to="/app/entreprises"><FirmsListPage /></InApp>} />
+        <Route path="/entreprises/:slug" element={<InApp to="/app/entreprises"><FirmDetailPage /></InApp>} />
         <Route path="/ao/:id" element={<SharedTender />} />
         <Route path="/photos" element={<PhotosPage />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
