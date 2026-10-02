@@ -7,7 +7,7 @@ import { BuyersListPage } from "./AcheteursPage";
 import { SourcesListPage } from "./SourcesPage";
 
 // AOMakity World (01/10/2026, demande de Kevin) : l'annuaire du marché guinéen au même endroit : « Mes sources » (le fil des sources suivies, qui reste
-// dans l'accueil), les sources qui publient, les Ã©metteurs qui lancent les appels d'offres et (bientôt) les entreprises qui les remportent.
+// dans l'accueil), les sources qui publient, les émetteurs qui lancent les appels d'offres et (bientôt) les entreprises qui les remportent.
 // Les fiches entreprise attendent la validation de la liste (docs/entreprises.md).
 function EntreprisesSoon() {
   return (

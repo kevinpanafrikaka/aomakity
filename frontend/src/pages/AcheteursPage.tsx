@@ -18,8 +18,8 @@ import {
   type TenderCard,
 } from "../lib/api";
 
-// Fiches publiques des Ã©metteurs : chaque Ã©metteur a la sienne, créée et gérée par AOMakity (sans compte). Les chiffres sont
-// calculés à partir des avis ; les contacts sont ceux que l'Ã©metteur a lui-même publiés dans ses avis, avec l'avis d'origine.
+// Fiches publiques des émetteurs : chaque émetteur a la sienne, créée et gérée par AOMakity (sans compte). Les chiffres sont
+// calculés à partir des avis ; les contacts sont ceux que l'émetteur a lui-même publiés dans ses avis, avec l'avis d'origine.
 const PAGE_SIZE = 10;
 const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
   public: "Institution publique",
@@ -62,11 +62,11 @@ export function BuyersListPage({ hideTitle = false }: { hideTitle?: boolean }) {
     <Shell>
       {!hideTitle && (
         <>
-          <h1 className="font-head text-3xl font-bold text-ink">Les Ã©metteurs</h1>
+          <h1 className="font-head text-3xl font-bold text-ink">Les émetteurs</h1>
           <p className="mt-1.5 text-ink-soft">Les organisations qui lancent les appels d'offres. Chacune a sa fiche : ses avis, ce qu'elle achète et ses contacts.</p>
         </>
       )}
-      {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les Ã©metteurs. Réessaie dans un instant.</p>}
+      {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
       {!buyers && !error && <Loading />}
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {buyers?.map((b) => (
@@ -118,7 +118,7 @@ function ReportBox({ slug }: { slug: string }) {
             maxLength={300}
             rows={3}
             className="w-full rounded-lg border border-line bg-white p-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
-            placeholder="Par exemple : ce numéro n'est plus celui de cet Ã©metteur"
+            placeholder="Par exemple : ce numéro n'est plus celui de cet émetteur"
           />
           {state === "error" && <p role="alert" className="text-sm text-red-700">{message}</p>}
           <button
@@ -201,7 +201,7 @@ export function BuyerDetailPage() {
     return (
       <Shell>
         <p className="text-ink-soft">Cette fiche n'existe pas ou n'est pas encore publique.</p>
-        <a href="/acheteurs" className="mt-3 inline-block font-semibold text-ink underline">Voir les Ã©metteurs</a>
+        <a href="/acheteurs" className="mt-3 inline-block font-semibold text-ink underline">Voir les émetteurs</a>
       </Shell>
     );
   }
@@ -215,7 +215,7 @@ export function BuyerDetailPage() {
 
   return (
     <Shell>
-      <a href="/acheteurs" className="text-sm font-semibold text-ink-soft hover:text-ink">← Tous les Ã©metteurs</a>
+      <a href="/acheteurs" className="text-sm font-semibold text-ink-soft hover:text-ink">← Tous les émetteurs</a>
       <section className="mt-4 rounded-xl border border-line bg-white p-5">
         <div className="flex items-start gap-4">
           <SourceAvatar source={{ accent_color: buyer.accent_color, initials: buyer.initials, name: buyer.name, logo_url: buyer.logo_url }} size={64} />
@@ -271,7 +271,7 @@ export function BuyerDetailPage() {
       <section className="mt-5 rounded-xl border border-line bg-white p-5">
         <h2 className="font-head text-lg font-bold text-ink">Contacts</h2>
         {emails.length === 0 && phones.length === 0 ? (
-          <p className="mt-2 text-sm text-ink-soft">Aucun contact publié dans les avis de cet Ã©metteur pour l'instant.</p>
+          <p className="mt-2 text-sm text-ink-soft">Aucun contact publié dans les avis de cet émetteur pour l'instant.</p>
         ) : (
           <ul className="mt-3 space-y-3">
             {[...emails, ...phones].map((c) => (
@@ -293,7 +293,7 @@ export function BuyerDetailPage() {
           </ul>
         )}
         <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-          {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées reprises des avis publiés par l'Ã©metteur, pas encore vérifiées : contrôle-les avant de t'en servir. "}
+          {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées reprises des avis publiés par l'émetteur, pas encore vérifiées : contrôle-les avant de t'en servir. "}
           {withheld > 0 && `${withheld} adresse${withheld > 1 ? "s" : ""} individuelle${withheld > 1 ? "s" : ""} ne ${withheld > 1 ? "sont" : "est"} pas affichée${withheld > 1 ? "s" : ""} ici ; elles restent dans les avis d'origine.`}
         </p>
         <ReportBox slug={buyer.slug} />
@@ -306,7 +306,7 @@ export function BuyerDetailPage() {
         ))}
       </div>
       {loading && <Loading />}
-      {!loading && tenders.length === 0 && <p className="mt-2 text-ink-soft">Aucun appel d'offres ouvert pour cet Ã©metteur en ce moment.</p>}
+      {!loading && tenders.length === 0 && <p className="mt-2 text-ink-soft">Aucun appel d'offres ouvert pour cet émetteur en ce moment.</p>}
       {!loading && tenders.length < total && (
         <div className="mt-6 text-center">
           <button type="button" onClick={() => load(page + 1)} className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:bg-line">

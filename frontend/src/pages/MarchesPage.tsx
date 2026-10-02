@@ -5,7 +5,7 @@ import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type PlannedIte
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
-//   /a-venir : ce que les Ã©metteurs prévoient de lancer (plans de passation).
+//   /a-venir : ce que les émetteurs prévoient de lancer (plans de passation).
 const SECTORS = [
   "BTP & Construction",
   "Fournitures & Équipements",
@@ -140,7 +140,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
       <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
       <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
       <p className="mt-1.5 text-ink-soft">
-        Découvre qui remporte les marchés, chez quels Ã©metteurs et à quels prix, pour mieux préparer tes propres offres.
+        Découvre qui remporte les marchés, chez quels émetteurs et à quels prix, pour mieux préparer tes propres offres.
       </p>
       <a
         href={reason === "login" ? "/inscription" : "/abonnement"}
@@ -156,14 +156,14 @@ export function ResultatsPage() {
   const s = useInsights<AwardItem>(fetchAwards);
   if (s.denied) {
     return (
-      <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les Ã©metteurs, les concurrents et les prix pratiqués.">
+      <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
         <Locked reason={s.denied} />
       </Shell>
     );
   }
   return (
-    <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les Ã©metteurs, les concurrents et les prix pratiqués.">
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, Ã©metteur ou objet du marché" />
+    <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {
           const amount = formatAmount(a.amount, a.currency);
@@ -177,7 +177,7 @@ export function ResultatsPage() {
               <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 <div><dt className="inline text-ink-soft">Gagnant : </dt><dd className="inline font-semibold text-ink">{a.winner}</dd></div>
-                {a.buyer && <div><dt className="inline text-ink-soft">Ãmetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
+                {a.buyer && <div><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
                 {amount && <div><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{amount}</dd></div>}
                 {a.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
               </dl>
