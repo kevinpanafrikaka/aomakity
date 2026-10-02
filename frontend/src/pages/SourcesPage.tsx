@@ -353,13 +353,13 @@ export function SourceDetailPage() {
           </p>
         </div>
         <div ref={listRef} className="scroll-mt-16 border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
-          <h2 className="font-head text-lg font-bold text-ink">Appels d'offres disponibles</h2>
+          <h2 className="font-head text-lg font-bold text-ink" aria-live="polite">
+            {!(loading && tenders.length === 0) && <span className="mr-1.5 text-[#4f7a22]">{total}</span>}
+            {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
+          </h2>
           <div className="mt-2">
             <FilterBar filters={filters} onChange={setFilters} />
           </div>
-          <p className="mt-2 text-sm font-semibold text-ink-soft" aria-live="polite">
-            {loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres" : "appel d'offres"}`}
-          </p>
         </div>
       </section>
 
