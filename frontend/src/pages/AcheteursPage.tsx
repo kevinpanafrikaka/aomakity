@@ -75,7 +75,7 @@ export function BuyersListPage({ hideTitle = false, query = "", preloaded = null
   const [fetched, setBuyers] = useState<BuyerProfile[] | null>(null);
   const buyers = fetched ?? preloaded;
   const [error, setError] = useState(false);
-  const [kind, setKind] = useState<BuyerProfile["kind"] | "all">("all");
+  const [kind, setKind] = useState<BuyerProfile["kind"]>("public"); // « Publics » est le filtre par défaut
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
   useEffect(() => {
@@ -102,8 +102,9 @@ export function BuyersListPage({ hideTitle = false, query = "", preloaded = null
 
   const needle = query.trim().length >= 2 ? norm(query.trim()) : "";
   const sorted = [...(buyers ?? [])].sort((a, b) => b.open_count - a.open_count || a.name.localeCompare(b.name, "fr"));
-  const counts = (k: BuyerProfile["kind"] | "all") => (k === "all" ? sorted.length : sorted.filter((b) => b.kind === k).length);
-  const shown = sorted.filter((b) => (kind === "all" || b.kind === kind) && (!needle || norm(`${b.name} ${b.description ?? ""}`).includes(needle)));
+  const counts = (k: BuyerProfile["kind"]) => sorted.filter((b) => b.kind === k).length;
+  // Pendant une recherche, tous les types sont cherchés (sinon un bailleur serait introuvable depuis « Publics »).
+  const shown = sorted.filter((b) => (needle ? norm(`${b.name} ${b.description ?? ""}`).includes(needle) : b.kind === kind));
 
   return (
     <Shell>
@@ -121,13 +122,13 @@ export function BuyersListPage({ hideTitle = false, query = "", preloaded = null
             <button
               key={value}
               type="button"
-              onClick={() => setKind((current) => (current === value ? "all" : value))}
-              aria-pressed={kind === value}
+              onClick={() => setKind(value)}
+              aria-pressed={!needle && kind === value}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
-                kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+                !needle && kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
               }`}
             >
-              {label} <span className={kind === value ? "text-white/70" : "text-ink-soft"}>{counts(value)}</span>
+              {label} <span className={!needle && kind === value ? "text-white/70" : "text-ink-soft"}>{counts(value)}</span>
             </button>
           ))}
         </div>
