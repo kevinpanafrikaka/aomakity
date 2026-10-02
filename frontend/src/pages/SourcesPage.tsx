@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { CalendarClock, ExternalLink, ListChecks, LoaderCircle, Share2, Users } from "lucide-react";
+import { ExternalLink, LoaderCircle, Share2 } from "lucide-react";
 import TenderItem from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -8,7 +8,6 @@ import { MIN_COUNT_DISPLAY, fetchSource, fetchSources, fetchTenders, rememberNex
 import { useEmbedded } from "../lib/embedded";
 import { DownloadsIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
-import { HeroTiles } from "../components/app/HeroParts";
 import { useNavigate } from "react-router-dom";
 
 // Fiches publiques des sources : chaque source de AOMakity a la sienne (créée et gérée par AOMakity, sans compte
@@ -236,11 +235,6 @@ export function SourceDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [source?.slug, filters]);
 
-  function toList(next?: FeedFilters) {
-    if (next) setFilters(next);
-    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
   async function share() {
     const url = `${window.location.origin}/sources/${slug}`;
     try {
@@ -278,19 +272,21 @@ export function SourceDetailPage() {
       </a>
 
       <section className="mt-3 overflow-hidden rounded-xl border border-line bg-white">
-        <div className="px-4 py-4 sm:px-5">
-          <div className="flex items-end gap-3">
-            <span className="rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
-              <SourceAvatar source={source} size={64} />
+        <div className="px-4 pt-4 sm:px-5 sm:pt-5">
+          <div className="flex items-center gap-4">
+            <span className="shrink-0 rounded-full bg-white p-1 shadow-sm ring-1 ring-line">
+              <SourceAvatar source={source} size={72} />
             </span>
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
+                <span className="min-w-0 break-words">{source.name}</span>
+                {source.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
+              </h1>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                {source.verified === 1 ? "Source vérifiée" : "Source"} · {source.managed_by === "makony" ? "gérée par AOMakity" : "gérée par la source"}
+              </p>
+            </div>
           </div>
-          <h1 className="mt-2 flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
-            {source.name}
-            {source.verified === 1 && <VerifiedBadge className="h-6 w-6" />}
-          </h1>
-          <p className="text-sm text-ink-soft">
-            {source.verified === 1 ? "Source vérifiée" : "Source"} · {source.managed_by === "makony" ? "fiche gérée par AOMakity" : "fiche gérée par la source"}
-          </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -313,14 +309,17 @@ export function SourceDetailPage() {
             {shared && <span className="text-sm font-semibold text-[#4f7a22]">Lien copié</span>}
           </div>
         </div>
-        <div className="border-t border-line px-4 py-3 sm:px-5">
-          <HeroTiles
-            tiles={[
-              { key: "open", icon: ListChecks, value: source.tender_count, label: "AO en cours", short: "en cours", active: filters.sort === "auto" && !filters.deadline, urgent: false, onClick: () => toList(NO_FILTERS) },
-              { key: "followers", icon: Users, value: followers, label: followers > 1 ? "abonnés" : "abonné", short: "abonnés", active: false, urgent: false, info: true, onClick: () => undefined },
-              { key: "week", icon: CalendarClock, value: week ?? undefined, label: "publiés cette semaine", short: "7 jours", active: filters.sort === "recent" && filters.published === "", urgent: false, onClick: () => toList({ ...NO_FILTERS, sort: "recent" }) },
-            ]}
-          />
+        <div className="mt-4 grid grid-cols-3 divide-x divide-line border-t border-line">
+          {[
+            { v: source.tender_count, l: "AO en cours", accent: true },
+            { v: followers, l: followers > 1 ? "abonnés" : "abonné", accent: false },
+            { v: week ?? "–", l: "cette semaine", accent: false },
+          ].map((x) => (
+            <div key={x.l} className="px-2 py-3 text-center">
+              <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-[#4f7a22]" : "text-ink"}`}>{x.v}</p>
+              <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{x.l}</p>
+            </div>
+          ))}
         </div>
         <div className="border-t border-line px-4 py-3 sm:px-5">
           {source.description && (
@@ -333,24 +332,12 @@ export function SourceDetailPage() {
               )}
             </>
           )}
-          <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-3 sm:grid-cols-4">
-            <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Dernier AO</dt>
-              <dd className="mt-0.5 text-sm font-bold text-ink">{latest && source.tender_count > 0 ? latest.replace(/^il y a /, "Il y a ") : "–"}</dd>
-            </div>
-            <div>
-              <dt className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Dernière vérification</dt>
-              <dd className="mt-0.5 text-sm font-bold text-ink">{checked ? checked.replace(/^il y a /, "Il y a ") : "–"}</dd>
-            </div>
-            <div>
-              <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft"><ViewsIcon className="h-3.5 w-3.5" /> Vues</dt>
-              <dd className="mt-0.5 text-sm font-bold text-ink">{source.total_views >= MIN_COUNT_DISPLAY ? source.total_views : "–"}</dd>
-            </div>
-            <div>
-              <dt className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wide text-ink-soft"><DownloadsIcon className="h-3.5 w-3.5" /> Téléchargements</dt>
-              <dd className="mt-0.5 text-sm font-bold text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</dd>
-            </div>
-          </dl>
+          <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line pt-3 text-[13px] text-ink-soft">
+            <span>Dernier AO : <strong className="text-ink">{latest && source.tender_count > 0 ? latest.replace(/^il y a /, "il y a ") : "–"}</strong></span>
+            <span>Vérifiée : <strong className="text-ink">{checked ?? "–"}</strong></span>
+            <span className="inline-flex items-center gap-1"><ViewsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_views >= MIN_COUNT_DISPLAY ? source.total_views : "–"}</strong> vues</span>
+            <span className="inline-flex items-center gap-1"><DownloadsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</strong> téléchargements</span>
+          </p>
         </div>
       </section>
 
