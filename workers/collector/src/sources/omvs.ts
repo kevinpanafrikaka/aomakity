@@ -22,7 +22,7 @@ interface WpPost {
   content: { rendered: string };
 }
 
-const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const strip = (s: string) => s.replace(/&#?\w+;/g, "'").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const textOf = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
 
 export function isTenderNotice(title: string): boolean {

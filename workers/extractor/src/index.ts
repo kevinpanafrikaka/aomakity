@@ -14,6 +14,7 @@ import { parseIsdb } from "./parse/isdb";
 import { parseCmg } from "./parse/cmg";
 import { parseOmvs } from "./parse/omvs";
 import { parseEbid } from "./parse/ebid";
+import { parsePress } from "./parse/press";
 import { parseWorldBank } from "./parse/worldbank";
 
 // Une source est traitée par le module de src/parse/ portant son id — même principe que
@@ -34,6 +35,10 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_cmg: parseCmg,
   src_omvs: parseOmvs,
   src_ebid: parseEbid,
+  src_visionguinee: parsePress,
+  src_guinee7: parsePress,
+  src_guinee360: parsePress,
+  src_lerevelateur224: parsePress,
   src_worldbank: parseWorldBank,
 };
 

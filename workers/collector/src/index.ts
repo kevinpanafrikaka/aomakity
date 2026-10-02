@@ -15,6 +15,7 @@ import { collectIsdb } from "./sources/isdb";
 import { collectCmg } from "./sources/cmg";
 import { collectOmvs } from "./sources/omvs";
 import { collectEbid } from "./sources/ebid";
+import { collectVisionGuinee, collectGuinee7, collectGuinee360, collectLeRevelateur224 } from "./sources/press";
 import { collectWorldBank } from "./sources/worldbank";
 import { collectIati } from "./sources/iati";
 import { listSources } from "./handlers/listSources";
@@ -40,6 +41,10 @@ const COLLECTORS: Record<string, (env: Env, source: Source) => Promise<void>> = 
   src_cmg: collectCmg,
   src_omvs: collectOmvs,
   src_ebid: collectEbid,
+  src_visionguinee: collectVisionGuinee,
+  src_guinee7: collectGuinee7,
+  src_guinee360: collectGuinee360,
+  src_lerevelateur224: collectLeRevelateur224,
   src_worldbank: collectWorldBank,
   src_iati: collectIati,
 };
