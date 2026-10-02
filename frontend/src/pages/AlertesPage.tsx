@@ -438,7 +438,7 @@ export default function AlertesPage() {
                     label="Alerte instantanée par email"
                     hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Entreprise."}
                   />
-                  <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et acheteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
+                  <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et Ã©metteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
                 </div>
               )}
@@ -448,11 +448,11 @@ export default function AlertesPage() {
             {plan !== "free" && (
               <Block
                 title="Mes suivis"
-                summary={follows.sources.length + follows.buyers.length === 0 ? "Rien de suivi pour le moment" : `${follows.sources.length} source${follows.sources.length > 1 ? "s" : ""} · ${follows.buyers.length} acheteur${follows.buyers.length > 1 ? "s" : ""}`}
+                summary={follows.sources.length + follows.buyers.length === 0 ? "Rien de suivi pour le moment" : `${follows.sources.length} source${follows.sources.length > 1 ? "s" : ""} · ${follows.buyers.length} Ã©metteur${follows.buyers.length > 1 ? "s" : ""}`}
                 open={open.follows}
                 onToggle={() => setOpen((o) => ({ ...o, follows: !o.follows }))}
               >
-                <p className="text-sm text-ink-soft">Choisis, pour chaque source ou acheteur suivi, si tu veux être prévenu. Le changement est immédiat.</p>
+                <p className="text-sm text-ink-soft">Choisis, pour chaque source ou Ã©metteur suivi, si tu veux être prévenu. Le changement est immédiat.</p>
                 {follows.sources.length + follows.buyers.length === 0 ? (
                   <p className="mt-3 text-sm text-ink-soft">
                     Tu ne suis rien pour le moment. <a href="/sources" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Choisir des sources à suivre</a>
@@ -477,7 +477,7 @@ export default function AlertesPage() {
                         checked={f.notify}
                         disabled={plan !== "entreprise"}
                         label={f.name}
-                        hint={plan === "entreprise" ? "Acheteur" : "Acheteur · notification réservée au forfait Entreprise"}
+                        hint={plan === "entreprise" ? "Ãmetteur" : "Ãmetteur · notification réservée au forfait Entreprise"}
                         onChange={(v) => {
                           setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
                           void setFollowNotify("buyers", f.slug, v).then(() => setMessage({ kind: "ok", text: "Enregistré." })).catch(() => setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));

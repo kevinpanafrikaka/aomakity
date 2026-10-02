@@ -410,3 +410,5 @@ API `GET /tenders/buyers`, `/tenders/buyers/:slug`, `/buyers/followed`, `POST /b
 
 
 **AOM World (02/10/2026, demande de Kevin)** : onglet unique d'annuaire `/app/monde` (barre du bas : « AOM World » remplace « Sources ») avec les pastilles `WorldHeader.tsx` : **Mes sources** (l'onglet `tab === "mes-sources"` d'`AppPage`, affiché sous l'en-tête AOM World, plus de raccourci ni d'icône séparés), Sources (`/app/monde/sources`), Acheteurs (`/app/monde/acheteurs`), Entreprises (bientôt, fiches brouillon pas encore publiques). `MondePage.tsx` ; `SourcesPage`/`AcheteursPage` ont une prop `hideTitle`.
+
+**Vocabulaire (02/10/2026, choix de Kevin)** : « Acheteurs » devient **« Émetteurs »** partout où l’utilisateur le voit (AOM World, fiches, alertes, Résultats). Adresses (`/acheteurs`), tables et noms de code inchangés ; « Lancé par : » sur les cartes inchangé.

@@ -4,8 +4,8 @@ import { SourceAvatar } from "../SourceBadge";
 import VerifiedBadge from "../icons/VerifiedBadge";
 import { fetchBuyers, fetchSources, type BuyerProfile, type SourceProfile } from "../../lib/api";
 
-// Accueil d'AOMakity World (02/10/2026) : recherche unique dans l'annuaire, trois grandes portes (Sources, Acheteurs, Entreprises)
-// avec leurs chiffres, puis les sources et les acheteurs les plus actifs.
+// Accueil d'AOMakity World (02/10/2026) : recherche unique dans l'annuaire, trois grandes portes (Sources, Ãmetteurs, Entreprises)
+// avec leurs chiffres, puis les sources et les Ã©metteurs les plus actifs.
 const strip = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
@@ -21,13 +21,13 @@ interface Hit {
 export function WorldSearchBox({ query, onChange }: { query: string; onChange: (q: string) => void }) {
   return (
     <label className="relative mt-4 block">
-      <span className="sr-only">Rechercher une source ou un acheteur</span>
+      <span className="sr-only">Rechercher une source ou un Ã©metteur</span>
       <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
       <input
         type="search"
         value={query}
         onChange={(event) => onChange(event.target.value)}
-        placeholder="Rechercher une source ou un acheteur"
+        placeholder="Rechercher une source ou un Ã©metteur"
         className="min-h-12 w-full rounded-full border border-line bg-white pl-12 pr-11 text-[16px] text-ink shadow-sm placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
       />
       {query && (
@@ -69,7 +69,7 @@ export default function WorldHome({ query }: { query: string }) {
       .map((s) => ({ key: `s-${s.slug}`, href: `/app/sources/${s.slug}`, name: s.name, line: `Source · ${plural(s.tender_count, "appel d'offres", "appels d'offres")}`, verified: s.verified === 1, avatar: s }));
     const fromBuyers: Hit[] = (buyers ?? [])
       .filter((b) => strip(b.name).includes(q))
-      .map((b) => ({ key: `b-${b.slug}`, href: `/app/acheteurs/${b.slug}`, name: b.name, line: `Acheteur · ${plural(b.open_count, "ouvert", "ouverts")}`, verified: b.verified === 1, avatar: b }));
+      .map((b) => ({ key: `b-${b.slug}`, href: `/app/acheteurs/${b.slug}`, name: b.name, line: `Ãmetteur · ${plural(b.open_count, "ouvert", "ouverts")}`, verified: b.verified === 1, avatar: b }));
     return [...fromSources, ...fromBuyers].slice(0, 12);
   }, [query, sources, buyers]);
 
@@ -110,7 +110,7 @@ export default function WorldHome({ query }: { query: string }) {
     {
       href: "/app/monde/acheteurs",
       Icon: Building2,
-      title: "Acheteurs",
+      title: "Ãmetteurs",
       count: buyers ? plural(buyers.length, "acheteur", "acheteurs") : "…",
       text: "Ministères, projets, ONG et entreprises qui lancent les appels d'offres.",
       avatars: topBuyers.map((b) => b as Hit["avatar"]),
@@ -148,7 +148,7 @@ export default function WorldHome({ query }: { query: string }) {
 
       {totalOpen > 0 && (
         <p className="rounded-xl bg-[#eef6e0] px-4 py-3 text-[15px] text-ink">
-          <strong>{plural(totalOpen, "appel d'offres ouvert", "appels d'offres ouverts")}</strong> chez les acheteurs suivis par AOMakity.
+          <strong>{plural(totalOpen, "appel d'offres ouvert", "appels d'offres ouverts")}</strong> chez les Ã©metteurs suivis par AOMakity.
         </p>
       )}
 
@@ -176,7 +176,7 @@ export default function WorldHome({ query }: { query: string }) {
       {topBuyers.length > 0 && (
         <section>
           <div className="mb-3 flex items-end justify-between">
-            <h2 className="font-head text-xl font-bold text-ink">Acheteurs qui recrutent en ce moment</h2>
+            <h2 className="font-head text-xl font-bold text-ink">Ãmetteurs qui recrutent en ce moment</h2>
             <a href="/app/monde/acheteurs" className="text-sm font-bold text-[#4f7a22] hover:underline">Tout voir</a>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

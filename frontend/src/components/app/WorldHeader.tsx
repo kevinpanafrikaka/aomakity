@@ -1,12 +1,12 @@
 import { Building2, Globe, Rss, Store } from "lucide-react";
 
-// En-tête d'AOMakity World (01/10/2026) : titre + onglets. Trois boutons : Sources, Acheteurs, Entreprises. « Mes sources » (le fil des sources suivies) est un interrupteur dans Sources.
+// En-tête d'AOMakity World (01/10/2026) : titre + onglets. Trois boutons : Sources, Ãmetteurs, Entreprises. « Mes sources » (le fil des sources suivies) est un interrupteur dans Sources.
 // « Mes sources » est un état de l'accueil (pas une adresse) : son onglet est un bouton ; les trois autres sont des adresses /app/monde/...
 export type WorldView = "accueil" | "mes-sources" | "sources" | "acheteurs" | "entreprises";
 
 const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; label: string; Icon: typeof Rss }> = [
   { id: "sources", label: "Sources", Icon: Rss },
-  { id: "acheteurs", label: "Acheteurs", Icon: Building2 },
+  { id: "acheteurs", label: "Ãmetteurs", Icon: Building2 },
   { id: "entreprises", label: "Entreprises", Icon: Store },
 ];
 
@@ -22,7 +22,7 @@ export default function WorldHeader({ active, compact = false, children }: { act
         </span>
         <div className="min-w-0">
           <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl"><a href="/app/monde">AOMakity World</a></h1>
-          {!compact && <p className="mt-0.5 text-[15px] text-ink-soft">L'annuaire du marché guinéen : sources, acheteurs et entreprises.</p>}
+          {!compact && <p className="mt-0.5 text-[15px] text-ink-soft">L'annuaire du marché guinéen : sources, Ã©metteurs et entreprises.</p>}
         </div>
       </div>
       <nav aria-label="AOMakity World" className="-mb-1 mt-4 flex gap-1 overflow-x-auto">
