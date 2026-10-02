@@ -53,3 +53,7 @@ Idées validées ou notées, **pas urgentes**, à reprendre quand le moment vien
 
 ## Source à surveiller : Guinée Jobs (vérifiée le 01/10/2026)
 `guineejobs.com/appels-doffres/` : portail d'emploi WordPress neuf (thème Jobster, articles de démonstration, créé en août 2026). La rubrique « Appels d'offres » (catégorie `job_category` 134) contient **0 annonce** ; le site entier n'a que 2 « jobs » (aucun appel d'offres). API REST ouverte et `robots.txt` permissif : si la rubrique se remplit, la collecte serait simple (`/wp-json/wp/v2/job?job_category=134`, même modèle que Le Travail 224 / Pub-Guinée). À retester dans quelques semaines ; tester depuis un worker avant de brancher.
+
+## UNGM / UNICEF (02/10/2026) : abandonné
+
+UNGM (`ungm.org`) répond sans anti-robot (liste via `POST /Public/Notice/Search`, jeton CSRF + filtre pays `[2378]` = Guinée : 43 avis ouverts, presque tous « Multiple destinations », donc surtout du bruit). Ses conditions interdisent tout usage commercial ou republication sans autorisation écrite (`registry@ungm.org`). Décision de Kevin : on ne demande rien et on ne construit pas. La page `unicef.org/wca/fr/topics/gavi-…` est derrière un anti-robot Cloudflare (non contourné). À reprendre seulement si une licence ou un flux officiel devient possible.
