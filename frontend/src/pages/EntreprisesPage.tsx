@@ -205,7 +205,38 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
 }
 
 const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null);
-const amountFmt = (amount: number | null, currency: string | null) => (amount ? `${new Intl.NumberFormat("fr-FR").format(amount)} ${currency ?? "GNF"}` : null);
+// Montants lisibles : les très grands nombres (GNF) deviennent « 1 226,6 milliards GNF », le chiffre exact reste à côté.
+// Espaces ordinaires (l'espace fine insécable du format français est presque invisible dans notre police).
+const spaced = (n: number) => new Intl.NumberFormat("fr-FR").format(n).replace(/[\u202f\u00a0]/g, " ");
+function amountFmt(amount: number | null, currency: string | null): { short: string; exact: string } | null {
+  if (!amount) return null;
+  const cur = currency ?? "GNF";
+  const exact = `${spaced(amount)} ${cur}`;
+  const scale = (v: number, unit: string) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(v).replace(/[\u202f\u00a0]/g, " ")} ${unit} ${cur}`;
+  if (amount >= 1e9) return { short: scale(amount / 1e9, "milliards"), exact };
+  if (amount >= 1e6) return { short: scale(amount / 1e6, "millions"), exact };
+  return { short: exact, exact: "" };
+}
+
+// Les avis arrivent parfois tout en majuscules : on les remet en casse normale à l'affichage (les sigles courts restent).
+const SMALL = new Set(["de", "des", "du", "la", "le", "les", "et", "en", "au", "aux", "pour", "sur", "dans", "à", "d", "l"]);
+function tidy(text: string | null, mode: "title" | "sentence"): string {
+  if (!text) return "";
+  const t = text.trim();
+  const letters = t.replace(/[^A-Za-zÀ-ÿ]/g, "");
+  const upper = letters.replace(/[^A-ZÀ-Þ]/g, "").length;
+  if (letters.length > 6 && upper / letters.length > 0.8) {
+    const out = t.toLowerCase().split(/(\s+|'|’|-|\/)/).map((w, i) => {
+      if (!w || /^\s+$|^['’\-\/]$/.test(w)) return w;
+      if (!/[aeiouyàâéèêëîïôùûœ]/.test(w) && w.length <= 5) return w.toUpperCase();
+      if (mode === "title" && (i === 0 || !SMALL.has(w))) return w.charAt(0).toUpperCase() + w.slice(1);
+      if (mode === "sentence" && i === 0) return w.charAt(0).toUpperCase() + w.slice(1);
+      return w;
+    });
+    return out.join("");
+  }
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
 
 export function FirmDetailPage() {
   const { slug = "" } = useParams();
@@ -312,20 +343,40 @@ export function FirmDetailPage() {
       <ul className="mt-4 space-y-3">
         {awards.map((a) => {
           const amount = amountFmt(a.amount, a.currency);
-          const date = dateFmt(a.awarded_at ?? a.published_at);
+          const awardDate = dateFmt(a.awarded_at);
+          const publishedDate = dateFmt(a.published_at);
+          const kind = a.provisional ? "Attribution provisoire" : "Attribution";
+          const label = awardDate ? `${kind} · ${awardDate}` : publishedDate ? `${kind} · avis publié le ${publishedDate}` : kind;
+          const isPdf = !!a.source_url && /\.pdf($|\?)/i.test(a.source_url);
           return (
             <li key={a.id} className="rounded-xl border border-line bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
                 <Briefcase className="mr-1 inline h-3 w-3" aria-hidden="true" />
-                {a.provisional ? "Attribution provisoire" : "Attribution"}
-                {date ? ` · ${date}` : ""}
+                {label}
               </p>
-              <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
-              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                {a.buyer && <div><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
-                {amount && <div><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{amount}</dd></div>}
+              <p className="mt-1 text-[15px] leading-snug text-ink">{tidy(a.object, "sentence")}</p>
+              <dl className="mt-3 space-y-1 text-sm">
+                {a.buyer && <div><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{tidy(a.buyer, "title")}</dd></div>}
+                {amount && (
+                  <div>
+                    <dt className="inline text-ink-soft">Montant : </dt>
+                    <dd className="inline font-semibold text-ink">{amount.short}</dd>
+                    {amount.exact && <span className="ml-1 text-xs text-ink-soft">({amount.exact})</span>}
+                  </div>
+                )}
                 {a.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
+                {a.reference && !/\.{3,}/.test(a.reference) && <div><dt className="inline text-ink-soft">Référence : </dt><dd className="inline text-ink">{a.reference}</dd></div>}
               </dl>
+              {a.source_url && (
+                <a
+                  href={a.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
+                >
+                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                </a>
+              )}
             </li>
           );
         })}

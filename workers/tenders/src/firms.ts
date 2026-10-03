@@ -32,7 +32,7 @@ export async function getFirmProfile(env: Env, slug: string): Promise<Response> 
       .bind(firm.id)
       .all<{ label: string; n: number }>(),
     env.DB.prepare(
-      `SELECT a.id, a.buyer, a.object, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id, t.source_url, t.source, t.published_at
+      `SELECT a.id, a.buyer, a.object, a.amount, a.currency, a.reference, a.awarded_at, a.provisional, a.sector, a.tender_id, t.source_url, t.source, t.published_at
          FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE a.firm_id = ? AND a.duplicate_of IS NULL ORDER BY COALESCE(a.awarded_at, t.published_at) DESC`
     )
       .bind(firm.id)

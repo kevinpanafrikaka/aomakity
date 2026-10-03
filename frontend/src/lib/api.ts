@@ -709,6 +709,7 @@ export interface AwardItem {
   winner: string;
   amount: number | null;
   currency: string | null;
+  reference?: string | null;
   awarded_at: string | null;
   provisional: number;
   sector: string | null;
