@@ -912,6 +912,18 @@ export async function toggleBuyerFollow(slug: string): Promise<boolean | null> {
   return ((await response.json()) as { following: boolean }).following;
 }
 
+export async function reportCompany(id: string, message: string): Promise<{ ok: boolean; message?: string }> {
+  const response = await fetch(`${API_URL}/api/tenders/companies/${encodeURIComponent(id)}/report`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+  if (response.ok) return { ok: true };
+  const data = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+  return { ok: false, message: data?.error?.message ?? "Impossible d'envoyer le signalement" };
+}
+
 export async function reportBuyer(slug: string, message: string): Promise<{ ok: boolean; message?: string }> {
   const response = await fetch(`${API_URL}/api/tenders/buyers/${encodeURIComponent(slug)}/report`, {
     method: "POST",

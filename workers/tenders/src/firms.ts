@@ -114,3 +114,30 @@ export async function getFirmProfile(env: Env, slug: string): Promise<Response> 
 
   return Response.json({ ok: true, firm, registry: registry ?? null, stats: { sectors: sectors.results }, awards: awards.results });
 }
+
+// « Signaler une erreur » sur une entreprise (fiche d'attributaire ou inscrite de l'annuaire) : mêmes règles que pour les
+// émetteurs — message court, connecté ou non, 5 signalements par jour et par entreprise au plus.
+export async function reportCompany(env: Env, request: Request, userId: string | null, rawId: string): Promise<Response> {
+  let id = rawId;
+  try {
+    id = decodeURIComponent(rawId);
+  } catch {
+    return notFound();
+  }
+  if (!/^[A-Za-z0-9_:-]{1,80}$/.test(id)) return notFound();
+  const body = (await request.json().catch(() => null)) as { message?: string } | null;
+  const message = (body?.message ?? "").replace(/\s+/g, " ").trim().slice(0, 300);
+  if (message.length < 5) {
+    return Response.json({ ok: false, error: { code: "bad_request", message: "Décris l'erreur en quelques mots" } }, { status: 400 });
+  }
+  const known =
+    (await env.DB.prepare(`SELECT id FROM firms WHERE id = ? AND profile_public = 1`).bind(id).first()) ??
+    (await env.DB.prepare(`SELECT id FROM company_registry WHERE id = ?`).bind(id).first());
+  if (!known) return notFound();
+  const today = await env.DB.prepare(`SELECT COUNT(*) AS n FROM company_reports WHERE company_id = ? AND created_at >= datetime('now', '-1 day')`).bind(id).first<{ n: number }>();
+  if ((today?.n ?? 0) >= 5) {
+    return Response.json({ ok: false, error: { code: "too_many", message: "Déjà plusieurs signalements aujourd'hui. Merci, nous les lisons." } }, { status: 429 });
+  }
+  await env.DB.prepare(`INSERT INTO company_reports (company_id, message, user_id) VALUES (?, ?, ?)`).bind(id, message, userId).run();
+  return Response.json({ ok: true });
+}

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, LoaderCircle, Share2, Tag } from "lucide-react";
+import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
-import { fetchCompanies, fetchFirm, type CompaniesResult, type CompanyRow, type FirmDetail } from "../lib/api";
+import { fetchCompanies, fetchFirm, reportCompany, type CompaniesResult, type CompanyRow, type FirmDetail } from "../lib/api";
 
 // Fiches publiques des entreprises (02/10/2026, décision de Kevin) : les attributaires des marchés publics, sur le
 // même modèle que les fiches émetteurs — sauf qu'il n'y a ni suivi ni contacts (pas de données pour ça aujourd'hui).
@@ -71,6 +71,53 @@ function autoAvatar(name: string): { initials: string; color: string } {
   return { initials, color: AVATAR_COLORS[h % AVATAR_COLORS.length] as string };
 }
 
+function ReportBox({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  async function send() {
+    setState("sending");
+    const result = await reportCompany(id, text).catch(() => ({ ok: false, message: "Impossible d'envoyer le signalement" }));
+    setState(result.ok ? "done" : "error");
+    setMessage(result.message ?? "");
+  }
+
+  if (state === "done") return <p className="mt-2 text-sm font-semibold text-[#4f7a22]">Merci, nous vérifions cette information.</p>;
+  return (
+    <div className="mt-2">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
+          <Flag className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
+        </button>
+      ) : (
+        <div className="space-y-2">
+          <label htmlFor={`report-${id}`} className="text-sm font-semibold text-ink">Qu'est-ce qui est faux ?</label>
+          <textarea
+            id={`report-${id}`}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            maxLength={300}
+            rows={3}
+            className="w-full rounded-lg border border-line bg-white p-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
+            placeholder="Par exemple : ce numéro n'est plus celui de cette entreprise"
+          />
+          {state === "error" && <p role="alert" className="text-sm text-red-700">{message}</p>}
+          <button
+            type="button"
+            onClick={send}
+            disabled={text.trim().length < 5 || state === "sending"}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-bold text-white disabled:opacity-50"
+          >
+            Envoyer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
   const [open, setOpen] = useState(false);
   const auto = autoAvatar(c.name);
@@ -118,6 +165,7 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
           {c.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${c.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{c.phone}</a></dd></div>}
           {c.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{c.address}</dd></div>}
           <p className="pt-1 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo (plateforme officielle des marchés publics). Informations déclarées par l'entreprise.</p>
+          <ReportBox id={c.id} />
         </dl>
       )}
     </li>
@@ -360,7 +408,8 @@ export function FirmDetailPage() {
             <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo. Informations déclarées par l'entreprise.</p>
           </div>
         )}
-        <div className="mt-4 grid grid-cols-2 divide-x divide-line border-t border-line">
+        <div className="px-4 sm:px-5"><ReportBox id={firm.id} /></div>
+        <div className="mt-2 grid grid-cols-2 divide-x divide-line border-t border-line">
           <div className="px-2 py-3 text-center">
             <p className="font-head text-3xl font-bold leading-none text-[#4f7a22] sm:text-4xl">{firm.awards_count}</p>
             <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{firm.awards_count === 1 ? "marché remporté" : "marchés remportés"}</p>
