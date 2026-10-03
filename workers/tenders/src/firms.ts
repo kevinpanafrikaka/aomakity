@@ -20,12 +20,85 @@ export async function listFirmProfiles(env: Env): Promise<Response> {
   return Response.json({ ok: true, firms: results });
 }
 
+// Annuaire des entreprises (03/10/2026, décision de Kevin : « toutes les entreprises enregistrées de Guinée », les marchés gagnés vivent dans AOM Awards) :
+// fiches d'attributaires (firms, publiques) + entreprises inscrites sur Telemo (company_registry, migration 061) qui n'ont pas de fiche. Une entreprise
+// inscrite ET attributaire apparaît une seule fois (sa fiche, avec les informations d'immatriculation). Nationales = enregistrées en Guinée (inscrits Telemo +
+// attributaires nationaux) ; Internationales = attributaires étrangers (16 le 03/10/2026), jamais mélangés aux nationales par défaut.
+const PAGE_SIZE = 30;
+const REGISTRY_KIND = `CASE
+  WHEN upper(r.name) LIKE 'GROUPEMENT%' THEN 'groupement'
+  WHEN upper(r.name) LIKE '%ASSOCIATION%' OR upper(r.name) LIKE 'ONG %' OR upper(r.name) LIKE '% ONG %' OR upper(r.name) LIKE '%FEDERATION%' OR upper(r.name) LIKE '%COOP%RATIVE%' OR upper(r.name) LIKE '%FONDATION%' THEN 'association'
+  WHEN upper(r.name) LIKE 'MINISTERE%' OR upper(r.name) LIKE '%DIRECTION NATIONALE%' THEN 'public'
+  ELSE 'entreprise' END`;
+const BASE = `WITH base AS (
+  SELECT f.id AS id, f.slug AS slug, f.name AS name, f.kind AS kind, f.origin AS origin, f.logo_url AS logo_url, f.accent_color AS accent_color, f.initials AS initials,
+         f.verified AS verified, (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
+         r.reg_number AS reg_number, r.city AS city, r.address AS address, r.phone AS phone, r.registered_year AS registered_year
+    FROM firms f LEFT JOIN company_registry r ON r.firm_id = f.id WHERE f.profile_public = 1 AND f.origin = ?
+  UNION ALL
+  SELECT r.id, NULL, r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
+    FROM company_registry r WHERE r.firm_id IS NULL AND ? = 'nationale'
+)`;
+
+export async function listCompanies(env: Env, url: URL): Promise<Response> {
+  const origin = url.searchParams.get("origin") === "internationale" ? "internationale" : "nationale";
+  const kind = url.searchParams.get("kind") ?? "";
+  const city = (url.searchParams.get("city") ?? "").slice(0, 60);
+  const withAwards = url.searchParams.get("awards") === "1";
+  const rawQ = (url.searchParams.get("q") ?? "").trim().slice(0, 80);
+  const page = Math.max(1, Math.min(200, Number(url.searchParams.get("page")) || 1));
+  const like = rawQ.length >= 2 ? `%${rawQ.replace(/[\\%_]/g, "")}%` : null;
+
+  const common: string[] = [];
+  const commonBind: unknown[] = [];
+  if (like) {
+    common.push("(name LIKE ? OR reg_number LIKE ?)");
+    commonBind.push(like, like);
+  }
+  if (city) {
+    common.push("city = ?");
+    commonBind.push(city);
+  }
+  if (withAwards) common.push("awards_count > 0");
+  const filters = [...common];
+  const bind = [...commonBind];
+  if (["entreprise", "groupement", "association", "public"].includes(kind)) {
+    filters.push("kind = ?");
+    bind.push(kind);
+  }
+  const where = (list: string[]) => (list.length ? `WHERE ${list.join(" AND ")}` : "");
+
+  const [rows, total, kinds, cities, nat, intl] = await Promise.all([
+    env.DB.prepare(
+      `${BASE} SELECT * FROM base ${where(filters)} ORDER BY awards_count DESC, registered_year IS NULL, registered_year DESC, name LIMIT ? OFFSET ?`
+    )
+      .bind(origin, origin, ...bind, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+      .all(),
+    env.DB.prepare(`${BASE} SELECT COUNT(*) AS n FROM base ${where(filters)}`).bind(origin, origin, ...bind).first<{ n: number }>(),
+    env.DB.prepare(`${BASE} SELECT kind, COUNT(*) AS n FROM base ${where(common)} GROUP BY kind`).bind(origin, origin, ...commonBind).all<{ kind: string; n: number }>(),
+    env.DB.prepare(`SELECT city AS name, COUNT(*) AS n FROM company_registry WHERE city IS NOT NULL GROUP BY city ORDER BY n DESC LIMIT 12`).all(),
+    env.DB.prepare(
+      `SELECT (SELECT COUNT(*) FROM firms WHERE profile_public = 1 AND origin = 'nationale') + (SELECT COUNT(*) FROM company_registry WHERE firm_id IS NULL) AS n`
+    ).first<{ n: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM firms WHERE profile_public = 1 AND origin = 'internationale'`).first<{ n: number }>(),
+  ]);
+  return Response.json({
+    ok: true,
+    companies: rows.results,
+    kinds: kinds.results,
+    cities: cities.results,
+    counts: { nationale: nat?.n ?? 0, internationale: intl?.n ?? 0 },
+    pagination: { page, pageSize: PAGE_SIZE, total: total?.n ?? 0 },
+  });
+}
+
 export async function getFirmProfile(env: Env, slug: string): Promise<Response> {
   if (!SLUG.test(slug)) return notFound();
   const firm = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.slug = ? AND f.profile_public = 1`).bind(slug).first<{ id: string } & Record<string, unknown>>();
   if (!firm) return notFound();
 
-  const [sectors, awards] = await Promise.all([
+  const [registry, sectors, awards] = await Promise.all([
+    env.DB.prepare(`SELECT reg_number, city, address, phone, registered_year FROM company_registry WHERE firm_id = ? LIMIT 1`).bind(firm.id).first(),
     env.DB.prepare(
       `SELECT a.sector AS label, COUNT(*) AS n FROM awards a WHERE a.firm_id = ? AND a.duplicate_of IS NULL AND a.sector IS NOT NULL GROUP BY a.sector ORDER BY n DESC LIMIT 3`
     )
@@ -39,5 +112,5 @@ export async function getFirmProfile(env: Env, slug: string): Promise<Response> 
       .all(),
   ]);
 
-  return Response.json({ ok: true, firm, stats: { sectors: sectors.results }, awards: awards.results });
+  return Response.json({ ok: true, firm, registry: registry ?? null, stats: { sectors: sectors.results }, awards: awards.results });
 }

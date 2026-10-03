@@ -20,7 +20,7 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
       <WorldHero view={view} data={data} firstName={firstName} />
       {(view === "accueil" || view === "sources") && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
       {view === "acheteurs" && <BuyersListPage hideTitle query={query} preloaded={data.buyers} />}
-      {view === "entreprises" && <FirmsListPage hideTitle query={query} preloaded={data.firms} />}
+      {view === "entreprises" && <FirmsListPage hideTitle query={query} />}
     </div>
   );
 }

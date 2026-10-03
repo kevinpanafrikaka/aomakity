@@ -32,7 +32,8 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
   const [rows, count] = await Promise.all([
     env.DB.prepare(
       `SELECT a.id, a.buyer, a.object, a.winner, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id,
-              t.source_url AS source_url, t.source AS source, t.published_at AS published_at
+              t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
+              (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug
        FROM awards a JOIN tenders t ON t.id = a.notice_id
        WHERE ${where} ORDER BY COALESCE(a.awarded_at, t.published_at) DESC, a.id DESC LIMIT ? OFFSET ?`
     )

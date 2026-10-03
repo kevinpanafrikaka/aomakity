@@ -707,6 +707,7 @@ export interface AwardItem {
   buyer: string | null;
   object: string;
   winner: string;
+  firm_slug?: string | null; // fiche d'entreprise publique du gagnant, si elle existe
   amount: number | null;
   currency: string | null;
   reference?: string | null;
@@ -820,8 +821,57 @@ export interface FirmProfile {
   latest_award_at: string | null;
 }
 
+// Annuaire (03/10/2026) : une entreprise de la liste est soit une fiche d'attributaire (slug), soit une entreprise inscrite sur Telemo sans fiche (slug null).
+export interface CompanyRow {
+  id: string;
+  slug: string | null;
+  name: string;
+  kind: "entreprise" | "association" | "public" | "groupement";
+  origin: "nationale" | "internationale";
+  logo_url: string | null;
+  accent_color: string | null;
+  initials: string | null;
+  verified: number;
+  awards_count: number;
+  reg_number: string | null;
+  city: string | null;
+  address: string | null;
+  phone: string | null;
+  registered_year: number | null;
+}
+
+export interface CompaniesResult {
+  companies: CompanyRow[];
+  kinds: Array<{ kind: string; n: number }>;
+  cities: Array<{ name: string; n: number }>;
+  counts: { nationale: number; internationale: number };
+  pagination: { page: number; pageSize: number; total: number };
+}
+
+export interface CompanyRegistry {
+  reg_number: string;
+  city: string | null;
+  address: string | null;
+  phone: string | null;
+  registered_year: number | null;
+}
+
+export async function fetchCompanies(params: { origin?: "nationale" | "internationale"; kind?: string; city?: string; q?: string; awards?: boolean; page?: number }): Promise<CompaniesResult> {
+  const search = new URLSearchParams();
+  if (params.origin) search.set("origin", params.origin);
+  if (params.kind) search.set("kind", params.kind);
+  if (params.city) search.set("city", params.city);
+  if (params.q) search.set("q", params.q);
+  if (params.awards) search.set("awards", "1");
+  search.set("page", String(params.page ?? 1));
+  const response = await fetch(`${API_URL}/api/tenders/companies?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as CompaniesResult;
+}
+
 export interface FirmDetail {
   firm: FirmProfile;
+  registry?: CompanyRegistry | null;
   stats: { sectors: Array<{ label: string; n: number }> };
   awards: AwardItem[];
 }

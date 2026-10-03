@@ -12,7 +12,7 @@ import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned, listProjects } from "./insights";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
-import { getFirmProfile, listFirmProfiles } from "./firms";
+import { getFirmProfile, listCompanies, listFirmProfiles } from "./firms";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -119,6 +119,9 @@ export default {
       return reportBuyer(env, request, await authenticate(request, env), segments[2] as string);
     }
     // Fiches entreprises — avant la route de détail d'un AO (/tenders/:id), qui accepterait « firms » comme identifiant.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "companies") {
+      return listCompanies(env, url);
+    }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "firms") {
       return listFirmProfiles(env);
     }

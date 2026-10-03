@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
 import { Briefcase, ExternalLink, LoaderCircle, Share2, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
-import { ago } from "./SourcesPage";
-import { fetchFirm, fetchFirms, type FirmDetail, type FirmProfile } from "../lib/api";
+import { fetchCompanies, fetchFirm, type CompaniesResult, type CompanyRow, type FirmDetail } from "../lib/api";
 
 // Fiches publiques des entreprises (02/10/2026, décision de Kevin) : les attributaires des marchés publics, sur le
 // même modèle que les fiches émetteurs — sauf qu'il n'y a ni suivi ni contacts (pas de données pour ça aujourd'hui).
@@ -55,80 +54,190 @@ const Loading = () => (
 );
 
 const displayName = (n: string) => n.replace(/\*/g, "").replace(/\s*\/\s*/g, " / ");
-const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-// Liste des entreprises : une ligne par fiche, classées par nombre de marchés remportés, filtre par type.
-export function FirmsListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: FirmProfile[] | null }) {
-  const [fetched, setFirms] = useState<FirmProfile[] | null>(null);
-  const firms = fetched ?? preloaded;
+// Annuaire des entreprises (03/10/2026, décision de Kevin) : toutes les entreprises enregistrées — fiches d'attributaires et entreprises inscrites sur
+// Telemo —, Nationales d'abord (par défaut) puis Internationales (attributaires étrangers, jamais mélangés aux nationales). Les marchés gagnés sont détaillés
+// dans AOM Awards et sur la fiche. Pagination côté serveur (1 400+ lignes).
+const ORIGIN_PILLS: Array<["nationale" | "internationale", string]> = [
+  ["nationale", "Nationales"],
+  ["internationale", "Internationales"],
+];
+const AVATAR_COLORS = ["#5C6BC0", "#26A69A", "#8D6E63", "#7CB342", "#EF6C00", "#AB47BC", "#546E7A"];
+function autoAvatar(name: string): { initials: string; color: string } {
+  const words = name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1 && !/^(ETS|SARL|SARLU|SAS|SA|SOCIETE|SOCIÉTÉ|ENTREPRISE)$/i.test(w));
+  const initials = ((words[0]?.[0] ?? name[0] ?? "?") + (words[1]?.[0] ?? words[0]?.[1] ?? "")).toUpperCase();
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { initials, color: AVATAR_COLORS[h % AVATAR_COLORS.length] as string };
+}
+
+function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
+  const [open, setOpen] = useState(false);
+  const auto = autoAvatar(c.name);
+  const avatar = <SourceAvatar source={{ accent_color: c.accent_color ?? auto.color, initials: c.initials ?? auto.initials, name: c.name, logo_url: c.logo_url }} size={44} />;
+  const meta = (
+    <span className="block text-[13px] leading-snug text-ink-soft">
+      {KIND_SHORT[c.kind] ?? c.kind} · {ORIGIN_LABEL[c.origin]}
+      {c.city && ` · ${c.city}`}
+      {c.registered_year && ` · inscrite en ${c.registered_year}`}
+      {c.awards_count > 0 && (
+        <>
+          {" "}· <strong className="text-ink">{c.awards_count}</strong> {c.awards_count === 1 ? "marché" : "marchés"}
+        </>
+      )}
+    </span>
+  );
+  const head = (
+    <>
+      <span className="w-6 shrink-0 text-center font-head text-sm font-bold text-ink-soft">{rank}</span>
+      {avatar}
+      <span className="min-w-0 flex-1">
+        <span className="flex items-start gap-1 font-bold leading-snug text-ink">
+          <span className="line-clamp-2 break-words">{displayName(c.name)}</span>
+          {c.verified === 1 && <VerifiedBadge />}
+        </span>
+        {meta}
+      </span>
+    </>
+  );
+  if (c.slug) {
+    return (
+      <li className="rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
+        <a href={`/entreprises/${c.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">{head}</a>
+      </li>
+    );
+  }
+  return (
+    <li className="rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg p-1 text-left">
+        {head}
+      </button>
+      {open && (
+        <dl className="mt-2 space-y-1 border-t border-line px-1 pt-2 text-sm">
+          {c.reg_number && <div><dt className="inline text-ink-soft">N° d'immatriculation : </dt><dd className="inline font-semibold text-ink">{c.reg_number}</dd></div>}
+          {c.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${c.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{c.phone}</a></dd></div>}
+          {c.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{c.address}</dd></div>}
+          <p className="pt-1 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo (plateforme officielle des marchés publics). Informations déclarées par l'entreprise.</p>
+        </dl>
+      )}
+    </li>
+  );
+}
+
+export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
+  const [origin, setOrigin] = useState<"nationale" | "internationale">("nationale");
+  const [kind, setKind] = useState<Category | "">("");
+  const [city, setCity] = useState("");
+  const [withAwards, setWithAwards] = useState(false);
+  const [data, setData] = useState<CompaniesResult | null>(null);
+  const [items, setItems] = useState<CompanyRow[]>([]);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [category, setCategory] = useState<Category>("entreprise");
-  useEffect(() => {
-    if (preloaded) return;
-    fetchFirms().then(setFirms).catch(() => setError(true));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const seq = useRef(0);
+  const q = query.trim().length >= 2 ? query.trim() : "";
 
-  const needle = query.trim().length >= 2 ? norm(query.trim()) : "";
-  const sorted = [...(firms ?? [])].sort((a, b) => b.awards_count - a.awards_count || a.name.localeCompare(b.name, "fr"));
-  const countKind = (kind: string) => sorted.filter((f) => f.kind === kind).length;
-  const shown = sorted.filter((f) => (needle ? norm(`${f.name} ${f.description ?? ""}`).includes(needle) : f.kind === category));
+  const load = useCallback(
+    async (nextPage: number) => {
+      const mine = ++seq.current;
+      setLoading(true);
+      setError(false);
+      try {
+        const result = await fetchCompanies({ origin, kind: kind || undefined, city: city || undefined, q: q || undefined, awards: withAwards, page: nextPage });
+        if (mine !== seq.current) return;
+        setData(result);
+        setItems((previous) => (nextPage === 1 ? result.companies : [...previous, ...result.companies]));
+        setPage(nextPage);
+      } catch {
+        if (mine === seq.current) setError(true);
+      } finally {
+        if (mine === seq.current) setLoading(false);
+      }
+    },
+    [origin, kind, city, q, withAwards]
+  );
+  useEffect(() => {
+    const timer = setTimeout(() => void load(1), q ? 300 : 0);
+    return () => clearTimeout(timer);
+  }, [load, q]);
+
+  const total = data?.pagination.total ?? 0;
+  const remaining = total - items.length;
+  const kindCount = (k: string) => data?.kinds.find((x) => x.kind === k)?.n ?? 0;
 
   return (
     <Shell>
       {!hideTitle && (
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Les entreprises</h1>
-          <p className="mt-1.5 text-ink-soft">Celles qui remportent les marchés publics, d'après les avis d'attribution publiés. Chaque fiche est vérifiée avant d'apparaître ici.</p>
+          <p className="mt-1.5 text-ink-soft">Les entreprises enregistrées, d'après les inscriptions de Telemo et les avis d'attribution publiés. Les marchés remportés sont détaillés dans AOM Awards.</p>
         </>
       )}
-      {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les entreprises. Réessaie dans un instant.</p>}
-      {!firms && !error && <Loading />}
-      {firms && (
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
-          {CATEGORY_FILTERS.map(([value, label]) => {
-            const active = !needle && category === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                onClick={() => setCategory(value)}
-                aria-pressed={active}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
-                  active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
-                }`}
-              >
-                {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{countKind(value)}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-      {firms && shown.length === 0 && <p className="mt-4 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune entreprise ne correspond{needle ? ` à « ${query.trim()} »` : ""}.</p>}
-      <ul className="mt-3 space-y-2">
-        {shown.map((f, i) => {
-          const fresh = ago(f.latest_award_at);
+      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Origine">
+        {ORIGIN_PILLS.map(([value, label]) => {
+          const active = origin === value;
           return (
-            <li key={f.id} className="rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
-              <a href={`/entreprises/${f.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">
-                <span className="w-5 shrink-0 text-center font-head text-sm font-bold text-ink-soft">{i + 1}</span>
-                <SourceAvatar source={{ accent_color: f.accent_color, initials: f.initials, name: f.name, logo_url: f.logo_url }} size={44} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-start gap-1 font-bold leading-snug text-ink">
-                    <span className="line-clamp-2 break-words">{displayName(f.name)}</span>
-                    {f.verified === 1 && <VerifiedBadge />}
-                  </span>
-                  <span className="block text-[13px] leading-snug text-ink-soft">
-                    {KIND_SHORT[f.kind] ?? f.kind}
-                    {f.origin && ` · ${ORIGIN_LABEL[f.origin]}`} · <strong className="text-ink">{f.awards_count}</strong> {f.awards_count === 1 ? "marché" : "marchés"}
-                    {fresh && <span className="hidden sm:inline"> · dernier {fresh}</span>}
-                  </span>
-                </span>
-              </a>
-            </li>
+            <button
+              key={value}
+              type="button"
+              onClick={() => {
+                setOrigin(value);
+                setCity("");
+              }}
+              aria-pressed={active}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+            >
+              {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{data ? new Intl.NumberFormat("fr-FR").format(data.counts[value]) : ""}</span>
+            </button>
           );
         })}
+      </div>
+      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
+        {CATEGORY_FILTERS.map(([value, label]) => {
+          const active = kind === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setKind(active ? "" : value)}
+              aria-pressed={active}
+              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
+            >
+              {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {origin === "nationale" && data && data.cities.length > 0 && (
+          <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
+            <option value="">Toutes les villes</option>
+            {data.cities.map((c) => (
+              <option key={c.name} value={c.name}>{c.name} ({c.n})</option>
+            ))}
+          </select>
+        )}
+        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px] text-ink">
+          <input type="checkbox" checked={withAwards} onChange={(e) => setWithAwards(e.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
+          Avec marchés remportés
+        </label>
+      </div>
+      {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{new Intl.NumberFormat("fr-FR").format(total)} {total > 1 ? "entreprises" : "entreprise"}</p>}
+      {error && <p role="alert" className="mt-4 text-ink-soft">Impossible de charger les entreprises. Réessaie dans un instant.</p>}
+      {!loading && !error && items.length === 0 && <p className="mt-3 rounded-xl border border-line bg-white p-5 text-ink-soft">Aucune entreprise ne correspond{q ? ` à « ${q} »` : ""}.</p>}
+      <ul className="mt-2 space-y-2">
+        {items.map((c, i) => (
+          <CompanyItem key={c.id} c={c} rank={i + 1} />
+        ))}
       </ul>
+      {loading && <Loading />}
+      {!loading && remaining > 0 && (
+        <div className="mt-4 text-center">
+          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-full bg-ink px-6 text-sm font-bold text-white">
+            Afficher {Math.min(30, remaining)} entreprises de plus ({new Intl.NumberFormat("fr-FR").format(remaining)} restantes)
+          </button>
+        </div>
+      )}
     </Shell>
   );
 }
@@ -192,7 +301,7 @@ export function FirmDetailPage() {
       </Shell>
     );
   }
-  const { firm, stats, awards } = detail;
+  const { firm, stats, awards, registry } = detail;
   const latestIso = awards[0] ? awards[0].awarded_at ?? awards[0].published_at ?? null : null;
   const latest = latestIso ? new Date(latestIso).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : null;
 
@@ -236,6 +345,19 @@ export function FirmDetailPage() {
         {firm.description && (
           <div className="px-4 pt-3 sm:px-5">
             <p className="text-[15px] leading-relaxed text-ink-soft">{firm.description}</p>
+          </div>
+        )}
+        {registry && (
+          <div className="mt-3 border-t border-line px-4 py-3 sm:px-5">
+            <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Immatriculation</h2>
+            <dl className="mt-1.5 space-y-1 text-sm">
+              <div><dt className="inline text-ink-soft">N° d'immatriculation : </dt><dd className="inline font-semibold text-ink">{registry.reg_number}</dd></div>
+              {registry.registered_year && <div><dt className="inline text-ink-soft">Inscrite depuis : </dt><dd className="inline text-ink">{registry.registered_year}</dd></div>}
+              {registry.city && <div><dt className="inline text-ink-soft">Ville : </dt><dd className="inline text-ink">{registry.city}</dd></div>}
+              {registry.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${registry.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{registry.phone}</a></dd></div>}
+              {registry.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{registry.address}</dd></div>}
+            </dl>
+            <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo. Informations déclarées par l'entreprise.</p>
           </div>
         )}
         <div className="mt-4 grid grid-cols-2 divide-x divide-line border-t border-line">

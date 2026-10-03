@@ -181,7 +181,7 @@ export function ResultatsPage({ query }: { query?: string }) {
               </p>
               <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-                <div><dt className="inline text-ink-soft">Gagnant : </dt><dd className="inline font-semibold text-ink">{a.winner}</dd></div>
+                <div><dt className="inline text-ink-soft">Gagnant : </dt><dd className="inline font-semibold text-ink">{a.firm_slug ? <a href={`/entreprises/${a.firm_slug}`} className="underline decoration-lime decoration-2 underline-offset-2 hover:text-[#4f7a22]">{a.winner}</a> : a.winner}</dd></div>
                 {a.buyer && <div><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
                 {amount && <div><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{amount}</dd></div>}
                 {a.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
