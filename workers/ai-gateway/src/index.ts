@@ -65,8 +65,6 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     return Response.json({ text: cached.response, cached: true });
   }
 
-  // Workers AI (gratuit, même compte Cloudflare) en priorité ; puis le renfort Efficience
-  // Globale (second quota gratuit) ; DeepSeek officiel (payant, compte séparé) en dernier.
   let result;
   const errors: string[] = [];
   if (body.preferDeepseek && env.DEEPSEEK_API_KEY) {
@@ -76,26 +74,32 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
       errors.push(`DeepSeek: ${String(err)}`);
     }
   }
+  // Ordre (03/10/2026) : DeepSeek V4 Flash sur Workers AI (même compte, plan payant) -> DeepSeek officiel (autre compte)
+  // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) -> Llama du renfort Efficience Globale -> conteneur Gemma.
   if (!result) try {
-    result = await callWorkersAI(env, body.prompt, maxTokens);
+    result = await callWorkersAI(env, body.prompt, maxTokens, "deepseek");
   } catch (err) {
-    errors.push(`Workers AI: ${String(err)}`);
-    // Trace de la cause : sans elle, on ne peut pas distinguer un quota épuisé (AiError 4006) d'une
-    // autre panne quand le renfort prend le relais (constaté le 29/09/2026).
-    console.log(JSON.stringify({ level: "log", worker: "ai-gateway", message: `Workers AI local échoué : ${String(err).slice(0, 200)}` }));
-  }
-  if (!result && remoteConfigured(env)) {
-    try {
-      result = await callRemoteGenerate(env, body.prompt);
-    } catch (err) {
-      errors.push(`Renfort EF: ${String(err)}`);
-    }
+    errors.push(`Workers AI DeepSeek: ${String(err)}`);
+    // Trace de la cause : sans elle, on ne peut pas distinguer un quota épuisé (AiError 4006) d'une autre panne.
+    console.log(JSON.stringify({ level: "log", worker: "ai-gateway", message: `Workers AI DeepSeek échoué : ${String(err).slice(0, 200)}` }));
   }
   if (!result && !body.preferDeepseek) {
     try {
       result = await callDeepseek(env, body.prompt, maxTokens);
     } catch (err) {
       errors.push(`DeepSeek: ${String(err)}`);
+    }
+  }
+  if (!result) try {
+    result = await callWorkersAI(env, body.prompt, maxTokens, "llama");
+  } catch (err) {
+    errors.push(`Workers AI Llama: ${String(err)}`);
+  }
+  if (!result && remoteConfigured(env)) {
+    try {
+      result = await callRemoteGenerate(env, body.prompt);
+    } catch (err) {
+      errors.push(`Renfort EF: ${String(err)}`);
     }
   }
   // Dernier recours (01/10/2026) : Gemma 4 E4B dans un conteneur dédié (workers/summarizer), lent (1 à 5 min) mais sans quota ni fournisseur payant.
