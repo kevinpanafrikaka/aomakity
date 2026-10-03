@@ -35,7 +35,7 @@ function ProjectCard({ project }: { project: DevProject }) {
       )}
       {translated && (
         <p className="mt-2 text-xs text-ink-soft">
-          {original ? "Texte d'origine (anglais)." : "Traduit automatiquement de l'anglais."}{" "}
+          {original ? "Texte d'origine." : "Traduit automatiquement."}{" "}
           <button type="button" onClick={() => setOriginal(!original)} className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-lime">
             {original ? "Voir la traduction" : "Voir l'original"}
           </button>

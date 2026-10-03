@@ -32,7 +32,32 @@ const PUBLISHERS: Record<string, string> = {
   "47045": "Fonds mondial",
   "XM-DAC-41317": "Fonds vert pour le climat",
   "XI-BRIDGE-6385676864": "Fonds pour l'environnement mondial",
+  // Ajoutés le 03/10/2026 (demande de Kevin) : Union européenne, USAID, Allemagne (BMZ, qui finance la GIZ) et AFD.
+  "XI-IATI-EC_INTPA": "Union européenne (DG INTPA)",
+  "XI-IATI-EC_FPI": "Union européenne (FPI)",
+  "US-GOV-1": "USAID (États-Unis)",
+  "US-GOV-11": "USAID (États-Unis)",
+  "DE-1": "Allemagne (BMZ / GIZ)",
+  "FR-3": "Agence française de développement",
 };
+
+// Deux identifiants IATI d'un même organisme : un seul filtre dans la page.
+const REF_ALIAS: Record<string, string> = { "US-GOV-11": "US-GOV-1" };
+
+// USAID publie aussi ses lignes de budget interne (salaires, voyages, frais généraux) et des champs masqués : ce ne sont pas des projets.
+const NOT_A_PROJECT = /redacted|pay and benefits|travel and transportation|administration and oversight|miscellaneous goods|communications, utilities|working capital fund/i;
+
+// Certaines sources (Commission européenne, AFD) transmettent des textes où les lettres accentuées sont remplacées par « ¿ ». On répare
+// ce qui se devine sans ambiguïté : élision (l¿instabilité), « à » devant un article, tiret entouré d'espaces, é à l'intérieur d'un mot.
+export function repairAccents(text: string): string {
+  if (!text.includes("¿")) return text;
+  return text
+    .replace(/\b([ldnsjcmtLDNSJCMT]|[Qq]u|[Jj]usqu|[Ll]orsqu|[Pp]uisqu)¿(?=[aeiouyhéèàâêîôûAEIOUYH])/g, "$1’")
+    .replace(/ ¿ (?=(?:la|le|les|l'|l’|un|une|ce|cette|des|du|partir|travers|titre|côté|distance|domicile)\b)/g, " à ")
+    .replace(/ ¿ /g, " – ")
+    .replace(/(?<=[A-Za-zÀ-ÿ])¿(?=[A-Za-zÀ-ÿ]|[\s).,;:]|$)/g, "é")
+    .replace(/¿/g, "");
+}
 
 // Secteur CAD (3 premiers chiffres du code) -> secteur affiché.
 function sectorLabel(group: string): string {
@@ -90,6 +115,18 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
       limit: "2000",
     })
   ).filter((a) => PUBLISHERS[a.reporting_ref] && a.title);
+  // Un même projet apparaît souvent plusieurs fois chez un organisme (une activité par composante ou par pays) : on garde une fiche par titre,
+  // celle au plus gros engagement (à égalité, le plus petit identifiant, pour que le choix reste stable d'un passage à l'autre).
+  const best = new Map<string, Activity>();
+  for (const a of activities) {
+    const title = repairAccents((a.title ?? "").trim());
+    if (NOT_A_PROJECT.test(title)) continue;
+    const key = `${REF_ALIAS[a.reporting_ref] ?? a.reporting_ref}|${title.toLowerCase()}`;
+    const current = best.get(key);
+    const better = !current || (a.commitment_eur ?? 0) > (current.commitment_eur ?? 0) || ((a.commitment_eur ?? 0) === (current.commitment_eur ?? 0) && a.aid < current.aid);
+    if (better) best.set(key, a);
+  }
+  activities.splice(0, activities.length, ...best.values());
   if (activities.length === 0) throw new Error("IATI : aucune activité trouvée (API changée ?)");
 
   // Secteur dominant de chaque activité (somme des parts par grande famille).
@@ -126,10 +163,10 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
       activities.slice(i, i + BATCH).map((a) =>
         stmt.bind(
           a.aid,
-          a.reporting_ref,
+          REF_ALIAS[a.reporting_ref] ?? a.reporting_ref,
           PUBLISHERS[a.reporting_ref],
-          (a.title ?? "").trim().slice(0, 300),
-          a.description ? a.description.trim().slice(0, 2000) : null,
+          repairAccents((a.title ?? "").trim()).slice(0, 300),
+          a.description ? repairAccents(a.description.trim()).slice(0, 2000) : null,
           STATUS[a.status_code ?? 0] ?? "other",
           isoDay(a.day_start),
           isoDay(a.day_end),

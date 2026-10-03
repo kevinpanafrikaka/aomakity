@@ -14,10 +14,14 @@ export async function sourceHash(title: string, description: string | null): Pro
 const EN_WORDS = /\b(the|and|of|to|in|for|with|will|by|is|are|on|from|that|this|as|be|an|its|their|support|programme|program|project)\b/gi;
 const FR_WORDS = /\b(le|la|les|des|du|de|et|pour|dans|sur|avec|aux|un|une|est|sont|par|au|en|qui|que|ce|cette|son|ses|projet|programme)\b/gi;
 
+const DE_WORDS = /\b(und|der|die|das|für|mit|von|zur|zum|im|den|dem|ein|eine|sowie|zu|auf|bei|durch)\b/gi;
+
+// Anglais ou allemand (les projets du ministère allemand BMZ sont parfois en allemand) : à traduire en français.
 export function looksEnglish(text: string): boolean {
   const en = (text.match(EN_WORDS) ?? []).length;
+  const de = (text.match(DE_WORDS) ?? []).length;
   const fr = (text.match(FR_WORDS) ?? []).length;
-  return en >= 2 && en > fr * 1.3;
+  return (en >= 2 || de >= 2) && Math.max(en, de) > fr * 1.3;
 }
 
 function numbersIn(text: string): string[] {
@@ -39,7 +43,7 @@ export async function translateProject(env: Env, aid: string): Promise<void> {
     return;
   }
 
-  const basePrompt = `Traduis en français ce projet de développement (titre et description). Règles strictes :
+  const basePrompt = `Traduis en français ce projet de développement (titre et description, écrits en anglais ou en allemand). Règles strictes :
 - traduction fidèle, naturelle, sans rien ajouter, retirer ni commenter ;
 - garde tels quels les sigles (PNUD/UNDP, UNICEF, FAO, OMS/WHO...), les noms propres, les noms de programmes entre guillemets, les chiffres, les dates et les montants ;
 - si une partie est déjà en français, laisse-la ;
