@@ -7,8 +7,6 @@ import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
-import { callSummarizer } from "./summarizer";
-import { summarizerAllowed } from "./summarizer-guard";
 
 interface GenerateRequest {
   prompt: string;
@@ -75,7 +73,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     }
   }
   // Ordre (03/10/2026) : DeepSeek V4 Flash sur Workers AI (même compte, plan payant) -> DeepSeek officiel (autre compte)
-  // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) -> Llama du renfort Efficience Globale -> conteneur Gemma.
+  // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) -> Llama du renfort Efficience Globale (le conteneur Gemma a été supprimé le 03/10/2026).
   if (!result) try {
     result = await callWorkersAI(env, body.prompt, maxTokens, "deepseek");
   } catch (err) {
@@ -100,18 +98,6 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
       result = await callRemoteGenerate(env, body.prompt);
     } catch (err) {
       errors.push(`Renfort EF: ${String(err)}`);
-    }
-  }
-  // Dernier recours (01/10/2026) : Gemma 4 E4B dans un conteneur dédié (workers/summarizer), lent (1 à 5 min) mais sans quota ni fournisseur payant.
-  const guard = !result && env.SUMMARIZER && env.SUMMARIZER_SECRET ? await summarizerAllowed(env, errors) : null;
-  if (guard && !guard.allowed) errors.push(`Conteneur non appelé : ${guard.reason}`);
-  if (!result && guard?.allowed) {
-    // Une ligne par tentative, réussie ou non : le worker monitoring compte ces lignes pour alerter si le conteneur se réveille trop souvent.
-    await logUsage(env, body.caller, "summarizer@attempt", false).catch(() => undefined);
-    try {
-      result = await callSummarizer(env, body.prompt, maxTokens);
-    } catch (err) {
-      errors.push(`Conteneur: ${String(err).slice(0, 200)}`);
     }
   }
   if (!result) {
