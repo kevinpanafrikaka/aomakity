@@ -26,6 +26,8 @@ function itemIdFromR2Key(r2Key: string, sourceId: string): string {
   return r2Key.slice(`raw/${sourceId}/`.length).replace(/\.[^.]+$/, "");
 }
 
+// « 2026-11-09 10:00 » -> « 09/11/2026 à 10:00 »
+const frDate = (v: string) => v.replace(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}:\d{2}))?$/, (_, y, m, d, h) => `${d}/${m}/${y}${h ? ` à ${h}` : ""}`);
 const clean = (v: string | null | undefined) => decodeHtmlEntities(v ?? "").replace(/\s+/g, " ").trim();
 
 export async function parseTelemo(env: Env, message: ParserQueueMessage): Promise<void> {
@@ -63,6 +65,12 @@ export async function parseTelemo(env: Env, message: ParserQueueMessage): Promis
     marketType: "appel_offres",
     publishedAt: raw.invitedAt ?? new Date().toISOString().slice(0, 10),
     deadlineAt: raw.deadlineAt ? raw.deadlineAt.slice(0, 10) : null,
+    officialFacts: [
+      raw.deadlineAt ? `Date limite de dépôt des offres : ${frDate(raw.deadlineAt)} (heure locale)` : "",
+      raw.openingAt ? `Ouverture des plis : ${frDate(raw.openingAt)} (heure locale)` : "",
+      raw.guarantee ? `Garantie de soumission : ${clean(raw.guarantee)} GNF` : "",
+      raw.feeText ? `Frais d'acquisition du dossier : ${clean(raw.feeText)} GNF` : "",
+    ].filter(Boolean).join("\n") || null,
     document: raw.pdfUrl ? { kind: "pdf", pdfSourceUrl: raw.pdfUrl } : { kind: "text", text: `${header}\n\n${avis}` },
   });
 }

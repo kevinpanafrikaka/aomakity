@@ -3,6 +3,7 @@ import type { EnrichmentQueueMessage, Env } from "./types";
 import { noticeKindFromText, processNotice } from "./notice";
 import { findDeadlineInText } from "./deadline-regex";
 import { focusText } from "./text-focus";
+import { FACTS_MARKER, withOfficialFacts } from "./official-facts";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
 import { embedTender } from "./embed";
 import { writeContexte, writeDetails } from "./details";
@@ -121,7 +122,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     if (!saved?.source_text) return;
     message = { ...message, ocrText: saved.source_text };
   }
-  const text = message.ocrText ?? (await extractPdfText(env, message.pdfKey));
+  let text = message.ocrText ?? (await extractPdfText(env, message.pdfKey));
 
   if (text.trim().length < MIN_TEXT_LENGTH) {
     if (message.ocrText !== undefined) {
@@ -144,9 +145,12 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     return;
   }
 
-  const existing = await env.DB.prepare(`SELECT buyer, published_at FROM tenders WHERE id = ?`)
+  const existing = await env.DB.prepare(`SELECT buyer, published_at, official_facts FROM tenders WHERE id = ?`)
     .bind(message.tenderId)
-    .first<{ buyer: string | null; published_at: string | null }>();
+    .first<{ buyer: string | null; published_at: string | null; official_facts: string | null }>();
+
+  // Faits officiels de la source (fiche Telemo : dates, garantie) avant le texte du dossier, qui garde parfois d'anciennes dates.
+  if (existing?.official_facts && !text.startsWith(FACTS_MARKER)) text = withOfficialFacts(existing.official_facts, text);
 
   const { summary, region, sector, procurementType, buyer, deadline } = await summarizeAndClassify(env, text, existing?.buyer ?? null);
 

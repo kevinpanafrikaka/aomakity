@@ -21,6 +21,8 @@ export interface NormalizedTenderBase {
   deadlineAt?: string | null;
   // Type d'avis imposé par la source quand le titre ne le dit pas (ex. « Contract Award » de la Banque mondiale, dont le titre est celui du marché).
   noticeType?: NoticeType;
+  // Faits officiels de la source (dates, montants) placés avant le texte du document pour l'IA : ils priment sur d'éventuelles dates périmées du document.
+  officialFacts?: string | null;
 }
 
 // Trois façons d'acquérir le document source selon la source : un PDF téléchargeable
@@ -54,8 +56,8 @@ async function insertTenderRow(
   const status = noticeType === "opportunity" ? "active" : "excluded";
   await env.DB.prepare(
     `INSERT INTO tenders
-      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, deadline_at, pdf_url, pdf_hash, status, notice_type)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      (id, reference, title, description, buyer, source, source_url, region, sector, market_type, published_at, deadline_at, pdf_url, pdf_hash, status, notice_type, official_facts)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
     .bind(
       tender.id,
@@ -73,7 +75,8 @@ async function insertTenderRow(
       pdfUrl,
       pdfHash,
       status,
-      noticeType
+      noticeType,
+      tender.officialFacts ?? null
     )
     .run();
 
