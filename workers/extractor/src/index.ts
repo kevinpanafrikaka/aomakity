@@ -9,6 +9,7 @@ import { parseLeTravail224 } from "./parse/letravail224";
 import { parsePubGuinee } from "./parse/pubguinee";
 import { parseGuineeJobs } from "./parse/guineejobs";
 import { parseEnabel } from "./parse/enabel";
+import { parseTelemo } from "./parse/telemo";
 import { parseEcowas } from "./parse/ecowas";
 import { parseIsdb } from "./parse/isdb";
 import { parseCmg } from "./parse/cmg";
@@ -30,6 +31,7 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_pubguinee: parsePubGuinee,
   src_guineejobs: parseGuineeJobs,
   src_enabel: parseEnabel,
+  src_telemo: parseTelemo,
   src_ecowas: parseEcowas,
   src_isdb: parseIsdb,
   src_cmg: parseCmg,

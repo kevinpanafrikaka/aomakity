@@ -1,4 +1,6 @@
 import { fetchPage, postForm } from "../crawler";
+import { enqueueRawItem, isAlreadyCollected } from "../enqueue";
+import { parseNoticeDetail, parseNoticeList } from "./telemo-notice";
 import type { Env, Source } from "../types";
 import { aliasKey, guessSector, initialsOf, parseAuthorities, parseAuthorityName, parsePlanRows, slugify, type PlanRow } from "./telemo-plan";
 
@@ -49,11 +51,50 @@ async function savePlan(env: Env, buyerName: string, buyerId: string, rows: Plan
   }
 }
 
+// Tranche 2 (03/10/2026) : les vrais AVIS d'appel d'offres (page « Annonces » publique, /eb/bav/selectListAdvertisingListForGU.do). La liste est
+// courte (1 avis le 01/10/2026) : une requête par passage horaire, puis la fiche de chaque avis nouveau (POST selectAdvertisingDtlInfo.do) et le PDF
+// du dossier d'appel d'offres (/eb/common/fileIdDownload.do?fileId=…). Date limite et ouverture des plis sont officielles (elles priment sur l'IA).
+const NOTICE_LIST_URL = `${BASE}/eb/bav/selectListAdvertisingListForGU.do`;
+const NOTICE_DETAIL_URL = `${BASE}/eb/bav/selectAdvertisingDtlInfo.do`;
+const MAX_NOTICES_PER_RUN = 20;
+const NOTICE_PAGES = 5;
+
+async function collectNotices(env: Env, source: Source): Promise<void> {
+  let opened = 0;
+  for (let page = 1; page <= NOTICE_PAGES; page++) {
+    const list = await postForm(NOTICE_LIST_URL, { currentPageNo: String(page), recordCountPerPage: "50", searchConditions: "" });
+    const rows = parseNoticeList(list.html);
+    if (rows.length === 0) return;
+    for (const row of rows) {
+      if (/annul|infructueux|sans soumissionnaire/i.test(row.status)) continue; // avis sans suite : rien à proposer
+      const itemId = row.internalId.replace(/[^A-Za-z0-9]+/g, "-");
+      if (await isAlreadyCollected(env, source.id, itemId)) continue;
+      if (opened >= MAX_NOTICES_PER_RUN) return; // repris au passage suivant
+      opened++;
+      const detail = parseNoticeDetail((await postForm(NOTICE_DETAIL_URL, { tendReferNo: row.internalId, tendStageCd: row.stage, tendTypeCd: row.typeCd })).html);
+      await sleep(PAUSE_MS);
+      const raw = { ...row, ...detail, pdfUrl: detail.fileId ? `${BASE}/eb/common/fileIdDownload.do?fileId=${detail.fileId}` : null };
+      await enqueueRawItem(env, source.id, source.name, itemId, "json", JSON.stringify(raw), "application/json; charset=utf-8", `${BASE}/eb/bav/selectListAdvertisingListForGU.do`);
+    }
+    if (rows.length < 50) return;
+  }
+}
+
 export async function collectTelemo(env: Env, source: Source): Promise<void> {
-  // Les plans changent lentement : un passage par jour suffit (le cron tourne toutes les heures).
-  if (source.last_success_at) {
-    const last = Date.parse(`${source.last_success_at.replace(" ", "T")}Z`);
-    if (Number.isFinite(last) && Date.now() - last < MIN_HOURS_BETWEEN_RUNS * 3600_000) return;
+  // Les avis : à chaque passage horaire. Un échec ne doit pas bloquer les plans (ni l'inverse).
+  let noticeError: unknown = null;
+  try {
+    await collectNotices(env, source);
+  } catch (err) {
+    noticeError = err;
+    console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `avis Telemo : ${String(err)}` }));
+  }
+
+  // Les plans changent lentement : un passage par jour suffit. Repère dans R2 (last_success_at bouge à chaque passage horaire des avis).
+  const marker = await env.RAW.head("raw/src_telemo/plans-last-run");
+  if (marker && Date.now() - marker.uploaded.getTime() < MIN_HOURS_BETWEEN_RUNS * 3600_000) {
+    if (noticeError) throw noticeError;
+    return;
   }
 
   const list = await fetchPage(LIST_URL);
@@ -84,4 +125,5 @@ export async function collectTelemo(env: Env, source: Source): Promise<void> {
   console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `plans Telemo : ${authorities.length} autorités, ${saved} marchés enregistrés, ${failed} échecs` }));
   // Si tout a échoué, on le signale (last_error_at) plutôt que de marquer un succès.
   if (saved === 0) throw new Error("Telemo : aucun marché enregistré");
+  await env.RAW.put("raw/src_telemo/plans-last-run", new Date().toISOString());
 }
