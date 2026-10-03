@@ -140,7 +140,7 @@ export default function WorldHome({ query, data }: { query: string; data: WorldD
       </div>
 
       {projects && projects.total > 0 && (
-        <a href="/app/monde/projets" className="group flex items-center gap-4 rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] hover:border-lime">
+        <a href="/app/projets" className="group flex items-center gap-4 rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)] hover:border-lime">
           <span className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[#4f7a22]">
             <Landmark className="h-6 w-6" aria-hidden="true" />
           </span>

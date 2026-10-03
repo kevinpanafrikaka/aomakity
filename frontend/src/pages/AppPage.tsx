@@ -7,6 +7,7 @@ import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { FirmDetailPage, FirmsListPage } from "./EntreprisesPage";
 import { ResultatsPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
+import ProjetsPage from "./ProjetsPage";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
@@ -386,7 +387,7 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
-        if (section === "monde" || section === "resultats" || tab === "notifications") setSearch("");
+        if (section === "monde" || section === "resultats" || section === "projets" || tab === "notifications") setSearch("");
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
@@ -395,7 +396,7 @@ export default function AppPage() {
       }}
       search={search}
       onSearch={(value) => {
-        if (section && section !== "monde" && section !== "resultats") navigate("/app");
+        if (section && section !== "monde" && section !== "resultats" && section !== "projets") navigate("/app");
         setSearch(value);
       }}
       onLogout={handleLogout}
@@ -432,6 +433,7 @@ export default function AppPage() {
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
             <Route path="entreprises" element={<FirmsListPage />} />
             <Route path="entreprises/:slug" element={<FirmDetailPage />} />
+            <Route path="projets" element={<ProjetsPage query={search} />} />
             <Route path="resultats" element={<ResultatsPage query={search} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />

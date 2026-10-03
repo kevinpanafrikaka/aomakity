@@ -1,10 +1,10 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Globe, House, LogOut, Search, Trophy, User, X, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Rocket, Search, Trophy, User, X, MessageSquare, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "resultats", "alertes", "compte"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -69,10 +69,6 @@ export default function AppLayout({
   const pageLink = (active: boolean) =>
     `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
 
-  const shortcuts: Array<{ tab: Tab; label: string; Icon: typeof House }> = [
-    { tab: "pour-toi", label: "Appels d'offres", Icon: House },
-    { tab: "enregistres", label: "Favoris", Icon: Bookmark },
-  ];
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
   // Free et Pro : la photo de l'utilisateur ; Entreprise : le logo de l'entreprise (repli sur la photo, puis l'initiale).
   const avatar = (size: string) =>
@@ -92,7 +88,7 @@ export default function AppLayout({
     if (!link || link.target === "_blank") return;
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
-    const path = /^\/(monde|sources|acheteurs|entreprises|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    const path = /^\/(monde|sources|acheteurs|entreprises|projets|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
     if (!path) return;
     event.preventDefault();
     navigate(path);
@@ -115,7 +111,7 @@ export default function AppLayout({
                 type="search"
                 value={search}
                 onChange={(event) => onSearch(event.target.value)}
-                placeholder={section === "monde" ? "Source, émetteur…" : "Rechercher"}
+                placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : "Rechercher"}
                 className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
               {search && (
@@ -133,9 +129,11 @@ export default function AppLayout({
 
           <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
             {[
-              { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-              { label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
+              { label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
               { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+              { label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
+              { label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
+              { label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
                 key={label}
@@ -144,22 +142,12 @@ export default function AppLayout({
                 title={label}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex w-24 cursor-pointer items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${active ? "text-lime" : "text-ink-soft"}`}
+                className={`relative flex w-20 cursor-pointer items-center justify-center hover:bg-[#f0f3ee] xl:w-24 ${active ? "text-lime" : "text-ink-soft"}`}
               >
                 <Icon className="h-7 w-7" aria-hidden="true" />
                 {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
               </button>
             ))}
-            <a
-              href="/app/monde"
-              title="AOMakity World"
-              aria-label="AOMakity World"
-              aria-current={inWorld ? "page" : undefined}
-              className={`relative flex w-24 items-center justify-center hover:bg-[#f0f3ee] xl:w-28 ${inWorld ? "text-lime" : "text-ink-soft"}`}
-            >
-              <Globe className="h-7 w-7" aria-hidden="true" />
-              {inWorld && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
-            </a>
           </nav>
 
           <div className="flex items-center justify-end gap-2">
@@ -177,7 +165,7 @@ export default function AppLayout({
               onClick={() => onTab("notifications")}
               aria-label={alertBadge > 0 ? `Notifications, ${alertBadge} non lues` : "Notifications"}
               aria-current={tab === "notifications" && !section ? "page" : undefined}
-              className={`relative hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line lg:inline-flex ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
+              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {alertBadge > 0 && (
@@ -203,9 +191,8 @@ export default function AppLayout({
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                   <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
                   <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes photos</a>
-                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes alertes</a>
+                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes messages</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
-                  <a href="/app/monde" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">AOM World</a>
                   <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
                     <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
                   </button>
@@ -230,7 +217,7 @@ export default function AppLayout({
                     setSearchOpen(false);
                   }
                 }}
-                placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
+                placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : section === "projets" ? "Rechercher un projet" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
                 className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
             </label>
@@ -264,47 +251,21 @@ export default function AppLayout({
                 </span>
               </a>
             </li>
-            {shortcuts.map(({ tab: value, label, Icon }) => (
-              <Fragment key={value}>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onTab(value)}
-                  aria-current={tab === value && !section ? "page" : undefined}
-                  className={`flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-left text-[15px] font-semibold ${
-                    tab === value && !section ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"
-                  }`}
-                >
-                  <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
-                  {label}
+            {[
+              { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+              { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+              { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
+              { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
+              { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+              { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
+              { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
+            ].map(({ key, label, Icon, active, onClick }) => (
+              <li key={key}>
+                <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                  <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
                 </button>
               </li>
-              {value === "pour-toi" && (
-              <li>
-              <a href="/app/monde" aria-current={inWorld ? "page" : undefined} className={pageLink(inWorld)}>
-                <Globe className="h-5 w-5 text-lime" aria-hidden="true" /> AOM World
-              </a>
-            </li>
-              )}
-              </Fragment>
             ))}
-            {me.plan === "entreprise" && (
-              <li className="pt-2">
-                <a href="/app/resultats" aria-current={section === "resultats" ? "page" : undefined} className={pageLink(section === "resultats")}>
-                  <Trophy className="h-5 w-5 text-lime" aria-hidden="true" /> Résultats
-                </a>
-              </li>
-            )}
-            <li>
-              <a href="/app/alertes" aria-current={section === "alertes" ? "page" : undefined} className={pageLink(section === "alertes")}>
-                <Bell className="h-5 w-5 text-lime" aria-hidden="true" /> Mes alertes
-              </a>
-            </li>
-            <li>
-              <a href="/app/compte" aria-current={section === "compte" ? "page" : undefined} className={pageLink(section === "compte")}>
-                <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" /> Mon abonnement
-              </a>
-            </li>
           </ul>
         </nav>
 
@@ -316,20 +277,21 @@ export default function AppLayout({
       </div>
 
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-5">
+        <ul className="mx-auto grid max-w-md grid-cols-6">
           {[
-            { label: "Accueil", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-            { label: "AOM World", Icon: Globe, active: inWorld, badge: 0, onClick: () => navigate("/app/monde") },
-            { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
-            { label: "Notifications", Icon: Bell, active: tab === "notifications" && !section, badge: alertBadge, onClick: () => onTab("notifications") },
-          ].map(({ label, Icon, active, badge, onClick }) => (
+            { label: "Offres", full: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+            { label: "Favoris", full: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
+            { label: "Projets", full: "AOM Projets", Icon: Rocket, active: section === "projets", badge: 0, onClick: () => navigate("/app/projets") },
+            { label: "World", full: "AOM World", Icon: Globe, active: inWorld, badge: 0, onClick: () => navigate("/app/monde") },
+            { label: "Awards", full: "AOM Awards", Icon: Trophy, active: section === "resultats", badge: 0, onClick: () => navigate("/app/resultats") },
+          ].map(({ label, full, Icon, active, badge, onClick }) => (
             <li key={label}>
               <button
                 type="button"
                 onClick={onClick}
                 aria-current={active ? "page" : undefined}
-                aria-label={badge > 0 ? `${label}, ${badge} non lues` : label}
-                className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
+                aria-label={badge > 0 ? `${full}, ${badge} non lues` : full}
+                className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
               >
                 <span className="relative">
                   <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
@@ -342,7 +304,7 @@ export default function AppLayout({
             </li>
           ))}
           <li>
-            <a href="/app/compte" className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold text-ink-soft">
+            <a href="/app/compte" className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[10px] font-semibold text-ink-soft">
               <User className="h-6 w-6" aria-hidden="true" />
               Moi
             </a>

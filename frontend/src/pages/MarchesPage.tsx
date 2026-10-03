@@ -161,13 +161,13 @@ export function ResultatsPage({ query }: { query?: string }) {
   }, [query]);
   if (s.denied) {
     return (
-      <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+      <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
         <Locked reason={s.denied} />
       </Shell>
     );
   }
   return (
-    <Shell title="Résultats" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+    <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {

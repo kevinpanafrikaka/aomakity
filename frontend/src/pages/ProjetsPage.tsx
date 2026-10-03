@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, LoaderCircle, Search } from "lucide-react";
+import { ExternalLink, LoaderCircle, Search } from "lucide-react";
 import { formatDate } from "../components/TenderItem";
 import { fetchProjects, type DevProject, type ProjectsResult } from "../lib/api";
 
@@ -93,11 +93,8 @@ export default function ProjetsPage({ query }: { query?: string }) {
 
   return (
     <div className="pb-6">
-      <a href="/app/monde" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> AOMakity World
-      </a>
       <section className="rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white p-4 sm:p-5">
-        <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">Projets à venir</h1>
+        <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">AOM Projets</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
           Les projets de l'ONU et des grands bailleurs en Guinée (Banque mondiale, Banque africaine de développement, Gavi…). Ce sont des projets, pas des appels d'offres : ils
           montrent ce qui se prépare et se finance, pour anticiper les futurs marchés.
