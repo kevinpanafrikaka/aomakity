@@ -1,6 +1,6 @@
 import { fetchPage, postForm } from "../crawler";
 import { enqueueRawItem, isAlreadyCollected } from "../enqueue";
-import { parseNoticeDetail, parseNoticeList } from "./telemo-notice";
+import { parseNoticeDetail, parseNoticeList, type NoticeRow } from "./telemo-notice";
 import type { Env, Source } from "../types";
 import { aliasKey, guessSector, initialsOf, parseAuthorities, parseAuthorityName, parsePlanRows, slugify, type PlanRow } from "./telemo-plan";
 
@@ -59,6 +59,18 @@ const NOTICE_DETAIL_URL = `${BASE}/eb/bav/selectAdvertisingDtlInfo.do`;
 const MAX_NOTICES_PER_RUN = 20;
 const NOTICE_PAGES = 5;
 
+// Avis déjà collecté : on suit les changements de la liste (date limite prolongée, annulation). Même identifiant que celui de l'extractor.
+async function refreshKnownNotice(env: Env, sourceId: string, itemId: string, row: NoticeRow): Promise<void> {
+  const id = `${sourceId}_${itemId}`;
+  if (/annul/i.test(row.status)) {
+    await env.DB.prepare(`UPDATE tenders SET status = 'cancelled' WHERE id = ? AND status = 'active'`).bind(id).run();
+    return;
+  }
+  const day = row.deadlineAt ? row.deadlineAt.slice(0, 10) : null;
+  if (!day) return;
+  await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND (deadline_at IS NULL OR deadline_at <> ?)`).bind(day, id, day).run();
+}
+
 async function collectNotices(env: Env, source: Source): Promise<void> {
   let opened = 0;
   for (let page = 1; page <= NOTICE_PAGES; page++) {
@@ -74,7 +86,7 @@ async function collectNotices(env: Env, source: Source): Promise<void> {
       const detail = parseNoticeDetail((await postForm(NOTICE_DETAIL_URL, { tendReferNo: row.internalId, tendStageCd: row.stage, tendTypeCd: row.typeCd })).html);
       await sleep(PAUSE_MS);
       const raw = { ...row, ...detail, pdfUrl: detail.fileId ? `${BASE}/eb/common/fileIdDownload.do?fileId=${detail.fileId}` : null };
-      await enqueueRawItem(env, source.id, source.name, itemId, "json", JSON.stringify(raw), "application/json; charset=utf-8", `${BASE}/eb/bav/selectListAdvertisingListForGU.do`);
+      await enqueueRawItem(env, source.id, source.name, itemId, "json", JSON.stringify(raw), "application/json; charset=utf-8", `${NOTICE_DETAIL_URL}?tendReferNo=${encodeURIComponent(row.internalId)}&tendStageCd=${row.stage}&tendTypeCd=${row.typeCd}`);
     }
     if (rows.length < 50) return;
   }
