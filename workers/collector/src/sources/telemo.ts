@@ -1,5 +1,6 @@
 import { fetchPage, postForm } from "../crawler";
 import { enqueueRawItem, isAlreadyCollected } from "../enqueue";
+import { guessCity, nameKey, parseSupplierRows, regKey, registeredYear } from "./telemo-directory";
 import { parseNoticeDetail, parseNoticeList, type NoticeRow } from "./telemo-notice";
 import type { Env, Source } from "../types";
 import { aliasKey, guessSector, initialsOf, parseAuthorities, parseAuthorityName, parsePlanRows, slugify, type PlanRow } from "./telemo-plan";
@@ -92,6 +93,37 @@ async function collectNotices(env: Env, source: Source): Promise<void> {
   }
 }
 
+// Base nationale des entreprises (03/10/2026) : annuaire public des fournisseurs inscrits (1 412 le 03/10/2026, 50 par page). Une fois par semaine,
+// 1,2 s entre deux pages. Alimente `company_registry` (non publique, migration 061) ; rapprochée ensuite des fiches `firms` (attributaires).
+const SUPPLIER_URL = `${BASE}/um/usr/moveSupplierPublicList.do`;
+const DIRECTORY_EVERY_HOURS = 24 * 7;
+const SUPPLIER_PAGES_MAX = 80;
+
+async function collectSupplierDirectory(env: Env, source: Source): Promise<void> {
+  const marker = await env.RAW.head("raw/src_telemo/directory-last-run");
+  if (marker && Date.now() - marker.uploaded.getTime() < DIRECTORY_EVERY_HOURS * 3600_000) return;
+  const stmt = env.DB.prepare(
+    `INSERT INTO company_registry (id, source, reg_number, reg_key, name, name_key, city, address, phone, registered_year, last_seen_at)
+     VALUES (?, 'telemo', ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(source, reg_key) DO UPDATE SET reg_number = excluded.reg_number, name = excluded.name, name_key = excluded.name_key, city = excluded.city,
+       address = excluded.address, phone = excluded.phone, registered_year = excluded.registered_year, last_seen_at = datetime('now')`
+  );
+  let saved = 0;
+  for (let page = 1; page <= SUPPLIER_PAGES_MAX; page++) {
+    const res = await postForm(SUPPLIER_URL, { menuId: "PT02030500", recordCountPerPage: "50", currentPageNo: String(page), searchConditions: "" });
+    const rows = parseSupplierRows(res.html);
+    if (rows.length === 0) break;
+    await env.DB.batch(
+      rows.map((r) => stmt.bind(`telemo:${regKey(r.regNumber)}`, r.regNumber, regKey(r.regNumber), r.name, nameKey(r.name), guessCity(r.address), r.address, r.phone, registeredYear(r.regNumber)))
+    );
+    saved += rows.length;
+    if (rows.length < 50) break;
+    await sleep(PAUSE_MS);
+  }
+  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `annuaire des fournisseurs Telemo : ${saved} entreprises enregistrées` }));
+  if (saved > 0) await env.RAW.put("raw/src_telemo/directory-last-run", new Date().toISOString());
+}
+
 export async function collectTelemo(env: Env, source: Source): Promise<void> {
   // Les avis : à chaque passage horaire. Un échec ne doit pas bloquer les plans (ni l'inverse).
   let noticeError: unknown = null;
@@ -100,6 +132,13 @@ export async function collectTelemo(env: Env, source: Source): Promise<void> {
   } catch (err) {
     noticeError = err;
     console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `avis Telemo : ${String(err)}` }));
+  }
+
+  // L'annuaire des fournisseurs (hebdomadaire) ne doit bloquer ni les avis ni les plans.
+  try {
+    await collectSupplierDirectory(env, source);
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `annuaire fournisseurs Telemo : ${String(err)}` }));
   }
 
   // Les plans changent lentement : un passage par jour suffit. Repère dans R2 (last_success_at bouge à chaque passage horaire des avis).
