@@ -16,7 +16,7 @@ function likeParam(url: URL): string | null {
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
 export async function listAwards(env: Env, url: URL): Promise<Response> {
   const { page: p, offset } = page(url);
-  const conditions = ["a.winner IS NOT NULL"];
+  const conditions = ["a.winner IS NOT NULL", "a.duplicate_of IS NULL"];
   const bindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {

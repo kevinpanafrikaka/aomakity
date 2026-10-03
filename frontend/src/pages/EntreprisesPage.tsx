@@ -56,6 +56,7 @@ const Loading = () => (
   </div>
 );
 
+const displayName = (n: string) => n.replace(/\*/g, "").replace(/\s*\/\s*/g, " / ");
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 // Liste des entreprises : une ligne par fiche, classées par nombre de marchés remportés, filtre par type.
@@ -183,14 +184,14 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
               <a href={`/entreprises/${f.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">
                 <span className="w-5 shrink-0 text-center font-head text-sm font-bold text-ink-soft">{i + 1}</span>
                 <SourceAvatar source={{ accent_color: f.accent_color, initials: f.initials, name: f.name, logo_url: f.logo_url }} size={44} />
-                <span className="min-w-0">
-                  <span className="flex items-center gap-1 font-bold text-ink">
-                    <span className="truncate">{f.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-start gap-1 font-bold leading-snug text-ink">
+                    <span className="line-clamp-2 break-words">{displayName(f.name)}</span>
                     {f.verified === 1 && <VerifiedBadge />}
                   </span>
-                  <span className="block truncate text-[13px] text-ink-soft">
+                  <span className="block text-[13px] leading-snug text-ink-soft">
                     {KIND_SHORT[f.kind] ?? f.kind}
-                    {f.origin && ` · ${ORIGIN_LABEL[f.origin]}`} · <strong className="text-ink">{f.awards_count}</strong> {f.awards_count === 1 ? "marché remporté" : "marchés remportés"}
+                    {f.origin && ` · ${ORIGIN_LABEL[f.origin]}`} · <strong className="text-ink">{f.awards_count}</strong> {f.awards_count === 1 ? "marché" : "marchés"}
                     {fresh && <span className="hidden sm:inline"> · dernier {fresh}</span>}
                   </span>
                 </span>
@@ -232,7 +233,8 @@ export function FirmDetailPage() {
     );
   }
   const { firm, stats, awards } = detail;
-  const latest = awards[0] ? ago(awards[0].awarded_at ?? awards[0].published_at ?? null) : null;
+  const latestIso = awards[0] ? awards[0].awarded_at ?? awards[0].published_at ?? null : null;
+  const latest = latestIso ? new Date(latestIso).toLocaleDateString("fr-FR", { month: "short", year: "numeric" }) : null;
 
   return (
     <Shell>
@@ -250,7 +252,7 @@ export function FirmDetailPage() {
             <div className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
               <div className="min-w-0">
                 <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
-                  <span className="min-w-0 break-words">{firm.name}</span>
+                  <span className="min-w-0 break-words">{displayName(firm.name)}</span>
                   {firm.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
                 </h1>
                 <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-sm">
@@ -258,27 +260,17 @@ export function FirmDetailPage() {
                   {firm.origin && ` · ${ORIGIN_LABEL[firm.origin]}`} · fiche gérée par AOMakity
                 </p>
               </div>
-              <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <div className="mt-2 flex shrink-0 items-center gap-2 sm:mt-0">
                 {firm.website && (
-                  <a href={firm.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
+                  <a href={firm.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
                     Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
-                <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette fiche" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
+                <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette fiche" className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
-          </div>
-          <div className="mt-3 flex items-center gap-2 sm:hidden">
-            {firm.website && (
-              <a href={firm.website} target="_blank" rel="noopener noreferrer" aria-label="Visiter le site" className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-            )}
-            <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette fiche" className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-              <Share2 className="h-4 w-4" aria-hidden="true" />
-            </button>
           </div>
         </div>
         {firm.description && (
@@ -292,7 +284,7 @@ export function FirmDetailPage() {
             <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{firm.awards_count === 1 ? "marché remporté" : "marchés remportés"}</p>
           </div>
           <div className="px-2 py-3 text-center">
-            <p className="font-head text-3xl font-bold leading-none text-ink sm:text-4xl">{latest ?? "–"}</p>
+            <p className="font-head text-2xl font-bold leading-none text-ink sm:text-3xl">{latest ?? "–"}</p>
             <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">dernier marché</p>
           </div>
         </div>

@@ -146,6 +146,7 @@ async function handleAttribution(env: Env, id: string, text: string, row: Notice
 ${text.slice(0, 9000)}
 """
 Extrais uniquement ce qui est écrit dans le texte. Si une information n'y figure pas, mets null : n'invente rien. Recopie le montant chiffre par chiffre, tel qu'il est écrit.
+ATTENTION : si le texte liste plusieurs soumissionnaires (tableau de classement, offres évaluées, « non retenu », « rejeté », « écarté »), "winner" est UNIQUEMENT celui désigné comme attributaire, adjudicataire, retenu ou « attribué à ». Un soumissionnaire classé 2e, non retenu ou écarté n'est jamais le gagnant. Si le gagnant n'est pas clairement désigné, mets null. Le montant est celui du contrat du gagnant, pas celui d'un autre soumissionnaire.
 Réponds UNIQUEMENT avec un objet JSON valide :
 {"object": "objet du marché en une phrase", "buyer": "organisation qui a lancé le marché ou null", "winner": "entreprise attributaire (nom exact) ou null", "amount": nombre entier du montant attribué (sans espace) ou null, "currency": "GNF | EUR | USD | autre ou null", "reference": "numéro de l'appel d'offres ou null", "date": "AAAA-MM-JJ ou null", "provisional": true si l'attribution est provisoire sinon false, "sector": "${SECTORS.join(" | ")}"}`
   );
