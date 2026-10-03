@@ -151,8 +151,8 @@ export function FirmsListPage({ hideTitle = false, query = "", preloaded = null 
                 </button>
                 {priveMenuOpen && (
                   <>
-                    <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setPriveMenuOpen(false)} />
-                    <div className="fixed inset-x-0 bottom-0 z-50 overflow-hidden rounded-t-2xl bg-white p-1 shadow-2xl sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-1.5 sm:w-48 sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)]">
+                    <div className="fixed inset-0 z-[65] bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setPriveMenuOpen(false)} />
+                    <div className="fixed inset-x-0 bottom-0 z-[70] overflow-hidden rounded-t-2xl bg-white p-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:top-full sm:z-50 sm:pb-1 sm:mt-1.5 sm:w-48 sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)]">
                       {([["", `Privé (${countKinds(["entreprise", "groupement"])})`], ["entreprise", `Entreprise (${countKinds(["entreprise"])})`], ["groupement", `Groupement (${countKinds(["groupement"])})`]] as const).map(
                         ([sub, optLabel]) => (
                           <button
