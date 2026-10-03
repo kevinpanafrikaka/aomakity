@@ -140,5 +140,17 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
       )
     );
   }
-  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `IATI : ${activities.length} projets enregistrés` }));
+  // Projets nouveaux ou dont le texte a changé : une traduction française est demandée à enrichment (elle ignore ceux déjà en français).
+  const { results: pending } = await env.DB.prepare(`SELECT aid, title, description, translated_hash FROM dev_projects`).all<{ aid: string; title: string; description: string | null; translated_hash: string | null }>();
+  const toTranslate: string[] = [];
+  for (const p of pending) {
+    const data = new TextEncoder().encode(`${p.title}\n${p.description ?? ""}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    const hash = Array.from(new Uint8Array(digest)).slice(0, 12).map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (p.translated_hash !== hash) toTranslate.push(p.aid);
+  }
+  for (let i = 0; i < toTranslate.length; i += 50) {
+    await env.ENRICHMENT_QUEUE.sendBatch(toTranslate.slice(i, i + 50).map((aid) => ({ body: { tenderId: aid, pdfKey: "", translateProject: aid } })));
+  }
+  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `IATI : ${activities.length} projets enregistrés, ${toTranslate.length} à traduire` }));
 }

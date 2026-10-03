@@ -1,3 +1,4 @@
+import { translateProject } from "./translate-project";
 import type { EnrichmentQueueMessage, Env } from "./types";
 import { noticeKindFromText, processNotice } from "./notice";
 import { findDeadlineInText } from "./deadline-regex";
@@ -27,6 +28,10 @@ function plausibleDeadline(deadline: string | null, publishedAt: string | null, 
 }
 
 export async function enrichTender(env: Env, message: EnrichmentQueueMessage): Promise<void> {
+  if (message.translateProject) {
+    await translateProject(env, message.translateProject);
+    return;
+  }
   if (message.deadlineOnly) {
     // Rattrapage de deadline_at (refait le 01/10/2026) : le document est lu EN ENTIER (texte natif, sinon OCR de toutes les pages), car la
     // date limite est souvent écrite à la dernière page. D'abord la recherche déterministe (formule « date limite de dépôt... » + date),

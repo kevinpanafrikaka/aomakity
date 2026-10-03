@@ -10,9 +10,13 @@ const EUR = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR",
 
 function ProjectCard({ project }: { project: DevProject }) {
   const [open, setOpen] = useState(false);
+  const [original, setOriginal] = useState(false); // traduction française automatique par défaut, texte d'origine à la demande
+  const translated = !!project.title_fr;
+  const shownTitle = translated && !original ? project.title_fr! : project.title;
+  const shownDescription = translated && !original ? project.description_fr ?? project.description : project.description;
   const start = formatDate(project.start_at);
   const end = formatDate(project.end_at);
-  const long = (project.description?.length ?? 0) > 220;
+  const long = (shownDescription?.length ?? 0) > 220;
   return (
     <article className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
@@ -20,14 +24,22 @@ function ProjectCard({ project }: { project: DevProject }) {
         {project.sector && <span className="rounded-full bg-[#f0f3ee] px-2.5 py-1 text-ink-soft">{project.sector}</span>}
         <span className="rounded-full bg-lime/20 px-2.5 py-1 text-[#4f7a22]">{STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}</span>
       </div>
-      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{project.title}</h3>
-      {project.description && (
-        <p className={`mt-2 text-[15px] leading-relaxed text-ink-soft ${open ? "" : "line-clamp-3"}`}>{project.description}</p>
+      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{shownTitle}</h3>
+      {shownDescription && (
+        <p lang={translated && !original ? "fr" : undefined} className={`mt-2 text-[15px] leading-relaxed text-ink-soft ${open ? "" : "line-clamp-3"}`}>{shownDescription}</p>
       )}
       {long && (
         <button type="button" onClick={() => setOpen(!open)} className="mt-1 cursor-pointer text-sm font-bold text-ink hover:underline">
           {open ? "Voir moins" : "… Voir plus"}
         </button>
+      )}
+      {translated && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {original ? "Texte d'origine (anglais)." : "Traduit automatiquement de l'anglais."}{" "}
+          <button type="button" onClick={() => setOriginal(!original)} className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-lime">
+            {original ? "Voir la traduction" : "Voir l'original"}
+          </button>
+        </p>
       )}
       <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
         {(start || end) && (

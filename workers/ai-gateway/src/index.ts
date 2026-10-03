@@ -3,6 +3,7 @@ import { getCached, setCached } from "./cache";
 import { callWorkersAI } from "./workers-ai";
 import { callDeepseek, callDeepseekOcr } from "./deepseek";
 import { logUsage } from "./usage";
+import { DEEPSEEK_DAILY_NEURONS, deepseekNeuronsToday } from "./neuron-budget";
 import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
@@ -74,7 +75,10 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
   }
   // Ordre (03/10/2026) : DeepSeek V4 Flash sur Workers AI (même compte, plan payant) -> DeepSeek officiel (autre compte)
   // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) -> Llama du renfort Efficience Globale (le conteneur Gemma a été supprimé le 03/10/2026).
-  if (!result) try {
+  // Plafond quotidien en neurones : au-delà, on passe au fournisseur suivant au lieu de faire facturer Cloudflare (neuron-budget.ts).
+  const neuronsUsed = result ? 0 : await deepseekNeuronsToday(env).catch(() => 0);
+  if (!result && neuronsUsed >= DEEPSEEK_DAILY_NEURONS) errors.push(`Workers AI DeepSeek non appelé : plafond du jour atteint (${Math.round(neuronsUsed)} neurones sur ${DEEPSEEK_DAILY_NEURONS})`);
+  if (!result && neuronsUsed < DEEPSEEK_DAILY_NEURONS) try {
     result = await callWorkersAI(env, body.prompt, maxTokens, "deepseek");
   } catch (err) {
     errors.push(`Workers AI DeepSeek: ${String(err)}`);

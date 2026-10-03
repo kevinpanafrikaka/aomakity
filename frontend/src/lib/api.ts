@@ -915,6 +915,8 @@ export interface DevProject {
   publisher: string;
   title: string;
   description: string | null;
+  title_fr?: string | null; // traduction française automatique (absente si le texte d'origine est déjà en français)
+  description_fr?: string | null;
   status: string | null;
   start_at: string | null;
   end_at: string | null;

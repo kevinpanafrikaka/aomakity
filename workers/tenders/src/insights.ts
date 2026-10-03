@@ -91,8 +91,8 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
   const bindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
-    conditions.push("(title LIKE ? OR description LIKE ? OR publisher LIKE ?)");
-    bindings.push(q, q, q);
+    conditions.push("(title LIKE ? OR description LIKE ? OR title_fr LIKE ? OR description_fr LIKE ? OR publisher LIKE ?)");
+    bindings.push(q, q, q, q, q);
   }
   const sector = url.searchParams.get("sector");
   if (sector) {
@@ -109,7 +109,7 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
   const where = conditions.join(" AND ");
   const [rows, count, publishers, sectors] = await Promise.all([
     env.DB.prepare(
-      `SELECT aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, sector, url
+      `SELECT aid, publisher_ref, publisher, title, description, title_fr, description_fr, status, start_at, end_at, budget_eur, sector, url
        FROM dev_projects WHERE ${where}
        ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
        LIMIT ? OFFSET ?`

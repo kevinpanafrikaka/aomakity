@@ -33,6 +33,8 @@ export interface EnrichmentQueueMessage {
   detailsOnly?: boolean;
   // Écrit seulement le texte accrocheur (`contexte` de summary_details) d'un AO déjà résumé (voir details.ts).
   contexteOnly?: boolean;
+  // Traduit en français le projet IATI dont l'identifiant (aid) est donné (voir translate-project.ts) ; tenderId reçoit le même aid.
+  translateProject?: string;
 }
 
 export interface NotificationQueueMessage {

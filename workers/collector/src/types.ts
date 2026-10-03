@@ -2,6 +2,7 @@ export interface Env {
   DB: D1Database;
   RAW: R2Bucket;
   PARSER_QUEUE: Queue<ParserQueueMessage>;
+  ENRICHMENT_QUEUE: Queue<{ tenderId: string; pdfKey: string; translateProject: string }>; // traduction des projets IATI
 }
 
 export interface Source {

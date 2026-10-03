@@ -15,6 +15,11 @@ bucket_name = "makony-raw"
 queue = "parser-queue"
 binding = "PARSER_QUEUE"
 
+# Traduction des projets IATI (enrichment/src/translate-project.ts)
+[[queues.producers]]
+queue = "enrichment-queue"
+binding = "ENRICHMENT_QUEUE"
+
 [triggers]
 # Toutes les heures, pile — compromis entre réactivité (alerte "instantanée" Entreprise)
 # et politesse envers ARMP. À ajuster si on observe un rythme de publication très différent.
