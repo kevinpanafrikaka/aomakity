@@ -39,7 +39,7 @@ export async function translateProject(env: Env, aid: string): Promise<void> {
     return;
   }
 
-  const prompt = `Traduis en français ce projet de développement (titre et description). Règles strictes :
+  const basePrompt = `Traduis en français ce projet de développement (titre et description). Règles strictes :
 - traduction fidèle, naturelle, sans rien ajouter, retirer ni commenter ;
 - garde tels quels les sigles (PNUD/UNDP, UNICEF, FAO, OMS/WHO...), les noms propres, les noms de programmes entre guillemets, les chiffres, les dates et les montants ;
 - si une partie est déjà en français, laisse-la ;
@@ -47,22 +47,34 @@ export async function translateProject(env: Env, aid: string): Promise<void> {
 
 Titre : ${row.title}
 Description : ${row.description ?? "(aucune)"}`;
-  const data = await callAiGateway<{ text: string }>(env, "generate", { prompt, caller: "enrichment-translate", maxTokens: 2048 });
-  const start = data.text.indexOf("{");
-  const end = data.text.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("traduction : pas de JSON");
-  const parsed = JSON.parse(data.text.slice(start, end + 1)) as { title?: unknown; description?: unknown };
-  const titleFr = typeof parsed.title === "string" ? parsed.title.trim() : "";
-  const descriptionFr = typeof parsed.description === "string" && parsed.description.trim() ? parsed.description.trim() : null;
-  if (!titleFr) throw new Error("traduction : titre vide");
-  if (row.description && !descriptionFr) throw new Error("traduction : description vide");
 
-  // Chaque nombre de 2 chiffres ou plus du texte d'origine doit se retrouver dans la traduction.
-  const translatedNumbers = new Set(numbersIn(`${titleFr}\n${descriptionFr ?? ""}`));
-  const missing = numbersIn(text).filter((n) => !translatedNumbers.has(n));
-  if (missing.length > 0) throw new Error(`traduction : nombres absents (${missing.slice(0, 3).join(", ")})`);
+  // Deux essais : si des nombres du texte d'origine manquent, on le redit au modèle ; si ça manque encore, le texte reste en version
+  // d'origine (marqué examiné, sans traduction) plutôt que d'afficher une traduction qui perd un chiffre.
+  let missing: string[] = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const extra = attempt === 0 ? "" : `\n\nATTENTION : ta traduction précédente avait perdu ces nombres, qui doivent apparaître : ${missing.join(", ")}.`;
+    const data = await callAiGateway<{ text: string }>(env, "generate", { prompt: basePrompt + extra, caller: "enrichment-translate", maxTokens: 2048 });
+    const start = data.text.indexOf("{");
+    const end = data.text.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("traduction : pas de JSON");
+    const parsed = JSON.parse(data.text.slice(start, end + 1)) as { title?: unknown; description?: unknown };
+    const titleFr = typeof parsed.title === "string" ? parsed.title.trim() : "";
+    let descriptionFr = typeof parsed.description === "string" && parsed.description.trim() ? parsed.description.trim() : null;
+    if (!titleFr) throw new Error("traduction : titre vide");
+    // Description identique au titre (cas fréquent) : le modèle peut ne la renvoyer qu'une fois.
+    if (row.description && !descriptionFr && row.description.trim() === row.title.trim()) descriptionFr = titleFr;
+    if (row.description && !descriptionFr) throw new Error("traduction : description vide");
 
-  await env.DB.prepare(`UPDATE dev_projects SET title_fr = ?, description_fr = ?, translated_hash = ? WHERE aid = ?`)
-    .bind(titleFr.slice(0, 400), descriptionFr ? descriptionFr.slice(0, 2600) : null, hash, aid)
-    .run();
+    // Chaque nombre de 2 chiffres ou plus du texte d'origine doit se retrouver dans la traduction.
+    const translatedNumbers = new Set(numbersIn(`${titleFr}\n${descriptionFr ?? ""}`));
+    missing = numbersIn(text).filter((n) => !translatedNumbers.has(n));
+    if (missing.length === 0) {
+      await env.DB.prepare(`UPDATE dev_projects SET title_fr = ?, description_fr = ?, translated_hash = ? WHERE aid = ?`)
+        .bind(titleFr.slice(0, 400), descriptionFr ? descriptionFr.slice(0, 2600) : null, hash, aid)
+        .run();
+      return;
+    }
+  }
+  console.log(JSON.stringify({ level: "warn", worker: "enrichment", message: `traduction abandonnée pour ${aid} : nombres absents (${missing.slice(0, 3).join(", ")})` }));
+  await env.DB.prepare(`UPDATE dev_projects SET title_fr = NULL, description_fr = NULL, translated_hash = ? WHERE aid = ?`).bind(hash, aid).run();
 }
