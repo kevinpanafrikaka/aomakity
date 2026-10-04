@@ -4,7 +4,7 @@ import { parse224Business } from "./parse/224business";
 import { parseJaoGuinee } from "./parse/jaoguinee";
 import { parseOboulot } from "./parse/oboulot";
 import { parseDgcmp, normalizeDgcmpPost, extractPlainText, type DgcmpPost } from "./parse/dgcmp";
-import { storeTender, storeWithPdfBytes } from "./store";
+import { storeTender, storeWithPdfBytes, hashBytes } from "./store";
 import { parseJ360 } from "./parse/j360";
 import { parseLeTravail224 } from "./parse/letravail224";
 import { parsePubGuinee } from "./parse/pubguinee";
@@ -109,6 +109,62 @@ async function handleDgcmpRelay(request: Request, env: Env): Promise<Response> {
   return new Response(JSON.stringify({ status: "stored" }), { headers: { "content-type": "application/json" } });
 }
 
+// Rattrapage DGCMP (04/10/2026) : avant le relais, de nombreux "PDF" stockés par ScraperAPI/Scrape.do
+// étaient en réalité des pages de blocage (texte illisible, aucune date limite). Le téléphone de Kevin
+// relit ces avis déjà en base (liste donnée par cette route) et renvoie le vrai PDF à /_relay/dgcmp-backfill.
+async function handleDgcmpBackfillList(request: Request, env: Env): Promise<Response> {
+  if (!env.RELAY_SECRET || request.headers.get("X-Relay-Secret") !== env.RELAY_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  const url = new URL(request.url);
+  const limit = Math.min(Number(url.searchParams.get("limit") ?? "30") || 30, 100);
+  const rows = await env.DB.prepare(
+    `SELECT id, source_url FROM tenders
+     WHERE source = 'src_dgcmp' AND status = 'active' AND deadline_at IS NULL
+       AND (source_text IS NULL OR length(source_text) < 50)
+     ORDER BY published_at DESC
+     LIMIT ?`
+  )
+    .bind(limit)
+    .all();
+  return new Response(JSON.stringify({ items: rows.results }), { headers: { "content-type": "application/json" } });
+}
+
+async function handleDgcmpBackfill(request: Request, env: Env): Promise<Response> {
+  if (!env.RELAY_SECRET || request.headers.get("X-Relay-Secret") !== env.RELAY_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  let body: { tenderId?: string; pdfBase64?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  const tenderId = body.tenderId;
+  if (!tenderId || !tenderId.startsWith("src_dgcmp_") || !body.pdfBase64) {
+    return new Response("Missing tenderId or pdfBase64", { status: 400 });
+  }
+
+  const existing = await env.DB.prepare("SELECT id FROM tenders WHERE id = ? AND source = 'src_dgcmp'").bind(tenderId).first();
+  if (!existing) {
+    return new Response(JSON.stringify({ status: "unknown_tender" }), { status: 404, headers: { "content-type": "application/json" } });
+  }
+
+  const pdfBytes = base64ToArrayBuffer(body.pdfBase64);
+  const magic = String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5)));
+  if (magic !== "%PDF-") {
+    return new Response(JSON.stringify({ status: "not_a_pdf" }), { status: 400, headers: { "content-type": "application/json" } });
+  }
+
+  const pdfHash = await hashBytes(pdfBytes);
+  const pdfKey = `pdfs/src_dgcmp/${tenderId}.pdf`;
+  await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
+  await env.DB.prepare("UPDATE tenders SET pdf_url = ?, pdf_hash = ? WHERE id = ?").bind(pdfKey, pdfHash, tenderId).run();
+  await env.ENRICHMENT_QUEUE.send({ tenderId, pdfKey, deadlineOnly: true });
+
+  return new Response(JSON.stringify({ status: "updated" }), { headers: { "content-type": "application/json" } });
+}
+
 export default {
   // Les routes de rattrapage (_debug_backfill) ont été retirées le 30/09/2026 une fois les rattrapages terminés ; les fonctions
   // restent dans backfill.ts si un nouveau rattrapage est nécessaire (à rebrancher temporairement, puis retirer).
@@ -116,6 +172,12 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/_relay/dgcmp" && request.method === "POST") {
       return handleDgcmpRelay(request, env);
+    }
+    if (url.pathname === "/_relay/dgcmp-backfill-list" && request.method === "GET") {
+      return handleDgcmpBackfillList(request, env);
+    }
+    if (url.pathname === "/_relay/dgcmp-backfill" && request.method === "POST") {
+      return handleDgcmpBackfill(request, env);
     }
     return new Response("Not found", { status: 404 });
   },
