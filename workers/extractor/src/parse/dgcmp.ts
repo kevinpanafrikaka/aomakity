@@ -30,7 +30,9 @@ const CATEGORY_PRIORITY = [128, 127, 126, 1, 83];
 // https://dgcmp.gov.gn/wp-json/wp/v2/categories?per_page=100 (ouvert depuis un navigateur normal), puis à ajouter ici ET dans
 // CATEGORY_IDS de collector/src/sources/dgcmp.ts (sinon le collecteur ne les demande pas). Tant que la liste est vide, seul le titre décide
 // (classifyNotice : « attribution », « résultat », « procès-verbal »…).
-const ATTRIBUTION_CATEGORY_IDS: number[] = [];
+const ATTRIBUTION_CATEGORY_IDS: number[] = [119]; // « Attribution des Marches » (60 articles au 03/10/2026)
+// 121 = « Plan de Passation des Marches Public » (41 articles, sous-catégorie de 83) : rangé en « plan » (marchés prévus), pas en opportunité.
+const PLAN_CATEGORY_IDS: number[] = [121];
 
 function marketTypeFromCategories(categories: number[]): string {
   for (const catId of CATEGORY_PRIORITY) {
@@ -91,6 +93,7 @@ export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise
   const realPdfUrl = findRealPdfUrl(contentHtml);
   const pageImages = extractPageImages(contentHtml);
   const isAttributionPost = post.categories.some((categoryId) => ATTRIBUTION_CATEGORY_IDS.includes(categoryId));
+  const isPlanPost = !isAttributionPost && post.categories.some((categoryId) => PLAN_CATEGORY_IDS.includes(categoryId));
 
   const base = {
     id,
@@ -105,7 +108,7 @@ export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise
     marketType: isAttributionPost ? "attribution" : marketTypeFromCategories(post.categories),
     // Un avis d'attribution est enregistré mais écarté du fil (status « excluded ») et envoyé à la lecture des résultats : gagnant, montant,
     // fiche entreprise, AOM Awards. Sans catégorie connue, `noticeType` reste vide et le titre décide.
-    ...(isAttributionPost ? { noticeType: "attribution" as const } : {}),
+    ...(isAttributionPost ? { noticeType: "attribution" as const } : isPlanPost ? { noticeType: "plan" as const } : {}),
     publishedAt: post.date.slice(0, 10),
   };
 
