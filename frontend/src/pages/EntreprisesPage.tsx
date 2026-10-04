@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, Tag } from "lucide-react";
+import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, SlidersHorizontal, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
+import { ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import { fetchCompanies, fetchFirm, reportCompany, type CompaniesResult, type CompanyRow, type FirmDetail } from "../lib/api";
 
 // Fiches publiques des entreprises (02/10/2026, décision de Kevin) : les attributaires des marchés publics, sur le
@@ -177,6 +178,7 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
   const [kind, setKind] = useState<Category | "">("");
   const [city, setCity] = useState("");
   const [withAwards, setWithAwards] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [data, setData] = useState<CompaniesResult | null>(null);
   const [items, setItems] = useState<CompanyRow[]>([]);
   const [page, setPage] = useState(1);
@@ -212,6 +214,16 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
   const total = data?.pagination.total ?? 0;
   const remaining = total - items.length;
   const kindCount = (k: string) => data?.kinds.find((x) => x.kind === k)?.n ?? 0;
+  const activeCount = [kind, city, withAwards ? "1" : ""].filter(Boolean).length;
+  const chips: FilterChip[] = [];
+  if (kind) chips.push({ key: "kind", label: CATEGORY_FILTERS.find(([v]) => v === kind)?.[1] ?? kind, onRemove: () => setKind("") });
+  if (city) chips.push({ key: "city", label: city, onRemove: () => setCity("") });
+  if (withAwards) chips.push({ key: "awards", label: "Avec marchés remportés", onRemove: () => setWithAwards(false) });
+  const clearAll = () => {
+    setKind("");
+    setCity("");
+    setWithAwards(false);
+  };
 
   return (
     <Shell>
@@ -240,35 +252,51 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
           );
         })}
       </div>
-      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
-        {CATEGORY_FILTERS.map(([value, label]) => {
-          const active = kind === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setKind(active ? "" : value)}
-              aria-pressed={active}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
-            >
-              {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {origin === "nationale" && data && data.cities.length > 0 && (
-          <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
-            <option value="">Toutes les villes</option>
-            {data.cities.map((c) => (
-              <option key={c.name} value={c.name}>{c.name} ({c.n})</option>
-            ))}
-          </select>
+      <div className="mt-2">
+        <button
+          type="button"
+          onClick={() => setFiltersOpen((v) => !v)}
+          aria-expanded={filtersOpen}
+          className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:border-lime"
+        >
+          <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+          Filtres{activeCount > 0 && ` (${activeCount})`}
+        </button>
+        {filtersOpen && (
+          <div className="mt-2 space-y-2 rounded-xl border border-line bg-[#f7f9f5] p-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
+              {CATEGORY_FILTERS.map(([value, label]) => {
+                const active = kind === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setKind(active ? "" : value)}
+                    aria-pressed={active}
+                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
+                  >
+                    {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {origin === "nationale" && data && data.cities.length > 0 && (
+                <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
+                  <option value="">Toutes les villes</option>
+                  {data.cities.map((c) => (
+                    <option key={c.name} value={c.name}>{c.name} ({c.n})</option>
+                  ))}
+                </select>
+              )}
+              <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px] text-ink">
+                <input type="checkbox" checked={withAwards} onChange={(e) => setWithAwards(e.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
+                Avec marchés remportés
+              </label>
+            </div>
+          </div>
         )}
-        <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 text-[15px] text-ink">
-          <input type="checkbox" checked={withAwards} onChange={(e) => setWithAwards(e.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
-          Avec marchés remportés
-        </label>
+        <ActiveFilters chips={chips} onClear={clearAll} summary={`${activeCount} filtre${activeCount > 1 ? "s" : ""} actif${activeCount > 1 ? "s" : ""}`} />
       </div>
       {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{new Intl.NumberFormat("fr-FR").format(total)} {total > 1 ? "entreprises" : "entreprise"}</p>}
       {error && <p role="alert" className="mt-4 text-ink-soft">Impossible de charger les entreprises. Réessaie dans un instant.</p>}
