@@ -1,0 +1,188 @@
+name: Déployer sur Cloudflare
+
+# Détecte quels workers (ou le frontend) ont changé dans le dernier push sur master,
+# puis ne redéploie que ceux-là — avec le bon jeton Cloudflare selon le compte
+# (Makony pour les 12 workers + le frontend, Efficience Globale pour les 2 workers
+# de renfort IA). Voir CLAUDE.md pour le détail des comptes et du piège multi-compte.
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+    inputs:
+      deploy_all:
+        description: "Tout redéployer, même sans changement détecté"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloudflare
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      makony: ${{ steps.set.outputs.makony }}
+      ef: ${{ steps.set.outputs.ef }}
+      frontend: ${{ steps.set.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            ai-gateway: 'workers/ai-gateway/**'
+            api-gateway: 'workers/api-gateway/**'
+            auth: 'workers/auth/**'
+            collector: 'workers/collector/**'
+            enrichment: 'workers/enrichment/**'
+            extractor: 'workers/extractor/**'
+            monitoring: 'workers/monitoring/**'
+            notification: 'workers/notification/**'
+            ocr: 'workers/ocr/**'
+            payment: 'workers/payment/**'
+            tenders: 'workers/tenders/**'
+            user: 'workers/user/**'
+            ai-gateway-ef: 'workers/ai-gateway-ef/**'
+            ocr-render-ef: 'workers/ocr-render-ef/**'
+            frontend: 'frontend/**'
+      - id: set
+        env:
+          FILTER_JSON: ${{ toJSON(steps.filter.outputs) }}
+          DEPLOY_ALL: ${{ github.event_name == 'workflow_dispatch' && inputs.deploy_all == true }}
+        run: |
+          node -e '
+            const o = JSON.parse(process.env.FILTER_JSON);
+            const deployAll = process.env.DEPLOY_ALL === "true";
+            const makonyNames = ["ai-gateway","api-gateway","auth","collector","enrichment","extractor","monitoring","notification","ocr","payment","tenders","user"];
+            const efNames = ["ai-gateway-ef","ocr-render-ef"];
+            const fs = require("fs");
+            const makony = deployAll ? makonyNames : makonyNames.filter((n) => o[n] === "true");
+            const ef = deployAll ? efNames : efNames.filter((n) => o[n] === "true");
+            const frontend = deployAll || o.frontend === "true";
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "makony=" + JSON.stringify(makony) + "\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "ef=" + JSON.stringify(ef) + "\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "frontend=" + frontend + "\n");
+          '
+
+  deploy-makony:
+    needs: detect
+    if: ${{ needs.detect.outputs.makony != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: ${{ fromJSON(needs.detect.outputs.makony) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Déployer ${{ matrix.worker }}
+        working-directory: workers/${{ matrix.worker }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
+        run: npx wrangler deploy
+      # api-gateway est la seule façade publique parmi les workers (les autres ne
+      # répondent qu'aux appels internes entre workers) : seul son déploiement vaut la
+      # peine d'être vérifié par un appel réel (règle de CLAUDE.md).
+      - name: Vérifier api-gateway par un appel réel
+        if: matrix.worker == 'api-gateway'
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://api-gateway.makony.workers.dev/)
+          echo "HTTP $code"
+          if [ "$code" -ge 500 ]; then
+            echo "::error::api-gateway répond $code après déploiement"
+            exit 1
+          fi
+
+  deploy-ef:
+    needs: detect
+    if: ${{ needs.detect.outputs.ef != '[]' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: ${{ fromJSON(needs.detect.outputs.ef) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Déployer ${{ matrix.worker }} (compte Efficience Globale)
+        working-directory: workers/${{ matrix.worker }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_EFFICIENCE }}
+        run: npx wrangler deploy
+
+  deploy-frontend:
+    needs: detect
+    if: ${{ needs.detect.outputs.frontend == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Écrire le .env de prod
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+        run: |
+          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then
+            echo "::error::Secret VITE_API_URL ou VITE_GOOGLE_CLIENT_ID manquant — un build sans eux casse l'auth en prod (voir CLAUDE.md, incident du 28/09/2026). Abandon."
+            exit 1
+          fi
+          echo "VITE_API_URL=$VITE_API_URL" > .env
+          echo "VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID" >> .env
+      - name: Build
+        working-directory: frontend
+        run: pnpm run build
+      - name: Vérifier que le build contient les vraies valeurs de prod
+        working-directory: frontend
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+        run: |
+          host=$(echo "$VITE_API_URL" | sed -E 's#^https?://##')
+          if ! grep -q "$host" dist/assets/index-*.js; then
+            echo "::error::dist/assets/index-*.js ne contient pas $host — build invalide, abandon du déploiement."
+            exit 1
+          fi
+          if ! grep -q "apps.googleusercontent.com" dist/assets/index-*.js; then
+            echo "::error::dist/assets/index-*.js ne contient pas apps.googleusercontent.com — build invalide, abandon du déploiement."
+            exit 1
+          fi
+      - name: Déployer
+        working-directory: frontend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
+        run: npx wrangler deploy
+      - name: Vérifier par un appel réel
+        run: |
+          sleep 5
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://frontend.makony.workers.dev/)
+          echo "HTTP $code"
+          if [ "$code" != "200" ]; then
+            echo "::error::frontend.makony.workers.dev répond $code après déploiement"
+            exit 1
+          fi
