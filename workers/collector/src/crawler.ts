@@ -1,4 +1,5 @@
 import { proxiedFetch } from "./proxy";
+import type { Env } from "./types";
 
 // Identification honnête de nos requêtes (annoncée aux sources, ex. dans le message à la DGCMP). L'adresse est celle du site réel ; à remplacer
 // par aomakity.com à l'achat du domaine. Ne pas y mettre PaanaHub.
@@ -75,4 +76,61 @@ export async function postForm(url: string, fields: Record<string, string>): Pro
     }
   }
   throw new Error(`Échec de récupération de ${url} après ${MAX_ATTEMPTS} tentatives : ${String(lastError)}`);
+}
+
+// Récupération JSON dédiée avec contournement de CAPTCHA/anti-bot via Cloudflare Browser Rendering (Puppeteer),
+// avec fallback automatique sur l'API WebScraping.AI si une clé est configurée en secret (env.WEBSCRAPING_AI_KEY).
+export async function fetchJsonWithBrowser<T>(env: Env, url: string): Promise<T> {
+  if (!env.MYBROWSER) {
+    throw new Error("Le binding MYBROWSER n'est pas configuré dans wrangler.toml.");
+  }
+  const puppeteer = (await import("@cloudflare/puppeteer")).default;
+  const browser = await puppeteer.launch(env.MYBROWSER);
+  try {
+    const page = await browser.newPage();
+    await page.setUserAgent(USER_AGENT);
+    await page.goto(url, { waitUntil: "networkidle0", timeout: 45000 });
+
+    const content = await page.evaluate(() => document.body.innerText || document.body.textContent || "");
+    return JSON.parse(content) as T;
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function fetchJsonWithWebScrapingAI<T>(apiKey: string, url: string): Promise<T> {
+  const apiUrl = new URL("https://api.webscraping.ai/html");
+  apiUrl.searchParams.set("api_key", apiKey);
+  apiUrl.searchParams.set("url", url);
+  apiUrl.searchParams.set("js", "true");
+  apiUrl.searchParams.set("proxy", "datacenter");
+
+  const response = await fetch(apiUrl.toString(), {
+    headers: { "User-Agent": USER_AGENT },
+  });
+  if (!response.ok) {
+    throw new Error(`WebScraping.AI HTTP ${response.status} pour ${url}`);
+  }
+  const text = await response.text();
+  return JSON.parse(text) as T;
+}
+
+export async function fetchJsonWithFallback<T>(env: Env, url: string): Promise<T> {
+  try {
+    return await fetchJsonWithBrowser<T>(env, url);
+  } catch (browserErr) {
+    console.log(
+      JSON.stringify({
+        level: "warn",
+        worker: "collector",
+        message: `Browser Rendering a échoué (${String(browserErr)}), tentative secours via WebScraping.AI pour ${url}`,
+      })
+    );
+
+    if (env.WEBSCRAPING_AI_KEY) {
+      return await fetchJsonWithWebScrapingAI<T>(env.WEBSCRAPING_AI_KEY, url);
+    }
+
+    throw browserErr;
+  }
 }
