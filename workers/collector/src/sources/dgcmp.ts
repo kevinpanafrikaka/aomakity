@@ -6,7 +6,7 @@ import type { Env, Source } from "../types";
 // Nous utilisons fetchJsonWithFallback qui passe par Cloudflare Browser Rendering (Puppeteer),
 // puis bascule automatiquement sur l'API WebScraping.AI si une clé de secours est configurée.
 const BASE_URL = "https://dgcmp.gov.gn/wp-json/wp/v2/posts";
-const CATEGORY_IDS = [1, 83, 126, 127, 128];
+const CATEGORY_IDS = [1, 83, 119, 126, 127, 128];
 const PAGE_SIZE = 50;
 const MAX_PAGES = 8;
 
