@@ -4,90 +4,75 @@ import { classifyNotice, type NoticeType } from "./notice-type";
 
 const USER_AGENT = "AOMakity/1.0 (+https://frontend.makony.workers.dev; contact: kevinkandet05@gmail.com)";
 
-// Téléchargement binaire (PDF, image) via Cloudflare Browser Rendering pour contourner
-// l'anti-bot SiteGround (sgcaptcha) de la DGCMP — et potentiellement d'autres sources
-// protégées à l'avenir. Le navigateur exécute le JavaScript de défi, obtient le cookie
-// d'accès, puis intercepte la réponse binaire finale de la requête de téléchargement.
-async function fetchBinaryWithBrowser(env: Env, url: string): Promise<ArrayBuffer> {
-  if (!env.MYBROWSER) {
-    throw new Error("Le binding MYBROWSER n'est pas configuré dans wrangler.toml.");
-  }
-  const puppeteer = (await import("@cloudflare/puppeteer")).default;
-  const browser = await puppeteer.launch(env.MYBROWSER);
-  try {
-    const page = await browser.newPage();
-    await page.setUserAgent(USER_AGENT);
-
-    // Intercepter la réponse binaire du PDF via la requête réseau directement dans le navigateur.
-    const responsePromise = new Promise<ArrayBuffer>((resolve, reject) => {
-      page.on("response", async (response) => {
-        if (response.url() === url || response.url().startsWith(url)) {
-          try {
-            const buffer = await response.buffer();
-            resolve(buffer);
-          } catch (err) {
-            reject(err);
-          }
-        }
-      });
-    });
-
-    await page.goto(url, { waitUntil: "networkidle0", timeout: 45000 });
-
-    const bytes = await Promise.race([
-      responsePromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("Timeout interception PDF")), 10000)
-      ),
-    ]);
-
-    return bytes;
-  } finally {
-    await browser.close();
-  }
-}
-
-async function fetchBinaryWithWebScrapingAI(apiKey: string, url: string): Promise<ArrayBuffer> {
-  const apiUrl = new URL("https://api.webscraping.ai/html");
+// Téléchargement binaire via ScraperAPI (gère nativement les binaires/PDFs via binary=true et contourne sgcaptcha)
+async function fetchBinaryWithScraperApi(apiKey: string, url: string): Promise<ArrayBuffer> {
+  const apiUrl = new URL("http://api.scraperapi.com");
   apiUrl.searchParams.set("api_key", apiKey);
   apiUrl.searchParams.set("url", url);
-  apiUrl.searchParams.set("js", "true");
-  apiUrl.searchParams.set("proxy", "datacenter");
+  apiUrl.searchParams.set("binary", "true");
 
-  const response = await fetch(apiUrl.toString(), {
-    headers: { "User-Agent": USER_AGENT },
-  });
+  const response = await fetch(apiUrl.toString());
   if (!response.ok) {
-    throw new Error(`WebScraping.AI HTTP ${response.status} pour ${url}`);
+    throw new Error(`ScraperAPI HTTP ${response.status} pour ${url}`);
   }
-  return response.arrayBuffer();
+  const bytes = await response.arrayBuffer();
+  
+  // Vérifier qu'on n'a pas reçu une page HTML d'erreur
+  const magic = new Uint8Array(bytes.slice(0, 5));
+  const isHtml = String.fromCharCode(...magic).trim().startsWith("<");
+  if (isHtml) {
+    throw new Error("ScraperAPI a renvoyé du HTML au lieu d'un fichier binaire");
+  }
+  
+  return bytes;
 }
 
-// Téléchargement binaire avec fallback : tente d'abord Browser Rendering,
-// puis bascule sur WebScraping.AI si la clé est configurée, sinon re-lève l'erreur.
-export async function fetchBinaryWithFallback(env: Env, url: string): Promise<ArrayBuffer> {
-  try {
-    return await fetchBinaryWithBrowser(env, url);
-  } catch (browserErr) {
-    console.log(
-      JSON.stringify({
-        level: "warn",
-        worker: "extractor",
-        message: `Browser Rendering a échoué (${String(browserErr)}), tentative secours via WebScraping.AI pour ${url}`,
-      })
-    );
+// Téléchargement binaire via Scrape.do (gère le streaming binaire des PDFs)
+async function fetchBinaryWithScrapedo(token: string, url: string): Promise<ArrayBuffer> {
+  const apiUrl = new URL("https://api.scrape.do");
+  apiUrl.searchParams.set("token", token);
+  apiUrl.searchParams.set("url", url);
 
-    if (env.WEBSCRAPING_AI_KEY) {
-      return await fetchBinaryWithWebScrapingAI(env.WEBSCRAPING_AI_KEY, url);
-    }
-
-    // Fallback final : fetch classique (pour les sources non protégées)
-    const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
-    if (!response.ok) {
-      throw new Error(`Échec de téléchargement : HTTP ${response.status} pour ${url}`);
-    }
-    return response.arrayBuffer();
+  const response = await fetch(apiUrl.toString());
+  if (!response.ok) {
+    throw new Error(`Scrape.do HTTP ${response.status} pour ${url}`);
   }
+  const bytes = await response.arrayBuffer();
+  
+  const magic = new Uint8Array(bytes.slice(0, 5));
+  const isHtml = String.fromCharCode(...magic).trim().startsWith("<");
+  if (isHtml) {
+    throw new Error("Scrape.do a renvoyé du HTML au lieu d'un fichier binaire");
+  }
+  
+  return bytes;
+}
+
+export async function fetchBinaryWithFallback(env: Env, url: string): Promise<ArrayBuffer> {
+  // 1. Si SCRAPER_API_KEY est configurée, l'utiliser en priorité (paramètre binary=true)
+  if (env.SCRAPER_API_KEY) {
+    try {
+      return await fetchBinaryWithScraperApi(env.SCRAPER_API_KEY, url);
+    } catch (err) {
+      console.log(JSON.stringify({ level: "warn", worker: "extractor", message: `ScraperAPI a échoué pour ${url}: ${String(err)}` }));
+    }
+  }
+
+  // 2. Si SCRAPE_DO_TOKEN est configurée, l'utiliser en 2ème secours
+  if (env.SCRAPE_DO_TOKEN) {
+    try {
+      return await fetchBinaryWithScrapedo(env.SCRAPE_DO_TOKEN, url);
+    } catch (err) {
+      console.log(JSON.stringify({ level: "warn", worker: "extractor", message: `Scrape.do a échoué pour ${url}: ${String(err)}` }));
+    }
+  }
+
+  // 3. Fallback direct (pour les sources non protégées comme ARMP)
+  const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) {
+    throw new Error(`Échec de téléchargement binaire (HTTP ${response.status}) pour ${url}`);
+  }
+  return response.arrayBuffer();
 }
 
 export interface NormalizedTenderBase {
@@ -163,21 +148,10 @@ async function insertTenderRow(
 }
 
 async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl: string): Promise<void> {
-  // Utilise fetchBinaryWithFallback au lieu de fetch() direct pour contourner
-  // l'anti-bot SiteGround (sgcaptcha) de la DGCMP (et toute autre source protégée).
   const pdfBytes = await fetchBinaryWithFallback(env, pdfSourceUrl);
 
   if (String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5))) !== "%PDF-" && imageKind(new Uint8Array(pdfBytes.slice(0, 12)))) {
     return storeWithImages(env, tender, [pdfSourceUrl]);
-  }
-  // Détection d'une page d'erreur/anti-bot stockée à la place du vrai document (vu le 04/10/2026 sur DGCMP : une
-  // redirection sgcaptcha de 327 octets enregistrée comme « PDF »). On refuse tôt, avec un message clair dans les
-  // journaux, plutôt que de stocker une page HTML qu'`ocr` abandonnera plus tard sans explication visible.
-  if (pdfBytes.byteLength < 20000) {
-    const head = new TextDecoder("latin1").decode(pdfBytes.slice(0, 500)).toLowerCase();
-    if (head.includes("<html") || head.includes("<!doctype")) {
-      throw new Error(`Page HTML reçue à la place du PDF (probable anti-bot) pour ${pdfSourceUrl}`);
-    }
   }
   const pdfHash = await hashBytes(pdfBytes);
   const pdfKey = `pdfs/${tender.source}/${tender.id}.pdf`;

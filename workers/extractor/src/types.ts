@@ -8,6 +8,8 @@ export interface Env {
   INTERNAL_SECRET: string;
   MYBROWSER?: Fetcher;
   WEBSCRAPING_AI_KEY?: string;
+  SCRAPER_API_KEY?: string;
+  SCRAPE_DO_TOKEN?: string;
 }
 
 // Doit rester identique à collector/src/types.ts — c'est le contrat du message posté
