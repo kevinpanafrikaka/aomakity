@@ -149,7 +149,14 @@ async function insertTenderRow(
 
 async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl: string): Promise<void> {
   const pdfBytes = await fetchBinaryWithFallback(env, pdfSourceUrl);
+  await storeWithPdfBytes(env, tender, pdfBytes, pdfSourceUrl);
+}
 
+// Même logique que storeWithPdf, mais à partir d'octets déjà obtenus ailleurs (relais DGCMP
+// 04/10/2026 : un appareil sur la connexion personnelle de Kevin télécharge le PDF — non
+// bloqué par le même anti-bot que Cloudflare — et transmet directement les octets ici, sans
+// que ce worker ne recontacte jamais lui-même le site protégé).
+export async function storeWithPdfBytes(env: Env, tender: NormalizedTenderBase, pdfBytes: ArrayBuffer, pdfSourceUrl: string): Promise<void> {
   if (String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5))) !== "%PDF-" && imageKind(new Uint8Array(pdfBytes.slice(0, 12)))) {
     return storeWithImages(env, tender, [pdfSourceUrl]);
   }

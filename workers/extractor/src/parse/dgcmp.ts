@@ -4,7 +4,7 @@ import { decodeHtmlEntities } from "../decode-entities";
 
 // Miroir du format stocké dans R2 par collector/src/sources/dgcmp.ts — un post WordPress
 // brut récupéré via l'API REST native (/wp-json/wp/v2/posts).
-interface DgcmpPost {
+export interface DgcmpPost {
   id: number;
   date: string;
   link: string;
@@ -77,18 +77,15 @@ function extractPageImages(contentHtml: string): string[] {
   return images;
 }
 
-function extractPlainText(contentHtml: string): string {
+export function extractPlainText(contentHtml: string): string {
   return decodeHtmlEntities(contentHtml.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
 }
 
-export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise<void> {
-  const object = await env.RAW.get(message.r2Key);
-  if (!object) {
-    throw new Error(`Fichier brut introuvable dans R2 : ${message.r2Key}`);
-  }
-  const post = await object.json<DgcmpPost>();
-
-  const id = `${message.sourceId}_${post.id}`;
+// Factorisé pour être réutilisé par la route de relais (04/10/2026, _relay/dgcmp) : même
+// lecture du post WordPress, que la source soit un message parser-queue classique ou un
+// envoi direct depuis l'appareil de Kevin.
+export function normalizeDgcmpPost(sourceId: string, post: DgcmpPost) {
+  const id = `${sourceId}_${post.id}`;
   const contentHtml = post.content.rendered;
   const realPdfUrl = findRealPdfUrl(contentHtml);
   const pageImages = extractPageImages(contentHtml);
@@ -101,7 +98,7 @@ export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise
     title: decodeHtmlEntities(post.title.rendered),
     description: null,
     buyer: null, // pas de champ organisme distinct exposé par l'API WordPress de DGCMP
-    source: message.sourceId,
+    source: sourceId,
     sourceUrl: post.link,
     region: null,
     sector: null, // les catégories DGCMP décrivent le type d'avis, pas un secteur métier
@@ -111,6 +108,17 @@ export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise
     ...(isAttributionPost ? { noticeType: "attribution" as const } : isPlanPost ? { noticeType: "plan" as const } : {}),
     publishedAt: post.date.slice(0, 10),
   };
+
+  return { base, contentHtml, realPdfUrl, pageImages };
+}
+
+export async function parseDgcmp(env: Env, message: ParserQueueMessage): Promise<void> {
+  const object = await env.RAW.get(message.r2Key);
+  if (!object) {
+    throw new Error(`Fichier brut introuvable dans R2 : ${message.r2Key}`);
+  }
+  const post = await object.json<DgcmpPost>();
+  const { base, contentHtml, realPdfUrl, pageImages } = normalizeDgcmpPost(message.sourceId, post);
 
   if (realPdfUrl) {
     await storeTender(env, { ...base, document: { kind: "pdf", pdfSourceUrl: realPdfUrl } });

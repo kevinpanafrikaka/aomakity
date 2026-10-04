@@ -3,7 +3,8 @@ import { parseArmp } from "./parse/armp";
 import { parse224Business } from "./parse/224business";
 import { parseJaoGuinee } from "./parse/jaoguinee";
 import { parseOboulot } from "./parse/oboulot";
-import { parseDgcmp } from "./parse/dgcmp";
+import { parseDgcmp, normalizeDgcmpPost, extractPlainText, type DgcmpPost } from "./parse/dgcmp";
+import { storeTender, storeWithPdfBytes } from "./store";
 import { parseJ360 } from "./parse/j360";
 import { parseLeTravail224 } from "./parse/letravail224";
 import { parsePubGuinee } from "./parse/pubguinee";
@@ -44,10 +45,78 @@ const PARSERS: Record<string, (env: Env, message: ParserQueueMessage) => Promise
   src_worldbank: parseWorldBank,
 };
 
+function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes.buffer;
+}
+
+// Relais DGCMP (04/10/2026, décision de Kevin) : un appareil sur sa connexion personnelle
+// (pas un service tiers, pas un navigateur usurpé) lit l'API DGCMP et transmet ici le post
+// WordPress brut, plus les octets du PDF s'il a pu les télécharger lui-même — ce worker ne
+// contacte jamais dgcmp.gov.gn depuis cette route, il se contente de ranger ce qu'on lui donne,
+// exactement comme le ferait le pipeline normal collector → extractor.
+async function handleDgcmpRelay(request: Request, env: Env): Promise<Response> {
+  if (!env.RELAY_SECRET || request.headers.get("X-Relay-Secret") !== env.RELAY_SECRET) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+  let body: { post: DgcmpPost; pdfBase64?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return new Response("Invalid JSON", { status: 400 });
+  }
+  const post = body.post;
+  if (!post || typeof post.id !== "number") {
+    return new Response("Missing post", { status: 400 });
+  }
+
+  const sourceId = "src_dgcmp";
+  const rawId = `${sourceId}_${post.id}`;
+  const existing = await env.DB.prepare("SELECT 1 FROM raw_pages WHERE id = ?").bind(rawId).first();
+  if (existing) {
+    return new Response(JSON.stringify({ status: "already_known" }), { headers: { "content-type": "application/json" } });
+  }
+
+  const r2Key = `raw/${sourceId}/${post.id}.json`;
+  await env.RAW.put(r2Key, JSON.stringify(post), { httpMetadata: { contentType: "application/json" } });
+  await env.DB.prepare("INSERT INTO raw_pages (id, source_id, url, r2_key, status) VALUES (?, ?, ?, ?, 'pending')")
+    .bind(rawId, sourceId, post.link, r2Key)
+    .run();
+
+  const { base, contentHtml, realPdfUrl, pageImages } = normalizeDgcmpPost(sourceId, post);
+
+  try {
+    if (realPdfUrl && body.pdfBase64) {
+      await storeWithPdfBytes(env, base, base64ToArrayBuffer(body.pdfBase64), realPdfUrl);
+    } else if (realPdfUrl) {
+      // Le téléphone n'a pas pu récupérer le PDF (ex. coupure réseau) : on retente par le chemin normal.
+      await storeTender(env, { ...base, document: { kind: "pdf", pdfSourceUrl: realPdfUrl } });
+    } else if (pageImages.length > 0) {
+      await storeTender(env, { ...base, document: { kind: "images", imageUrls: pageImages } });
+    } else {
+      const text = extractPlainText(contentHtml);
+      if (text.length >= 100) {
+        await storeTender(env, { ...base, document: { kind: "text", text } });
+      }
+    }
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", worker: "extractor", source: sourceId, message: `relais DGCMP : ${String(err)}` }));
+    return new Response(JSON.stringify({ status: "error", message: String(err) }), { status: 500, headers: { "content-type": "application/json" } });
+  }
+
+  return new Response(JSON.stringify({ status: "stored" }), { headers: { "content-type": "application/json" } });
+}
+
 export default {
   // Les routes de rattrapage (_debug_backfill) ont été retirées le 30/09/2026 une fois les rattrapages terminés ; les fonctions
   // restent dans backfill.ts si un nouveau rattrapage est nécessaire (à rebrancher temporairement, puis retirer).
-  async fetch(): Promise<Response> {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === "/_relay/dgcmp" && request.method === "POST") {
+      return handleDgcmpRelay(request, env);
+    }
     return new Response("Not found", { status: 404 });
   },
 
