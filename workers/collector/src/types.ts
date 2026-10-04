@@ -3,6 +3,8 @@ export interface Env {
   RAW: R2Bucket;
   PARSER_QUEUE: Queue<ParserQueueMessage>;
   ENRICHMENT_QUEUE: Queue<{ tenderId: string; pdfKey: string; translateProject: string }>; // traduction des projets IATI
+  MYBROWSER?: Fetcher;
+  WEBSCRAPING_AI_KEY?: string;
 }
 
 export interface Source {
