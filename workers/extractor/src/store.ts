@@ -97,6 +97,15 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
   if (String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5))) !== "%PDF-" && imageKind(new Uint8Array(pdfBytes.slice(0, 12)))) {
     return storeWithImages(env, tender, [pdfSourceUrl]);
   }
+  // Détection d'une page d'erreur/anti-bot stockée à la place du vrai document (vu le 04/10/2026 sur DGCMP : une
+  // redirection sgcaptcha de 327 octets enregistrée comme « PDF »). On refuse tôt, avec un message clair dans les
+  // journaux, plutôt que de stocker une page HTML qu'`ocr` abandonnera plus tard sans explication visible.
+  if (pdfBytes.byteLength < 20000) {
+    const head = new TextDecoder("latin1").decode(pdfBytes.slice(0, 500)).toLowerCase();
+    if (head.includes("<html") || head.includes("<!doctype")) {
+      throw new Error(`Page HTML reçue à la place du PDF (probable anti-bot) pour ${pdfSourceUrl}`);
+    }
+  }
   const pdfHash = await hashBytes(pdfBytes);
   const pdfKey = `pdfs/${tender.source}/${tender.id}.pdf`;
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
