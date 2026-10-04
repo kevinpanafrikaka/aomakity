@@ -2,6 +2,94 @@ import type { Env } from "./types";
 import { ocrImage } from "./ai-gateway-client";
 import { classifyNotice, type NoticeType } from "./notice-type";
 
+const USER_AGENT = "AOMakity/1.0 (+https://frontend.makony.workers.dev; contact: kevinkandet05@gmail.com)";
+
+// Téléchargement binaire (PDF, image) via Cloudflare Browser Rendering pour contourner
+// l'anti-bot SiteGround (sgcaptcha) de la DGCMP — et potentiellement d'autres sources
+// protégées à l'avenir. Le navigateur exécute le JavaScript de défi, obtient le cookie
+// d'accès, puis intercepte la réponse binaire finale de la requête de téléchargement.
+async function fetchBinaryWithBrowser(env: Env, url: string): Promise<ArrayBuffer> {
+  if (!env.MYBROWSER) {
+    throw new Error("Le binding MYBROWSER n'est pas configuré dans wrangler.toml.");
+  }
+  const puppeteer = (await import("@cloudflare/puppeteer")).default;
+  const browser = await puppeteer.launch(env.MYBROWSER);
+  try {
+    const page = await browser.newPage();
+    await page.setUserAgent(USER_AGENT);
+
+    // Intercepter la réponse binaire du PDF via la requête réseau directement dans le navigateur.
+    const responsePromise = new Promise<ArrayBuffer>((resolve, reject) => {
+      page.on("response", async (response) => {
+        if (response.url() === url || response.url().startsWith(url)) {
+          try {
+            const buffer = await response.buffer();
+            resolve(buffer);
+          } catch (err) {
+            reject(err);
+          }
+        }
+      });
+    });
+
+    await page.goto(url, { waitUntil: "networkidle0", timeout: 45000 });
+
+    const bytes = await Promise.race([
+      responsePromise,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("Timeout interception PDF")), 10000)
+      ),
+    ]);
+
+    return bytes;
+  } finally {
+    await browser.close();
+  }
+}
+
+async function fetchBinaryWithWebScrapingAI(apiKey: string, url: string): Promise<ArrayBuffer> {
+  const apiUrl = new URL("https://api.webscraping.ai/html");
+  apiUrl.searchParams.set("api_key", apiKey);
+  apiUrl.searchParams.set("url", url);
+  apiUrl.searchParams.set("js", "true");
+  apiUrl.searchParams.set("proxy", "datacenter");
+
+  const response = await fetch(apiUrl.toString(), {
+    headers: { "User-Agent": USER_AGENT },
+  });
+  if (!response.ok) {
+    throw new Error(`WebScraping.AI HTTP ${response.status} pour ${url}`);
+  }
+  return response.arrayBuffer();
+}
+
+// Téléchargement binaire avec fallback : tente d'abord Browser Rendering,
+// puis bascule sur WebScraping.AI si la clé est configurée, sinon re-lève l'erreur.
+export async function fetchBinaryWithFallback(env: Env, url: string): Promise<ArrayBuffer> {
+  try {
+    return await fetchBinaryWithBrowser(env, url);
+  } catch (browserErr) {
+    console.log(
+      JSON.stringify({
+        level: "warn",
+        worker: "extractor",
+        message: `Browser Rendering a échoué (${String(browserErr)}), tentative secours via WebScraping.AI pour ${url}`,
+      })
+    );
+
+    if (env.WEBSCRAPING_AI_KEY) {
+      return await fetchBinaryWithWebScrapingAI(env.WEBSCRAPING_AI_KEY, url);
+    }
+
+    // Fallback final : fetch classique (pour les sources non protégées)
+    const response = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+    if (!response.ok) {
+      throw new Error(`Échec de téléchargement : HTTP ${response.status} pour ${url}`);
+    }
+    return response.arrayBuffer();
+  }
+}
+
 export interface NormalizedTenderBase {
   id: string;
   reference: string;
@@ -10,25 +98,15 @@ export interface NormalizedTenderBase {
   buyer: string | null;
   source: string;
   sourceUrl: string;
-  // Rempli seulement quand la source fournit elle-même une localisation fiable (ex: champ
-  // "localisation" d'O'boulot, voir parse/oboulot.ts) — sinon laissé à null, à déterminer
-  // plus tard par l'IA (enrichment, COALESCE, ne l'écrase jamais si déjà posé ici).
   region: string | null;
   sector: string | null;
   marketType: string | null;
   publishedAt: string | null;
-  // Date limite officielle si la source la fournit (AAAA-MM-JJ) ; sinon null, à extraire par l'IA (enrichment).
   deadlineAt?: string | null;
-  // Type d'avis imposé par la source quand le titre ne le dit pas (ex. « Contract Award » de la Banque mondiale, dont le titre est celui du marché).
   noticeType?: NoticeType;
-  // Faits officiels de la source (dates, montants) placés avant le texte du document pour l'IA : ils priment sur d'éventuelles dates périmées du document.
   officialFacts?: string | null;
 }
 
-// Trois façons d'acquérir le document source selon la source : un PDF téléchargeable
-// classique (ARMP, et certaines annonces 224 Business), une galerie d'images de page sans
-// PDF réel, ou le texte intégral de l'avis déjà présent en clair dans le HTML — les trois
-// cas coexistent sur 224 Business (voir parse/224business.ts).
 export type TenderDocument =
   | { kind: "pdf"; pdfSourceUrl: string }
   | { kind: "images"; imageUrls: string[] }
@@ -51,7 +129,6 @@ async function insertTenderRow(
   pdfUrl: string | null,
   pdfHash: string | null
 ): Promise<boolean> {
-  // Attribution, PV, plan de passation, rectificatif : conservé mais masqué ('excluded') et jamais résumé par l'IA.
   const noticeType = tender.noticeType ?? classifyNotice(tender.title);
   const status = noticeType === "opportunity" ? "active" : "excluded";
   await env.DB.prepare(
@@ -81,19 +158,15 @@ async function insertTenderRow(
     .run();
 
   await env.DB.prepare("UPDATE raw_pages SET status = 'processed' WHERE id = ?").bind(tender.id).run();
-  // Rattache l'AO à la fiche de son acheteur quand le nom est connu (table buyer_aliases, migration 027). Un nom nouveau reste sans fiche.
   await env.DB.prepare("UPDATE tenders SET buyer_id = (SELECT buyer_id FROM buyer_aliases WHERE alias = trim(tenders.buyer)) WHERE id = ? AND buyer IS NOT NULL").bind(tender.id).run();
   return noticeType === "opportunity";
 }
 
 async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl: string): Promise<void> {
-  const pdfResponse = await fetch(pdfSourceUrl);
-  if (!pdfResponse.ok) {
-    throw new Error(`Échec de téléchargement du PDF : HTTP ${pdfResponse.status} pour ${pdfSourceUrl}`);
-  }
-  const pdfBytes = await pdfResponse.arrayBuffer();
-  // Le fichier annoncé comme PDF est parfois une image (30/09/2026, règle de Kevin : une annonce en image est toujours
-  // récupérée) : on le range alors comme une annonce en images, pour qu'il soit conservé, lu et affiché.
+  // Utilise fetchBinaryWithFallback au lieu de fetch() direct pour contourner
+  // l'anti-bot SiteGround (sgcaptcha) de la DGCMP (et toute autre source protégée).
+  const pdfBytes = await fetchBinaryWithFallback(env, pdfSourceUrl);
+
   if (String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5))) !== "%PDF-" && imageKind(new Uint8Array(pdfBytes.slice(0, 12)))) {
     return storeWithImages(env, tender, [pdfSourceUrl]);
   }
@@ -111,21 +184,13 @@ async function storeWithPdf(env: Env, tender: NormalizedTenderBase, pdfSourceUrl
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
 
   if (!(await insertTenderRow(env, tender, pdfKey, pdfHash))) {
-    // Attribution, plan, rectificatif : lu quand même (résultats, marchés prévus, mises à jour), sans résumé ni alerte.
     await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey, noticeOnly: true });
     return;
   }
 
-  // On ne sait pas encore distinguer un PDF scanné (image) d'un PDF texte natif sans
-  // l'ouvrir — enrichment fait ce tri lui-même (bascule vers ocr-queue si le texte extrait
-  // est vide/quasi-vide).
   await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey });
 }
 
-// Pas de PDF réel disponible (cas fréquent sur 224 Business) — les pages sont déjà des
-// images individuelles, donc pas besoin du rendu PDF→image que fait le worker ocr : on
-// OCRise directement ici via ai-gateway, et on envoie le texte déjà prêt à enrichment-queue.
-// Type réel d'une image d'après ses premiers octets (jamais le Content-Type annoncé par la source).
 export function imageKind(bytes: Uint8Array): { ext: string; type: string } | null {
   if (bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { ext: "jpg", type: "image/jpeg" };
   if (bytes.length > 12 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { ext: "png", type: "image/png" };
@@ -134,8 +199,6 @@ export function imageKind(bytes: Uint8Array): { ext: string; type: string } | nu
   return null;
 }
 
-// Télécharge les pages d'une annonce en images et les conserve dans makony-pdfs (images/{source}/{id}/{n}.{ext}).
-// Renvoie les clés dans l'ordre des pages, et les octets pour l'OCR. Une page manquante n'invalide pas les autres.
 export async function saveImages(env: Env, source: string, id: string, imageUrls: string[]): Promise<Array<{ key: string; bytes: ArrayBuffer }>> {
   const saved: Array<{ key: string; bytes: ArrayBuffer }> = [];
   for (const imageUrl of imageUrls) {
@@ -151,10 +214,6 @@ export async function saveImages(env: Env, source: string, id: string, imageUrls
   return saved;
 }
 
-// Pas de PDF réel disponible (cas fréquent sur 224 Business) — les pages sont déjà des
-// images individuelles, donc pas besoin du rendu PDF→image que fait le worker ocr : on
-// OCRise directement ici via ai-gateway, et on envoie le texte déjà prêt à enrichment-queue.
-// Les images sont conservées (elles s'affichent sur la carte) ainsi que le texte lu.
 async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls: string[]): Promise<void> {
   const images = await saveImages(env, tender.source, tender.id, imageUrls);
   const texts: string[] = [];
@@ -173,13 +232,9 @@ async function storeWithImages(env: Env, tender: NormalizedTenderBase, imageUrls
     return;
   }
 
-  // pdfKey n'a pas de sens ici (pas de PDF) — ignoré par enrichment dès que ocrText est
-  // fourni (voir enrichment/src/enrich.ts), donc une chaîne vide suffit.
   await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText });
 }
 
-// Le texte intégral de l'avis est déjà en clair dans le HTML — pas besoin d'OCR, on
-// l'envoie tel quel à enrichment-queue, comme pour storeWithImages.
 async function storeWithText(env: Env, tender: NormalizedTenderBase, text: string): Promise<void> {
   if (!(await insertTenderRow(env, tender, null, null))) {
     await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText: text, noticeOnly: true });
@@ -188,12 +243,9 @@ async function storeWithText(env: Env, tender: NormalizedTenderBase, text: strin
   await env.ENRICHMENT_QUEUE.send({ tenderId: tender.id, pdfKey: "", ocrText: text });
 }
 
-// id/reference suivent la convention `${sourceId}_${itemId}` déjà utilisée par collector
-// pour raw_pages.id (voir collector/src/enqueue.ts) — on réutilise la même valeur ici
-// pour pouvoir marquer la ligne raw_pages correspondante comme traitée.
 export async function storeTender(env: Env, tender: NormalizedTender): Promise<void> {
   const existing = await env.DB.prepare("SELECT id FROM tenders WHERE id = ?").bind(tender.id).first();
-  if (existing) return; // déjà traité (retry de queue ou re-collecte) — rien à refaire
+  if (existing) return;
 
   if (tender.document.kind === "pdf") {
     await storeWithPdf(env, tender, tender.document.pdfSourceUrl);

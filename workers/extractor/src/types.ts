@@ -6,6 +6,8 @@ export interface Env {
   ENRICHMENT_QUEUE: Queue;
   AI_GATEWAY: Fetcher;
   INTERNAL_SECRET: string;
+  MYBROWSER?: Fetcher;
+  WEBSCRAPING_AI_KEY?: string;
 }
 
 // Doit rester identique à collector/src/types.ts — c'est le contrat du message posté
