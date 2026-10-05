@@ -763,21 +763,28 @@ export const cancelSubscription = () => changeCancellation("cancel");
 export const resumeSubscription = () => changeCancellation("resume");
 
 // Résultats d'attribution et marchés prévus, tirés des avis qui ne sont pas des appels d'offres (30/09/2026).
-export interface AwardItem {
+// Regroupés par marché (06/10/2026) : un avis à plusieurs lots est une seule entrée avec plusieurs gagnants dans `lots`,
+// pas une entrée par lot — la pagination compte des marchés, pas des lignes de la table awards côté serveur.
+export interface AwardLot {
   id: number;
-  buyer: string | null;
-  object: string;
+  lot_label: string | null; // « Lot 10 » : null quand l'avis n'a qu'un seul gagnant
   winner: string;
-  firm_slug?: string | null; // fiche d'entreprise publique du gagnant, si elle existe
-  lot_label?: string | null; // « Lot 10 » : avis à plusieurs lots, un gagnant différent par lot (06/10/2026)
+  firm_slug: string | null; // fiche d'entreprise publique du gagnant, si elle existe
   amount: number | null;
   currency: string | null;
-  reference?: string | null;
   awarded_at: string | null;
-  provisional: number;
+}
+
+export interface AwardItem {
+  notice_id: string;
+  object: string;
+  buyer: string | null;
   sector: string | null;
+  provisional: number;
+  awarded_at: string | null;
   source_url: string | null;
   published_at: string | null;
+  lots: AwardLot[];
 }
 
 export interface PlannedItem {
@@ -931,11 +938,28 @@ export async function fetchCompanies(params: { origin?: "nationale" | "internati
   return (await response.json()) as CompaniesResult;
 }
 
+// Marchés remportés par une entreprise (GET /tenders/firms/:slug) : une ligne par lot, puisque le gagnant est
+// déjà connu (la fiche elle-même) — contrairement à AwardItem (AOM Awards), pas besoin de regrouper par marché.
+export interface FirmAwardItem {
+  id: number;
+  buyer: string | null;
+  object: string;
+  lot_label?: string | null;
+  amount: number | null;
+  currency: string | null;
+  reference?: string | null;
+  awarded_at: string | null;
+  provisional: number;
+  sector: string | null;
+  source_url: string | null;
+  published_at: string | null;
+}
+
 export interface FirmDetail {
   firm: FirmProfile;
   registry?: CompanyRegistry | null;
   stats: { sectors: Array<{ label: string; n: number }> };
-  awards: AwardItem[];
+  awards: FirmAwardItem[];
 }
 
 export async function fetchFirms(): Promise<FirmProfile[]> {
