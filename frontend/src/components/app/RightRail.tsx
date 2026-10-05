@@ -26,25 +26,52 @@ function MiniTender({ tender, hint }: { tender: TenderCard; hint: string }) {
   );
 }
 
-// Colonne de droite (grand écran) : échéances et populaires seulement (05/10/2026, demande de Kevin : retrait
-// de « Sources à suivre » et du bandeau Pro). Les cartes vides ne s'affichent pas ; 6 AO par carte plutôt que 4,
-// la place laissée libre par les deux blocs retirés.
+const VIEWS = [
+  { value: "deadline", label: "Se terminent bientôt" },
+  { value: "popular", label: "Populaires" },
+] as const;
+type View = (typeof VIEWS)[number]["value"];
+
+// Colonne de droite (grand écran) : échéances et populaires (05/10/2026, demande de Kevin : retrait de « Sources
+// à suivre » et du bandeau Pro, puis ajout d'un sélecteur pour choisir laquelle des deux catégories afficher —
+// « Se terminent bientôt » par défaut). Une seule carte à la fois, 8 AO plutôt que 6 vu la place disponible.
 export default function RightRail({ me }: { me: MyProfile }) {
+  const [view, setView] = useState<View>("deadline");
   const [soon, setSoon] = useState<TenderCard[]>([]);
   const [popular, setPopular] = useState<TenderCard[]>([]);
   const profile = { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
 
   useEffect(() => {
-    fetchTenders(1, 6, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
-    fetchTenders(1, 8, undefined, undefined, { sort: "popular" })
-      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 6)))
+    fetchTenders(1, 8, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
+    fetchTenders(1, 10, undefined, undefined, { sort: "popular" })
+      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 8)))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  if (soon.length === 0 && popular.length === 0) return null;
+
   return (
     <>
-      {soon.length > 0 && (
+      <div className="flex rounded-full border border-line bg-white p-1" role="group" aria-label="Colonne de droite">
+        {VIEWS.map(({ value, label }) => {
+          const active = view === value;
+          return (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setView(value)}
+              aria-pressed={active}
+              className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                active ? "bg-lime text-darker" : "text-ink-soft hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {view === "deadline" && soon.length > 0 && (
         <Card title="Se terminent bientôt" icon={CalendarClock}>
           <ul className="divide-y divide-line">
             {soon.map((t) => {
@@ -54,7 +81,7 @@ export default function RightRail({ me }: { me: MyProfile }) {
           </ul>
         </Card>
       )}
-      {popular.length > 0 && (
+      {view === "popular" && popular.length > 0 && (
         <Card title="Populaires" icon={Flame}>
           <ul className="divide-y divide-line">
             {popular.map((t) => <MiniTender key={t.id} tender={t} hint={`${t.stats.views} vues`} />)}
