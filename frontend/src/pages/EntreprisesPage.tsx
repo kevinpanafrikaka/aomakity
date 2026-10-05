@@ -17,8 +17,8 @@ const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", associati
 const KIND_SHORT = KIND_LABEL;
 // Quatre catégories dans la liste (03/10/2026, décision de Kevin), sans menu : Entreprises, Groupements, ONG (ONG et
 // associations, comme chez les émetteurs) et Publics. « Entreprises » est le défaut (le plus gros groupe).
-type Category = "entreprise" | "groupement" | "association" | "public";
-const CATEGORY_FILTERS: Array<[Category, string]> = [
+export type Category = "entreprise" | "groupement" | "association" | "public";
+export const CATEGORY_FILTERS: Array<[Category, string]> = [
   ["entreprise", "Entreprises"],
   ["groupement", "Groupements"],
   ["association", "ONG"],
@@ -173,9 +173,28 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
   );
 }
 
-export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: boolean; query?: string }) {
+export function FirmsListPage({
+  hideTitle = false,
+  query = "",
+  kind: kindProp,
+  onKindChange,
+  onKinds,
+  hideKindButtons = false,
+}: {
+  hideTitle?: boolean;
+  query?: string;
+  // Même principe que BuyersListPage (04/10/2026) : filtre par type piloté depuis l'extérieur (carte d'en-tête
+  // d'AOM World), avec les comptes par type remontés via onKinds puisque seule cette liste les connaît (ils
+  // viennent de la réponse de /tenders/companies, filtrée par origine).
+  kind?: Category | "";
+  onKindChange?: (kind: Category | "") => void;
+  onKinds?: (kinds: CompaniesResult["kinds"]) => void;
+  hideKindButtons?: boolean;
+}) {
   const [origin, setOrigin] = useState<"nationale" | "internationale">("nationale");
-  const [kind, setKind] = useState<Category | "">("");
+  const [kindState, setKindState] = useState<Category | "">("");
+  const kind = kindProp ?? kindState;
+  const setKind = onKindChange ?? setKindState;
   const [city, setCity] = useState("");
   const [withAwards, setWithAwards] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -196,6 +215,7 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
         const result = await fetchCompanies({ origin, kind: kind || undefined, city: city || undefined, q: q || undefined, awards: withAwards, page: nextPage });
         if (mine !== seq.current) return;
         setData(result);
+        onKinds?.(result.kinds);
         setItems((previous) => (nextPage === 1 ? result.companies : [...previous, ...result.companies]));
         setPage(nextPage);
       } catch {
@@ -204,7 +224,7 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
         if (mine === seq.current) setLoading(false);
       }
     },
-    [origin, kind, city, q, withAwards]
+    [origin, kind, city, q, withAwards, onKinds]
   );
   useEffect(() => {
     const timer = setTimeout(() => void load(1), q ? 300 : 0);
@@ -264,22 +284,24 @@ export function FirmsListPage({ hideTitle = false, query = "" }: { hideTitle?: b
         </button>
         {filtersOpen && (
           <div className="mt-2 space-y-2 rounded-xl border border-line bg-[#f7f9f5] p-3">
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
-              {CATEGORY_FILTERS.map(([value, label]) => {
-                const active = kind === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setKind(active ? "" : value)}
-                    aria-pressed={active}
-                    className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
-                  >
-                    {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {!hideKindButtons && (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
+                {CATEGORY_FILTERS.map(([value, label]) => {
+                  const active = kind === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setKind(active ? "" : value)}
+                      aria-pressed={active}
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
+                    >
+                      {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-2">
               {origin === "nationale" && data && data.cities.length > 0 && (
                 <select aria-label="Ville" value={city} onChange={(e) => setCity(e.target.value)} className="min-h-10 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">

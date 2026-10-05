@@ -1,11 +1,13 @@
+import { useState } from "react";
 import { useLocation } from "react-router-dom";
-import WorldHero from "../components/app/WorldHero";
+import WorldHero, { type WorldKindFilter } from "../components/app/WorldHero";
 import { useWorldData } from "../lib/useWorldData";
 import { type WorldView } from "../components/app/WorldHeader";
-import { BuyersListPage } from "./AcheteursPage";
-import { FirmsListPage } from "./EntreprisesPage";
+import { BuyersListPage, KIND_FILTERS as BUYER_KIND_FILTERS } from "./AcheteursPage";
+import { FirmsListPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, type Category } from "./EntreprisesPage";
 import { Navigate } from "react-router-dom";
 import { SourcesListPage } from "./SourcesPage";
+import type { BuyerProfile, CompaniesResult } from "../lib/api";
 
 // AOMakity World (01/10/2026, demande de Kevin) : l'annuaire du marché guinéen au même endroit : « Mes sources » (le fil des sources suivies, qui reste
 // dans l'accueil), les sources qui publient, les émetteurs qui lancent les appels d'offres et les entreprises qui les remportent.
@@ -13,14 +15,47 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const data = useWorldData();
+  // Filtres par type des listes Émetteurs et Entreprises (04/10/2026, demande de Kevin) : intégrés à la carte
+  // d'en-tête plutôt que redessinés sur chaque liste — l'état choisi vit ici, seul point commun aux deux.
+  const [buyerKind, setBuyerKind] = useState<BuyerProfile["kind"]>("public");
+  const [firmKind, setFirmKind] = useState<Category | "">("");
+  const [firmKinds, setFirmKinds] = useState<CompaniesResult["kinds"]>([]);
   if (last === "projets") return <Navigate to="/app/projets" replace />;
+
+  const buyerKindFilter: WorldKindFilter = {
+    active: buyerKind,
+    onChange: (v) => setBuyerKind(v as BuyerProfile["kind"]),
+    options: BUYER_KIND_FILTERS.map(([value, label]) => ({
+      value,
+      label,
+      count: (data.buyers ?? []).filter((b) => b.kind === value).length,
+    })),
+  };
+  const firmKindFilter: WorldKindFilter = {
+    active: firmKind,
+    onChange: (v) => setFirmKind(v as Category),
+    options: FIRM_CATEGORY_FILTERS.map(([value, label]) => ({
+      value,
+      label,
+      count: firmKinds.find((k) => k.kind === value)?.n ?? 0,
+    })),
+  };
 
   return (
     <div className="pb-6">
-      <WorldHero view={view} data={data} firstName={firstName} />
+      <WorldHero
+        view={view}
+        data={data}
+        firstName={firstName}
+        kindFilter={view === "acheteurs" ? buyerKindFilter : view === "entreprises" ? firmKindFilter : undefined}
+      />
       {(view === "accueil" || view === "sources") && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
-      {view === "acheteurs" && <BuyersListPage hideTitle query={query} preloaded={data.buyers} />}
-      {view === "entreprises" && <FirmsListPage hideTitle query={query} />}
+      {view === "acheteurs" && (
+        <BuyersListPage hideTitle query={query} preloaded={data.buyers} kind={buyerKind} onKindChange={setBuyerKind} hideKindButtons />
+      )}
+      {view === "entreprises" && (
+        <FirmsListPage hideTitle query={query} kind={firmKind} onKindChange={setFirmKind} onKinds={setFirmKinds} hideKindButtons />
+      )}
     </div>
   );
 }

@@ -39,7 +39,39 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
   return variants[seed % variants.length]!;
 }
 
-export default function WorldHero({ view = "accueil", data, firstName }: { view?: HeroView; data: WorldData; firstName: string | null }) {
+// Filtre par type (Émetteurs : Publics/Bailleurs/ONG/Privés ; Entreprises : Entreprises/Groupements/ONG/Publics),
+// intégré à la carte d'en-tête (04/10/2026, demande de Kevin) plutôt que redessiné sur chaque liste — piloté depuis
+// MondePage, qui seul connaît à la fois l'état choisi et les comptes par type des deux listes.
+export interface WorldKindFilter {
+  options: Array<{ value: string; label: string; count: number }>;
+  active: string;
+  onChange: (value: string) => void;
+}
+
+function KindFilterRow({ filter }: { filter: WorldKindFilter }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type">
+      {filter.options.map(({ value, label, count }) => {
+        const active = filter.active === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => filter.onChange(value)}
+            aria-pressed={active}
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
+              active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+            }`}
+          >
+            {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function WorldHero({ view = "accueil", data, firstName, kindFilter }: { view?: HeroView; data: WorldData; firstName: string | null; kindFilter?: WorldKindFilter }) {
   const navigate = useNavigate();
   const now = new Date();
   const seed = now.getFullYear() * 400 + now.getMonth() * 31 + now.getDate();
@@ -68,6 +100,9 @@ export default function WorldHero({ view = "accueil", data, firstName }: { view?
             { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />
+        {kindFilter && (view === "acheteurs" || view === "entreprises") && <div className="mt-3">
+          <KindFilterRow filter={kindFilter} />
+        </div>}
       </div>
     </section>
   );

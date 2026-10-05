@@ -35,7 +35,7 @@ const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
   prive: "Entreprise privée",
 };
 const KIND_SHORT: Record<BuyerProfile["kind"], string> = { public: "Public", bailleur: "Bailleur", ong: "ONG", prive: "Privé" };
-const KIND_FILTERS: Array<[BuyerProfile["kind"], string]> = [
+export const KIND_FILTERS: Array<[BuyerProfile["kind"], string]> = [
   ["public", "Publics"],
   ["bailleur", "Bailleurs"],
   ["ong", "ONG"],
@@ -71,11 +71,30 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 
 // Liste des émetteurs (02/10/2026, demande de Kevin) : même principe que la liste des sources — une ligne par émetteur, classés par nombre d'AO en cours,
 // bouton « Suivre » sur chaque ligne — avec un filtre par type (public, bailleur, ONG, privé).
-export function BuyersListPage({ hideTitle = false, query = "", preloaded = null }: { hideTitle?: boolean; query?: string; preloaded?: BuyerProfile[] | null }) {
+export function BuyersListPage({
+  hideTitle = false,
+  query = "",
+  preloaded = null,
+  kind: kindProp,
+  onKindChange,
+  hideKindButtons = false,
+}: {
+  hideTitle?: boolean;
+  query?: string;
+  preloaded?: BuyerProfile[] | null;
+  // Filtre par type contrôlé depuis l'extérieur (04/10/2026, carte d'AOM World) : quand fourni avec
+  // hideKindButtons, les pastilles Publics/Bailleurs/ONG/Privés ne sont pas dessinées ici (la carte
+  // d'en-tête les montre à leur place) mais le filtre de la liste reste piloté par ce couple de props.
+  kind?: BuyerProfile["kind"];
+  onKindChange?: (kind: BuyerProfile["kind"]) => void;
+  hideKindButtons?: boolean;
+}) {
   const [fetched, setBuyers] = useState<BuyerProfile[] | null>(null);
   const buyers = fetched ?? preloaded;
   const [error, setError] = useState(false);
-  const [kind, setKind] = useState<BuyerProfile["kind"]>("public"); // « Publics » est le filtre par défaut
+  const [kindState, setKindState] = useState<BuyerProfile["kind"]>("public"); // « Publics » est le filtre par défaut
+  const kind = kindProp ?? kindState;
+  const setKind = onKindChange ?? setKindState;
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
   const navigate = useNavigate();
   useEffect(() => {
@@ -116,7 +135,7 @@ export function BuyersListPage({ hideTitle = false, query = "", preloaded = null
       )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
       {!buyers && !error && <Loading />}
-      {buyers && (
+      {buyers && !hideKindButtons && (
         <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'émetteur">
           {KIND_FILTERS.map(([value, label]) => (
             <button
