@@ -12,6 +12,8 @@
   --color-ink-soft: #55654f; /* texte secondaire */
   --color-lime: #7cb342; /* accent — liens actifs, CTA, chiffres clés */
   --color-lime-2: #9ccc65; /* 2e nuance lime — alterne avec --color-lime sur les titres */
+  --color-lime-deep: #4f7a22; /* texte d'accent sur fond lime clair (chiffres, liens) — recopié en hex dans beaucoup
+    de fichiers avant le 05/10/2026 (audit de cohérence) : utiliser text-lime-deep plutôt que text-[#4f7a22] */
   --color-line: #e7ece3; /* bordures/séparateurs */
   --color-dark: #26362a; /* fond sombre du hero (voile sur la photo) */
   --color-darker: #16211a; /* fond très sombre — alterné avec le blanc entre sections */

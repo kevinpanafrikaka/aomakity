@@ -124,7 +124,7 @@ function Footer({ shown, total, loading, error, more }: { shown: number; total: 
       {error && <p role="alert" className="text-ink-soft">Impossible de charger la liste. Réessaie dans un instant.</p>}
       {!loading && !error && shown === 0 && <p className="text-ink-soft">Rien à afficher pour l'instant.</p>}
       {!loading && shown < total && (
-        <button type="button" onClick={more} className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:bg-line">
+        <button type="button" onClick={more} className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:border-lime">
           Voir plus
         </button>
       )}

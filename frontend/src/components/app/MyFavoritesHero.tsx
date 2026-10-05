@@ -140,10 +140,10 @@ export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; 
         })}
       </ol>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onBrowse} className="inline-flex min-h-11 cursor-pointer items-center rounded bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
+        <button type="button" onClick={onBrowse} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90">
           Parcourir les appels d'offres
         </button>
-        <button type="button" onClick={onSources} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded border border-line px-4 text-sm font-semibold text-ink hover:border-lime">
+        <button type="button" onClick={onSources} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-lime">
           <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
         </button>
       </div>

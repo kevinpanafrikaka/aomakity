@@ -109,7 +109,7 @@ function ReportBox({ id }: { id: string }) {
             type="button"
             onClick={send}
             disabled={text.trim().length < 5 || state === "sending"}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-bold text-white disabled:opacity-50"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
           >
             Envoyer
           </button>
@@ -276,9 +276,9 @@ export function FirmsListPage({
                   setCity("");
                 }}
                 aria-pressed={active}
-                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
               >
-                {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{data ? new Intl.NumberFormat("fr-FR").format(data.counts[value]) : ""}</span>
+                {label} <span className="text-ink-soft">{data ? new Intl.NumberFormat("fr-FR").format(data.counts[value]) : ""}</span>
               </button>
             );
           })}
@@ -306,7 +306,7 @@ export function FirmsListPage({
                       type="button"
                       onClick={() => setKind(active ? "" : value)}
                       aria-pressed={active}
-                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/20 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
+                      className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
                     >
                       {label} <span className="text-ink-soft">{data ? kindCount(value) : ""}</span>
                     </button>
@@ -343,7 +343,7 @@ export function FirmsListPage({
       {loading && <Loading />}
       {!loading && remaining > 0 && (
         <div className="mt-4 text-center">
-          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-full bg-ink px-6 text-sm font-bold text-white">
+          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-lg bg-ink px-6 text-sm font-bold text-white hover:opacity-90">
             Afficher {Math.min(30, remaining)} entreprises de plus ({new Intl.NumberFormat("fr-FR").format(remaining)} restantes)
           </button>
         </div>

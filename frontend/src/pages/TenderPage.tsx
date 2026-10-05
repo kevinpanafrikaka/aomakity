@@ -148,7 +148,7 @@ export default function TenderPage() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => recordEvent(tender.id, "download")}
-            className="inline-flex min-h-11 items-center gap-2 rounded bg-lime px-4 text-[15px] font-semibold text-ink hover:bg-[#9ccc65]"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-lime px-4 text-[15px] font-bold text-darker hover:opacity-90"
           >
             <Download className="h-5 w-5" aria-hidden="true" />
             Télécharger le PDF

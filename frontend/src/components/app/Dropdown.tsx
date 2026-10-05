@@ -97,7 +97,7 @@ export default function Dropdown({
     variant === "plain"
       ? "h-9 min-w-[7.5rem] gap-1 rounded-lg px-2 text-[13px] font-bold text-ink hover:bg-[#f0f3ee]"
       : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
-          hasValue ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-lime"
+          hasValue ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
         }`;
 
   return (

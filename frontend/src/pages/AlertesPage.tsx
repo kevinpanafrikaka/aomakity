@@ -42,7 +42,7 @@ function Chip({ label, selected, disabled, onClick }: { label: string; selected:
       aria-pressed={selected}
       disabled={disabled && !selected}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
-        selected ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+        selected ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"
       }`}
     >
       {selected && <Check className="h-4 w-4 text-lime" aria-hidden="true" />}
@@ -283,7 +283,7 @@ export default function AlertesPage() {
               <div className="rounded-xl bg-darker p-4 text-white">
                 <p className="font-head text-lg font-bold">Les alertes sont réservées à Pro et Entreprise</p>
                 <p className="mt-1 text-sm text-white/75">Tu peux choisir tes préférences dès maintenant : elles seront prêtes le jour où tu passes en Pro.</p>
-                <a href="/abonnement?plan=pro" className="mt-3 inline-flex min-h-10 items-center rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
+                <a href="/abonnement?plan=pro" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
                   Voir Pro
                 </a>
               </div>
@@ -304,7 +304,7 @@ export default function AlertesPage() {
                 <button
                   type="button"
                   onClick={() => setConfirmExample(true)}
-                  className="mt-3 inline-flex min-h-10 cursor-pointer items-center rounded border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime"
+                  className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime"
                 >
                   Envoyer un exemple
                 </button>
@@ -321,7 +321,7 @@ export default function AlertesPage() {
                       type="button"
                       onClick={handleTest}
                       disabled={testing}
-                      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {testing && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
                       Envoyer maintenant
@@ -341,7 +341,7 @@ export default function AlertesPage() {
               onToggle={() => setOpen((o) => ({ ...o, what: !o.what }))}
             >
               {me && (me.sectors.length > 0 || me.regions.length > 0) && (
-                <button type="button" onClick={copyProfile} className="mb-4 inline-flex min-h-10 cursor-pointer items-center rounded border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime">
+                <button type="button" onClick={copyProfile} className="mb-4 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime">
                   Utiliser mon profil
                 </button>
               )}
@@ -398,7 +398,7 @@ export default function AlertesPage() {
                     type="button"
                     aria-pressed={hour === h && !otherHour}
                     onClick={() => { setHour(h); setOtherHour(false); setMessage(null); }}
-                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${hour === h && !otherHour ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${hour === h && !otherHour ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
                   >
                     {h}h
                   </button>
@@ -407,7 +407,7 @@ export default function AlertesPage() {
                   type="button"
                   aria-pressed={otherHour}
                   onClick={() => setOtherHour(true)}
-                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${otherHour ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+                  className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${otherHour ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
                 >
                   Autre
                 </button>
@@ -513,7 +513,7 @@ export default function AlertesPage() {
                     type="button"
                     onClick={handleSave}
                     disabled={saving}
-                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-60"
+                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {saving && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
                     Enregistrer

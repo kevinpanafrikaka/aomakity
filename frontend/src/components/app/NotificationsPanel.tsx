@@ -152,7 +152,7 @@ export default function NotificationsPanel({
           <h2 className="mt-1 font-head text-xl font-bold text-ink">{opened.title}</h2>
           {opened.body && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{opened.body}</p>}
           {opened.type === "announcement" && opened.link && (
-            <a href={opened.link} className="mt-3 inline-flex min-h-11 items-center rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
+            <a href={opened.link} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
               Voir
             </a>
           )}
@@ -207,10 +207,10 @@ export default function NotificationsPanel({
                 type="button"
                 onClick={() => setFilter(f.key)}
                 aria-pressed={filter === f.key}
-                className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${filter === f.key ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+                className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-sm font-semibold ${filter === f.key ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
               >
                 {f.label}
-                {count > 0 && <span className={`rounded-full px-1.5 text-[11px] font-bold leading-5 ${filter === f.key ? "bg-white/20 text-white" : "bg-red-600 text-white"}`}>{count}</span>}
+                {count > 0 && <span className="rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-5 text-white">{count}</span>}
               </button>
             );
           })}

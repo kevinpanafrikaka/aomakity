@@ -230,7 +230,7 @@ export default function ProjetsPage({ query }: { query?: string }) {
       )}
       {!loading && hasMore && (
         <div className="mt-4 text-center">
-          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-full bg-ink px-6 text-sm font-bold text-white">
+          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-lg bg-ink px-6 text-sm font-bold text-white hover:opacity-90">
             Voir plus de projets
           </button>
         </div>

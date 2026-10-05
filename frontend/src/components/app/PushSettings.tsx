@@ -67,7 +67,7 @@ export function PushPrompt() {
           <>
             <p className="mt-0.5 text-sm text-ink-soft">Rappels d'échéance, nouveaux appels d'offres de tes sources, nouveautés d'AOMakity : même quand le site est fermé.</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => void enable()} disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center rounded bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:opacity-60">
+              <button type="button" onClick={() => void enable()} disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90 disabled:opacity-60">
                 {busy ? "Activation…" : "Activer"}
               </button>
               <button type="button" onClick={dismiss} className="inline-flex min-h-11 cursor-pointer items-center rounded px-4 text-sm font-semibold text-ink-soft hover:text-ink">

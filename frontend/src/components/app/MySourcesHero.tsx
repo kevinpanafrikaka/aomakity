@@ -79,7 +79,7 @@ export function MySourcesHero({
               type="button"
               onClick={() => onPick(null)}
               aria-pressed={activeSlug === null}
-              className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold ${activeSlug === null ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+              className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-semibold ${activeSlug === null ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
             >
               Toutes
             </button>
@@ -89,12 +89,12 @@ export function MySourcesHero({
                 type="button"
                 onClick={() => onPick(activeSlug === source.slug ? null : source.slug)}
                 aria-pressed={activeSlug === source.slug}
-                className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-semibold ${activeSlug === source.slug ? "border-lime bg-[#f3f8ea] ring-2 ring-lime/30" : "border-line bg-white hover:border-lime"}`}
+                className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border py-1 pl-1.5 pr-3.5 text-sm font-semibold ${activeSlug === source.slug ? "border-lime bg-lime/15" : "border-line bg-white hover:border-lime"}`}
               >
                 <SourceAvatar source={source} size={30} />
                 <span className="text-ink">{source.name}</span>
                 {(source.new_count ?? 0) > 0 && (
-                  <span className="min-w-5 rounded-full bg-red-600 px-1.5 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${source.new_count} non vus`}>
+                  <span className="min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white" aria-label={`${source.new_count} non vus`}>
                     {source.new_count}
                   </span>
                 )}
@@ -150,7 +150,7 @@ export function SuggestSources({ sources, onFollowed }: { sources: SourceProfile
                   // échec réseau : rien ne change
                 }
               }}
-              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]"
+              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90"
             >
               Suivre
             </button>

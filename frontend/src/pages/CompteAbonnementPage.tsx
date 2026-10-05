@@ -139,7 +139,7 @@ export default function CompteAbonnementPage() {
           <div className="mt-5 flex flex-wrap gap-3">
             <a
               href={running ? `/abonnement?plan=${running.plan}` : "/abonnement?plan=pro"}
-              className="inline-flex min-h-11 w-full items-center justify-center rounded bg-lime px-5 py-2.5 text-center text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-lime px-5 text-center text-[15px] font-bold text-darker transition-opacity duration-150 hover:opacity-90 active:scale-[0.97] sm:w-auto"
             >
               {running ? "Renouveler ou changer de forfait" : "Voir les forfaits"}
             </a>
@@ -195,7 +195,7 @@ export default function CompteAbonnementPage() {
                     type="button"
                     disabled={busy}
                     onClick={() => setConfirming(false)}
-                    className="inline-flex min-h-11 cursor-pointer items-center rounded-md border border-line px-5 text-sm font-semibold text-ink hover:border-lime"
+                    className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line px-5 text-sm font-semibold text-ink hover:border-lime"
                   >
                     Garder mon abonnement
                   </button>

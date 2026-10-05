@@ -296,7 +296,7 @@ export default function AppLayout({
                 <span className="relative">
                   <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
                   {badge > 0 && (
-                    <span className="absolute -right-2.5 -top-1.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] font-bold leading-4 text-white">{badge > 99 ? "99+" : badge}</span>
+                    <span className="absolute -right-2 -top-1.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white">{badge > 99 ? "99+" : badge}</span>
                   )}
                 </span>
                 {label}

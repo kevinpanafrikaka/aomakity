@@ -144,10 +144,10 @@ export function BuyersListPage({
               onClick={() => setKind(value)}
               aria-pressed={!needle && kind === value}
               className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
-                !needle && kind === value ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+                !needle && kind === value ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"
               }`}
             >
-              {label} <span className={!needle && kind === value ? "text-white/70" : "text-ink-soft"}>{counts(value)}</span>
+              {label} <span className="text-ink-soft">{counts(value)}</span>
             </button>
           ))}
         </div>
@@ -228,7 +228,7 @@ function ReportBox({ slug }: { slug: string }) {
             type="button"
             onClick={send}
             disabled={text.trim().length < 5 || state === "sending"}
-            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-bold text-white disabled:opacity-50"
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-ink px-5 text-sm font-bold text-white hover:opacity-90 disabled:opacity-50"
           >
             Envoyer
           </button>

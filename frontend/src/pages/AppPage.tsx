@@ -463,7 +463,7 @@ export default function AppPage() {
             Tes alertes sont désactivées
           </p>
           <p className="relative mt-1 text-sm text-white/75">Passe en Pro pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
-          <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-10 items-center rounded bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
+          <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
             Voir Pro
           </a>
           <button
