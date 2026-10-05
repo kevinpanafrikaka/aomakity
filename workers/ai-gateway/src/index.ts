@@ -36,8 +36,10 @@ const MAX_PROMPT_LENGTH = 20000;
 // Au-delà (≈ 190 Ko d'image), l'OCR local est sauté (voir handleOcrImage).
 const LOCAL_OCR_MAX_BASE64 = 250_000;
 
+// Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined) aurait
+// laissé passer l'en-tête littéral "Bearer undefined" — ouvrant /generate et /ocr-image (coût IA) à n'importe qui.
 function isAuthorized(request: Request, env: Env): boolean {
-  return request.headers.get("Authorization") === `Bearer ${env.INTERNAL_SECRET}`;
+  return !!env.INTERNAL_SECRET && request.headers.get("Authorization") === `Bearer ${env.INTERNAL_SECRET}`;
 }
 
 async function handleGenerate(request: Request, env: Env): Promise<Response> {

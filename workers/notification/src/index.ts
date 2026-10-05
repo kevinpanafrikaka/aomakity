@@ -50,7 +50,9 @@ export default {
       await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
       return Response.json({ ok: true });
     }
-    if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+    // Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined)
+    // aurait laissé passer l'en-tête littéral "Bearer undefined".
+    if (!env.INTERNAL_SECRET || request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
     }
 

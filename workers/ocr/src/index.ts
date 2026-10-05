@@ -19,7 +19,10 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method !== "POST" || (url.pathname !== "/plan-rows" && url.pathname !== "/embed")) return new Response("Not found", { status: 404 });
-    if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) return new Response("Unauthorized", { status: 401 });
+    // Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined)
+    // aurait laissé passer l'en-tête littéral "Bearer undefined" — ce worker a sa propre adresse workers.dev
+    // publique même s'il n'est normalement appelé que par service binding.
+    if (!env.INTERNAL_SECRET || request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) return new Response("Unauthorized", { status: 401 });
     // POST /embed {texts} → {vectors} : vecteurs de sens (AO similaires).
     if (url.pathname === "/embed") {
       const { texts } = (await request.json().catch(() => ({}))) as { texts?: string[] };
