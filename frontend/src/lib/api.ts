@@ -587,11 +587,39 @@ async function readJson<T>(response: Response): Promise<T & { ok: boolean; error
   return (await response.json()) as T & { ok: boolean; error?: { code: string; message: string } };
 }
 
-export async function fetchOrganisation(): Promise<{ complete: boolean; name: string }> {
+interface OrganisationRow {
+  name: string;
+  org_type: string | null;
+  sector: string | null;
+  city_region: string | null;
+  city: string | null;
+  company_size: string | null;
+  registration_number: string | null;
+  website: string | null;
+  billing_name: string | null;
+}
+
+// Renvoie aussi les champs à plat (pas seulement « complete ») pour préremplir le formulaire d'édition,
+// que ce soit dans le tunnel d'abonnement (déjà fait) ou sur la page « Mon entreprise » (05/10/2026).
+export async function fetchOrganisation(): Promise<{ complete: boolean; form: OrganisationForm }> {
   const response = await fetch(`${API_URL}/api/organisation`, { credentials: "include" });
-  const data = await readJson<{ complete: boolean; organisation: { name: string } }>(response);
+  const data = await readJson<{ complete: boolean; organisation: OrganisationRow }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-  return { complete: data.complete, name: data.organisation.name };
+  const o = data.organisation;
+  return {
+    complete: data.complete,
+    form: {
+      name: o.name ?? "",
+      orgType: o.org_type ?? "",
+      sector: o.sector ?? "",
+      cityRegion: o.city_region ?? "",
+      city: o.city ?? "",
+      companySize: o.company_size ?? "",
+      registrationNumber: o.registration_number ?? "",
+      website: o.website ?? "",
+      billingName: o.billing_name ?? "",
+    },
+  };
 }
 
 export async function saveOrganisation(form: OrganisationForm): Promise<void> {
