@@ -168,6 +168,33 @@ function extractLotAwards(text: string): LotAward[] {
   return [...byLot.values()];
 }
 
+// Deuxième modèle d'avis multi-lots (06/10/2026) : un tableau unique « Soumissionnaire retenu » (nom, n° du lot,
+// prix), suivi d'un tableau « Soumissionnaire dont l'offre a été rejetée » qui reprend exactement la même forme
+// (nom, n° du lot, prix) pour les perdants — la coupure au second tableau est indispensable, sinon un
+// soumissionnaire écarté serait pris pour un gagnant. L'OCR dégrade ce tableau au-delà d'une dizaine de lignes
+// (colonnes qui se mélangent), donc le rendement est partiel : seules les lignes encore lisibles ressortent,
+// jamais une ligne douteuse (toute capture contenant un chiffre ou le mot « lot » est rejetée : signe que
+// l'alignement des colonnes a sauté).
+function extractLotTableAwards(text: string): LotAward[] {
+  const start = /soumissionnaire\s+retenu/i.exec(text);
+  if (!start) return [];
+  const rest = text.slice(start.index);
+  const endMatch = /soumissionnaires?\s+dont\s+l['’]offre|offres?\s+(?:a|ont)\s+(?:ete|été)\s+rejet/i.exec(rest);
+  const section = endMatch ? rest.slice(0, endMatch.index) : rest;
+  const re = /([a-zà-ÿ][\w .,'’()/-]{1,60}?)\s*lot\s*n?°?\s*(\d+)\s*[|\s]{1,5}([\d](?:[\d\s]{0,13})\d)/gi;
+  const byLot = new Map<string, LotAward>();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(section))) {
+    const winner = (m[1] ?? "").replace(/^(nom du|le|la|les|n[°o]\s*\d*)\s*/i, "").trim();
+    const lot = m[2]!;
+    const amount = Number((m[3] ?? "").replace(/\s+/g, ""));
+    if (winner.length < 3 || /\d/.test(winner) || /\blot\b/i.test(winner)) continue;
+    if (!Number.isFinite(amount) || amount <= 0) continue;
+    if (!byLot.has(lot)) byLot.set(lot, { lot, winner, amount, currency: "GNF" });
+  }
+  return [...byLot.values()];
+}
+
 async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[], text: string, row: NoticeRow): Promise<void> {
   const original = await findOriginalTender(env, row.title, row.reference, row.buyer, id);
   for (const lot of lots) {
@@ -186,7 +213,8 @@ async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[],
 }
 
 async function handleAttribution(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
-  const lots = extractLotAwards(text);
+  const letterLots = extractLotAwards(text);
+  const lots = letterLots.length >= 2 ? letterLots : extractLotTableAwards(text);
   if (lots.length >= 2) {
     await handleMultiLotAttribution(env, id, lots, text, row);
     return;
