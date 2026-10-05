@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Globe, House, LogOut, Rocket, Search, Trophy, User, X, MessageSquare, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Rocket, Search, Trophy, X, MessageSquare, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
@@ -277,7 +277,7 @@ export default function AppLayout({
       </div>
 
       <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
-        <ul className="mx-auto grid max-w-md grid-cols-6">
+        <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
             { label: "Offres", full: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
             { label: "Favoris", full: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
@@ -303,12 +303,6 @@ export default function AppLayout({
               </button>
             </li>
           ))}
-          <li>
-            <a href="/app/compte" className="flex h-16 w-full flex-col items-center justify-center gap-1 text-[10px] font-semibold text-ink-soft">
-              <User className="h-6 w-6" aria-hidden="true" />
-              Moi
-            </a>
-          </li>
         </ul>
       </nav>
     </div>
