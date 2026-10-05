@@ -196,6 +196,7 @@ export function FirmsListPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const seq = useRef(0);
+  const moreRef = useRef<HTMLDivElement>(null);
   const q = query.trim().length >= 2 ? query.trim() : "";
 
   const load = useCallback(
@@ -225,6 +226,21 @@ export function FirmsListPage({
 
   const total = data?.pagination.total ?? 0;
   const remaining = total - items.length;
+
+  // Fil continu, comme les listes de sources et d'émetteurs : la page suivante se charge en approchant de la fin.
+  useEffect(() => {
+    const node = moreRef.current;
+    if (!node || loading || error || remaining <= 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void load(page + 1);
+      },
+      { rootMargin: "800px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [remaining, loading, error, page]);
   const kindCount = (k: string) => data?.kinds.find((x) => x.kind === k)?.n ?? 0;
   // Quand le filtre par type est affiché dans la carte d'en-tête (hideKindButtons), sa puce est déjà la seule
   // information visible (un second tap la retire) : pas besoin de le répéter ici (bouton « Filtres » et puce).
@@ -325,13 +341,7 @@ export function FirmsListPage({
         ))}
       </ul>
       {loading && <Loading />}
-      {!loading && remaining > 0 && (
-        <div className="mt-4 text-center">
-          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-lg bg-ink px-6 text-sm font-bold text-white hover:opacity-90">
-            Afficher {Math.min(30, remaining)} entreprises de plus ({new Intl.NumberFormat("fr-FR").format(remaining)} restantes)
-          </button>
-        </div>
-      )}
+      {!loading && remaining > 0 && <div ref={moreRef} className="h-px" aria-hidden="true" />}
     </Shell>
   );
 }
