@@ -34,9 +34,9 @@ export default function RightRail({ me }: { me: MyProfile }) {
   const profile = { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
 
   useEffect(() => {
-    fetchTenders(1, 6, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
-    fetchTenders(1, 8, undefined, undefined, { sort: "popular" })
-      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 6)))
+    fetchTenders(1, 5, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
+    fetchTenders(1, 7, undefined, undefined, { sort: "popular" })
+      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 5)))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
