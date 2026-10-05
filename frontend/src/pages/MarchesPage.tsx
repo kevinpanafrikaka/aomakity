@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { Lock, LoaderCircle, Search, Trophy } from "lucide-react";
-import { AccessError, fetchAwards, fetchFirms, fetchPlanned, type AwardItem, type AwardStats, type PlannedItem } from "../lib/api";
+import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type AwardStats, type PlannedItem } from "../lib/api";
 import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 
@@ -182,22 +182,6 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
   );
 }
 
-function WinnersBridge() {
-  const [count, setCount] = useState<number | null>(null);
-  useEffect(() => {
-    fetchFirms().then((firms) => setCount(firms.length)).catch(() => undefined);
-  }, []);
-  if (count === null) return null;
-  return (
-    <p className="mt-2 text-sm text-ink-soft">
-      {count} {count > 1 ? "entreprises y figurent déjà" : "entreprise y figure déjà"} avec leur fiche —{" "}
-      <a href="/entreprises" className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
-        voir l'annuaire des entreprises
-      </a>.
-    </p>
-  );
-}
-
 export function ResultatsPage({ query }: { query?: string }) {
   const s = useInsights<AwardItem>(fetchAwards);
   const setQ = s.setQ;
@@ -234,7 +218,6 @@ export function ResultatsPage({ query }: { query?: string }) {
           </div>
         </div>
       </div>
-      <WinnersBridge />
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
       <ActiveFilters chips={chips} onClear={() => s.setSector("")} summary={chips.length ? `Filtre : ${chips[0]!.label}` : ""} />
       <ul className="mt-5 space-y-3">
