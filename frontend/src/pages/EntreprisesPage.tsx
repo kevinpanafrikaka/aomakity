@@ -122,16 +122,15 @@ function ReportBox({ id }: { id: string }) {
 function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
   const auto = autoAvatar(c.name);
   const avatar = <SourceAvatar source={{ accent_color: c.accent_color ?? auto.color, initials: c.initials ?? auto.initials, name: c.name, logo_url: c.logo_url }} size={44} />;
+  // Origine retirée de la ligne (05/10/2026, demande de Kevin) : les boutons de filtre affichent déjà la position
+  // Nationale/Internationale, répéter sur chaque ligne d'une liste déjà filtrée sur une seule origine est redondant.
+  // Nombre de marchés retiré aussi : l'exploitation des avis d'attribution n'est pas encore assez fiable pour
+  // l'afficher en liste (voir docs/entreprises.md, doublons et cas douteux).
   const meta = (
     <span className="block text-[13px] leading-snug text-ink-soft">
-      {KIND_SHORT[c.kind] ?? c.kind} · {ORIGIN_LABEL[c.origin]}
+      {KIND_SHORT[c.kind] ?? c.kind}
       {c.city && ` · ${c.city}`}
       {c.registered_year && ` · inscrite en ${c.registered_year}`}
-      {c.awards_count > 0 && (
-        <>
-          {" "}· <strong className="text-ink">{c.awards_count}</strong> {c.awards_count === 1 ? "marché" : "marchés"}
-        </>
-      )}
     </span>
   );
   const head = (
