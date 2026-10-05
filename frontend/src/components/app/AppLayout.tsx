@@ -269,7 +269,10 @@ export default function AppLayout({
       <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
         <nav aria-label="Raccourcis" className="hidden lg:block">
           <div className="sticky top-[72px] flex h-[calc(100vh-88px)] flex-col xl:w-[260px]">
-            <ul className="space-y-1">
+            {/* Défilement propre à la colonne (05/10/2026, demande de Kevin) : flex-1/min-h-0/overflow-y-auto
+                isolent le défilement des raccourcis de celui du fil central, au lieu de dépendre du défilement
+                de toute la page. La carte de compte reste pinée en bas, hors de cette zone. */}
+            <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">
               {[
                 { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
                 { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
@@ -314,7 +317,8 @@ export default function AppLayout({
         <main className="min-w-0">{children}</main>
 
         <aside className="hidden xl:block" aria-label="Suggestions">
-          <div className="sticky top-[72px] w-full max-w-[340px] space-y-4">{right}</div>
+          {/* Même isolement de défilement que la colonne de gauche (05/10/2026, demande de Kevin). */}
+          <div className="sticky top-[72px] max-h-[calc(100vh-88px)] w-full max-w-[340px] space-y-4 overflow-y-auto">{right}</div>
         </aside>
       </div>
 
