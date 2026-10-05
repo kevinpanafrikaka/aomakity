@@ -1,18 +1,9 @@
 import { useEffect, useState } from "react";
-import { CalendarClock, Flame } from "lucide-react";
 import { MIN_COUNT_DISPLAY, fetchTenders, type MyProfile, type TenderCard } from "../../lib/api";
 import { daysUntil, deadlineLabel } from "../../lib/dates";
 
-function Card({ title, icon: Icon, children }: { title: string; icon?: typeof Flame; children: React.ReactNode }) {
-  return (
-    <section className="rounded-xl border border-line bg-white p-4">
-      <h2 className="flex items-center gap-2 font-head text-base font-bold text-ink">
-        {Icon && <Icon className="h-4 w-4 text-lime" aria-hidden="true" />}
-        {title}
-      </h2>
-      <div className="mt-3">{children}</div>
-    </section>
-  );
+function Card({ children }: { children: React.ReactNode }) {
+  return <section className="rounded-xl border border-line bg-white p-4">{children}</section>;
 }
 
 function MiniTender({ tender, hint }: { tender: TenderCard; hint: string }) {
@@ -33,8 +24,9 @@ const VIEWS = [
 type View = (typeof VIEWS)[number]["value"];
 
 // Colonne de droite (grand écran) : échéances et populaires (05/10/2026, demande de Kevin : retrait de « Sources
-// à suivre » et du bandeau Pro, puis ajout d'un sélecteur pour choisir laquelle des deux catégories afficher —
-// « Se terminent bientôt » par défaut). Une seule carte à la fois, 8 AO plutôt que 6 vu la place disponible.
+// à suivre » et du bandeau Pro, sélecteur pour choisir laquelle des deux catégories afficher — « Se terminent
+// bientôt » par défaut — puis retrait des titres de carte, redondants avec les boutons du sélecteur, et 6 AO
+// par liste plutôt que 8).
 export default function RightRail({ me }: { me: MyProfile }) {
   const [view, setView] = useState<View>("deadline");
   const [soon, setSoon] = useState<TenderCard[]>([]);
@@ -42,9 +34,9 @@ export default function RightRail({ me }: { me: MyProfile }) {
   const profile = { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
 
   useEffect(() => {
-    fetchTenders(1, 8, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
-    fetchTenders(1, 10, undefined, undefined, { sort: "popular" })
-      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 8)))
+    fetchTenders(1, 6, profile, undefined, { sort: "deadline", deadlineWithin: 14 }).then((r) => setSoon(r.tenders)).catch(() => undefined);
+    fetchTenders(1, 8, undefined, undefined, { sort: "popular" })
+      .then((r) => setPopular(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 6)))
       .catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -72,7 +64,7 @@ export default function RightRail({ me }: { me: MyProfile }) {
         })}
       </div>
       {view === "deadline" && soon.length > 0 && (
-        <Card title="Se terminent bientôt" icon={CalendarClock}>
+        <Card>
           <ul className="divide-y divide-line">
             {soon.map((t) => {
               const left = daysUntil(t.deadline_at);
@@ -82,7 +74,7 @@ export default function RightRail({ me }: { me: MyProfile }) {
         </Card>
       )}
       {view === "popular" && popular.length > 0 && (
-        <Card title="Populaires" icon={Flame}>
+        <Card>
           <ul className="divide-y divide-line">
             {popular.map((t) => <MiniTender key={t.id} tender={t} hint={`${t.stats.views} vues`} />)}
           </ul>
