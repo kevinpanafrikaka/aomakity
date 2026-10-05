@@ -34,7 +34,6 @@ const KIND_LABEL: Record<BuyerProfile["kind"], string> = {
   ong: "ONG ou association",
   prive: "Entreprise privée",
 };
-const KIND_SHORT: Record<BuyerProfile["kind"], string> = { public: "Public", bailleur: "Bailleur", ong: "ONG", prive: "Privé" };
 export const KIND_FILTERS: Array<[BuyerProfile["kind"], string]> = [
   ["public", "Publics"],
   ["bailleur", "Bailleurs"],
@@ -156,7 +155,6 @@ export function BuyersListPage({
       <ul className="mt-3 space-y-2">
         {shown.map((b, i) => {
           const isFollowed = followed[b.slug] ?? b.following ?? false;
-          const fresh = ago(b.latest_at ?? null);
           return (
             <li key={b.id} className="flex items-center gap-2 rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
               <a href={`/acheteurs/${b.slug}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1">
@@ -168,8 +166,7 @@ export function BuyersListPage({
                     {b.verified === 1 && <VerifiedBadge />}
                   </span>
                   <span className="block truncate text-[13px] text-ink-soft">
-                    {KIND_SHORT[b.kind]} · <strong className="text-ink">{b.open_count}</strong> AO en cours
-                    {fresh && b.open_count > 0 && <span className="hidden sm:inline"> · dernier {fresh}</span>}
+                    <strong className="text-ink">{b.open_count}</strong> en cours
                   </span>
                 </span>
               </a>
