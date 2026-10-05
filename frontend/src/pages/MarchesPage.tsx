@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Frame } from "../lib/embedded";
-import { Lock, LoaderCircle, Search, Trophy } from "lucide-react";
+import { CalendarClock, Hourglass, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
 import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type AwardStats, type PlannedItem } from "../lib/api";
 import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
+import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -62,9 +63,10 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
   );
 }
 
-function useInsights<T>(load: (page: number, q: string, sector: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>) {
+function useInsights<T>(load: (page: number, q: string, sector: string, tile: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>) {
   const [q, setQ] = useState("");
   const [sector, setSector] = useState("");
+  const [tile, setTile] = useState(""); // tuile active de la carte d'en-tête (ex. « recent », « provisional »)
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [stats, setStats] = useState<AwardStats | undefined>(undefined);
@@ -79,7 +81,7 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
     setLoading(true);
     setError(false);
     const timer = setTimeout(() => {
-      load(page, q, sector)
+      load(page, q, sector, tile)
         .then((result) => {
           if (cancelled) return;
           setItems((previous) => (page === 1 ? result.items : [...previous, ...result.items]));
@@ -97,7 +99,7 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [page, q, sector, load]);
+  }, [page, q, sector, tile, load]);
 
   const remaining = total - items.length;
   // Fil continu, comme les listes de sources, d'émetteurs et d'entreprises : la page suivante se charge en
@@ -120,6 +122,8 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
     setQ: (v: string) => { setPage(1); setQ(v); },
     sector,
     setSector: (v: string) => { setPage(1); setSector(v); },
+    tile,
+    setTile: (v: string) => { setPage(1); setTile(v); },
     items,
     total,
     stats,
@@ -182,7 +186,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
   );
 }
 
-export function ResultatsPage({ query }: { query?: string }) {
+export function ResultatsPage({ query, firstName = null }: { query?: string; firstName?: string | null }) {
   const s = useInsights<AwardItem>(fetchAwards);
   const setQ = s.setQ;
   useEffect(() => {
@@ -196,30 +200,37 @@ export function ResultatsPage({ query }: { query?: string }) {
       </Shell>
     );
   }
-  const chips: FilterChip[] = s.sector ? [{ key: "sector", label: s.sector, onRemove: () => s.setSector("") }] : [];
+  // Salutation et phrase écrites d'avance (lib/greeting-cards.ts), comme « Appels d'offres », « Mes sources » et
+  // « Favoris » (07/10/2026, demande de Kevin). Les tuiles sont de vrais filtres, pas une simple information.
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = buildAwardsSentence({ firstName, hour, total: s.total, thisWeek: s.stats?.thisWeek ?? 0, provisional: s.stats?.provisional ?? 0 });
+  const chips: FilterChip[] = [
+    ...(s.sector ? [{ key: "sector", label: s.sector, onRemove: () => s.setSector("") }] : []),
+    ...(s.tile ? [{ key: "tile", label: s.tile === "recent" ? "Cette semaine" : "Provisoires", onRemove: () => s.setTile("") }] : []),
+  ];
   return (
     <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
       <div className={HERO_SECTION}>
-        <div className="flex items-center gap-2 px-4 pt-4 text-ink-soft sm:px-5">
-          <Trophy className="h-4 w-4 text-lime" aria-hidden="true" />
-          <span className="text-sm font-semibold">AOM Awards</span>
+        <div className="px-4 pb-3 pt-4 sm:px-5">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+            <Trophy className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Awards
+          </p>
+          <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+          <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
         </div>
-        <div className="px-4 pb-4 pt-1 sm:px-5">
-          <h1 className="font-head text-2xl font-bold text-ink">Qui remporte les marchés</h1>
-          <p className="mt-1 text-ink-soft">Les attributions publiées par les organismes : émetteurs, concurrents et prix pratiqués.</p>
-          <div className="mt-4">
-            <HeroTiles
-              tiles={[
-                { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: false, urgent: false, info: true, onClick: () => undefined },
-                { key: "lots", icon: Trophy, value: s.stats?.lots, label: "lots attribués", short: "lots", active: false, urgent: false, info: true, onClick: () => undefined },
-                { key: "firms", icon: Trophy, value: s.stats?.firms, label: "entreprises gagnantes", short: "entreprises", active: false, urgent: false, info: true, onClick: () => undefined },
-              ]}
-            />
-          </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <HeroTiles
+            tiles={[
+              { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              { key: "recent", icon: CalendarClock, value: s.stats?.thisWeek, label: "cette semaine", short: "semaine", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
+            ]}
+          />
         </div>
       </div>
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
-      <ActiveFilters chips={chips} onClear={() => s.setSector("")} summary={chips.length ? `Filtre : ${chips[0]!.label}` : ""} />
+      <ActiveFilters chips={chips} onClear={() => { s.setSector(""); s.setTile(""); }} summary={chips.length ? `Filtres : ${chips.map((c) => c.label).join(", ")}` : ""} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {
           const date = dateFmt(a.awarded_at ?? a.published_at);
@@ -300,7 +311,7 @@ function daysUntil(iso: string): number {
 }
 
 function AVenirList({ includePast, setIncludePast }: { includePast: boolean; setIncludePast: (v: boolean) => void }) {
-  const load = useCallback((page: number, q: string, sector: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
+  const load = useCallback((page: number, q: string, sector: string, _tile: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
   const s = useInsights<PlannedItem>(load);
   return (
     <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. C'est le moment de te préparer.">

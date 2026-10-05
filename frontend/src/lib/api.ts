@@ -819,11 +819,14 @@ export class AccessError extends Error {
 export interface AwardStats {
   lots: number;
   firms: number;
+  thisWeek: number;
+  provisional: number;
 }
 
-async function fetchInsights<T>(path: string, page: number, q: string, sector: string, includePast = false): Promise<{ items: T[]; total: number; stats?: AwardStats }> {
+async function fetchInsights<T>(path: string, page: number, q: string, sector: string, extra?: { includePast?: boolean; tile?: string }): Promise<{ items: T[]; total: number; stats?: AwardStats }> {
   const params = new URLSearchParams({ page: String(page) });
-  if (includePast) params.set("includePast", "1");
+  if (extra?.includePast) params.set("includePast", "1");
+  if (extra?.tile) params.set("tile", extra.tile);
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
   const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
@@ -834,8 +837,8 @@ async function fetchInsights<T>(path: string, page: number, q: string, sector: s
   return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats };
 }
 
-export const fetchAwards = (page: number, q: string, sector: string) => fetchInsights<AwardItem>("awards", page, q, sector);
-export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, includePast);
+export const fetchAwards = (page: number, q: string, sector: string, tile?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile });
+export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, { includePast });
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {

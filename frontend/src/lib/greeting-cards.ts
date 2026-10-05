@@ -45,6 +45,14 @@ const CALM_FAVORITES: Record<DaySlot, string[]> = {
   soiree: ["Le calme du soir est idéal pour relire tes annonces enregistrées.", "Prépare demain : relis ta liste de suivi tranquillement."],
 };
 
+const CALM_AWARDS: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un coup d'œil sur qui remporte quoi ?", "Commence la journée en voyant qui a gagné récemment."],
+  matinee: ["Bon moment pour regarder les prix pratiqués par la concurrence.", "Prends quelques minutes pour voir qui remporte les marchés."],
+  midi: ["Une pause, et un tour des dernières attributions ?", "Profite de ta pause pour voir qui gagne quoi en ce moment."],
+  "fin-apres-midi": ["Avant de finir la journée, regarde qui a été attributaire récemment.", "Un dernier tour des attributions avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour étudier la concurrence.", "Un dernier coup d'œil aux attributions avant de te reposer ?"],
+};
+
 // ─── Mes sources ─────────────────────────────────────────────────────────────
 
 export interface SourcesSentenceInput {
@@ -244,4 +252,65 @@ export function favoritesVariants(input: Pick<FavoritesSentenceInput, "total" | 
 
 export function buildFavoritesSentence(input: FavoritesSentenceInput): string {
   return pick(favoritesVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── AOM Awards ──────────────────────────────────────────────────────────────
+
+export interface AwardsSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // marchés attribués (après filtre éventuel de secteur/recherche)
+  thisWeek: number; // marchés attribués cette semaine
+  provisional: number; // dont attribution encore provisoire
+  date?: Date;
+}
+
+export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisWeek" | "provisional" | "hour">): string[] {
+  const { total, thisWeek, provisional, hour } = input;
+  const totalNb = `${total} ${plural(total, "marché attribué", "marchés attribués")}`;
+  const weekNb = thisWeek === 1 ? "un marché" : `${thisWeek} marchés`;
+  const provNb = provisional === 1 ? "une attribution provisoire" : `${provisional} attributions provisoires`;
+
+  if (total === 0) {
+    return [
+      "Aucune attribution à afficher pour l'instant.",
+      "Rien à afficher avec ces filtres : essaie d'en retirer un.",
+      "Aucun marché attribué ne correspond à ta recherche.",
+    ];
+  }
+
+  if (thisWeek > 0) {
+    return [
+      `${cap(weekNb)} ${plural(thisWeek, "a été attribué", "ont été attribués")} cette semaine, sur ${totalNb} au total.`,
+      `Du mouvement cette semaine : ${weekNb} ${plural(thisWeek, "attribué", "attribués")}.`,
+      `${cap(totalNb)}, dont ${weekNb} cette semaine.`,
+      `Cette semaine : ${weekNb} ${plural(thisWeek, "nouvelle attribution", "nouvelles attributions")}.`,
+      `${cap(weekNb)} ${plural(thisWeek, "vient", "viennent")} d'être attribué${plural(thisWeek, "", "s")} cette semaine.`,
+      `À voir cette semaine : ${weekNb} ${plural(thisWeek, "attribution", "attributions")}.`,
+      `${cap(totalNb)} répertoriés, ${weekNb} tout frais cette semaine.`,
+    ];
+  }
+
+  if (provisional > 0) {
+    return [
+      `${cap(totalNb)}, dont ${provNb} pas encore définitive${plural(provisional, "", "s")}.`,
+      `Rien de nouveau cette semaine, mais ${provNb} ${plural(provisional, "reste", "restent")} à suivre.`,
+      `${cap(totalNb)} au total ; ${provNb} ${plural(provisional, "attend", "attendent")} confirmation.`,
+      `Calme cette semaine. ${cap(provNb)} ${plural(provisional, "est", "sont")} encore en cours.`,
+      `${cap(totalNb)}, avec ${provNb} à surveiller.`,
+    ];
+  }
+
+  return [
+    `${cap(totalNb)} répertoriés sur AOMakity.`,
+    `Rien de nouveau cette semaine. ${cap(totalNb)} au total.`,
+    `${cap(totalNb)} à parcourir, pour connaître les prix pratiqués.`,
+    `Calme cette semaine, mais ${totalNb} déjà répertoriés.`,
+    `${cap(totalNb)} : de quoi comparer les prix de la concurrence.`,
+    ...CALM_AWARDS[daySlot(hour)],
+  ];
+}
+
+export function buildAwardsSentence(input: AwardsSentenceInput): string {
+  return pick(awardsVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
