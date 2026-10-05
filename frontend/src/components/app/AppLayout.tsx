@@ -290,7 +290,10 @@ export default function AppLayout({
             {/* Carte compte (05/10/2026, demande de Kevin) : repère discret façon sélecteur de compte
                 (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — mt-auto la pousse au plus
                 bas de la colonne, séparée des raccourcis par un filet. */}
-            <a href="/app/profil" className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10">
+            <a
+              href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"}
+              className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10"
+            >
               <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
                 {sidebarAvatar("h-10 w-10")}
               </span>
