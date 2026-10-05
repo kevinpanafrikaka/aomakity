@@ -10,21 +10,75 @@ export type HeroView = "accueil" | "sources" | "acheteurs" | "entreprises";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n > 1 ? many : one}`;
 
+// Pour chaque onglet, plusieurs variantes qui tournent par jour (même graine que l'accueil), sur le modèle des
+// phrases vivantes de la carte « Appels d'offres » (05/10/2026, demande de Kevin). Chacune met en avant une info
+// différente — jamais celle déjà visible juste en dessous dans les tuiles ou les pastilles — à partir des
+// données déjà chargées par useWorldData, sans appel supplémentaire.
+function pick(variants: string[], seed: number): string {
+  return variants[seed % variants.length]!;
+}
+
+function sourcesSentence(data: WorldData, seed: number): string {
+  const sources = data.sources!;
+  const live = sources.filter((s) => s.tender_count > 0).length;
+  const followed = sources.filter((s) => s.following).length;
+  const top = [...sources].sort((a, b) => b.tender_count - a.tender_count)[0];
+  const variants = [
+    `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours. Touche-en une pour voir ce qu'elle publie.`,
+  ];
+  if (top && top.tender_count > 0) {
+    variants.push(`${top.name} publie le plus d'appels d'offres en ce moment (${top.tender_count} en cours). Touche-en une pour voir ce qu'elle publie.`);
+  }
+  if (followed > 0) {
+    variants.push(`Tu suis ${plural(followed, "source", "sources")} sur ${sources.length}. Touche-en une pour voir le reste.`);
+  }
+  return pick(variants, seed);
+}
+
+function acheteursSentence(data: WorldData, seed: number): string {
+  const buyers = data.buyers!;
+  const live = buyers.filter((b) => b.open_count > 0).length;
+  const top = [...buyers].sort((a, b) => b.open_count - a.open_count)[0];
+  const publics = buyers.filter((b) => b.kind === "public" && b.open_count > 0).length;
+  const bailleurs = buyers.filter((b) => b.kind === "bailleur" && b.open_count > 0).length;
+  const variants = [
+    `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours. Touche-en un pour voir ses avis et ses contacts.`,
+  ];
+  if (top && top.open_count > 0) {
+    variants.push(`${top.name} lance le plus d'appels d'offres en ce moment (${top.open_count} en cours). Touche-en un pour voir ses avis et ses contacts.`);
+  }
+  if (publics > 0 && bailleurs > 0) {
+    variants.push(`${plural(publics, "institution publique", "institutions publiques")} et ${plural(bailleurs, "bailleur de fonds", "bailleurs de fonds")} financent les marchés en cours.`);
+  }
+  return pick(variants, seed);
+}
+
+function entreprisesSentence(data: WorldData, seed: number): string {
+  const firms = data.firms!;
+  const companies = data.companies!;
+  const internationale = firms.filter((f) => f.origin === "internationale").length;
+  const nationale = firms.length - internationale;
+  const variants = [
+    `${plural(companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public. Touche-en une pour voir sa fiche.`,
+  ];
+  if (internationale > 0) {
+    variants.push(`${plural(internationale, "entreprise étrangère a déjà remporté", "entreprises étrangères ont déjà remporté")} un marché en Guinée. Touche-en une pour voir sa fiche.`);
+  }
+  if (nationale > 0 && internationale > 0) {
+    variants.push(`${plural(nationale, "entreprise guinéenne", "entreprises guinéennes")} ont une fiche sur AOMakity, contre ${plural(internationale, "étrangère", "étrangères")}. Touche-en une pour voir laquelle.`);
+  }
+  return pick(variants, seed);
+}
+
 function sentence(view: HeroView, data: WorldData, seed: number): string {
   const { sources, buyers, firms, openTotal } = data;
   if (view === "entreprises") {
     if (!firms || !data.companies) return "Chargement de l'annuaire…";
-    return `${plural(data.companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public. Touche-en une pour voir sa fiche.`;
+    return entreprisesSentence(data, seed);
   }
   if (!sources || !buyers) return "Chargement de l'annuaire…";
-  if (view === "sources") {
-    const live = sources.filter((s) => s.tender_count > 0).length;
-    return `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours. Touche-en une pour voir ce qu'elle publie.`;
-  }
-  if (view === "acheteurs") {
-    const live = buyers.filter((b) => b.open_count > 0).length;
-    return `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours. Touche-en un pour voir ses avis et ses contacts.`;
-  }
+  if (view === "sources") return sourcesSentence(data, seed);
+  if (view === "acheteurs") return acheteursSentence(data, seed);
   const open = openTotal ?? buyers.reduce((n, b) => n + b.open_count, 0);
   const o = `${plural(open, "appel d'offres en cours", "appels d'offres en cours")}`;
   const s = plural(sources.length, "source", "sources");
