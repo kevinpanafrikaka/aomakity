@@ -14,11 +14,14 @@ import { fetchCompanies, fetchFirm, reportCompany, type CompaniesResult, type Co
 // entreprises propres (needs_review = 0) d'abord, les cas à trancher (groupements, personnes probables…) restent en
 // brouillon.
 const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", association: "ONG ou association", public: "Organisme public", groupement: "Groupement d'entreprises" };
-// Quatre catégories dans la liste (03/10/2026, décision de Kevin), sans menu : Entreprises, Groupements, ONG (ONG et
-// associations, comme chez les émetteurs) et Publics. « Entreprises » est le défaut (le plus gros groupe).
+// Quatre catégories dans la liste (03/10/2026, décision de Kevin), sans menu : Privés, Groupements, ONG (ONG et
+// associations, comme chez les émetteurs) et Publics. « Privés » (ex-« Entreprises », renommé le 05/10/2026 — ces
+// entreprises ne sont pas publiques) est le défaut, quelle que soit l'origine choisie (Nationales ou
+// Internationales) : voir l'origin filter dans MondePage.tsx et les boutons Origine ci-dessous, qui le remettent
+// à ce défaut à chaque changement.
 export type Category = "entreprise" | "groupement" | "association" | "public";
 export const CATEGORY_FILTERS: Array<[Category, string]> = [
-  ["entreprise", "Entreprises"],
+  ["entreprise", "Privés"],
   ["groupement", "Groupements"],
   ["association", "ONG"],
   ["public", "Publics"],
@@ -172,7 +175,7 @@ export function FirmsListPage({
   const [originState, setOriginState] = useState<"nationale" | "internationale">("nationale");
   const origin = originProp ?? originState;
   const setOrigin = onOriginChange ?? setOriginState;
-  const [kindState, setKindState] = useState<Category | "">("");
+  const [kindState, setKindState] = useState<Category | "">("entreprise"); // « Privés » par défaut, quelle que soit l'origine
   const kind = kindProp ?? kindState;
   const setKind = onKindChange ?? setKindState;
   const [city, setCity] = useState("");
@@ -262,6 +265,7 @@ export function FirmsListPage({
                 onClick={() => {
                   setOrigin(value);
                   setCity("");
+                  setKind("entreprise"); // revient à « Privés » par défaut à chaque changement d'origine (05/10/2026, demande de Kevin)
                 }}
                 aria-pressed={active}
                 className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}

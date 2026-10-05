@@ -21,7 +21,9 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   // donc les deux remontent ensemble via onResult (réponse complète de /tenders/companies).
   const [buyerKind, setBuyerKind] = useState<BuyerProfile["kind"]>("public");
   const [firmOrigin, setFirmOrigin] = useState<"nationale" | "internationale">("nationale");
-  const [firmKind, setFirmKind] = useState<Category | "">("");
+  // « Privés » (value "entreprise") est le type par défaut, que l'origine soit Nationales ou Internationales
+  // (05/10/2026, demande de Kevin) — remis à ce défaut à chaque changement d'origine, voir firmOriginFilter.onChange.
+  const [firmKind, setFirmKind] = useState<Category | "">("entreprise");
   const [firmResult, setFirmResult] = useState<CompaniesResult | null>(null);
   if (last === "projets") return <Navigate to="/app/projets" replace />;
 
@@ -36,7 +38,10 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   };
   const firmOriginFilter: WorldKindFilter = {
     active: firmOrigin,
-    onChange: (v) => setFirmOrigin(v as "nationale" | "internationale"),
+    onChange: (v) => {
+      setFirmOrigin(v as "nationale" | "internationale");
+      setFirmKind("entreprise"); // « Privés » redevient le défaut à chaque changement d'origine
+    },
     options: ORIGIN_PILLS.map(([value, label]) => ({ value, label, count: firmResult?.counts[value] ?? 0 })),
   };
   const firmKindFilter: WorldKindFilter = {
