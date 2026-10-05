@@ -121,13 +121,8 @@ function ReportBox({ id }: { id: string }) {
 function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
   const auto = autoAvatar(c.name);
   const avatar = <SourceAvatar source={{ accent_color: c.accent_color ?? auto.color, initials: c.initials ?? auto.initials, name: c.name, logo_url: c.logo_url }} size={44} />;
-  // Ligne réduite à la ville et l'année d'inscription (05/10/2026, demande de Kevin) : plus de type ni d'origine
-  // (déjà portés par les filtres) ni de nombre de marchés (attributions pas encore assez fiables, voir
-  // docs/entreprises.md) ; rien du tout quand on n'a ni l'une ni l'autre.
-  const metaParts = [c.city, c.registered_year ? `inscrite en ${c.registered_year}` : null].filter(Boolean);
-  const meta = metaParts.length > 0 && (
-    <span className="block text-[13px] leading-snug text-ink-soft">{metaParts.join(" · ")}</span>
-  );
+  // Plus rien sous le nom (05/10/2026, demande de Kevin, après réflexion) : ni type, ni origine, ni ville, ni
+  // année d'inscription, ni nombre de marchés — juste le nom.
   const head = (
     <>
       <span className="w-6 shrink-0 text-center font-head text-sm font-bold text-ink-soft">{rank}</span>
@@ -137,7 +132,6 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
           <span className="line-clamp-2 break-words">{displayName(c.name)}</span>
           {c.verified === 1 && <VerifiedBadge />}
         </span>
-        {meta}
       </span>
     </>
   );
