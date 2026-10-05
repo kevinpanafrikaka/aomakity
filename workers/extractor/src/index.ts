@@ -112,6 +112,10 @@ async function handleDgcmpRelay(request: Request, env: Env): Promise<Response> {
 // Rattrapage DGCMP (04/10/2026) : avant le relais, de nombreux "PDF" stockés par ScraperAPI/Scrape.do
 // étaient en réalité des pages de blocage (texte illisible, aucune date limite). Le téléphone de Kevin
 // relit ces avis déjà en base (liste donnée par cette route) et renvoie le vrai PDF à /_relay/dgcmp-backfill.
+// 06/10/2026 : élargie aux avis écartés (attribution/plan/rectificatif, status='excluded') — avant, seules les
+// opportunités actives étaient couvertes, donc les avis d'attribution DGCMP gardaient leur fausse page de
+// blocage (confirmé : un "PDF" de 674 octets, en réalité une page HTML sgcaptcha) et le rattrapage
+// d'extraction des gagnants ne pouvait rien lire.
 async function handleDgcmpBackfillList(request: Request, env: Env): Promise<Response> {
   if (!env.RELAY_SECRET || request.headers.get("X-Relay-Secret") !== env.RELAY_SECRET) {
     return new Response("Unauthorized", { status: 401 });
@@ -120,8 +124,12 @@ async function handleDgcmpBackfillList(request: Request, env: Env): Promise<Resp
   const limit = Math.min(Number(url.searchParams.get("limit") ?? "30") || 30, 100);
   const rows = await env.DB.prepare(
     `SELECT id, source_url FROM tenders
-     WHERE source = 'src_dgcmp' AND status = 'active' AND deadline_at IS NULL
+     WHERE source = 'src_dgcmp'
        AND (source_text IS NULL OR length(source_text) < 50)
+       AND (
+         (status = 'active' AND deadline_at IS NULL)
+         OR (status = 'excluded' AND notice_type IN ('attribution', 'plan', 'rectificatif'))
+       )
      ORDER BY published_at DESC
      LIMIT ?`
   )
@@ -145,10 +153,15 @@ async function handleDgcmpBackfill(request: Request, env: Env): Promise<Response
     return new Response("Missing tenderId or pdfBase64", { status: 400 });
   }
 
-  const existing = await env.DB.prepare("SELECT id FROM tenders WHERE id = ? AND source = 'src_dgcmp'").bind(tenderId).first();
+  const existing = await env.DB.prepare("SELECT id, notice_type FROM tenders WHERE id = ? AND source = 'src_dgcmp'")
+    .bind(tenderId)
+    .first<{ id: string; notice_type: string | null }>();
   if (!existing) {
     return new Response(JSON.stringify({ status: "unknown_tender" }), { status: 404, headers: { "content-type": "application/json" } });
   }
+  // Avis déjà classé attribution/plan/rectificatif (06/10/2026) : noticeOnly plutôt que le chemin normal, qui
+  // dépend d'une reconnaissance du type à partir du texte (pouvait échouer sur une formulation inhabituelle).
+  const isNotice = existing.notice_type === "attribution" || existing.notice_type === "plan" || existing.notice_type === "rectificatif";
 
   const pdfBytes = base64ToArrayBuffer(body.pdfBase64);
   const magic = String.fromCharCode(...new Uint8Array(pdfBytes.slice(0, 5)));
@@ -163,7 +176,7 @@ async function handleDgcmpBackfill(request: Request, env: Env): Promise<Response
   // Rattrapage complet, pas seulement la date (05/10/2026, bug trouvé en audit) : deadlineOnly ne touchait jamais
   // le résumé, laissant 120 avis DGCMP avec un vrai texte relu mais aucun résumé — le message normal fait tout
   // (texte, type d'avis, résumé, secteur, date sans écraser une date déjà posée) grâce à enrichTender/enrich.ts.
-  await env.ENRICHMENT_QUEUE.send({ tenderId, pdfKey });
+  await env.ENRICHMENT_QUEUE.send(isNotice ? { tenderId, pdfKey, noticeOnly: true } : { tenderId, pdfKey });
 
   return new Response(JSON.stringify({ status: "updated" }), { headers: { "content-type": "application/json" } });
 }
