@@ -160,7 +160,10 @@ async function handleDgcmpBackfill(request: Request, env: Env): Promise<Response
   const pdfKey = `pdfs/src_dgcmp/${tenderId}.pdf`;
   await env.PDFS.put(pdfKey, pdfBytes, { httpMetadata: { contentType: "application/pdf" } });
   await env.DB.prepare("UPDATE tenders SET pdf_url = ?, pdf_hash = ? WHERE id = ?").bind(pdfKey, pdfHash, tenderId).run();
-  await env.ENRICHMENT_QUEUE.send({ tenderId, pdfKey, deadlineOnly: true });
+  // Rattrapage complet, pas seulement la date (05/10/2026, bug trouvé en audit) : deadlineOnly ne touchait jamais
+  // le résumé, laissant 120 avis DGCMP avec un vrai texte relu mais aucun résumé — le message normal fait tout
+  // (texte, type d'avis, résumé, secteur, date sans écraser une date déjà posée) grâce à enrichTender/enrich.ts.
+  await env.ENRICHMENT_QUEUE.send({ tenderId, pdfKey });
 
   return new Response(JSON.stringify({ status: "updated" }), { headers: { "content-type": "application/json" } });
 }
