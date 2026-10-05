@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { Lock, LoaderCircle, Search } from "lucide-react";
-import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
+import { AccessError, fetchAwards, fetchFirms, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -152,6 +152,22 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
   );
 }
 
+function WinnersBridge() {
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    fetchFirms().then((firms) => setCount(firms.length)).catch(() => undefined);
+  }, []);
+  if (count === null) return null;
+  return (
+    <p className="mt-2 text-sm text-ink-soft">
+      {count} {count > 1 ? "entreprises y figurent déjà" : "entreprise y figure déjà"} avec leur fiche —{" "}
+      <a href="/entreprises" className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-[#4f7a22]">
+        voir l'annuaire des entreprises
+      </a>.
+    </p>
+  );
+}
+
 export function ResultatsPage({ query }: { query?: string }) {
   const s = useInsights<AwardItem>(fetchAwards);
   const setQ = s.setQ;
@@ -168,6 +184,7 @@ export function ResultatsPage({ query }: { query?: string }) {
   }
   return (
     <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+      <WinnersBridge />
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {
