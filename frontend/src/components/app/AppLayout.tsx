@@ -289,10 +289,7 @@ export default function AppLayout({
                 sélecteur de compte (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — séparée
                 par un filet, badge de forfait en pastille lime. */}
             <li className="mt-4 border-t border-line pt-4">
-              <a
-                href="/app/profil"
-                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-lime/50"
-              >
+              <a href="/app/profil" className="flex items-center gap-3 rounded-xl bg-surface p-2.5 transition-colors hover:bg-lime/10">
                 <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
                   {sidebarAvatar("h-10 w-10")}
                 </span>
@@ -301,7 +298,9 @@ export default function AppLayout({
                     {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
                   </span>
                   {me.plan === "entreprise" && me.companyName && me.firstName && (
-                    <span className="block truncate text-xs text-ink-soft">{me.firstName}</span>
+                    <span className="block truncate text-xs text-ink-soft">
+                      <span className="capitalize">{me.plan}</span> · {me.firstName}
+                    </span>
                   )}
                 </span>
                 <span className="shrink-0 rounded-full bg-lime/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-lime-deep">
