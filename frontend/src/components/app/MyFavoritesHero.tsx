@@ -130,7 +130,7 @@ export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; 
           const Icon = step.icon;
           return (
             <li key={step.title} className="flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#f0f3ee] text-lime"><Icon className="h-5 w-5" aria-hidden="true" /></span>
+              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-lime"><Icon className="h-5 w-5" aria-hidden="true" /></span>
               <span>
                 <span className="block text-[15px] font-bold text-ink">{index + 1}. {step.title}</span>
                 <span className="block text-sm text-ink-soft">{step.text}</span>

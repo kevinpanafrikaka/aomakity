@@ -57,7 +57,7 @@ export default function ShareSheet({ open, onClose, url, title, text, onShared }
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/40 p-0 sm:items-center sm:p-4" role="presentation" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Partager" className="w-full max-w-md rounded-t-2xl bg-[#f7f9f5] p-5 shadow-xl sm:rounded-2xl" onClick={(event) => event.stopPropagation()}>
+      <div role="dialog" aria-modal="true" aria-label="Partager" className="w-full max-w-md rounded-t-2xl bg-surface p-5 shadow-xl sm:rounded-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <h2 className="font-head text-xl font-bold text-ink">Partager</h2>

@@ -29,7 +29,7 @@ export default function PhotosPage() {
   }, [navigate]);
 
   return (
-    <div className="min-h-screen bg-[#f0f3ee]">
+    <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">

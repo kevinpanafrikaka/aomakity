@@ -95,7 +95,7 @@ export default function Dropdown({
 
   const trigger =
     variant === "plain"
-      ? "h-9 min-w-[7.5rem] gap-1 rounded-lg px-2 text-[13px] font-bold text-ink hover:bg-[#f0f3ee]"
+      ? "h-9 min-w-[7.5rem] gap-1 rounded-lg px-2 text-[13px] font-bold text-ink hover:bg-surface"
       : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
           hasValue ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
         }`;
@@ -128,7 +128,7 @@ export default function Dropdown({
           >
             <div className="flex items-center justify-between border-b border-line px-4 py-2 sm:hidden">
               <span className="font-head text-base font-bold text-ink">{label}</span>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-[#f0f3ee]">
+              <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-surface">
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -145,7 +145,7 @@ export default function Dropdown({
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(option.value)}
                     className={`flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1 text-sm leading-tight sm:min-h-8 sm:text-[13px] ${
-                      index === active ? "bg-[#f0f3ee]" : ""
+                      index === active ? "bg-surface" : ""
                     } ${isSelected ? "font-bold text-ink" : option.value === "" ? "font-semibold text-ink-soft" : "font-medium text-ink"}`}
                   >
                     <span>{option.label}</span>

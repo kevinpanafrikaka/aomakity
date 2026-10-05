@@ -398,7 +398,7 @@ export default function TenderItem({
           <Summary text={tender.summary} />
         ) : (
           (tender.pdf_url || (tender.image_count ?? 0) > 0) && (
-            <p className="mt-2 rounded-lg bg-[#f0f3ee] px-3 py-2 text-sm text-ink-soft">Résumé en préparation. Tu peux déjà consulter le document.</p>
+            <p className="mt-2 rounded-lg bg-surface px-3 py-2 text-sm text-ink-soft">Résumé en préparation. Tu peux déjà consulter le document.</p>
           )
         )}
         {(tender.image_count ?? 0) > 0 && <ImageGallery tenderId={tender.id} count={tender.image_count ?? 0} title={tender.display_title || tender.title} />}

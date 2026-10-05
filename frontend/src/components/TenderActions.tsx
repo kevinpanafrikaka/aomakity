@@ -56,7 +56,7 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
       aria-pressed={saved}
       aria-label={count === undefined ? undefined : `${saved ? "Retirer des enregistrés" : "Enregistrer"}${count >= MIN_COUNT_DISPLAY ? `, ${count} enregistrements` : ""}`}
       className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${
-        bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
+        bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
       <SavesIcon className="h-5 w-5 shrink-0" />
@@ -77,7 +77,7 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
         onClick={() => setOpen(true)}
         aria-label={count === undefined ? undefined : `Partager${count >= MIN_COUNT_DISPLAY ? `, ${count} partages` : ""}`}
         className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
-          bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
+          bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
         }`}
       >
         <SharesIcon className="h-5 w-5 shrink-0" />
@@ -93,7 +93,7 @@ function CountLabel({ count, plural }: { count: number; plural: string }) {
   return <span className="max-w-full truncate tabular-nums">{count >= MIN_COUNT_DISPLAY ? count : plural}</span>;
 }
 
-const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-[#f0f3ee] sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
+const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
 
 export function DownloadButton({ tenderId, count, images = false }: { tenderId: string; count?: number; images?: boolean }) {
   return (

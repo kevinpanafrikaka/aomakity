@@ -11,7 +11,7 @@ const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; lab
 ];
 
 const pill = (active: boolean) =>
-  `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold ${active ? "bg-ink text-white" : "bg-[#f0f3ee] text-ink-soft hover:text-ink"}`;
+  `inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[15px] font-bold ${active ? "bg-ink text-white" : "bg-surface text-ink-soft hover:text-ink"}`;
 
 export function WorldNav({ active }: { active: WorldView }) {
   return (
@@ -31,7 +31,7 @@ export function WorldNav({ active }: { active: WorldView }) {
 
 export default function WorldHeader({ active, compact = false, children }: { active: WorldView; onMySources?: () => void; compact?: boolean; children?: React.ReactNode }) {
   return (
-    <section className={`mb-4 rounded-xl border border-line p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5 ${active === "accueil" ? "bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white" : "bg-white"}`}>
+    <section className={`mb-4 rounded-xl border border-line p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5 ${active === "accueil" ? "bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white dark:from-[#1b2a1a] dark:via-darker dark:to-darker" : "bg-white"}`}>
       <div className="flex items-center gap-3">
         <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[#4f7a22]">
           <Globe className="h-6 w-6" aria-hidden="true" />

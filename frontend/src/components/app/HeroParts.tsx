@@ -6,7 +6,8 @@ import { NO_FILTERS } from "./FilterBar";
 // Éléments communs des cartes d'en-tête (Appels d'offres, Mes sources, Favoris), 30/09/2026.
 
 // Fond de la carte : un dégradé vert clair qui se fond dans le blanc, d'un seul tenant (plus de coupure avant les tuiles).
-export const HERO_SECTION = "mt-4 rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-55% to-white";
+export const HERO_SECTION =
+  "mt-4 rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-55% to-white dark:from-[#1b2a1a] dark:via-darker dark:to-darker";
 
 export interface HeroTile {
   key: string;
@@ -40,7 +41,7 @@ export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
         );
         if (tile.info) {
           return (
-            <div key={tile.key} className={`${base} border-line bg-[#f7f9f5]`}>
+            <div key={tile.key} className={`${base} border-line bg-surface`}>
               {inner}
             </div>
           );
@@ -79,7 +80,7 @@ export function ActiveFilters({ chips, onClear, summary }: { chips: FilterChip[]
           type="button"
           onClick={chip.onRemove}
           aria-label={`Retirer le filtre ${chip.label}`}
-          className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#eef6e0] pl-3 pr-2 text-sm font-semibold text-ink hover:bg-[#e1efcb]"
+          className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded-full bg-[#eef6e0] pl-3 pr-2 text-sm font-semibold text-ink hover:bg-[#e1efcb] dark:bg-lime/15 dark:hover:bg-lime/25"
         >
           {chip.label}
           <X className="h-3.5 w-3.5 text-ink-soft" aria-hidden="true" />

@@ -253,7 +253,7 @@ export default function AlertesPage() {
 
   return (
     <Frame
-      outerClass="min-h-screen bg-[#f0f3ee]"
+      outerClass="min-h-screen bg-surface"
       header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
@@ -310,7 +310,7 @@ export default function AlertesPage() {
                 </button>
               )}
               {plan !== "free" && !exampleSent && confirmExample && (
-                <div className="mt-3 rounded-lg border border-line bg-[#f0f3ee] p-3" role="alertdialog" aria-label="Confirmer l'envoi de l'exemple">
+                <div className="mt-3 rounded-lg border border-line bg-surface p-3" role="alertdialog" aria-label="Confirmer l'envoi de l'exemple">
                   <p className="text-sm font-semibold text-ink">Tu ne pourras l'envoyer qu'une seule fois.</p>
                   <p className="mt-1 text-sm text-ink-soft">
                     Il arrivera dans ta cloche{devicePush === "on" ? " et sur cet appareil." : "."}

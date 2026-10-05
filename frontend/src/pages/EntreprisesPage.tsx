@@ -32,7 +32,7 @@ const ORIGIN_LABEL: Record<"nationale" | "internationale", string> = { nationale
 function Shell({ children }: { children: React.ReactNode }) {
   if (useEmbedded()) return <div className="pb-6">{children}</div>;
   return (
-    <div className="min-h-screen bg-[#f7f9f5]">
+    <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
@@ -295,7 +295,7 @@ export function FirmsListPage({
           Filtres{activeCount > 0 && ` (${activeCount})`}
         </button>
         {filtersOpen && (
-          <div className="mt-2 space-y-2 rounded-xl border border-line bg-[#f7f9f5] p-3">
+          <div className="mt-2 space-y-2 rounded-xl border border-line bg-surface p-3">
             {!hideKindButtons && (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type d'entreprise">
                 {CATEGORY_FILTERS.map(([value, label]) => {

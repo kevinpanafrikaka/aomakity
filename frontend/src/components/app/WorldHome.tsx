@@ -31,7 +31,7 @@ export function WorldSearchBox({ query, onChange }: { query: string; onChange: (
         className="min-h-12 w-full rounded-full border border-line bg-white pl-12 pr-11 text-[16px] text-ink shadow-sm placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
       />
       {query && (
-        <button type="button" onClick={() => onChange("")} aria-label="Effacer la recherche" className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-[#f0f3ee]">
+        <button type="button" onClick={() => onChange("")} aria-label="Effacer la recherche" className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-surface">
           <X className="h-4 w-4" aria-hidden="true" />
         </button>
       )}

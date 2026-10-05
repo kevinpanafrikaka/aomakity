@@ -61,7 +61,7 @@ function ProjectCard({ project }: { project: DevProject }) {
     <article className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-full bg-ink px-2.5 py-1 text-white">{project.publisher}</span>
-        {project.sector && <span className="rounded-full bg-[#f0f3ee] px-2.5 py-1 text-ink-soft">{project.sector}</span>}
+        {project.sector && <span className="rounded-full bg-surface px-2.5 py-1 text-ink-soft">{project.sector}</span>}
         <span className={`rounded-full px-2.5 py-1 ${phase?.tone ?? "bg-lime/20 text-[#4f7a22]"}`}>{phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}</span>
       </div>
       <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{shownTitle}</h3>
@@ -151,7 +151,7 @@ export default function ProjetsPage({ query }: { query?: string }) {
 
   return (
     <div className="pb-6">
-      <section className="rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white p-4 sm:p-5">
+      <section className="rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white p-4 dark:from-[#1b2a1a] dark:via-darker dark:to-darker sm:p-5">
         <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">AOM Projets</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
           Ce que les bailleurs financent en Guinée, et à quel moment les marchés vont sortir. Ce sont des projets, pas des appels d'offres.

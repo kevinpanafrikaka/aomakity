@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Globe, House, LogOut, Rocket, Search, Trophy, X, MessageSquare, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Moon, Rocket, Search, Sun, Trophy, X, MessageSquare, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
+import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
 export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte"] as const;
@@ -44,6 +45,14 @@ export default function AppLayout({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
   const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme); // mode sombre (05/10/2026), scopé à cet espace — voir lib/theme.ts
+  const toggleTheme = () => {
+    setTheme((current) => {
+      const next = current === "dark" ? "light" : "dark";
+      storeTheme(next);
+      return next;
+    });
+  };
 
   // Barre du haut masquée au défilement vers le bas, réaffichée dès qu'on remonte (téléphone et tablette seulement).
   useEffect(() => {
@@ -96,7 +105,7 @@ export default function AppLayout({
   }
 
   return (
-    <div className="min-h-screen bg-[#f0f3ee]" onClick={keepInApp}>
+    <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={keepInApp}>
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <div className="flex min-w-0 items-center gap-3">
@@ -112,7 +121,7 @@ export default function AppLayout({
                 value={search}
                 onChange={(event) => onSearch(event.target.value)}
                 placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : "Rechercher"}
-                className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
+                className="h-10 w-full rounded-full bg-surface pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
               {search && (
                 <button
@@ -142,7 +151,7 @@ export default function AppLayout({
                 title={label}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex w-20 cursor-pointer items-center justify-center hover:bg-[#f0f3ee] xl:w-24 ${active ? "text-lime" : "text-ink-soft"}`}
+                className={`relative flex w-20 cursor-pointer items-center justify-center hover:bg-surface xl:w-24 ${active ? "text-lime" : "text-ink-soft"}`}
               >
                 <Icon className="h-7 w-7" aria-hidden="true" />
                 {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
@@ -155,7 +164,7 @@ export default function AppLayout({
               type="button"
               onClick={() => setSearchOpen(true)}
               aria-label={search ? `Rechercher, recherche en cours : ${search}` : "Rechercher"}
-              className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-[#f0f3ee] text-ink hover:bg-line sm:hidden"
+              className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink hover:bg-line sm:hidden"
             >
               <Search className="h-5 w-5" aria-hidden="true" />
               {search && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-lime ring-2 ring-white" aria-hidden="true" />}
@@ -165,7 +174,7 @@ export default function AppLayout({
               onClick={() => onTab("notifications")}
               aria-label={alertBadge > 0 ? `Notifications, ${alertBadge} non lues` : "Notifications"}
               aria-current={tab === "notifications" && !section ? "page" : undefined}
-              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-[#f0f3ee]"}`}
+              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${tab === "notifications" && !section ? "bg-white ring-2 ring-lime" : "bg-surface"}`}
             >
               <Bell className="h-5 w-5" aria-hidden="true" />
               {alertBadge > 0 && (
@@ -189,11 +198,29 @@ export default function AppLayout({
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
-                  <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon profil</a>
-                  <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes photos</a>
-                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mes messages</a>
-                  <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">Mon abonnement</a>
-                  <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-[#f0f3ee]">
+                  <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
+                  <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes photos</a>
+                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
+                  <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon abonnement</a>
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      toggleTheme();
+                    }}
+                    aria-pressed={theme === "dark"}
+                    className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"
+                  >
+                    <span className="flex items-center gap-2">
+                      {theme === "dark" ? <Moon className="h-4 w-4 text-lime" aria-hidden="true" /> : <Sun className="h-4 w-4 text-lime" aria-hidden="true" />}
+                      Mode sombre
+                    </span>
+                    <span className={`inline-flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors ${theme === "dark" ? "bg-lime" : "bg-line"}`}>
+                      <span className={`h-4 w-4 rounded-full bg-[#ffffff] shadow transition-transform ${theme === "dark" ? "translate-x-4" : "translate-x-0"}`} />
+                    </span>
+                  </button>
+                  <div className="my-1 border-t border-line" />
+                  <button type="button" onClick={onLogout} className="flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">
                     <LogOut className="h-4 w-4" aria-hidden="true" /> Se déconnecter
                   </button>
                 </div>
@@ -218,7 +245,7 @@ export default function AppLayout({
                   }
                 }}
                 placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : section === "projets" ? "Rechercher un projet" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
-                className="h-10 w-full rounded-full bg-[#f0f3ee] pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
+                className="h-10 w-full rounded-full bg-surface pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
             </label>
             <button

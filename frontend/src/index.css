@@ -17,9 +17,30 @@
   --color-line: #e7ece3; /* bordures/séparateurs */
   --color-dark: #26362a; /* fond sombre du hero (voile sur la photo) */
   --color-darker: #16211a; /* fond très sombre — alterné avec le blanc entre sections */
+  --color-surface: #f0f3ee; /* fond de surface discret (survols, champs de saisie, pastilles inactives) —
+    remplace les #f0f3ee/#f7f9f5 recopiés en dur dans l'espace connecté avant le 05/10/2026 */
 
   --font-head: "Fraunces", serif;
   --font-sans: "Source Sans 3", system-ui, sans-serif;
+}
+
+/* Mode sombre (05/10/2026) : scope volontairement limité à l'espace connecté — la classe .dark est posée sur
+   le conteneur racine d'AppLayout (lib/theme.ts), jamais sur <html>, pour que la page publique (hors scope,
+   "on améliorera plus tard") reste toujours en clair quel que soit le réglage de l'utilisateur. `dark:` répond
+   donc à un ancêtre .dark, pas à prefers-color-scheme directement (AppLayout choisit lui-même l'état initial
+   d'après ce média, puis le mémorise). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+.dark {
+  --color-ink: #e9efe4;
+  --color-ink-soft: #9fac96;
+  --color-lime: #8fcf52;
+  --color-lime-2: #a8dd72;
+  --color-lime-deep: #bfe986;
+  --color-line: #2c3a2f;
+  --color-surface: #202b23;
+  --color-white: #182019; /* bg-white/text-white/border-white redeviennent sombres sans toucher chaque fichier */
+  --color-black: #e9efe4;
 }
 
 body {

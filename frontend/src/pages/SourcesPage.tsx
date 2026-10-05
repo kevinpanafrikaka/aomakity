@@ -20,7 +20,7 @@ const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 function Shell({ children }: { children: React.ReactNode }) {
   if (useEmbedded()) return <div className="pb-6">{children}</div>;
   return (
-    <div className="min-h-screen bg-[#f7f9f5]">
+    <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
           <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
@@ -370,7 +370,7 @@ export function SourceDetailPage() {
             <span className="inline-flex items-center gap-1"><DownloadsIcon className="h-3.5 w-3.5" /> <strong className="text-ink">{source.total_downloads >= MIN_COUNT_DISPLAY ? source.total_downloads : "–"}</strong> téléchargements</span>
           </p>
         </div>
-        <div ref={listRef} className="scroll-mt-16 rounded-b-xl border-t border-line bg-[#f7f9f5] px-4 py-3 sm:px-5">
+        <div ref={listRef} className="scroll-mt-16 rounded-b-xl border-t border-line bg-surface px-4 py-3 sm:px-5">
           <h2 className="font-head text-lg font-bold text-ink" aria-live="polite">
             {!(loading && tenders.length === 0) && <span className="mr-1.5 text-[#4f7a22]">{total}</span>}
             {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
