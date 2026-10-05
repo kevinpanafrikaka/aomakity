@@ -195,6 +195,25 @@ function extractLotTableAwards(text: string): LotAward[] {
   return [...byLot.values()];
 }
 
+// Troisième modèle d'avis multi-lots (06/10/2026) : un PV où chaque lot a sa propre phrase « Nom et adresse de
+// l'attributaire provisoire du lot N : <nom>, ... Montant de l'offre retenue : (<montant> GNF/TTC) » — le plus
+// propre des trois modèles (texte natif du PDF, pas de table scannée), donc le plus fiable. Tolère deux fautes
+// d'OCR vues en pratique : « attrilbutaire » (lettre en trop) et « l0t5 » (zéro pour la lettre O).
+function extractLotProvisoireAwards(text: string): LotAward[] {
+  const re =
+    /attr\w*butaire\s+provisoire\s+du\s+l[o0]t\s*(\d+)\s*:\s*([^,\n]{2,80})[\s\S]{0,300}?montant\s+de\s+l['’]offre\s+retenue?\s*:?\s*\(\s*([\d][\d\s]{2,}\d)/gi;
+  const byLot = new Map<string, LotAward>();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const lot = m[1]!;
+    const winner = (m[2] ?? "").trim();
+    const amount = Number((m[3] ?? "").replace(/\s+/g, ""));
+    if (winner.length < 2 || /\d/.test(winner) || !Number.isFinite(amount) || amount <= 0) continue;
+    if (!byLot.has(lot)) byLot.set(lot, { lot, winner, amount, currency: "GNF" });
+  }
+  return [...byLot.values()];
+}
+
 async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[], text: string, row: NoticeRow): Promise<void> {
   const original = await findOriginalTender(env, row.title, row.reference, row.buyer, id);
   for (const lot of lots) {
@@ -214,7 +233,8 @@ async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[],
 
 async function handleAttribution(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
   const letterLots = extractLotAwards(text);
-  const lots = letterLots.length >= 2 ? letterLots : extractLotTableAwards(text);
+  const provisoireLots = letterLots.length >= 2 ? letterLots : extractLotProvisoireAwards(text);
+  const lots = provisoireLots.length >= 2 ? provisoireLots : extractLotTableAwards(text);
   if (lots.length >= 2) {
     await handleMultiLotAttribution(env, id, lots, text, row);
     return;

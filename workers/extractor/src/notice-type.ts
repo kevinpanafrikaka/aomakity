@@ -7,8 +7,11 @@ export type NoticeType = "opportunity" | "attribution" | "plan" | "rectificatif"
 const RULES: Array<{ type: Exclude<NoticeType, "opportunity">; pattern: RegExp }> = [
   { type: "plan", pattern: /plan\s+de\s+passation|plan\s+pr[ée]visionnel|plan\s+annuel|\bPPM\b|avis\s+g[ée]n[ée]ral(?:e)?\s+de\s+passation/i },
   {
+    // attribu(?!taire) : « attributaire » seul (ex. « contrat cadre pluri attributaire ») ne suffit pas — ça décrit
+    // un mécanisme d'un vrai appel d'offres, pas un avis d'attribution (06/10/2026, 2 faux positifs trouvés : des
+    // avis « Avis d'Appel d'Offres... pluri attributaire » classés attribution à cause du seul mot « attributaire »).
     type: "attribution",
-    pattern: /attribu|r[ée]sultats?\b|proc[èe]s[-\s]verbal|\bPV\b|adjudicat|notification\s+d['’]accord/i,
+    pattern: /attribu(?!taire)|r[ée]sultats?\b|proc[èe]s[-\s]verbal|\bPV\b|adjudicat|notification\s+d['’]accord/i,
   },
   {
     type: "rectificatif",
