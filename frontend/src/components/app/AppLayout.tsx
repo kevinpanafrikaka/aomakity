@@ -269,19 +269,6 @@ export default function AppLayout({
       <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
         <nav aria-label="Raccourcis" className="hidden lg:block">
           <ul className="sticky top-[72px] space-y-1 xl:w-[260px]">
-            <li>
-              <a href="/app/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{sidebarAvatar("h-9 w-9")}</span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[15px] font-bold text-ink">
-                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
-                  </span>
-                  <span className="flex items-center gap-1.5 text-xs font-semibold capitalize text-ink-soft">
-                    {me.plan === "entreprise" && me.companyName && me.firstName ? `${me.firstName} · ` : ""}Forfait {me.plan}
-                  </span>
-                </span>
-              </a>
-            </li>
             {[
               { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
               { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
@@ -297,6 +284,31 @@ export default function AppLayout({
                 </button>
               </li>
             ))}
+
+            {/* Carte compte, en bas de la colonne (05/10/2026, demande de Kevin) : repère discret façon
+                sélecteur de compte (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — séparée
+                par un filet, badge de forfait en pastille lime. */}
+            <li className="mt-4 border-t border-line pt-4">
+              <a
+                href="/app/profil"
+                className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 transition-colors hover:border-lime/50"
+              >
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+                  {sidebarAvatar("h-10 w-10")}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-bold text-ink">
+                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                  </span>
+                  {me.plan === "entreprise" && me.companyName && me.firstName && (
+                    <span className="block truncate text-xs text-ink-soft">{me.firstName}</span>
+                  )}
+                </span>
+                <span className="shrink-0 rounded-full bg-lime/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-lime-deep">
+                  {me.plan}
+                </span>
+              </a>
+            </li>
           </ul>
         </nav>
 
