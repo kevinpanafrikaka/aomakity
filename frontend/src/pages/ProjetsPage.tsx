@@ -22,11 +22,11 @@ export function projectPhase(start: string | null, end: string | null, now = Dat
   const e = end ? Date.parse(end) : NaN;
   if (!Number.isFinite(s) || !Number.isFinite(e) || e <= s) return null;
   const pct = Math.max(0, Math.min(100, ((now - s) / (e - s)) * 100));
-  if (now < s) return { pct: 0, label: "À venir", hint: "Marchés d'études et de préparation à prévoir", tone: "bg-[#e8f0fb] text-[#2a5db0]" };
-  if (now > e) return { pct: 100, label: "Terminé", hint: "Plus de nouveaux marchés attendus", tone: "bg-[#eceeea] text-ink-soft" };
-  if (pct < 15) return { pct, label: "Démarrage", hint: "Études, équipements, assistance technique", tone: "bg-lime/25 text-[#3f6a18]" };
-  if (pct < 85) return { pct, label: "En déploiement", hint: "Travaux, fournitures, prestations", tone: "bg-lime/20 text-[#4f7a22]" };
-  return { pct, label: "Fin de projet", hint: "Évaluations, audits, clôture", tone: "bg-[#fdf1dc] text-[#a35f00]" };
+  if (now < s) return { pct: 0, label: "À venir", hint: "Marchés d'études et de préparation à prévoir", tone: "bg-[#e8f0fb] text-[#2a5db0] dark:bg-blue-950 dark:text-blue-300" };
+  if (now > e) return { pct: 100, label: "Terminé", hint: "Plus de nouveaux marchés attendus", tone: "bg-surface text-ink-soft" };
+  if (pct < 15) return { pct, label: "Démarrage", hint: "Études, équipements, assistance technique", tone: "bg-lime/25 text-lime-deep" };
+  if (pct < 85) return { pct, label: "En déploiement", hint: "Travaux, fournitures, prestations", tone: "bg-lime/20 text-lime-deep" };
+  return { pct, label: "Fin de projet", hint: "Évaluations, audits, clôture", tone: "bg-[#fdf1dc] text-[#a35f00] dark:bg-amber-950 dark:text-amber-300" };
 }
 
 const MONTH_YEAR = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric" });
@@ -62,7 +62,7 @@ function ProjectCard({ project }: { project: DevProject }) {
       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded-full bg-ink px-2.5 py-1 text-white">{project.publisher}</span>
         {project.sector && <span className="rounded-full bg-surface px-2.5 py-1 text-ink-soft">{project.sector}</span>}
-        <span className={`rounded-full px-2.5 py-1 ${phase?.tone ?? "bg-lime/20 text-[#4f7a22]"}`}>{phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}</span>
+        <span className={`rounded-full px-2.5 py-1 ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>{phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}</span>
       </div>
       <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{shownTitle}</h3>
       {shownDescription && (
@@ -169,7 +169,7 @@ export default function ProjetsPage({ query }: { query?: string }) {
                       type="button"
                       onClick={() => setSector(active ? "" : sec.name)}
                       aria-pressed={active}
-                      className={`group grid min-h-9 w-full cursor-pointer grid-cols-[minmax(0,8.5rem)_1fr_2rem] items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm sm:grid-cols-[15rem_1fr_2.5rem] ${active ? "bg-lime/15" : "hover:bg-[#f4f7f0]"}`}
+                      className={`group grid min-h-9 w-full cursor-pointer grid-cols-[minmax(0,8.5rem)_1fr_2rem] items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm sm:grid-cols-[15rem_1fr_2.5rem] ${active ? "bg-lime/15" : "hover:bg-surface"}`}
                     >
                       <span className={`leading-tight ${active ? "font-bold text-ink" : "text-ink-soft group-hover:text-ink"}`}>{sec.name}</span>
                       <span className="h-2.5 rounded-full bg-[#e8ece4]">

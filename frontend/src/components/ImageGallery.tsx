@@ -27,7 +27,7 @@ export default function ImageGallery({ tenderId, count, title }: { tenderId: str
         type="button"
         onClick={() => setOpen(true)}
         aria-label={`Voir les ${count} page${count > 1 ? "s" : ""} de l'annonce`}
-        className="relative mt-3 block w-full cursor-zoom-in overflow-hidden rounded-lg border border-line bg-[#f3f6ef]"
+        className="relative mt-3 block w-full cursor-zoom-in overflow-hidden rounded-lg border border-line bg-surface"
       >
         <img src={imageUrl(tenderId, 1)} alt={`Première page de l'annonce : ${title}`} loading="lazy" className="h-60 w-full object-cover object-top sm:h-72" />
         <span className="absolute bottom-2 right-2 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-2.5 py-1 text-xs font-bold text-white">

@@ -252,7 +252,7 @@ export default function NotificationsPanel({
                         <button
                           type="button"
                           onClick={() => void open(item)}
-                          className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0]"}`}
+                          className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0] dark:bg-lime/10"}`}
                         >
                           {avatar ? (
                             <span className="mt-0.5 shrink-0">
@@ -266,7 +266,7 @@ export default function NotificationsPanel({
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                               <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : "AOMakity"}</span>
-                              {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
+                              {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
                             </span>
                             <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
                             {item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
@@ -294,7 +294,7 @@ export default function NotificationsPanel({
           <LoaderCircle className="h-7 w-7 animate-spin text-lime" aria-label="Chargement" />
         </div>
       )}
-      {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
+      {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
       {items?.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>

@@ -344,7 +344,7 @@ export function SourceDetailPage() {
             <>
               <p className={`text-[15px] leading-relaxed text-ink-soft ${moreAbout ? "" : "line-clamp-3"}`}>{source.description}</p>
               {source.description.length > 180 && (
-                <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-[#4f7a22] hover:underline">
+                <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-lime-deep hover:underline">
                   {moreAbout ? "Voir moins" : "… Voir plus"}
                 </button>
               )}
@@ -358,7 +358,7 @@ export function SourceDetailPage() {
             { v: source.closed_count ?? "–", l: source.closed_count === 1 ? "clôturé" : "clôturés", accent: false },
           ].map((x) => (
             <div key={x.l} className="px-2 py-3 text-center">
-              <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-[#4f7a22]" : "text-ink"}`}>{x.v}</p>
+              <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-lime-deep" : "text-ink"}`}>{x.v}</p>
               <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{x.l}</p>
             </div>
           ))}
@@ -372,7 +372,7 @@ export function SourceDetailPage() {
         </div>
         <div ref={listRef} className="scroll-mt-16 rounded-b-xl border-t border-line bg-surface px-4 py-3 sm:px-5">
           <h2 className="font-head text-lg font-bold text-ink" aria-live="polite">
-            {!(loading && tenders.length === 0) && <span className="mr-1.5 text-[#4f7a22]">{total}</span>}
+            {!(loading && tenders.length === 0) && <span className="mr-1.5 text-lime-deep">{total}</span>}
             {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
           </h2>
           <div className="mt-2">

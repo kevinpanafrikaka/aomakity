@@ -84,7 +84,7 @@ function ReportBox({ id }: { id: string }) {
     setMessage(result.message ?? "");
   }
 
-  if (state === "done") return <p className="mt-2 text-sm font-semibold text-[#4f7a22]">Merci, nous vérifions cette information.</p>;
+  if (state === "done") return <p className="mt-2 text-sm font-semibold text-lime-deep">Merci, nous vérifions cette information.</p>;
   return (
     <div className="mt-2">
       {!open ? (

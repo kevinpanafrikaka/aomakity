@@ -33,7 +33,7 @@ export default function WorldHeader({ active, compact = false, children }: { act
   return (
     <section className={`mb-4 rounded-xl border border-line p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5 ${active === "accueil" ? "bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white dark:from-[#1b2a1a] dark:via-darker dark:to-darker" : "bg-white"}`}>
       <div className="flex items-center gap-3">
-        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime/15 text-[#4f7a22]">
+        <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
           <Globe className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0">

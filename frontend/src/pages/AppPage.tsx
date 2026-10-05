@@ -594,7 +594,7 @@ export default function AppPage() {
       {tab === "pour-toi" && !query && sharedTender !== undefined && (
         <div className="mt-3">
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <p className="text-sm font-bold text-[#4f7a22]">Appel d'offres partagé avec toi</p>
+            <p className="text-sm font-bold text-lime-deep">Appel d'offres partagé avec toi</p>
             <button type="button" onClick={() => setSharedTender(undefined)} className="cursor-pointer text-sm font-semibold text-ink-soft hover:text-ink">
               Masquer
             </button>
@@ -683,7 +683,7 @@ export default function AppPage() {
       )}
 
       {error && (
-        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">
           {error}{" "}
           <button type="button" onClick={() => void load(page, tenders.length === 0)} className="cursor-pointer font-semibold underline">
             Réessayer

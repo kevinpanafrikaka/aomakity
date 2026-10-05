@@ -57,7 +57,7 @@ export function PushPrompt() {
   }
 
   return (
-    <section className="mt-3 flex items-start gap-3 rounded-xl border border-lime/40 bg-[#f6faf0] p-4">
+    <section className="mt-3 flex items-start gap-3 rounded-xl border border-lime/40 bg-[#f6faf0] p-4 dark:bg-lime/10">
       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lime">
         {state === "off" ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Smartphone className="h-5 w-5" aria-hidden="true" />}
       </span>

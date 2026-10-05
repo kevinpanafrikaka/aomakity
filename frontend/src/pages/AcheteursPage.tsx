@@ -204,7 +204,7 @@ function ReportBox({ slug }: { slug: string }) {
     setMessage(result.message ?? "");
   }
 
-  if (state === "done") return <p className="mt-3 text-sm font-semibold text-[#4f7a22]">Merci, nous vérifions cette information.</p>;
+  if (state === "done") return <p className="mt-3 text-sm font-semibold text-lime-deep">Merci, nous vérifions cette information.</p>;
   return (
     <div className="mt-3">
       {!open ? (
@@ -436,7 +436,7 @@ export function BuyerDetailPage() {
           <div className="px-4 pt-3 sm:px-5">
             <p className={`text-[15px] leading-relaxed text-ink-soft ${moreAbout ? "" : "line-clamp-3"}`}>{buyer.description}</p>
             {buyer.description.length > 180 && (
-              <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-[#4f7a22] hover:underline">
+              <button type="button" onClick={() => setMoreAbout((v) => !v)} className="mt-1 cursor-pointer text-sm font-bold text-lime-deep hover:underline">
                 {moreAbout ? "Voir moins" : "… Voir plus"}
               </button>
             )}
@@ -449,7 +449,7 @@ export function BuyerDetailPage() {
             { v: buyer.closed_count ?? "–", l: buyer.closed_count === 1 ? "clôturé" : "clôturés", accent: false },
           ].map((x) => (
             <div key={x.l} className="px-2 py-3 text-center">
-              <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-[#4f7a22]" : "text-ink"}`}>{x.v}</p>
+              <p className={`font-head text-3xl font-bold leading-none sm:text-4xl ${x.accent ? "text-lime-deep" : "text-ink"}`}>{x.v}</p>
               <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{x.l}</p>
             </div>
           ))}
@@ -487,7 +487,7 @@ export function BuyerDetailPage() {
                           onClick={() => toggleStat(key, x.label)}
                           aria-pressed={filters[key] === x.label}
                           className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                            filters[key] === x.label ? "bg-lime text-ink" : "bg-[#f3f6ef] text-ink-soft hover:bg-[#e8eddf]"
+                            filters[key] === x.label ? "bg-lime text-ink" : "bg-surface text-ink-soft hover:bg-line"
                           }`}
                         >
                           {x.label} · {x.n}
@@ -505,7 +505,7 @@ export function BuyerDetailPage() {
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Ses avis sont publiés par</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {relays.map((r) => (
-                <a key={r.slug} href={`/sources/${r.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f6ef] py-1 pl-1 pr-3 text-sm font-bold text-ink hover:underline">
+                <a key={r.slug} href={`/sources/${r.slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pl-1 pr-3 text-sm font-bold text-ink hover:underline">
                   <SourceAvatar source={r} size={24} />
                   {r.name}
                   {r.verified === 1 && <VerifiedBadge />}
@@ -552,7 +552,7 @@ export function BuyerDetailPage() {
 
         <div className="rounded-b-xl border-t border-line bg-surface px-4 py-3 sm:px-5">
           <h2 className="font-head text-lg font-bold text-ink" aria-live="polite">
-            {!(loading && tenders.length === 0) && <span className="mr-1.5 text-[#4f7a22]">{total}</span>}
+            {!(loading && tenders.length === 0) && <span className="mr-1.5 text-lime-deep">{total}</span>}
             {total === 1 ? "Appel d'offres disponible" : "Appels d'offres disponibles"}
           </h2>
           <div className="mt-2">

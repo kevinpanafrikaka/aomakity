@@ -492,7 +492,7 @@ export default function AlertesPage() {
             {message && (
               <p
                 role={message.kind === "error" ? "alert" : "status"}
-                className={`rounded-md border px-3 py-2 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-red-700" : "border-lime/40 bg-lime/10 text-ink"}`}
+                className={`rounded-md border px-3 py-2 text-sm ${message.kind === "error" ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300" : "border-lime/40 bg-lime/10 text-ink"}`}
               >
                 {message.text}
               </p>

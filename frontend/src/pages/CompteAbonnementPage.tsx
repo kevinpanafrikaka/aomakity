@@ -23,9 +23,9 @@ const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: typeof Check }> = {
-  success: { label: "Payé", className: "bg-lime/15 text-[#3e6b1a]", icon: Check },
+  success: { label: "Payé", className: "bg-lime/15 text-lime-deep", icon: Check },
   pending: { label: "En attente", className: "bg-line text-ink-soft", icon: Clock },
-  failed: { label: "Échoué", className: "bg-red-50 text-red-700", icon: X },
+  failed: { label: "Échoué", className: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300", icon: X },
 };
 
 export default function CompteAbonnementPage() {
@@ -109,7 +109,7 @@ export default function CompteAbonnementPage() {
         <h1 className="font-head text-3xl font-bold text-ink">Mon abonnement</h1>
 
         {error && (
-          <p role="alert" className="mt-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <p role="alert" className="mt-5 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">
             <CircleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             {error}
           </p>

@@ -26,7 +26,7 @@ function shortDate(value: string | null): string {
 
 function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-soft">
       <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
       {children}
     </span>
@@ -57,7 +57,7 @@ function DetailSections({ summary }: { summary: SummaryDetails }) {
   const sections = detailSections(summary);
   if (sections.length === 0) return null;
   return (
-    <div className="mt-3 space-y-3 rounded-lg bg-[#f7f9f4] px-3.5 py-3">
+    <div className="mt-3 space-y-3 rounded-lg bg-surface px-3.5 py-3">
       {sections.map(({ label, value }) => (
         <div key={label}>
           <h4 className="!font-sans text-[13px] font-bold uppercase tracking-wide text-ink-soft">{label}</h4>
@@ -156,7 +156,7 @@ function SimilarTenders({ tenderId }: { tenderId: string }) {
             <ul className="space-y-2">
               {items.map((item) => (
                 <li key={item.id}>
-                  <a href={`/ao/${item.id}`} className="block rounded-lg bg-[#f3f6ef] px-3 py-2 hover:bg-[#e9efe2]">
+                  <a href={`/ao/${item.id}`} className="block rounded-lg bg-surface px-3 py-2 hover:bg-line">
                     <span className="line-clamp-2 text-sm font-bold text-ink">{item.display_title || item.title}</span>
                     <span className="mt-0.5 block truncate text-xs text-ink-soft">
                       {[item.buyer, item.deadline_at ? `Limite : ${shortDate(item.deadline_at)}` : "Sans date limite"].filter(Boolean).join(" · ")}
@@ -262,7 +262,7 @@ export default function TenderItem({
           <p className="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-ink-soft">
             Aussi publié par
             {publishedBy.slice(0, 3).map((other) => (
-              <a key={other.slug} href={`/sources/${other.slug}`} className="inline-flex items-center gap-1 rounded-full bg-[#f3f6ef] py-0.5 pl-0.5 pr-2 font-bold text-ink hover:underline">
+              <a key={other.slug} href={`/sources/${other.slug}`} className="inline-flex items-center gap-1 rounded-full bg-surface py-0.5 pl-0.5 pr-2 font-bold text-ink hover:underline">
                 <SourceAvatar source={other} size={20} />
                 {other.name}
                 {other.verified === 1 && <VerifiedBadge />}
@@ -325,7 +325,7 @@ export default function TenderItem({
             <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
               {timeAgo(tender.published_at)}
               {(tender.is_new ?? isRecent(tender.published_at)) && (
-                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-[#4f7a22]">Nouveau</span>
+                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime-deep">Nouveau</span>
               )}
               {alsoSources.length > 0 && (
                 <>
