@@ -237,16 +237,29 @@ function extractLotAEntrepriseAwards(text: string): LotAward[] {
   return [...byLot.values()];
 }
 
+// Numéro officiel de l'appel d'offres (06/10/2026) : les 4 règles multi-lots sont purement par expression régulière
+// (pas d'appel IA) donc, contrairement au chemin à un seul gagnant, elles ne renseignaient ni « reference » ni
+// « sector » sur les lots qu'elles écrivent. Les PV DGCMP commencent presque tous par « Numéro de l'Appel d'Offres :
+// N°... » — à récupérer sans IA, comme le secteur (mots-clés du titre, `guessSector`, déjà utilisé pour les plans).
+function extractOfficialReference(text: string): string | null {
+  const m = /num[ée]ro\s+de\s+l['’]?\s*appel\s+d['’]?\s*offres?\s*:?\s*([^\n]{3,80})/i.exec(text);
+  if (!m) return null;
+  const ref = (m[1] ?? "").trim().replace(/[.,;]+$/, "");
+  return ref.length >= 3 ? ref.slice(0, 120) : null;
+}
+
 async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[], text: string, row: NoticeRow): Promise<void> {
   const original = await findOriginalTender(env, row.title, row.reference, row.buyer, id);
+  const reference = extractOfficialReference(text);
+  const sector = guessSector(row.title);
   for (const lot of lots) {
     const winner = appearsIn(lot.winner, text);
     if (!winner) continue;
     await env.DB.prepare(
-      `INSERT OR REPLACE INTO awards (notice_id, lot_label, tender_id, buyer, object, winner, amount, currency, provisional)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT OR REPLACE INTO awards (notice_id, lot_label, tender_id, buyer, object, winner, amount, currency, provisional, reference, sector)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(id, `Lot ${lot.lot}`, original, row.buyer, `${row.title} — Lot ${lot.lot}`, winner, lot.amount, lot.currency, /provisoire/i.test(text) ? 1 : 0)
+      .bind(id, `Lot ${lot.lot}`, original, row.buyer, `${row.title} — Lot ${lot.lot}`, winner, lot.amount, lot.currency, /provisoire/i.test(text) ? 1 : 0, reference, sector)
       .run();
     const firmId = await ensureFirm(env.DB, winner);
     await env.DB.prepare(`UPDATE awards SET firm_id = ? WHERE notice_id = ? AND lot_label = ?`).bind(firmId, id, `Lot ${lot.lot}`).run();
