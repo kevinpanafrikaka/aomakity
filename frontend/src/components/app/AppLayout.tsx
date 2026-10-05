@@ -79,14 +79,16 @@ export default function AppLayout({
     `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
 
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
-  // Free et Pro : la photo de l'utilisateur ; Entreprise : le logo de l'entreprise (repli sur la photo, puis l'initiale).
-  const avatar = (size: string) =>
+  // La photo personnelle de l'utilisateur, jamais le logo de l'entreprise — utilisée dans la barre du haut
+  // (05/10/2026, demande de Kevin : navbar = photo perso, colonne de gauche = logo de l'entreprise, pas les deux).
+  const personalAvatar = (size: string) =>
+    me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
+  // Colonne de gauche : Entreprise affiche le logo de l'entreprise (repli sur la photo, puis l'initiale) ; Free et Pro la photo.
+  const sidebarAvatar = (size: string) =>
     me.plan === "entreprise" && me.companyLogoUrl ? (
       <img src={me.companyLogoUrl} alt="" className={`${size} rounded-full bg-white object-contain`} />
-    ) : me.avatarUrl ? (
-      <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} />
     ) : (
-      <span aria-hidden="true">{initial}</span>
+      personalAvatar(size)
     );
 
   // Les liens vers les pages de l'espace (dans le fil, les fiches, la colonne de droite...) se chargent dans la colonne
@@ -194,7 +196,7 @@ export default function AppLayout({
                 aria-expanded={menuOpen}
                 className="inline-flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-darker font-bold text-white"
               >
-                {avatar("h-10 w-10")}
+                {personalAvatar("h-10 w-10")}
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
@@ -269,7 +271,7 @@ export default function AppLayout({
           <ul className="sticky top-[72px] space-y-1 xl:w-[260px]">
             <li>
               <a href="/app/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
-                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{avatar("h-9 w-9")}</span>
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{sidebarAvatar("h-9 w-9")}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-bold text-ink">
                     {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
