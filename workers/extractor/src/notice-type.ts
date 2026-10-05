@@ -5,7 +5,7 @@
 export type NoticeType = "opportunity" | "attribution" | "plan" | "rectificatif" | "info";
 
 const RULES: Array<{ type: Exclude<NoticeType, "opportunity">; pattern: RegExp }> = [
-  { type: "plan", pattern: /plan\s+de\s+passation|plan\s+pr[ée]visionnel|plan\s+annuel|\bPPM\b/i },
+  { type: "plan", pattern: /plan\s+de\s+passation|plan\s+pr[ée]visionnel|plan\s+annuel|\bPPM\b|avis\s+g[ée]n[ée]ral(?:e)?\s+de\s+passation/i },
   {
     type: "attribution",
     pattern: /attribu|r[ée]sultats?\b|proc[èe]s[-\s]verbal|\bPV\b|adjudicat/i,
