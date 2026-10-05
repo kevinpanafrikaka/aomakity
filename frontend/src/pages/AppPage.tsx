@@ -403,13 +403,7 @@ export default function AppPage() {
       }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
-      right={
-        <RightRail
-          me={me}
-          sources={sources}
-          onFollowed={(slug) => setSources((all) => all.map((s) => (s.slug === slug ? { ...s, following: true } : s)))}
-        />
-      }
+      right={<RightRail me={me} />}
     >
       {section ? (
         <EmbeddedProvider>
