@@ -318,7 +318,7 @@ export default function AppLayout({
 
         <aside className="hidden xl:block" aria-label="Suggestions">
           {/* Même isolement de défilement que la colonne de gauche (05/10/2026, demande de Kevin). */}
-          <div className="sticky top-[72px] max-h-[calc(100vh-88px)] w-full max-w-[340px] space-y-4 overflow-y-auto">{right}</div>
+          <div className="no-scrollbar sticky top-[72px] max-h-[calc(100vh-88px)] w-full max-w-[340px] space-y-4 overflow-y-auto">{right}</div>
         </aside>
       </div>
 
