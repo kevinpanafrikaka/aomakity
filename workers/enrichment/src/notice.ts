@@ -214,6 +214,26 @@ function extractLotProvisoireAwards(text: string): LotAward[] {
   return [...byLot.values()];
 }
 
+// Quatrième modèle d'avis multi-lots (06/10/2026, src_dgcmp_12268, FADES terrains de sports 16 lots) : le corps du
+// PV lui-même, texte natif (pas de table scannée) : « Lot N : à l'entreprise <nom> pour un montant toutes taxes
+// comprises de ... francs guinéens (<montant> GNF/TTC) pour un délai d'exécution de ... ». Le rejet du filtre
+// winner ne regarde que 2 chiffres consécutifs et plus : un vrai nom d'entreprise peut commencer par un chiffre
+// (ex. « 2S CORPORATION VISION SARL »), seule une suite de chiffres (fragment de tableau mal découpé) est rejetée.
+function extractLotAEntrepriseAwards(text: string): LotAward[] {
+  const re =
+    /lot\s*(\d+)\s*:\s*[àa]\s*l['’]entre\w*ise\s+([^\n,]{2,80}?)\s+pour[\s\S]{0,250}?\(\s*([\d][\d\s]{2,13}\d)\s*gnf/gi;
+  const byLot = new Map<string, LotAward>();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const lot = m[1]!;
+    const winner = (m[2] ?? "").trim();
+    const amount = Number((m[3] ?? "").replace(/\s+/g, ""));
+    if (winner.length < 2 || /\d{2,}/.test(winner) || !Number.isFinite(amount) || amount <= 0) continue;
+    if (!byLot.has(lot)) byLot.set(lot, { lot, winner, amount, currency: "GNF" });
+  }
+  return [...byLot.values()];
+}
+
 async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[], text: string, row: NoticeRow): Promise<void> {
   const original = await findOriginalTender(env, row.title, row.reference, row.buyer, id);
   for (const lot of lots) {
@@ -234,7 +254,8 @@ async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[],
 async function handleAttribution(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
   const letterLots = extractLotAwards(text);
   const provisoireLots = letterLots.length >= 2 ? letterLots : extractLotProvisoireAwards(text);
-  const lots = provisoireLots.length >= 2 ? provisoireLots : extractLotTableAwards(text);
+  const aEntrepriseLots = provisoireLots.length >= 2 ? provisoireLots : extractLotAEntrepriseAwards(text);
+  const lots = aEntrepriseLots.length >= 2 ? aEntrepriseLots : extractLotTableAwards(text);
   if (lots.length >= 2) {
     await handleMultiLotAttribution(env, id, lots, text, row);
     return;
