@@ -2,6 +2,7 @@ export interface Env {
   DB: D1Database;
   ADMIN_ALERT_WEBHOOK?: string;
   DB_AI: D1Database;
+  DB_TENDERS: D1Database; // lecture seule (05/10/2026) : rapport quotidien des AO sans date limite / sans résumé
   NOTIFICATION: Fetcher;
   ADMIN_ALERT_SECRET?: string; // secret partagé avec le worker notification
   EVOLUTION_API_URL: string;

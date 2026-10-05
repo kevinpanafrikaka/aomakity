@@ -13,12 +13,19 @@ binding = "DB_AI"
 database_name = "db-ai"
 database_id = "860eda89-9ec3-44d8-bd41-b532c49baadd"
 
+# Lecture de tenders (db-tenders) pour le rapport quotidien des AO sans date limite / sans résumé (05/10/2026, lecture seule).
+[[d1_databases]]
+binding = "DB_TENDERS"
+database_name = "db-tenders"
+database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
+
 [[services]]
 binding = "NOTIFICATION"
 service = "notification"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# */5 : contrôles de santé habituels. 0 8 * * * : rapport quotidien des AO sans date limite / sans résumé (05/10/2026).
+crons = ["*/5 * * * *", "0 8 * * *"]
 
 [observability]
 enabled = true

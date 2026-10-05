@@ -2,6 +2,7 @@ import type { Env } from "./types";
 import { getHealth, getEvents, getStats } from "./routes";
 import { runHealthChecks } from "./health-check";
 import { handleTailEvents } from "./tail-handler";
+import { checkTenderHealth } from "./tender-health";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -14,7 +15,11 @@ export default {
     return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
   },
 
-  async scheduled(_event: ScheduledEvent, env: Env): Promise<void> {
+  async scheduled(event: ScheduledEvent, env: Env): Promise<void> {
+    if (event.cron === "0 8 * * *") {
+      await checkTenderHealth(env);
+      return;
+    }
     await runHealthChecks(env);
   },
 
