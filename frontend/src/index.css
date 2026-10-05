@@ -139,12 +139,3 @@ h3 {
     animation: none;
   }
 }
-
-/* Colonne de droite de l'accueil (05/10/2026, demande de Kevin) : défilement propre à la colonne, mais sans
-   barre visible — elle reste utilisable à la molette/au trackpad, juste sans le rail gris. */
-.no-scrollbar {
-  scrollbar-width: none;
-}
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
-}
