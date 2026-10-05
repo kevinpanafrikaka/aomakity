@@ -236,15 +236,15 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
           const date = dateFmt(a.awarded_at ?? a.published_at);
           const single = a.lots.length === 1 ? a.lots[0] : null;
           return (
-            <li key={a.notice_id} className="rounded-xl border border-line bg-white p-4">
+            <li key={a.notice_id} className="min-w-0 rounded-xl border border-line bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
                 {a.provisional ? "Attribution provisoire" : "Attribution"}
                 {date ? ` · ${date}` : ""}
               </p>
               <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
-              <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              <dl className="mt-3 grid min-w-0 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 {single && (
-                  <div>
+                  <div className="min-w-0">
                     <dt className="inline text-ink-soft">Gagnant : </dt>
                     <dd className="inline font-semibold text-ink">
                       {single.firm_slug ? (
@@ -257,11 +257,11 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
                     </dd>
                   </div>
                 )}
-                {a.buyer && <div><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
+                {a.buyer && <div className="min-w-0"><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
                 {single && formatAmount(single.amount, single.currency) && (
-                  <div><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{formatAmount(single.amount, single.currency)}</dd></div>
+                  <div className="min-w-0"><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{formatAmount(single.amount, single.currency)}</dd></div>
                 )}
-                {a.sector && <div><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
+                {a.sector && <div className="min-w-0"><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
               </dl>
               {!single && (
                 <div className="mt-3 border-t border-line pt-3">
@@ -271,7 +271,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
                       const lotAmount = formatAmount(lot.amount, lot.currency);
                       return (
                         <li key={lot.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-                          <span>
+                          <span className="min-w-0 break-words">
                             {lot.lot_label && <span className="text-ink-soft">{lot.lot_label} · </span>}
                             {lot.firm_slug ? (
                               <a href={`/entreprises/${lot.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
