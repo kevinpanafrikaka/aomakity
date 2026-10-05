@@ -77,7 +77,8 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     `SELECT a.id, a.notice_id, a.buyer, a.object, a.winner, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id,
             NULLIF(a.lot_label, '') AS lot_label,
             t.title AS notice_title, t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
-            (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug
+            (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug,
+            (SELECT f.name FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_name
      FROM awards a JOIN tenders t ON t.id = a.notice_id
      WHERE a.notice_id IN (${placeholders}) AND a.winner IS NOT NULL AND a.duplicate_of IS NULL
      ORDER BY a.id ASC`
@@ -86,7 +87,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     .all<{
       id: number; notice_id: string; buyer: string | null; object: string; winner: string; amount: number | null; currency: string | null;
       awarded_at: string | null; provisional: number; sector: string | null; tender_id: string | null; lot_label: string | null;
-      notice_title: string; source_url: string | null; source: string; published_at: string | null; firm_slug: string | null;
+      notice_title: string; source_url: string | null; source: string; published_at: string | null; firm_slug: string | null; firm_name: string | null;
     }>();
 
   const byNotice = new Map<string, (typeof lotRows.results)[number][]>();
@@ -115,7 +116,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
         lots: lots.map((l) => ({
           id: l.id,
           lot_label: l.lot_label,
-          winner: l.winner,
+          winner: l.firm_name ?? l.winner,
           firm_slug: l.firm_slug,
           amount: l.amount,
           currency: l.currency,
