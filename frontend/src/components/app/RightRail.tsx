@@ -45,7 +45,8 @@ export default function RightRail({ me }: { me: MyProfile }) {
 
   return (
     <>
-      <div className="flex gap-1 rounded-xl border border-line bg-white p-1" role="group" aria-label="Colonne de droite">
+      {/* h-11 : même hauteur que les boutons de raccourcis de la 1ère colonne (min-h-11), demande de Kevin. */}
+      <div className="flex h-11 gap-1 rounded-xl border border-line bg-white p-1" role="group" aria-label="Colonne de droite">
         {VIEWS.map(({ value, label }) => {
           const active = view === value;
           return (
@@ -54,7 +55,7 @@ export default function RightRail({ me }: { me: MyProfile }) {
               type="button"
               onClick={() => setView(value)}
               aria-pressed={active}
-              className={`flex-1 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`flex-1 cursor-pointer whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition-colors ${
                 active ? "bg-lime/15 text-lime-deep" : "text-ink-soft hover:text-ink"
               }`}
             >
