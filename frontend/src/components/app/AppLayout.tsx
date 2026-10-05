@@ -268,47 +268,44 @@ export default function AppLayout({
 
       <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
         <nav aria-label="Raccourcis" className="hidden lg:block">
-          <ul className="sticky top-[72px] space-y-1 xl:w-[260px]">
-            {[
-              { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-              { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
-              { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-              { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-              { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-              { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-              { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
-            ].map(({ key, label, Icon, active, onClick }) => (
-              <li key={key}>
-                <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                  <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
-                </button>
-              </li>
-            ))}
+          <div className="sticky top-[72px] flex h-[calc(100vh-88px)] flex-col xl:w-[260px]">
+            <ul className="space-y-1">
+              {[
+                { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+                { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+                { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
+                { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
+                { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+                { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
+                { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
+              ].map(({ key, label, Icon, active, onClick }) => (
+                <li key={key}>
+                  <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                    <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
+                  </button>
+                </li>
+              ))}
+            </ul>
 
-            {/* Carte compte, en bas de la colonne (05/10/2026, demande de Kevin) : repère discret façon
-                sélecteur de compte (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — séparée
-                par un filet, badge de forfait en pastille lime. */}
-            <li className="mt-4 border-t border-line pt-4">
-              <a href="/app/profil" className="flex items-center gap-3 rounded-xl bg-surface p-2.5 transition-colors hover:bg-lime/10">
-                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
-                  {sidebarAvatar("h-10 w-10")}
+            {/* Carte compte (05/10/2026, demande de Kevin) : repère discret façon sélecteur de compte
+                (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — mt-auto la pousse au plus
+                bas de la colonne, séparée des raccourcis par un filet. */}
+            <a href="/app/profil" className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+                {sidebarAvatar("h-10 w-10")}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-bold text-ink">
+                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-bold text-ink">
-                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                {me.plan === "entreprise" && me.companyName && me.firstName && (
+                  <span className="block truncate text-xs text-ink-soft">
+                    {me.firstName} · <span className="capitalize">{me.plan}</span>
                   </span>
-                  {me.plan === "entreprise" && me.companyName && me.firstName && (
-                    <span className="block truncate text-xs text-ink-soft">
-                      <span className="capitalize">{me.plan}</span> · {me.firstName}
-                    </span>
-                  )}
-                </span>
-                <span className="shrink-0 rounded-full bg-lime/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-lime-deep">
-                  {me.plan}
-                </span>
-              </a>
-            </li>
-          </ul>
+                )}
+              </span>
+            </a>
+          </div>
         </nav>
 
         <main className="min-w-0">{children}</main>
