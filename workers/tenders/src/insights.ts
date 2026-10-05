@@ -14,6 +14,8 @@ function likeParam(url: URL): string | null {
 }
 
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
+// Regroupés par avis (06/10/2026) : un avis à plusieurs lots (lot_label) est un seul marché avec plusieurs
+// gagnants, pas N cartes identiques — la pagination compte des avis, pas des lignes de la table awards.
 export async function listAwards(env: Env, url: URL): Promise<Response> {
   const { page: p, offset } = page(url);
   const conditions = ["a.winner IS NOT NULL", "a.duplicate_of IS NULL"];
@@ -29,20 +31,79 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     bindings.push(sector);
   }
   const where = conditions.join(" AND ");
-  const [rows, count] = await Promise.all([
+
+  const [noticeIds, count] = await Promise.all([
     env.DB.prepare(
-      `SELECT a.id, a.buyer, a.object, a.winner, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id,
-              NULLIF(a.lot_label, '') AS lot_label,
-              t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
-              (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug
+      `SELECT a.notice_id AS notice_id, MAX(COALESCE(a.awarded_at, t.published_at)) AS sort_date
        FROM awards a JOIN tenders t ON t.id = a.notice_id
-       WHERE ${where} ORDER BY COALESCE(a.awarded_at, t.published_at) DESC, a.id DESC LIMIT ? OFFSET ?`
+       WHERE ${where}
+       GROUP BY a.notice_id
+       ORDER BY sort_date DESC, a.notice_id DESC LIMIT ? OFFSET ?`
     )
       .bind(...bindings, PAGE_SIZE, offset)
-      .all(),
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM awards a WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
+      .all<{ notice_id: string }>(),
+    env.DB.prepare(`SELECT COUNT(DISTINCT a.notice_id) AS total FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE ${where}`)
+      .bind(...bindings)
+      .first<{ total: number }>(),
   ]);
-  return Response.json({ ok: true, awards: rows.results, pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
+
+  const ids = noticeIds.results.map((r) => r.notice_id);
+  if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
+
+  const placeholders = ids.map(() => "?").join(",");
+  const lotRows = await env.DB.prepare(
+    `SELECT a.id, a.notice_id, a.buyer, a.object, a.winner, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id,
+            NULLIF(a.lot_label, '') AS lot_label,
+            t.title AS notice_title, t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
+            (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug
+     FROM awards a JOIN tenders t ON t.id = a.notice_id
+     WHERE a.notice_id IN (${placeholders}) AND a.winner IS NOT NULL AND a.duplicate_of IS NULL
+     ORDER BY a.id ASC`
+  )
+    .bind(...ids)
+    .all<{
+      id: number; notice_id: string; buyer: string | null; object: string; winner: string; amount: number | null; currency: string | null;
+      awarded_at: string | null; provisional: number; sector: string | null; tender_id: string | null; lot_label: string | null;
+      notice_title: string; source_url: string | null; source: string; published_at: string | null; firm_slug: string | null;
+    }>();
+
+  const byNotice = new Map<string, (typeof lotRows.results)[number][]>();
+  for (const row of lotRows.results) {
+    const list = byNotice.get(row.notice_id) ?? [];
+    list.push(row);
+    byNotice.set(row.notice_id, list);
+  }
+
+  const awards = ids
+    .map((id) => {
+      const lots = byNotice.get(id);
+      if (!lots || lots.length === 0) return null;
+      const head = lots[0]!;
+      return {
+        notice_id: id,
+        object: head.notice_title,
+        buyer: head.buyer,
+        sector: head.sector,
+        provisional: head.provisional,
+        tender_id: head.tender_id,
+        source_url: head.source_url,
+        source: head.source,
+        published_at: head.published_at,
+        awarded_at: lots.map((l) => l.awarded_at).find((d) => d) ?? null,
+        lots: lots.map((l) => ({
+          id: l.id,
+          lot_label: l.lot_label,
+          winner: l.winner,
+          firm_slug: l.firm_slug,
+          amount: l.amount,
+          currency: l.currency,
+          awarded_at: l.awarded_at,
+        })),
+      };
+    })
+    .filter((a): a is NonNullable<typeof a> => a !== null);
+
+  return Response.json({ ok: true, awards, pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
 }
 
 // À venir : marchés que les acheteurs prévoient de lancer (plans de passation).
