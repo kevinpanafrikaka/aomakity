@@ -48,9 +48,11 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
       } catch {
         // PDF illisible : on tente quand même avec le titre, le résumé et le texte déjà conservé
       }
-      if (full.trim().length < MIN_TEXT_LENGTH) {
-        // Pas de texte natif (scan) : l'OCR lit toutes les pages et renvoie le message ici avec ocrText.
-        await env.OCR_QUEUE.send(message);
+      if (full.trim().length < MIN_TEXT_LENGTH && !message.forceVisionOcr) {
+        // Pas de texte natif exploitable : l'OCR relit toutes les pages. Vision directe (forceVisionOcr), pas le
+        // conteneur Tesseract d'abord (05/10/2026) — un texte natif déjà trop court ici donnerait probablement le
+        // même résultat insuffisant côté conteneur, qui privilégie aussi le texte natif par page.
+        await env.OCR_QUEUE.send({ ...message, forceVisionOcr: true });
         return;
       }
     }
@@ -60,9 +62,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     if (!deadline) deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at, text);
     // Date corrompue dans le texte natif plutôt qu'absente (05/10/2026, voir looksLikeGarbledDeadline) : « au plus
     // tard le AA 2026 à 10h » — la formule est là, le texte autour est lisible, seule la date est illisible. On
-    // relit la page par l'image (vision) plutôt que d'abandonner ; message.ocrText === undefined garantit qu'on ne
-    // le fait qu'une fois (au retour de l'OCR, ocrText est rempli et ce bloc n'est plus atteint).
-    if (!deadline && message.ocrText === undefined && message.pdfKey && looksLikeGarbledDeadline(text)) {
+    // relit la page par l'image (vision) plutôt que d'abandonner ; message.forceVisionOcr garantit qu'on ne le
+    // fait qu'une fois (si même la vision échoue, on abandonne plutôt que de boucler).
+    if (!deadline && !message.forceVisionOcr && message.pdfKey && looksLikeGarbledDeadline(text)) {
       await env.OCR_QUEUE.send({ ...message, forceVisionOcr: true });
       return;
     }
