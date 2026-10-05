@@ -372,8 +372,9 @@ function tidy(text: string | null, mode: "title" | "sentence"): string {
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
 
-export function FirmDetailPage() {
-  const { slug = "" } = useParams();
+export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
+  const { slug: slugParam = "" } = useParams();
+  const slug = slugProp ?? slugParam;
   const [detail, setDetail] = useState<FirmDetail | null | undefined>(undefined);
   const [shareOpen, setShareOpen] = useState(false);
 

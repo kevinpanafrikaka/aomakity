@@ -42,8 +42,8 @@ function App() {
         <Route path="/a-venir" element={<AVenirPage />} />
         <Route path="/acheteurs" element={<InApp to="/app/acheteurs"><BuyersListPage /></InApp>} />
         <Route path="/acheteurs/:slug" element={<InApp to="/app/acheteurs"><BuyerDetailPage /></InApp>} />
-        <Route path="/entreprises" element={<InApp to="/app/entreprises"><FirmsListPage /></InApp>} />
-        <Route path="/entreprises/:slug" element={<InApp to="/app/entreprises"><FirmDetailPage /></InApp>} />
+        <Route path="/entreprises" element={<InApp to="/app/monde/entreprises"><FirmsListPage /></InApp>} />
+        <Route path="/entreprises/:slug" element={<InApp to="/app/monde/entreprises"><FirmDetailPage /></InApp>} />
         <Route path="/ao/:id" element={<SharedTender />} />
         {/* « Mes photos » est retirée (05/10/2026) : la photo de profil est dans /app/profil, le logo d'entreprise dans /app/organisation. */}
         <Route path="/photos" element={<Navigate to="/app/profil" replace />} />

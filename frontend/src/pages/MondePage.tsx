@@ -4,7 +4,7 @@ import WorldHero, { type WorldKindFilter } from "../components/app/WorldHero";
 import { useWorldData } from "../lib/useWorldData";
 import { type WorldView } from "../components/app/WorldHeader";
 import { BuyersListPage, KIND_FILTERS as BUYER_KIND_FILTERS } from "./AcheteursPage";
-import { FirmsListPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, ORIGIN_PILLS, type Category } from "./EntreprisesPage";
+import { FirmsListPage, FirmDetailPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, ORIGIN_PILLS, type Category } from "./EntreprisesPage";
 import { Navigate } from "react-router-dom";
 import { SourcesListPage } from "./SourcesPage";
 import type { BuyerProfile, CompaniesResult } from "../lib/api";
@@ -12,7 +12,11 @@ import type { BuyerProfile, CompaniesResult } from "../lib/api";
 // AOMakity World (01/10/2026, demande de Kevin) : l'annuaire du marché guinéen au même endroit : « Mes sources » (le fil des sources suivies, qui reste
 // dans l'accueil), les sources qui publient, les émetteurs qui lancent les appels d'offres et les entreprises qui les remportent.
 export function MondePage({ query, firstName }: { onMySources: () => void; query: string; firstName: string | null }) {
-  const last = useLocation().pathname.split("/").filter(Boolean)[2];
+  const segments = useLocation().pathname.split("/").filter(Boolean);
+  const last = segments[2];
+  // Fiche d'une entreprise (06/10/2026) : /app/monde/entreprises/<slug> — un 4e segment sous « entreprises », à
+  // distinguer de la liste. Les gagnants d'AOM Awards doivent atterrir ici, pas sur une page à part (demande de Kevin).
+  const firmSlug = last === "entreprises" ? segments[3] : undefined;
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const data = useWorldData();
   // Filtres des listes Émetteurs et Entreprises (04/10/2026, demande de Kevin) : intégrés à la carte d'en-tête
@@ -26,6 +30,7 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   const [firmKind, setFirmKind] = useState<Category | "">("entreprise");
   const [firmResult, setFirmResult] = useState<CompaniesResult | null>(null);
   if (last === "projets") return <Navigate to="/app/projets" replace />;
+  if (firmSlug) return <FirmDetailPage slug={firmSlug} />;
 
   const buyerKindFilter: WorldKindFilter = {
     active: buyerKind,
