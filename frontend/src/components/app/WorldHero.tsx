@@ -48,11 +48,13 @@ export interface WorldKindFilter {
   onChange: (value: string) => void;
 }
 
-function KindFilterRow({ filter, label }: { filter: WorldKindFilter; label: string }) {
-  const cols = filter.options.length <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4";
+// Interrupteur à deux positions (04/10/2026) : pour un choix exclusif à deux options (Nationales/Internationales),
+// une seule ligne fine plutôt qu'une grille de deux gros boutons — registre visuel délibérément plus discret que
+// les tuiles de navigation du haut, pour qu'on comprenne au premier coup d'œil que ceci filtre, ça ne navigue pas.
+function SegmentedFilter({ filter, label }: { filter: WorldKindFilter; label: string }) {
   return (
-    <div className={`grid ${cols} gap-2`} role="group" aria-label={label}>
-      {filter.options.map(({ value, label, count }) => {
+    <div className="flex rounded-full border border-line bg-white p-1" role="group" aria-label={label}>
+      {filter.options.map(({ value, label: optLabel, count }) => {
         const active = filter.active === value;
         return (
           <button
@@ -60,11 +62,38 @@ function KindFilterRow({ filter, label }: { filter: WorldKindFilter; label: stri
             type="button"
             onClick={() => filter.onChange(value)}
             aria-pressed={active}
-            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${
-              active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"
+            className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+              active ? "bg-lime text-darker" : "text-ink-soft hover:text-ink"
             }`}
           >
-            {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{count}</span>
+            {optLabel} <span className={active ? "text-darker/70" : "text-ink-soft"}>{count}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Puces défilantes horizontalement (04/10/2026) : pour un choix à plus de deux options (type d'émetteur ou
+// d'entreprise), une seule ligne qui défile plutôt qu'une grille qui s'empile — accent lime plutôt que noir plein,
+// pour rester dans le registre « filtre », pas « navigation ». Un second tap sur la puce active la retire (quand
+// le filtre le permet : filter.onChange reçoit alors la même valeur, à l'appelant de décider s'il l'efface).
+function ChipFilterRow({ filter, label }: { filter: WorldKindFilter; label: string }) {
+  return (
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-5 sm:px-5" role="group" aria-label={label}>
+      {filter.options.map(({ value, label: optLabel, count }) => {
+        const active = filter.active === value;
+        return (
+          <button
+            key={value}
+            type="button"
+            onClick={() => filter.onChange(value)}
+            aria-pressed={active}
+            className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1.5 text-sm font-semibold ${
+              active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
+            }`}
+          >
+            {optLabel} <span className="text-ink-soft">{count}</span>
           </button>
         );
       })}
@@ -117,12 +146,12 @@ export default function WorldHero({
         />
         {view === "entreprises" && originFilter && (
           <div className="mt-3">
-            <KindFilterRow filter={originFilter} label="Origine" />
+            <SegmentedFilter filter={originFilter} label="Origine" />
           </div>
         )}
         {kindFilter && (view === "acheteurs" || view === "entreprises") && (
-          <div className="mt-3">
-            <KindFilterRow filter={kindFilter} label="Type" />
+          <div className="mt-2.5">
+            <ChipFilterRow filter={kindFilter} label="Type" />
           </div>
         )}
       </div>

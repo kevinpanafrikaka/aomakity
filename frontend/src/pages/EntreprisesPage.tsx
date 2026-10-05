@@ -242,13 +242,15 @@ export function FirmsListPage({
   const total = data?.pagination.total ?? 0;
   const remaining = total - items.length;
   const kindCount = (k: string) => data?.kinds.find((x) => x.kind === k)?.n ?? 0;
-  const activeCount = [kind, city, withAwards ? "1" : ""].filter(Boolean).length;
+  // Quand le filtre par type est affiché dans la carte d'en-tête (hideKindButtons), sa puce est déjà la seule
+  // information visible (un second tap la retire) : pas besoin de le répéter ici (bouton « Filtres » et puce).
+  const activeCount = [hideKindButtons ? "" : kind, city, withAwards ? "1" : ""].filter(Boolean).length;
   const chips: FilterChip[] = [];
-  if (kind) chips.push({ key: "kind", label: CATEGORY_FILTERS.find(([v]) => v === kind)?.[1] ?? kind, onRemove: () => setKind("") });
+  if (kind && !hideKindButtons) chips.push({ key: "kind", label: CATEGORY_FILTERS.find(([v]) => v === kind)?.[1] ?? kind, onRemove: () => setKind("") });
   if (city) chips.push({ key: "city", label: city, onRemove: () => setCity("") });
   if (withAwards) chips.push({ key: "awards", label: "Avec marchés remportés", onRemove: () => setWithAwards(false) });
   const clearAll = () => {
-    setKind("");
+    if (!hideKindButtons) setKind("");
     setCity("");
     setWithAwards(false);
   };

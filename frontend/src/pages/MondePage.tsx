@@ -41,7 +41,9 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   };
   const firmKindFilter: WorldKindFilter = {
     active: firmKind,
-    onChange: (v) => setFirmKind(v as Category),
+    // Un second tap sur la puce active la retire (FirmsListPage sait afficher « tous les types », contrairement
+    // à BuyersListPage qui exige toujours un type choisi — voir son propre bouton plus haut).
+    onChange: (v) => setFirmKind(firmKind === v ? "" : (v as Category)),
     options: FIRM_CATEGORY_FILTERS.map(([value, label]) => ({
       value,
       label,
