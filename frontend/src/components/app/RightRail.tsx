@@ -53,7 +53,7 @@ export default function RightRail({ me }: { me: MyProfile }) {
 
   return (
     <>
-      <div className="flex rounded-full border border-line bg-white p-1" role="group" aria-label="Colonne de droite">
+      <div className="flex gap-1 rounded-xl border border-line bg-white p-1" role="group" aria-label="Colonne de droite">
         {VIEWS.map(({ value, label }) => {
           const active = view === value;
           return (
@@ -62,8 +62,8 @@ export default function RightRail({ me }: { me: MyProfile }) {
               type="button"
               onClick={() => setView(value)}
               aria-pressed={active}
-              className={`flex-1 cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold transition ${
-                active ? "bg-lime text-darker" : "text-ink-soft hover:text-ink"
+              className={`flex-1 cursor-pointer whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                active ? "bg-lime/15 text-lime-deep" : "text-ink-soft hover:text-ink"
               }`}
             >
               {label}
