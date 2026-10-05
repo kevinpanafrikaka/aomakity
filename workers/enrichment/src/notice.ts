@@ -138,7 +138,59 @@ async function ask(env: Env, prompt: string): Promise<Record<string, unknown>> {
   return parseJson(data.text);
 }
 
+interface LotAward {
+  lot: string;
+  winner: string;
+  amount: number;
+  currency: string;
+}
+
+// Attribution multi-lots (06/10/2026) : la DGCMP regroupe parfois dans un même PDF plusieurs lettres de
+// notification identiques, chacune adressée à une entreprise différente pour un lot différent du même marché
+// (ex. src_dgcmp_14860 : onze lettres, onze gagnants). Règle déterministe plutôt qu'un appel IA supplémentaire :
+// le modèle de lettre de la DGCMP est fixe (« l'Entreprise <nom> ... déclarée adjudicataire/attributaire ... LOT
+// <n> ... (<montant> <devise>) »), donc une regex est plus fiable qu'une extraction IA sur un texte de plusieurs
+// milliers de caractères, et ne coûte rien. N'active le chemin multi-lots que si au moins 2 lots distincts sont
+// trouvés — un avis à un seul gagnant (l'immense majorité) passe par le chemin IA habituel, inchangé.
+function extractLotAwards(text: string): LotAward[] {
+  const re =
+    /entre\w*ise\.?\s+([^\n]{2,80})[\s\S]{0,900}?(?:adjudicataire|attributaire)[\s\S]{0,300}?lot\s*n?°?\s*(\d+)\s*:?[\s\S]{0,900}?\(\s*([\d][\d\s]{2,}\d)\s*(gnf|eur|usd|fcfa)/gi;
+  const byLot = new Map<string, LotAward>();
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text))) {
+    const winner = (m[1] ?? "").replace(/^[lI]['’]\s*/, "").replace(/[\s.,)-]+$/, "").trim();
+    const lot = m[2]!;
+    const amount = Number((m[3] ?? "").replace(/\s+/g, ""));
+    if (winner.length < 2 || !Number.isFinite(amount) || amount <= 0) continue;
+    // Un même lot ne doit apparaître qu'une fois ; en cas de répétition OCR, on garde la première lecture.
+    if (!byLot.has(lot)) byLot.set(lot, { lot, winner, amount, currency: m[4]!.toUpperCase() });
+  }
+  return [...byLot.values()];
+}
+
+async function handleMultiLotAttribution(env: Env, id: string, lots: LotAward[], text: string, row: NoticeRow): Promise<void> {
+  const original = await findOriginalTender(env, row.title, row.reference, row.buyer, id);
+  for (const lot of lots) {
+    const winner = appearsIn(lot.winner, text);
+    if (!winner) continue;
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO awards (notice_id, lot_label, tender_id, buyer, object, winner, amount, currency, provisional)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+      .bind(id, `Lot ${lot.lot}`, original, row.buyer, `${row.title} — Lot ${lot.lot}`, winner, lot.amount, lot.currency, /provisoire/i.test(text) ? 1 : 0)
+      .run();
+    const firmId = await ensureFirm(env.DB, winner);
+    await env.DB.prepare(`UPDATE awards SET firm_id = ? WHERE notice_id = ? AND lot_label = ?`).bind(firmId, id, `Lot ${lot.lot}`).run();
+  }
+  if (original) await env.DB.prepare(`UPDATE tenders SET status = 'closed' WHERE id = ? AND status = 'active'`).bind(original).run();
+}
+
 async function handleAttribution(env: Env, id: string, text: string, row: NoticeRow): Promise<void> {
+  const lots = extractLotAwards(text);
+  if (lots.length >= 2) {
+    await handleMultiLotAttribution(env, id, lots, text, row);
+    return;
+  }
   const parsed = await ask(
     env,
     `Voici un avis d'attribution de marché (ou procès-verbal d'attribution) publié en Guinée.

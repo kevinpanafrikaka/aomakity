@@ -769,6 +769,7 @@ export interface AwardItem {
   object: string;
   winner: string;
   firm_slug?: string | null; // fiche d'entreprise publique du gagnant, si elle existe
+  lot_label?: string | null; // « Lot 10 » : avis à plusieurs lots, un gagnant différent par lot (06/10/2026)
   amount: number | null;
   currency: string | null;
   reference?: string | null;

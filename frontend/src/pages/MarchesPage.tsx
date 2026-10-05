@@ -193,6 +193,7 @@ export function ResultatsPage({ query }: { query?: string }) {
           return (
             <li key={a.id} className="rounded-xl border border-line bg-white p-4">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+                {a.lot_label ? `${a.lot_label} · ` : ""}
                 {a.provisional ? "Attribution provisoire" : "Attribution"}
                 {date ? ` · ${date}` : ""}
               </p>

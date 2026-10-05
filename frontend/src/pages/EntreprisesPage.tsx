@@ -502,7 +502,8 @@ export function FirmDetailPage() {
           const awardDate = dateFmt(a.awarded_at);
           const publishedDate = dateFmt(a.published_at);
           const kind = a.provisional ? "Attribution provisoire" : "Attribution";
-          const label = awardDate ? `${kind} · ${awardDate}` : publishedDate ? `${kind} · avis publié le ${publishedDate}` : kind;
+          const withLot = a.lot_label ? `${a.lot_label} · ${kind}` : kind;
+          const label = awardDate ? `${withLot} · ${awardDate}` : publishedDate ? `${withLot} · avis publié le ${publishedDate}` : withLot;
           const isPdf = !!a.source_url && /\.pdf($|\?)/i.test(a.source_url);
           return (
             <li key={a.id} className="rounded-xl border border-line bg-white p-4">
