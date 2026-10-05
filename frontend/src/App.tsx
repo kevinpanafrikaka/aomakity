@@ -8,7 +8,6 @@ import AppPage from "./pages/AppPage";
 import AbonnementPage from "./pages/AbonnementPage";
 import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
-import PhotosPage from "./pages/PhotosPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import DesabonnementPage from "./pages/DesabonnementPage";
 import { BuyerDetailPage, BuyersListPage } from "./pages/AcheteursPage";
@@ -46,7 +45,8 @@ function App() {
         <Route path="/entreprises" element={<InApp to="/app/entreprises"><FirmsListPage /></InApp>} />
         <Route path="/entreprises/:slug" element={<InApp to="/app/entreprises"><FirmDetailPage /></InApp>} />
         <Route path="/ao/:id" element={<SharedTender />} />
-        <Route path="/photos" element={<PhotosPage />} />
+        {/* « Mes photos » est retirée (05/10/2026) : la photo de profil est dans /app/profil, le logo d'entreprise dans /app/organisation. */}
+        <Route path="/photos" element={<Navigate to="/app/profil" replace />} />
         <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />

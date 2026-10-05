@@ -49,7 +49,7 @@ import {
 // Formulaire de profil en trois écrans, puis annonce de fin selon le forfait (docs/formulaire-profil.md et
 // docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
 
-const INPUT_CLASS =
+export const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
 const SUBMIT_CLASS =
   "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100";
@@ -102,11 +102,11 @@ const EMPTY: ProfileForm = {
 
 const FREE_DESCRIPTION_MAX = 150;
 
-function toggle(list: string[], value: string): string[] {
+export function toggle(list: string[], value: string): string[] {
   return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 }
 
-function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
+export function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
       <legend className="text-[15px] font-semibold text-ink">{legend}</legend>
@@ -121,7 +121,7 @@ const OPTION_BASE =
 const OPTION_ON = "border-lime bg-lime/10 text-ink shadow-[0_0_0_1px_var(--color-lime)]";
 const OPTION_OFF = "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink";
 
-function Chips({
+export function Chips({
   options,
   selected,
   onToggle,
@@ -154,7 +154,7 @@ function Chips({
   );
 }
 
-function Choice({ options, value, onChange }: { options: Option[]; value: string; onChange: (value: string) => void }) {
+export function Choice({ options, value, onChange }: { options: Option[]; value: string; onChange: (value: string) => void }) {
   return (
     <div role="radiogroup" className="grid gap-2">
       {options.map((option) => {

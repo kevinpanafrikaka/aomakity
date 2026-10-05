@@ -148,6 +148,17 @@ export interface MyProfile {
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
   companyName: string | null; // nom de l'organisation (profil Organisation)
+  // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
+  // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
+  jobRole: string;
+  usageMode: string;
+  marketSize: string;
+  experience: string;
+  cityRegion: string;
+  city: string;
+  freeDescription: string;
+  whatsappNumber: string;
+  referralSource: string;
 }
 
 // Adresse publique d'une image envoyée (bucket makony-media, servie par le worker user via l'api-gateway).
@@ -164,7 +175,20 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
   }
   const data = (await response.json()) as {
     ok: boolean;
-    user?: { plan: Plan; first_name: string | null; last_name: string | null };
+    user?: {
+      plan: Plan;
+      first_name: string | null;
+      last_name: string | null;
+      job_role: string | null;
+      usage_mode: string | null;
+      market_size: string | null;
+      experience: string | null;
+      city_region: string | null;
+      city: string | null;
+      free_description: string | null;
+      whatsapp_number: string | null;
+      referral_source: string | null;
+    };
     profileCompleted?: boolean;
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
@@ -187,6 +211,15 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
     companyName: data.companyName?.trim() || null,
+    jobRole: data.user.job_role ?? "",
+    usageMode: data.user.usage_mode ?? "",
+    marketSize: data.user.market_size ?? "",
+    experience: data.user.experience ?? "",
+    cityRegion: data.user.city_region ?? "",
+    city: data.user.city ?? "",
+    freeDescription: data.user.free_description ?? "",
+    whatsappNumber: data.user.whatsapp_number ?? "",
+    referralSource: data.user.referral_source ?? "",
   };
 }
 

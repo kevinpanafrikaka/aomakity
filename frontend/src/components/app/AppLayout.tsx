@@ -5,7 +5,7 @@ import type { MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte", "organisation"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte", "organisation", "profil"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -97,7 +97,7 @@ export default function AppLayout({
     if (!link || link.target === "_blank") return;
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
-    const path = /^\/(monde|sources|acheteurs|entreprises|projets|resultats|alertes|compte|organisation)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    const path = /^\/(monde|sources|acheteurs|entreprises|projets|resultats|alertes|compte|organisation|profil)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
     if (!path) return;
     event.preventDefault();
     navigate(path);
@@ -198,8 +198,7 @@ export default function AppLayout({
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
-                  <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
-                  <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes photos</a>
+                  <a href="/app/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   {me.plan === "entreprise" && (
                     <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
                   )}
@@ -269,7 +268,7 @@ export default function AppLayout({
         <nav aria-label="Raccourcis" className="hidden lg:block">
           <ul className="sticky top-[72px] space-y-1 xl:w-[260px]">
             <li>
-              <a href="/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
+              <a href="/app/profil" className="mb-1 flex min-h-12 items-center gap-3 rounded-lg px-3 hover:bg-white/70">
                 <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">{avatar("h-9 w-9")}</span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-bold text-ink">
