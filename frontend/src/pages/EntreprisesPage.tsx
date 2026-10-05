@@ -59,7 +59,7 @@ const displayName = (n: string) => n.replace(/\*/g, "").replace(/\s*\/\s*/g, " /
 // Annuaire des entreprises (03/10/2026, décision de Kevin) : toutes les entreprises enregistrées — fiches d'attributaires et entreprises inscrites sur
 // Telemo —, Nationales d'abord (par défaut) puis Internationales (attributaires étrangers, jamais mélangés aux nationales). Les marchés gagnés sont détaillés
 // dans AOM Awards et sur la fiche. Pagination côté serveur (1 400+ lignes).
-const ORIGIN_PILLS: Array<["nationale" | "internationale", string]> = [
+export const ORIGIN_PILLS: Array<["nationale" | "internationale", string]> = [
   ["nationale", "Nationales"],
   ["internationale", "Internationales"],
 ];
@@ -178,20 +178,28 @@ export function FirmsListPage({
   query = "",
   kind: kindProp,
   onKindChange,
-  onKinds,
   hideKindButtons = false,
+  origin: originProp,
+  onOriginChange,
+  hideOriginButtons = false,
+  onResult,
 }: {
   hideTitle?: boolean;
   query?: string;
-  // Même principe que BuyersListPage (04/10/2026) : filtre par type piloté depuis l'extérieur (carte d'en-tête
-  // d'AOM World), avec les comptes par type remontés via onKinds puisque seule cette liste les connaît (ils
-  // viennent de la réponse de /tenders/companies, filtrée par origine).
+  // Même principe que BuyersListPage (04/10/2026) : filtres (type et origine) pilotés depuis l'extérieur (carte
+  // d'en-tête d'AOM World), avec les comptes remontés via onResult puisque seule cette liste les connaît (ils
+  // viennent de la réponse de /tenders/companies, qui dépend elle-même de l'origine choisie).
   kind?: Category | "";
   onKindChange?: (kind: Category | "") => void;
-  onKinds?: (kinds: CompaniesResult["kinds"]) => void;
   hideKindButtons?: boolean;
+  origin?: "nationale" | "internationale";
+  onOriginChange?: (origin: "nationale" | "internationale") => void;
+  hideOriginButtons?: boolean;
+  onResult?: (result: CompaniesResult) => void;
 }) {
-  const [origin, setOrigin] = useState<"nationale" | "internationale">("nationale");
+  const [originState, setOriginState] = useState<"nationale" | "internationale">("nationale");
+  const origin = originProp ?? originState;
+  const setOrigin = onOriginChange ?? setOriginState;
   const [kindState, setKindState] = useState<Category | "">("");
   const kind = kindProp ?? kindState;
   const setKind = onKindChange ?? setKindState;
@@ -215,7 +223,7 @@ export function FirmsListPage({
         const result = await fetchCompanies({ origin, kind: kind || undefined, city: city || undefined, q: q || undefined, awards: withAwards, page: nextPage });
         if (mine !== seq.current) return;
         setData(result);
-        onKinds?.(result.kinds);
+        onResult?.(result);
         setItems((previous) => (nextPage === 1 ? result.companies : [...previous, ...result.companies]));
         setPage(nextPage);
       } catch {
@@ -224,7 +232,7 @@ export function FirmsListPage({
         if (mine === seq.current) setLoading(false);
       }
     },
-    [origin, kind, city, q, withAwards, onKinds]
+    [origin, kind, city, q, withAwards, onResult]
   );
   useEffect(() => {
     const timer = setTimeout(() => void load(1), q ? 300 : 0);
@@ -253,25 +261,27 @@ export function FirmsListPage({
           <p className="mt-1.5 text-ink-soft">Les entreprises enregistrées, d'après les inscriptions de Telemo et les avis d'attribution publiés. Les marchés remportés sont détaillés dans AOM Awards.</p>
         </>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Origine">
-        {ORIGIN_PILLS.map(([value, label]) => {
-          const active = origin === value;
-          return (
-            <button
-              key={value}
-              type="button"
-              onClick={() => {
-                setOrigin(value);
-                setCity("");
-              }}
-              aria-pressed={active}
-              className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
-            >
-              {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{data ? new Intl.NumberFormat("fr-FR").format(data.counts[value]) : ""}</span>
-            </button>
-          );
-        })}
-      </div>
+      {!hideOriginButtons && (
+        <div className="mt-4 grid grid-cols-2 gap-2" role="group" aria-label="Origine">
+          {ORIGIN_PILLS.map(([value, label]) => {
+            const active = origin === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                onClick={() => {
+                  setOrigin(value);
+                  setCity("");
+                }}
+                aria-pressed={active}
+                className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold ${active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink hover:border-lime"}`}
+              >
+                {label} <span className={active ? "text-white/70" : "text-ink-soft"}>{data ? new Intl.NumberFormat("fr-FR").format(data.counts[value]) : ""}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="mt-2">
         <button
           type="button"

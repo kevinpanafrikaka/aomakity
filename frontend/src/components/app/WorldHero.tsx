@@ -48,9 +48,10 @@ export interface WorldKindFilter {
   onChange: (value: string) => void;
 }
 
-function KindFilterRow({ filter }: { filter: WorldKindFilter }) {
+function KindFilterRow({ filter, label }: { filter: WorldKindFilter; label: string }) {
+  const cols = filter.options.length <= 2 ? "grid-cols-2" : "grid-cols-2 sm:grid-cols-4";
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Type">
+    <div className={`grid ${cols} gap-2`} role="group" aria-label={label}>
       {filter.options.map(({ value, label, count }) => {
         const active = filter.active === value;
         return (
@@ -71,7 +72,21 @@ function KindFilterRow({ filter }: { filter: WorldKindFilter }) {
   );
 }
 
-export default function WorldHero({ view = "accueil", data, firstName, kindFilter }: { view?: HeroView; data: WorldData; firstName: string | null; kindFilter?: WorldKindFilter }) {
+export default function WorldHero({
+  view = "accueil",
+  data,
+  firstName,
+  kindFilter,
+  originFilter,
+}: {
+  view?: HeroView;
+  data: WorldData;
+  firstName: string | null;
+  kindFilter?: WorldKindFilter;
+  // Entreprises seulement (04/10/2026) : filtre nationale/internationale, au-dessus du filtre par type — même
+  // ordre que sur la page autonome — pour que toute la logique de filtrage par type reste groupée dans la carte.
+  originFilter?: WorldKindFilter;
+}) {
   const navigate = useNavigate();
   const now = new Date();
   const seed = now.getFullYear() * 400 + now.getMonth() * 31 + now.getDate();
@@ -100,9 +115,16 @@ export default function WorldHero({ view = "accueil", data, firstName, kindFilte
             { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />
-        {kindFilter && (view === "acheteurs" || view === "entreprises") && <div className="mt-3">
-          <KindFilterRow filter={kindFilter} />
-        </div>}
+        {view === "entreprises" && originFilter && (
+          <div className="mt-3">
+            <KindFilterRow filter={originFilter} label="Origine" />
+          </div>
+        )}
+        {kindFilter && (view === "acheteurs" || view === "entreprises") && (
+          <div className="mt-3">
+            <KindFilterRow filter={kindFilter} label="Type" />
+          </div>
+        )}
       </div>
     </section>
   );

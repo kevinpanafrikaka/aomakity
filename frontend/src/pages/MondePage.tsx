@@ -4,7 +4,7 @@ import WorldHero, { type WorldKindFilter } from "../components/app/WorldHero";
 import { useWorldData } from "../lib/useWorldData";
 import { type WorldView } from "../components/app/WorldHeader";
 import { BuyersListPage, KIND_FILTERS as BUYER_KIND_FILTERS } from "./AcheteursPage";
-import { FirmsListPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, type Category } from "./EntreprisesPage";
+import { FirmsListPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, ORIGIN_PILLS, type Category } from "./EntreprisesPage";
 import { Navigate } from "react-router-dom";
 import { SourcesListPage } from "./SourcesPage";
 import type { BuyerProfile, CompaniesResult } from "../lib/api";
@@ -15,11 +15,14 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
   const last = useLocation().pathname.split("/").filter(Boolean)[2];
   const view: Exclude<WorldView, "mes-sources"> = last === "sources" || last === "acheteurs" || last === "entreprises" ? last : "accueil";
   const data = useWorldData();
-  // Filtres par type des listes Émetteurs et Entreprises (04/10/2026, demande de Kevin) : intégrés à la carte
-  // d'en-tête plutôt que redessinés sur chaque liste — l'état choisi vit ici, seul point commun aux deux.
+  // Filtres des listes Émetteurs et Entreprises (04/10/2026, demande de Kevin) : intégrés à la carte d'en-tête
+  // plutôt que redessinés sur chaque liste — l'état choisi vit ici, seul point commun aux deux. Entreprises a deux
+  // filtres (origine puis type, même ordre que sur la page autonome) : les comptes du second dépendent du premier,
+  // donc les deux remontent ensemble via onResult (réponse complète de /tenders/companies).
   const [buyerKind, setBuyerKind] = useState<BuyerProfile["kind"]>("public");
+  const [firmOrigin, setFirmOrigin] = useState<"nationale" | "internationale">("nationale");
   const [firmKind, setFirmKind] = useState<Category | "">("");
-  const [firmKinds, setFirmKinds] = useState<CompaniesResult["kinds"]>([]);
+  const [firmResult, setFirmResult] = useState<CompaniesResult | null>(null);
   if (last === "projets") return <Navigate to="/app/projets" replace />;
 
   const buyerKindFilter: WorldKindFilter = {
@@ -31,13 +34,18 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
       count: (data.buyers ?? []).filter((b) => b.kind === value).length,
     })),
   };
+  const firmOriginFilter: WorldKindFilter = {
+    active: firmOrigin,
+    onChange: (v) => setFirmOrigin(v as "nationale" | "internationale"),
+    options: ORIGIN_PILLS.map(([value, label]) => ({ value, label, count: firmResult?.counts[value] ?? 0 })),
+  };
   const firmKindFilter: WorldKindFilter = {
     active: firmKind,
     onChange: (v) => setFirmKind(v as Category),
     options: FIRM_CATEGORY_FILTERS.map(([value, label]) => ({
       value,
       label,
-      count: firmKinds.find((k) => k.kind === value)?.n ?? 0,
+      count: firmResult?.kinds.find((k) => k.kind === value)?.n ?? 0,
     })),
   };
 
@@ -48,13 +56,24 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
         data={data}
         firstName={firstName}
         kindFilter={view === "acheteurs" ? buyerKindFilter : view === "entreprises" ? firmKindFilter : undefined}
+        originFilter={view === "entreprises" ? firmOriginFilter : undefined}
       />
       {(view === "accueil" || view === "sources") && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
       {view === "acheteurs" && (
         <BuyersListPage hideTitle query={query} preloaded={data.buyers} kind={buyerKind} onKindChange={setBuyerKind} hideKindButtons />
       )}
       {view === "entreprises" && (
-        <FirmsListPage hideTitle query={query} kind={firmKind} onKindChange={setFirmKind} onKinds={setFirmKinds} hideKindButtons />
+        <FirmsListPage
+          hideTitle
+          query={query}
+          kind={firmKind}
+          onKindChange={setFirmKind}
+          hideKindButtons
+          origin={firmOrigin}
+          onOriginChange={setFirmOrigin}
+          hideOriginButtons
+          onResult={setFirmResult}
+        />
       )}
     </div>
   );
