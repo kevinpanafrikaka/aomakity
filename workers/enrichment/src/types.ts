@@ -35,6 +35,10 @@ export interface EnrichmentQueueMessage {
   contexteOnly?: boolean;
   // Traduit en français le projet IATI dont l'identifiant (aid) est donné (voir translate-project.ts) ; tenderId reçoit le même aid.
   translateProject?: string;
+  // Date limite corrompue dans le texte natif (05/10/2026, voir looksLikeGarbledDeadline) : ocr-queue doit relire la
+  // page par l'image (vision), pas par le conteneur Tesseract (qui garderait le même texte natif corrompu pour une
+  // page qui a "déjà du texte"). Posé par enrich.ts, lu par ocr/src/process-tender.ts.
+  forceVisionOcr?: boolean;
 }
 
 export interface NotificationQueueMessage {

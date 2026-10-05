@@ -73,12 +73,15 @@ export async function processTender(env: Env, message: OcrQueueMessage): Promise
   }
 
   // 0) Conteneur Tesseract (30/09/2026) : lit aussi les scans à couches, sans navigateur ni IA. S'il est désactivé, en erreur ou peu sûr
-  //    de sa lecture, on retombe sur l'ancien chemin ci-dessous.
-  const fast = await ocrPdfWithContainer(env, pdfBytes, MAX_PDF_PAGES, message.tenderId);
-  if (fast) {
-    const requeue: EnrichmentRequeueMessage = { ...message, ocrText: focusText(fast, MAX_QUEUE_TEXT) };
-    await env.ENRICHMENT_QUEUE.send(requeue);
-    return;
+  //    de sa lecture, on retombe sur l'ancien chemin ci-dessous. Sauté quand forceVisionOcr est posé (05/10/2026) : le conteneur
+  //    garde le texte natif pour une page qui "a déjà du texte", exactement le texte corrompu qu'on cherche à dépasser.
+  if (!message.forceVisionOcr) {
+    const fast = await ocrPdfWithContainer(env, pdfBytes, MAX_PDF_PAGES, message.tenderId);
+    if (fast) {
+      const requeue: EnrichmentRequeueMessage = { ...message, ocrText: focusText(fast, MAX_QUEUE_TEXT) };
+      await env.ENRICHMENT_QUEUE.send(requeue);
+      return;
+    }
   }
 
   // 1) PDF scanné : on extrait les photos JPEG déjà présentes dans le fichier (aucun navigateur, aucune

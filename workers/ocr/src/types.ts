@@ -21,6 +21,11 @@ export interface OcrQueueMessage {
   pdfKey: string;
   // Annonce publiée en images (224 Business) : clés des pages dans makony-pdfs, lues directement (pas de PDF ni de navigateur).
   imageKeys?: string[];
+  // Date limite corrompue dans le texte natif (05/10/2026, voir enrichment/src/deadline-regex.ts
+  // looksLikeGarbledDeadline) : on saute le conteneur Tesseract (étape 0, qui garderait le même texte natif pour
+  // une page qui "a déjà du texte") et on relit directement par l'image (vision), seule façon de dépasser un
+  // encodage corrompu dans le flux de texte du PDF.
+  forceVisionOcr?: boolean;
 }
 
 // Message renvoyé vers enrichment-queue une fois l'OCR terminé — enrichment (déjà codé)

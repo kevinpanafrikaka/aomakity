@@ -1,7 +1,7 @@
 import { translateProject } from "./translate-project";
 import type { EnrichmentQueueMessage, Env } from "./types";
 import { noticeKindFromText, processNotice } from "./notice";
-import { findDeadlineInText } from "./deadline-regex";
+import { findDeadlineInText, looksLikeGarbledDeadline } from "./deadline-regex";
 import { focusText } from "./text-focus";
 import { FACTS_MARKER, withOfficialFacts } from "./official-facts";
 import { classifyProcurementType, datesIn, extractDeadline, extractPdfText, generateTitle, summarizeAndClassify } from "./ai-gateway-client";
@@ -58,6 +58,14 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
     const text = [row.title, row.summary ?? "", row.description ?? "", full].join("\n");
     let deadline = plausibleDeadline(findDeadlineInText(text), row.published_at, text);
     if (!deadline) deadline = plausibleDeadline(await extractDeadline(env, text, row.published_at), row.published_at, text);
+    // Date corrompue dans le texte natif plutôt qu'absente (05/10/2026, voir looksLikeGarbledDeadline) : « au plus
+    // tard le AA 2026 à 10h » — la formule est là, le texte autour est lisible, seule la date est illisible. On
+    // relit la page par l'image (vision) plutôt que d'abandonner ; message.ocrText === undefined garantit qu'on ne
+    // le fait qu'une fois (au retour de l'OCR, ocrText est rempli et ce bloc n'est plus atteint).
+    if (!deadline && message.ocrText === undefined && message.pdfKey && looksLikeGarbledDeadline(text)) {
+      await env.OCR_QUEUE.send({ ...message, forceVisionOcr: true });
+      return;
+    }
     if (deadline) {
       await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ? AND deadline_at IS NULL`).bind(deadline, message.tenderId).run();
     }

@@ -59,3 +59,23 @@ export function findDeadlineInText(text: string): string | null {
   const candidates = deadlineCandidates(text);
   return candidates.length === 1 ? (candidates[0] as string) : null;
 }
+
+// Date corrompue dans le texte natif du PDF (05/10/2026, trouvé en audit sur des avis DGCMP) : « au plus tard le AA 2026
+// à 10h 30 mn », « au plus tard, le Q61.05.12026 à 10h 00mn », parfois carrément vide (« au plus tard le\nà 10h 30 mn »).
+// La formule de dépôt ET un repère horaire (« à XXh ») sont bien là, à quelques caractères l'un de l'autre, mais aucune
+// date valide n'apparaît entre les deux : ce n'est pas une vraie absence de date, le texte est localement illisible à cet
+// endroit (champ de formulaire ou police non standard dans le PDF d'origine). Sert à déclencher une relecture OCR ciblée
+// (l'OCR lit l'image rendue de la page, pas le flux de texte corrompu) plutôt que d'abandonner.
+const GARBLED_WINDOW = /(?:date\s+limite|au\s+plus\s+tard)[,]?\s*(?:le)?\s*([^\n]{0,30}?)\s*a\s*\d{1,2}\s*(?:h|heures?)/gi;
+const MONTH_NAMES = /janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre/;
+
+export function looksLikeGarbledDeadline(text: string): boolean {
+  const folded = fold(text);
+  for (const m of folded.matchAll(GARBLED_WINDOW)) {
+    const between = m[1] ?? "";
+    const hasNumericDate = /\d{1,2}\s*[/.-]\s*\d{1,2}\s*[/.-]\s*20\d\d/.test(between);
+    const hasWordDate = MONTH_NAMES.test(between) && /20\d\d/.test(between);
+    if (!hasNumericDate && !hasWordDate) return true;
+  }
+  return false;
+}
