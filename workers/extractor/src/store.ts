@@ -114,7 +114,7 @@ async function insertTenderRow(
   pdfUrl: string | null,
   pdfHash: string | null
 ): Promise<boolean> {
-  const noticeType = tender.noticeType ?? classifyNotice(tender.title);
+  const noticeType = tender.noticeType ?? classifyNotice(tender.title, tender.source);
   const status = noticeType === "opportunity" ? "active" : "excluded";
   await env.DB.prepare(
     `INSERT INTO tenders
