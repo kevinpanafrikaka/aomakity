@@ -30,13 +30,17 @@ const REGISTRY_KIND = `CASE
   WHEN upper(r.name) LIKE '%ASSOCIATION%' OR upper(r.name) LIKE 'ONG %' OR upper(r.name) LIKE '% ONG %' OR upper(r.name) LIKE '%FEDERATION%' OR upper(r.name) LIKE '%COOP%RATIVE%' OR upper(r.name) LIKE '%FONDATION%' THEN 'association'
   WHEN upper(r.name) LIKE 'MINISTERE%' OR upper(r.name) LIKE '%DIRECTION NATIONALE%' THEN 'public'
   ELSE 'entreprise' END`;
+// Entreprises inscrites sur Telemo sans fiche d'attributaire (05/10/2026, demande de Kevin : « toutes les
+// entreprises aient une fiche sans exception ») : reg_key est déjà une clé unique par source (regKey() côté
+// collecteur, alnum majuscule) — on la réutilise telle quelle en minuscule comme identifiant d'URL, sans
+// migration ni nouvelle colonne. getFirmProfile sait résoudre ce slug en repli quand il n'existe pas dans firms.
 const BASE = `WITH base AS (
   SELECT f.id AS id, f.slug AS slug, f.name AS name, f.kind AS kind, f.origin AS origin, f.logo_url AS logo_url, f.accent_color AS accent_color, f.initials AS initials,
          f.verified AS verified, (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
          r.reg_number AS reg_number, r.city AS city, r.address AS address, r.phone AS phone, r.registered_year AS registered_year
     FROM firms f LEFT JOIN company_registry r ON r.firm_id = f.id WHERE f.profile_public = 1 AND f.origin = ?
   UNION ALL
-  SELECT r.id, NULL, r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
+  SELECT r.id, lower(r.reg_key), r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
     FROM company_registry r WHERE r.firm_id IS NULL AND ? = 'nationale'
 )`;
 
@@ -92,10 +96,19 @@ export async function listCompanies(env: Env, url: URL): Promise<Response> {
   });
 }
 
+// Même logique que REGISTRY_KIND (SQL) ci-dessus, pour la fiche individuelle d'une entreprise inscrite sans attribution.
+function guessRegistryKind(name: string): "groupement" | "association" | "public" | "entreprise" {
+  const upper = name.toUpperCase();
+  if (upper.startsWith("GROUPEMENT")) return "groupement";
+  if (/ASSOCIATION|ONG |FEDERATION|COOP[ÉE]RATIVE|FONDATION/.test(upper)) return "association";
+  if (upper.startsWith("MINISTERE") || upper.startsWith("MINISTÈRE") || upper.includes("DIRECTION NATIONALE")) return "public";
+  return "entreprise";
+}
+
 export async function getFirmProfile(env: Env, slug: string): Promise<Response> {
   if (!SLUG.test(slug)) return notFound();
   const firm = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.slug = ? AND f.profile_public = 1`).bind(slug).first<{ id: string } & Record<string, unknown>>();
-  if (!firm) return notFound();
+  if (!firm) return getRegistryOnlyProfile(env, slug);
 
   const [registry, sectors, awards] = await Promise.all([
     env.DB.prepare(`SELECT reg_number, city, address, phone, registered_year FROM company_registry WHERE firm_id = ? LIMIT 1`).bind(firm.id).first(),
@@ -113,6 +126,35 @@ export async function getFirmProfile(env: Env, slug: string): Promise<Response> 
   ]);
 
   return Response.json({ ok: true, firm, registry: registry ?? null, stats: { sectors: sectors.results }, awards: awards.results });
+}
+
+// Fiche d'une entreprise inscrite sur Telemo mais jamais vue gagnante d'un marché (05/10/2026, demande de Kevin :
+// « toute entreprise ait une fiche sans exception ») — même forme de réponse que getFirmProfile, sans attribution
+// ni secteur, pour que FirmDetailPage affiche la même structure de carte.
+async function getRegistryOnlyProfile(env: Env, slug: string): Promise<Response> {
+  const reg = await env.DB
+    .prepare(`SELECT id, name, reg_number, city, address, phone, registered_year FROM company_registry WHERE lower(reg_key) = ? AND firm_id IS NULL`)
+    .bind(slug)
+    .first<{ id: string; name: string; reg_number: string; city: string | null; address: string | null; phone: string | null; registered_year: number | null }>();
+  if (!reg) return notFound();
+  const firm = {
+    id: reg.id,
+    slug,
+    name: reg.name,
+    kind: guessRegistryKind(reg.name),
+    origin: "nationale" as const,
+    description: null,
+    website: null,
+    accent_color: null,
+    initials: null,
+    logo_url: null,
+    verified: 0,
+    managed_by: "makony",
+    awards_count: 0,
+    latest_award_at: null,
+  };
+  const registry = { reg_number: reg.reg_number, city: reg.city, address: reg.address, phone: reg.phone, registered_year: reg.registered_year };
+  return Response.json({ ok: true, firm, registry, stats: { sectors: [] }, awards: [] });
 }
 
 // « Signaler une erreur » sur une entreprise (fiche d'attributaire ou inscrite de l'annuaire) : mêmes règles que pour les

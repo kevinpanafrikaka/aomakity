@@ -120,7 +120,6 @@ function ReportBox({ id }: { id: string }) {
 }
 
 function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
-  const [open, setOpen] = useState(false);
   const auto = autoAvatar(c.name);
   const avatar = <SourceAvatar source={{ accent_color: c.accent_color ?? auto.color, initials: c.initials ?? auto.initials, name: c.name, logo_url: c.logo_url }} size={44} />;
   const meta = (
@@ -148,27 +147,12 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
       </span>
     </>
   );
-  if (c.slug) {
-    return (
-      <li className="rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
-        <a href={`/entreprises/${c.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">{head}</a>
-      </li>
-    );
-  }
+  // Toute entreprise a maintenant une fiche (05/10/2026, décision de Kevin) : les inscrites de l'annuaire Telemo
+  // sans marché connu pointent vers la même adresse /entreprises/:slug, résolue côté serveur par reg_key (voir
+  // workers/tenders/src/firms.ts, getRegistryOnlyProfile) — plus de dépliage sur place.
   return (
     <li className="rounded-xl border border-line bg-white p-2.5 pr-3 hover:border-lime">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full min-w-0 cursor-pointer items-center gap-3 rounded-lg p-1 text-left">
-        {head}
-      </button>
-      {open && (
-        <dl className="mt-2 space-y-1 border-t border-line px-1 pt-2 text-sm">
-          {c.reg_number && <div><dt className="inline text-ink-soft">N° d'immatriculation : </dt><dd className="inline font-semibold text-ink">{c.reg_number}</dd></div>}
-          {c.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${c.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{c.phone}</a></dd></div>}
-          {c.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{c.address}</dd></div>}
-          <p className="pt-1 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo (plateforme officielle des marchés publics). Informations déclarées par l'entreprise.</p>
-          <ReportBox id={c.id} />
-        </dl>
-      )}
+      <a href={`/entreprises/${c.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">{head}</a>
     </li>
   );
 }
@@ -471,16 +455,22 @@ export function FirmDetailPage() {
           </div>
         )}
         <div className="px-4 sm:px-5"><ReportBox id={firm.id} /></div>
-        <div className="mt-2 grid grid-cols-2 divide-x divide-line border-t border-line">
-          <div className="px-2 py-3 text-center">
-            <p className="font-head text-3xl font-bold leading-none text-[#4f7a22] sm:text-4xl">{firm.awards_count}</p>
-            <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{firm.awards_count === 1 ? "marché remporté" : "marchés remportés"}</p>
+        {firm.awards_count > 0 ? (
+          <div className="mt-2 grid grid-cols-2 divide-x divide-line border-t border-line">
+            <div className="px-2 py-3 text-center">
+              <p className="font-head text-3xl font-bold leading-none text-lime-deep sm:text-4xl">{firm.awards_count}</p>
+              <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">{firm.awards_count === 1 ? "marché remporté" : "marchés remportés"}</p>
+            </div>
+            <div className="px-2 py-3 text-center">
+              <p className="font-head text-2xl font-bold leading-none text-ink sm:text-3xl">{latest ?? "–"}</p>
+              <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">dernier marché</p>
+            </div>
           </div>
-          <div className="px-2 py-3 text-center">
-            <p className="font-head text-2xl font-bold leading-none text-ink sm:text-3xl">{latest ?? "–"}</p>
-            <p className="mt-1 text-xs font-semibold text-ink-soft sm:text-sm">dernier marché</p>
+        ) : (
+          <div className="mt-2 border-t border-line px-4 py-3 text-sm text-ink-soft sm:px-5">
+            Aucun marché remporté connu pour l'instant — inscrite dans l'annuaire des fournisseurs, pas encore vue gagnante d'un avis d'attribution publié.
           </div>
-        </div>
+        )}
 
         {stats.sectors.length > 0 && (
           <div className="border-t border-line px-4 py-3 sm:px-5">
@@ -488,7 +478,7 @@ export function FirmDetailPage() {
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Tag className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
               {stats.sectors.map((x) => (
-                <span key={x.label} className="rounded-full bg-[#f3f6ef] px-3 py-1 text-xs font-semibold text-ink-soft">
+                <span key={x.label} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-soft">
                   {x.label} · {x.n}
                 </span>
               ))}
@@ -496,10 +486,12 @@ export function FirmDetailPage() {
           </div>
         )}
 
-        <div className="border-t border-line px-4 py-3 sm:px-5">
-          <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Marchés remportés</h2>
-          <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés par les émetteurs — à vérifier avant de t'en servir.</p>
-        </div>
+        {awards.length > 0 && (
+          <div className="border-t border-line px-4 py-3 sm:px-5">
+            <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Marchés remportés</h2>
+            <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés par les émetteurs — à vérifier avant de t'en servir.</p>
+          </div>
+        )}
       </section>
 
       <ul className="mt-4 space-y-3">
