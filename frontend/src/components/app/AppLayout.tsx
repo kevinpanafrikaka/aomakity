@@ -5,7 +5,7 @@ import type { MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "entreprises", "projets", "resultats", "alertes", "compte", "organisation"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -97,7 +97,7 @@ export default function AppLayout({
     if (!link || link.target === "_blank") return;
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
-    const path = /^\/(monde|sources|acheteurs|entreprises|projets|resultats|alertes|compte)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
+    const path = /^\/(monde|sources|acheteurs|entreprises|projets|resultats|alertes|compte|organisation)(\/|$)/.test(href) ? `/app${href}` : /^\/app(\/|$)/.test(href) ? href : null;
     if (!path) return;
     event.preventDefault();
     navigate(path);
@@ -201,7 +201,7 @@ export default function AppLayout({
                   <a href="/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   <a href="/photos" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes photos</a>
                   {me.plan === "entreprise" && (
-                    <a href="/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
+                    <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
                   )}
                   <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon abonnement</a>

@@ -1,14 +1,17 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Building2, Check, LoaderCircle, Lock } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Building2, Check, LoaderCircle, Lock } from "lucide-react";
+import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
-import { fetchMyProfile, fetchOrganisation, saveOrganisation, type MyProfile, type OrganisationForm } from "../lib/api";
+import { fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyProfile, type OrganisationForm } from "../lib/api";
 import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
 // après coup — jusqu'ici ce formulaire n'existait que dans le tunnel d'abonnement (/abonnement), caché une fois
 // le profil marqué complet (profile_completed_at posé). Un compte passé à Entreprise sans vraiment remplir ce
 // formulaire (ex. upgrade de test) garde alors un nom provisoire (nom Google ou préfixe d'email) affiché partout
-// dans l'espace connecté, sans aucun moyen de le corriger — c'est le bug que cette page règle.
+// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mes messages, Mon
+// abonnement…) : s'ouvre dans la 2e colonne de l'accueil sans changer d'interface (Frame, voir lib/embedded.tsx).
 const EMPTY_ORG: OrganisationForm = {
   name: "",
   orgType: "",
@@ -33,23 +36,21 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function Locked({ reason }: { reason: "login" | "plan" }) {
+function Locked() {
   return (
     <div className="mt-8 rounded-xl border border-line bg-white p-6 text-center">
       <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
       <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
       <p className="mt-1.5 text-ink-soft">Le profil Organisation (nom, secteur, siège, logo…) n'existe que pour les comptes au forfait Entreprise.</p>
-      <a
-        href={reason === "login" ? "/inscription" : "/abonnement?plan=entreprise"}
-        className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90"
-      >
-        {reason === "login" ? "Se connecter" : "Passer au forfait Entreprise"}
+      <a href="/abonnement?plan=entreprise" className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90">
+        Passer au forfait Entreprise
       </a>
     </div>
   );
 }
 
 export default function EntreprisePage() {
+  const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORG);
@@ -57,7 +58,7 @@ export default function EntreprisePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [denied, setDenied] = useState<"login" | "plan" | null>(null);
+  const [denied, setDenied] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -66,14 +67,14 @@ export default function EntreprisePage() {
         const profile = await fetchMyProfile();
         if (cancelled) return;
         if (!profile) {
-          setDenied("login");
-          setReady(true);
+          rememberNext("/app/organisation");
+          navigate("/inscription", { replace: true });
           return;
         }
         setMe(profile);
         setLogo(profile.companyLogoUrl);
         if (profile.plan !== "entreprise") {
-          setDenied("plan");
+          setDenied(true);
           setReady(true);
           return;
         }
@@ -126,19 +127,23 @@ export default function EntreprisePage() {
   const cities = org.cityRegion ? (CITIES[org.cityRegion] ?? []) : [];
 
   return (
-    <div className="min-h-screen bg-[#fafbf8]">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
-          </a>
-          <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
-            Retour au fil
-          </a>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-2xl space-y-5 px-4 pb-24 pt-6">
+    <Frame
+      outerClass="min-h-screen bg-[#fafbf8]"
+      header={
+        <header className="border-b border-line bg-white">
+          <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
+            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
+              AOMakity<span className="text-lime">.</span>
+            </a>
+            <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Retour
+            </a>
+          </div>
+        </header>
+      }
+      mainClass="mx-auto max-w-3xl space-y-5 px-5 pb-24 pt-8 sm:pt-12"
+    >
         <h1 className="font-head text-3xl font-bold text-ink">Mon entreprise</h1>
         <p className="text-ink-soft">Le nom, le secteur, le siège et le logo de ton organisation — affichés dans ton espace AOMakity et utilisés pour tes factures.</p>
 
@@ -148,7 +153,7 @@ export default function EntreprisePage() {
           </div>
         )}
 
-        {ready && denied && <Locked reason={denied} />}
+        {ready && denied && <Locked />}
 
         {ready && !denied && me && (
           <>
@@ -249,7 +254,6 @@ export default function EntreprisePage() {
             </form>
           </>
         )}
-      </main>
-    </div>
+    </Frame>
   );
 }

@@ -11,6 +11,7 @@ import ProjetsPage from "./ProjetsPage";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
+import EntreprisePage from "./EntreprisePage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -437,6 +438,7 @@ export default function AppPage() {
             <Route path="resultats" element={<ResultatsPage query={search} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
+            <Route path="organisation" element={<EntreprisePage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>
         </EmbeddedProvider>

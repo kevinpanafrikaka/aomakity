@@ -9,7 +9,6 @@ import AbonnementPage from "./pages/AbonnementPage";
 import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import PhotosPage from "./pages/PhotosPage";
-import EntreprisePage from "./pages/EntreprisePage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import DesabonnementPage from "./pages/DesabonnementPage";
 import { BuyerDetailPage, BuyersListPage } from "./pages/AcheteursPage";
@@ -48,7 +47,7 @@ function App() {
         <Route path="/entreprises/:slug" element={<InApp to="/app/entreprises"><FirmDetailPage /></InApp>} />
         <Route path="/ao/:id" element={<SharedTender />} />
         <Route path="/photos" element={<PhotosPage />} />
-        <Route path="/organisation" element={<EntreprisePage />} />
+        <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
