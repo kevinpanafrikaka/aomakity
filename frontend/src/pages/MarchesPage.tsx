@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Frame } from "../lib/embedded";
-import { Lock, LoaderCircle, Search } from "lucide-react";
-import { AccessError, fetchAwards, fetchFirms, fetchPlanned, type AwardItem, type PlannedItem } from "../lib/api";
+import { Lock, LoaderCircle, Search, Trophy } from "lucide-react";
+import { AccessError, fetchAwards, fetchFirms, fetchPlanned, type AwardItem, type AwardStats, type PlannedItem } from "../lib/api";
+import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
+import Dropdown from "../components/app/Dropdown";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -26,11 +28,15 @@ function formatAmount(amount: number | null, currency: string | null): string | 
   return `${new Intl.NumberFormat("fr-FR").format(amount)} ${currency ?? "GNF"}`;
 }
 
-function Shell({ title, intro, children }: { title: string; intro: string; children: React.ReactNode }) {
+function Shell({ title, intro, children, hideHeading = false }: { title: string; intro: string; children: React.ReactNode; hideHeading?: boolean }) {
   const title_ = (
     <>
-      <h1 className="font-head text-3xl font-bold text-ink">{title}</h1>
-      <p className="mt-1.5 text-ink-soft">{intro}</p>
+      {!hideHeading && (
+        <>
+          <h1 className="font-head text-3xl font-bold text-ink">{title}</h1>
+          <p className="mt-1.5 text-ink-soft">{intro}</p>
+        </>
+      )}
       {children}
     </>
   );
@@ -56,15 +62,17 @@ function Shell({ title, intro, children }: { title: string; intro: string; child
   );
 }
 
-function useInsights<T>(load: (page: number, q: string, sector: string) => Promise<{ items: T[]; total: number }>) {
+function useInsights<T>(load: (page: number, q: string, sector: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>) {
   const [q, setQ] = useState("");
   const [sector, setSector] = useState("");
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
+  const [stats, setStats] = useState<AwardStats | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [denied, setDenied] = useState<"login" | "plan" | null>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,6 +84,7 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
           if (cancelled) return;
           setItems((previous) => (page === 1 ? result.items : [...previous, ...result.items]));
           setTotal(result.total);
+          if (result.stats) setStats(result.stats);
         })
         .catch((err) => {
           if (cancelled) return;
@@ -90,7 +99,35 @@ function useInsights<T>(load: (page: number, q: string, sector: string) => Promi
     };
   }, [page, q, sector, load]);
 
-  return { q, setQ: (v: string) => { setPage(1); setQ(v); }, sector, setSector: (v: string) => { setPage(1); setSector(v); }, items, total, loading, error, denied, more: () => setPage((p) => p + 1) };
+  const remaining = total - items.length;
+  // Fil continu, comme les listes de sources, d'émetteurs et d'entreprises : la page suivante se charge en
+  // approchant de la fin, sans bouton « Voir plus » (06/10/2026).
+  useEffect(() => {
+    const node = moreRef.current;
+    if (!node || loading || error || remaining <= 0) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setPage((p) => p + 1);
+      },
+      { rootMargin: "800px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [loading, error, remaining]);
+
+  return {
+    q,
+    setQ: (v: string) => { setPage(1); setQ(v); },
+    sector,
+    setSector: (v: string) => { setPage(1); setSector(v); },
+    items,
+    total,
+    stats,
+    loading,
+    error,
+    denied,
+    moreRef,
+  };
 }
 
 function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string; hideSearch?: boolean }) {
@@ -107,27 +144,20 @@ function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false }
           className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
         />
       </label>}
-      <select value={sector} onChange={(event) => setSector(event.target.value)} aria-label="Secteur" className="h-11 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime">
-        <option value="">Tous les secteurs</option>
-        {SECTORS.map((s) => (
-          <option key={s} value={s}>{s}</option>
-        ))}
-      </select>
+      <div className="sm:w-56">
+        <Dropdown label="Secteur" placeholder="Tous les secteurs" clearLabel="Tous les secteurs" value={sector} onChange={setSector} options={SECTORS.map((s) => ({ value: s, label: s }))} />
+      </div>
     </div>
   );
 }
 
-function Footer({ shown, total, loading, error, more }: { shown: number; total: number; loading: boolean; error: boolean; more: () => void }) {
+function Footer({ shown, loading, error, moreRef }: { shown: number; loading: boolean; error: boolean; moreRef: React.RefObject<HTMLDivElement | null> }) {
   return (
     <div className="mt-6 text-center">
-      {loading && <LoaderCircle className="mx-auto h-7 w-7 animate-spin text-lime" aria-label="Chargement" />}
       {error && <p role="alert" className="text-ink-soft">Impossible de charger la liste. Réessaie dans un instant.</p>}
       {!loading && !error && shown === 0 && <p className="text-ink-soft">Rien à afficher pour l'instant.</p>}
-      {!loading && shown < total && (
-        <button type="button" onClick={more} className="min-h-11 cursor-pointer rounded-lg border border-line bg-white px-5 text-sm font-semibold text-ink hover:border-lime">
-          Voir plus
-        </button>
-      )}
+      {loading && <LoaderCircle className="mx-auto h-7 w-7 animate-spin text-lime" aria-label="Chargement" />}
+      <div ref={moreRef} aria-hidden="true" />
     </div>
   );
 }
@@ -182,10 +212,31 @@ export function ResultatsPage({ query }: { query?: string }) {
       </Shell>
     );
   }
+  const chips: FilterChip[] = s.sector ? [{ key: "sector", label: s.sector, onRemove: () => s.setSector("") }] : [];
   return (
-    <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+    <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
+      <div className={HERO_SECTION}>
+        <div className="flex items-center gap-2 px-4 pt-4 text-ink-soft sm:px-5">
+          <Trophy className="h-4 w-4 text-lime" aria-hidden="true" />
+          <span className="text-sm font-semibold">AOM Awards</span>
+        </div>
+        <div className="px-4 pb-4 pt-1 sm:px-5">
+          <h1 className="font-head text-2xl font-bold text-ink">Qui remporte les marchés</h1>
+          <p className="mt-1 text-ink-soft">Les attributions publiées par les organismes : émetteurs, concurrents et prix pratiqués.</p>
+          <div className="mt-4">
+            <HeroTiles
+              tiles={[
+                { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: false, urgent: false, info: true, onClick: () => undefined },
+                { key: "lots", icon: Trophy, value: s.stats?.lots, label: "lots attribués", short: "lots", active: false, urgent: false, info: true, onClick: () => undefined },
+                { key: "firms", icon: Trophy, value: s.stats?.firms, label: "entreprises gagnantes", short: "entreprises", active: false, urgent: false, info: true, onClick: () => undefined },
+              ]}
+            />
+          </div>
+        </div>
+      </div>
       <WinnersBridge />
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
+      <ActiveFilters chips={chips} onClear={() => s.setSector("")} summary={chips.length ? `Filtre : ${chips[0]!.label}` : ""} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => {
           const date = dateFmt(a.awarded_at ?? a.published_at);
@@ -247,7 +298,7 @@ export function ResultatsPage({ query }: { query?: string }) {
           );
         })}
       </ul>
-      <Footer shown={s.items.length} total={s.total} loading={s.loading} error={s.error} more={s.more} />
+      <Footer shown={s.items.length} loading={s.loading} error={s.error} moreRef={s.moreRef} />
     </Shell>
   );
 }
@@ -311,7 +362,7 @@ function AVenirList({ includePast, setIncludePast }: { includePast: boolean; set
           );
         })}
       </ul>
-      <Footer shown={s.items.length} total={s.total} loading={s.loading} error={s.error} more={s.more} />
+      <Footer shown={s.items.length} loading={s.loading} error={s.error} moreRef={s.moreRef} />
     </Shell>
   );
 }

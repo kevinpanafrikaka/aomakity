@@ -814,7 +814,14 @@ export class AccessError extends Error {
   }
 }
 
-async function fetchInsights<T>(path: string, page: number, q: string, sector: string, includePast = false): Promise<{ items: T[]; total: number }> {
+// Compteurs exacts de la carte d'en-tête d'AOM Awards (06/10/2026) : calculés côté serveur sur tout l'ensemble
+// filtré, pas une estimation sur les seuls éléments déjà chargés en page.
+export interface AwardStats {
+  lots: number;
+  firms: number;
+}
+
+async function fetchInsights<T>(path: string, page: number, q: string, sector: string, includePast = false): Promise<{ items: T[]; total: number; stats?: AwardStats }> {
   const params = new URLSearchParams({ page: String(page) });
   if (includePast) params.set("includePast", "1");
   if (q.trim()) params.set("q", q.trim());
@@ -823,8 +830,8 @@ async function fetchInsights<T>(path: string, page: number, q: string, sector: s
   if (response.status === 401) throw new AccessError("login");
   if (response.status === 403) throw new AccessError("plan");
   if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number } };
-  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total };
+  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: AwardStats };
+  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats };
 }
 
 export const fetchAwards = (page: number, q: string, sector: string) => fetchInsights<AwardItem>("awards", page, q, sector);

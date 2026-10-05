@@ -32,7 +32,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
   }
   const where = conditions.join(" AND ");
 
-  const [noticeIds, count] = await Promise.all([
+  const [noticeIds, count, stats] = await Promise.all([
     env.DB.prepare(
       `SELECT a.notice_id AS notice_id, MAX(COALESCE(a.awarded_at, t.published_at)) AS sort_date
        FROM awards a JOIN tenders t ON t.id = a.notice_id
@@ -45,10 +45,17 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     env.DB.prepare(`SELECT COUNT(DISTINCT a.notice_id) AS total FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE ${where}`)
       .bind(...bindings)
       .first<{ total: number }>(),
+    // Compteurs exacts de la carte d'en-tête (pas une estimation sur la page chargée) : lots et entreprises
+    // gagnantes distinctes, sur l'ensemble filtré, pas seulement les 20 premiers (06/10/2026).
+    env.DB.prepare(`SELECT COUNT(*) AS lots, COUNT(DISTINCT a.winner) AS firms FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE ${where}`)
+      .bind(...bindings)
+      .first<{ lots: number; firms: number }>(),
   ]);
 
+  const pagination = { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 };
+  const statsOut = { lots: stats?.lots ?? 0, firms: stats?.firms ?? 0 };
   const ids = noticeIds.results.map((r) => r.notice_id);
-  if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
+  if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination, stats: statsOut });
 
   const placeholders = ids.map(() => "?").join(",");
   const lotRows = await env.DB.prepare(
@@ -103,7 +110,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     })
     .filter((a): a is NonNullable<typeof a> => a !== null);
 
-  return Response.json({ ok: true, awards, pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
+  return Response.json({ ok: true, awards, pagination, stats: statsOut });
 }
 
 // À venir : marchés que les acheteurs prévoient de lancer (plans de passation).
