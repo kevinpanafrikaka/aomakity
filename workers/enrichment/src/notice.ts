@@ -321,6 +321,11 @@ export async function processNotice(env: Env, message: EnrichmentQueueMessage): 
   // Sans PDF (ou OCR vide), on se contente du titre et de la description.
   text = `${row.title}\n${row.description ?? ""}\n${text}`;
 
+  // Texte lu conservé (06/10/2026) : sans ça, un avis DGCMP relu par le relais mais sans gagnant trouvable
+  // gardait source_text vide et restait indéfiniment éligible à /_relay/dgcmp-backfill-list, qui le renvoyait
+  // sans fin au téléphone de Kevin au lieu de laisser les avis plus anciens être atteints.
+  await env.DB.prepare(`UPDATE tenders SET source_text = ? WHERE id = ?`).bind(text.slice(0, 100000), message.tenderId).run();
+
   if (row.notice_type === "attribution") await handleAttribution(env, message.tenderId, text, row);
   else if (row.notice_type === "rectificatif") await handleRectificatif(env, message.tenderId, text, row);
   else if (row.notice_type === "plan") await handlePlan(env, message.tenderId, text, row);
