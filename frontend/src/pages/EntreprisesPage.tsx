@@ -14,7 +14,6 @@ import { fetchCompanies, fetchFirm, reportCompany, type CompaniesResult, type Co
 // entreprises propres (needs_review = 0) d'abord, les cas à trancher (groupements, personnes probables…) restent en
 // brouillon.
 const KIND_LABEL: Record<string, string> = { entreprise: "Entreprise", association: "ONG ou association", public: "Organisme public", groupement: "Groupement d'entreprises" };
-const KIND_SHORT = KIND_LABEL;
 // Quatre catégories dans la liste (03/10/2026, décision de Kevin), sans menu : Entreprises, Groupements, ONG (ONG et
 // associations, comme chez les émetteurs) et Publics. « Entreprises » est le défaut (le plus gros groupe).
 export type Category = "entreprise" | "groupement" | "association" | "public";
@@ -122,16 +121,12 @@ function ReportBox({ id }: { id: string }) {
 function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
   const auto = autoAvatar(c.name);
   const avatar = <SourceAvatar source={{ accent_color: c.accent_color ?? auto.color, initials: c.initials ?? auto.initials, name: c.name, logo_url: c.logo_url }} size={44} />;
-  // Origine retirée de la ligne (05/10/2026, demande de Kevin) : les boutons de filtre affichent déjà la position
-  // Nationale/Internationale, répéter sur chaque ligne d'une liste déjà filtrée sur une seule origine est redondant.
-  // Nombre de marchés retiré aussi : l'exploitation des avis d'attribution n'est pas encore assez fiable pour
-  // l'afficher en liste (voir docs/entreprises.md, doublons et cas douteux).
-  const meta = (
-    <span className="block text-[13px] leading-snug text-ink-soft">
-      {KIND_SHORT[c.kind] ?? c.kind}
-      {c.city && ` · ${c.city}`}
-      {c.registered_year && ` · inscrite en ${c.registered_year}`}
-    </span>
+  // Ligne réduite à la ville et l'année d'inscription (05/10/2026, demande de Kevin) : plus de type ni d'origine
+  // (déjà portés par les filtres) ni de nombre de marchés (attributions pas encore assez fiables, voir
+  // docs/entreprises.md) ; rien du tout quand on n'a ni l'une ni l'autre.
+  const metaParts = [c.city, c.registered_year ? `inscrite en ${c.registered_year}` : null].filter(Boolean);
+  const meta = metaParts.length > 0 && (
+    <span className="block text-[13px] leading-snug text-ink-soft">{metaParts.join(" · ")}</span>
   );
   const head = (
     <>
