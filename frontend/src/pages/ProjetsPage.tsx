@@ -171,8 +171,8 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
           <HeroTiles
             tiles={[
               { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: tile === "", urgent: false, onClick: () => setTile("") },
-              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: tile === "upcoming", urgent: false, onClick: () => setTile(tile === "upcoming" ? "" : "upcoming") },
               { key: "ongoing", icon: TrendingUp, value: stats?.ongoing, label: "déjà en cours", short: "en cours", active: tile === "ongoing", urgent: false, onClick: () => setTile(tile === "ongoing" ? "" : "ongoing") },
+              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: tile === "upcoming", urgent: false, onClick: () => setTile(tile === "upcoming" ? "" : "upcoming") },
             ]}
           />
         </div>
