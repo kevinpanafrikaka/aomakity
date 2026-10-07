@@ -260,15 +260,15 @@ export interface AwardsSentenceInput {
   firstName: string | null;
   hour: number;
   total: number; // marchés attribués (après filtre éventuel de secteur/recherche)
-  thisWeek: number; // marchés attribués cette semaine
+  last30: number; // marchés attribués dans les 30 derniers jours
   provisional: number; // dont attribution encore provisoire
   date?: Date;
 }
 
-export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisWeek" | "provisional" | "hour">): string[] {
-  const { total, thisWeek, provisional, hour } = input;
+export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "last30" | "provisional" | "hour">): string[] {
+  const { total, last30, provisional, hour } = input;
   const totalNb = `${total} ${plural(total, "marché attribué", "marchés attribués")}`;
-  const weekNb = thisWeek === 1 ? "un marché" : `${thisWeek} marchés`;
+  const last30Nb = last30 === 1 ? "un marché" : `${last30} marchés`;
   const provNb = provisional === 1 ? "une attribution provisoire" : `${provisional} attributions provisoires`;
 
   if (total === 0) {
@@ -279,33 +279,33 @@ export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisW
     ];
   }
 
-  if (thisWeek > 0) {
+  if (last30 > 0) {
     return [
-      `${cap(weekNb)} ${plural(thisWeek, "a été attribué", "ont été attribués")} cette semaine, sur ${totalNb} au total.`,
-      `Du mouvement cette semaine : ${weekNb} ${plural(thisWeek, "attribué", "attribués")}.`,
-      `${cap(totalNb)}, dont ${weekNb} cette semaine.`,
-      `Cette semaine : ${weekNb} ${plural(thisWeek, "nouvelle attribution", "nouvelles attributions")}.`,
-      `${cap(weekNb)} ${plural(thisWeek, "vient", "viennent")} d'être attribué${plural(thisWeek, "", "s")} cette semaine.`,
-      `À voir cette semaine : ${weekNb} ${plural(thisWeek, "attribution", "attributions")}.`,
-      `${cap(totalNb)} répertoriés, ${weekNb} tout frais cette semaine.`,
+      `${cap(last30Nb)} ${plural(last30, "a été attribué", "ont été attribués")} ces 30 derniers jours, sur ${totalNb} au total.`,
+      `Du mouvement ces 30 derniers jours : ${last30Nb} ${plural(last30, "attribué", "attribués")}.`,
+      `${cap(totalNb)}, dont ${last30Nb} ces 30 derniers jours.`,
+      `Ces 30 derniers jours : ${last30Nb} ${plural(last30, "nouvelle attribution", "nouvelles attributions")}.`,
+      `${cap(last30Nb)} ${plural(last30, "vient", "viennent")} d'être attribué${plural(last30, "", "s")} ces 30 derniers jours.`,
+      `À voir sur les 30 derniers jours : ${last30Nb} ${plural(last30, "attribution", "attributions")}.`,
+      `${cap(totalNb)} répertoriés, ${last30Nb} tout frais sur les 30 derniers jours.`,
     ];
   }
 
   if (provisional > 0) {
     return [
       `${cap(totalNb)}, dont ${provNb} pas encore définitive${plural(provisional, "", "s")}.`,
-      `Rien de nouveau cette semaine, mais ${provNb} ${plural(provisional, "reste", "restent")} à suivre.`,
+      `Rien de nouveau ces 30 derniers jours, mais ${provNb} ${plural(provisional, "reste", "restent")} à suivre.`,
       `${cap(totalNb)} au total ; ${provNb} ${plural(provisional, "attend", "attendent")} confirmation.`,
-      `Calme cette semaine. ${cap(provNb)} ${plural(provisional, "est", "sont")} encore en cours.`,
+      `Calme ces 30 derniers jours. ${cap(provNb)} ${plural(provisional, "est", "sont")} encore en cours.`,
       `${cap(totalNb)}, avec ${provNb} à surveiller.`,
     ];
   }
 
   return [
     `${cap(totalNb)} répertoriés sur AOMakity.`,
-    `Rien de nouveau cette semaine. ${cap(totalNb)} au total.`,
+    `Rien de nouveau ces 30 derniers jours. ${cap(totalNb)} au total.`,
     `${cap(totalNb)} à parcourir, pour connaître les prix pratiqués.`,
-    `Calme cette semaine, mais ${totalNb} déjà répertoriés.`,
+    `Calme ces 30 derniers jours, mais ${totalNb} déjà répertoriés.`,
     `${cap(totalNb)} : de quoi comparer les prix de la concurrence.`,
     ...CALM_AWARDS[daySlot(hour)],
   ];

@@ -819,7 +819,7 @@ export class AccessError extends Error {
 export interface AwardStats {
   lots: number;
   firms: number;
-  thisWeek: number;
+  last30: number;
   provisional: number;
 }
 

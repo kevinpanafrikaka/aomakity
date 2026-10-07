@@ -204,10 +204,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   // « Favoris » (07/10/2026, demande de Kevin). Les tuiles sont de vrais filtres, pas une simple information.
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
-  const sentence = buildAwardsSentence({ firstName, hour, total: s.total, thisWeek: s.stats?.thisWeek ?? 0, provisional: s.stats?.provisional ?? 0 });
+  const sentence = buildAwardsSentence({ firstName, hour, total: s.total, last30: s.stats?.last30 ?? 0, provisional: s.stats?.provisional ?? 0 });
   const chips: FilterChip[] = [
     ...(s.sector ? [{ key: "sector", label: s.sector, onRemove: () => s.setSector("") }] : []),
-    ...(s.tile ? [{ key: "tile", label: s.tile === "recent" ? "Cette semaine" : "Provisoires", onRemove: () => s.setTile("") }] : []),
+    ...(s.tile ? [{ key: "tile", label: s.tile === "recent" ? "Derniers 30 jours" : "Provisoires", onRemove: () => s.setTile("") }] : []),
   ];
   return (
     <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
@@ -223,7 +223,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
           <HeroTiles
             tiles={[
               { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
-              { key: "recent", icon: CalendarClock, value: s.stats?.thisWeek, label: "cette semaine", short: "semaine", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "derniers 30 jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
               { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
             ]}
           />

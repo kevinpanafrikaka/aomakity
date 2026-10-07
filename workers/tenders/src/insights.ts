@@ -32,12 +32,13 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
   }
   const where = conditions.join(" AND ");
 
-  // Tuiles cliquables de la carte d'en-tête (07/10/2026, demande de Kevin) : « Cette semaine » et « Provisoires »
+  // Tuiles cliquables de la carte d'en-tête (07/10/2026, demande de Kevin) : « Derniers 30 jours » et « Provisoires »
   // filtrent la liste en plus de q/secteur, mais les compteurs des tuiles eux-mêmes restent sur l'ensemble q/secteur
-  // (comme les tuiles de Favoris) pour que l'utilisateur voie toujours le total de chaque catégorie.
+  // (comme les tuiles de Favoris) pour que l'utilisateur voie toujours le total de chaque catégorie. La fenêtre de
+  // 7 jours (« cette semaine ») affichait souvent 0 ou 1 : remplacée par 30 jours, plus parlante.
   const tile = url.searchParams.get("tile");
   const listConditions = [...conditions];
-  if (tile === "recent") listConditions.push("COALESCE(a.awarded_at, t.published_at) >= date('now', '-7 days')");
+  if (tile === "recent") listConditions.push("COALESCE(a.awarded_at, t.published_at) >= date('now', '-30 days')");
   else if (tile === "provisional") listConditions.push("a.provisional = 1");
   const listWhere = listConditions.join(" AND ");
 
@@ -55,20 +56,20 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
       .bind(...bindings)
       .first<{ total: number }>(),
     // Compteurs exacts de la carte d'en-tête (pas une estimation sur la page chargée), sur q/secteur seulement
-    // (pas la tuile active) : lots et entreprises gagnantes distinctes, « cette semaine » et « provisoires »
+    // (pas la tuile active) : lots et entreprises gagnantes distinctes, « derniers 30 jours » et « provisoires »
     // (06-07/10/2026).
     env.DB.prepare(
       `SELECT COUNT(*) AS lots, COUNT(DISTINCT a.winner) AS firms,
-              COUNT(DISTINCT CASE WHEN COALESCE(a.awarded_at, t.published_at) >= date('now', '-7 days') THEN a.notice_id END) AS this_week,
+              COUNT(DISTINCT CASE WHEN COALESCE(a.awarded_at, t.published_at) >= date('now', '-30 days') THEN a.notice_id END) AS last30,
               COUNT(DISTINCT CASE WHEN a.provisional = 1 THEN a.notice_id END) AS provisional
        FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE ${where}`
     )
       .bind(...bindings)
-      .first<{ lots: number; firms: number; this_week: number; provisional: number }>(),
+      .first<{ lots: number; firms: number; last30: number; provisional: number }>(),
   ]);
 
   const pagination = { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 };
-  const statsOut = { lots: stats?.lots ?? 0, firms: stats?.firms ?? 0, thisWeek: stats?.this_week ?? 0, provisional: stats?.provisional ?? 0 };
+  const statsOut = { lots: stats?.lots ?? 0, firms: stats?.firms ?? 0, last30: stats?.last30 ?? 0, provisional: stats?.provisional ?? 0 };
   const ids = noticeIds.results.map((r) => r.notice_id);
   if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination, stats: statsOut });
 
