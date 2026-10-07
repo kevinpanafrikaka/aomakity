@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { CalendarClock, Hourglass, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
-import { AccessError, fetchAwards, fetchPlanned, type AwardItem, type AwardStats, type PlannedItem } from "../lib/api";
+import { AccessError, fetchAwards, fetchPlanned, fetchSources, type AwardItem, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
 import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
+import { SourceAvatar } from "../components/SourceBadge";
+import VerifiedBadge from "../components/icons/VerifiedBadge";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -193,6 +195,13 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
     if (query !== undefined) setQ(query.trim());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+  // Quelle source a publié l'attribution (08/10/2026, demande de Kevin, inspiré des cartes AO de l'onglet
+  // Appels d'offres) : chargées une fois, affichées en en-tête de chaque carte comme sur TenderItem.
+  const [sources, setSources] = useState<SourceProfile[] | null>(null);
+  useEffect(() => {
+    fetchSources().then(setSources).catch(() => undefined);
+  }, []);
+  const sourceById = useMemo(() => new Map((sources ?? []).map((src) => [src.id, src])), [sources]);
   if (s.denied) {
     return (
       <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
@@ -222,8 +231,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              // « Derniers 30 jours » en première position (08/10/2026, demande de Kevin) : inclut déjà les
+              // marchés définitifs ET provisoires de la période (le filtre ne distingue pas provisional).
               { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "derniers 30 jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
               { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
             ]}
           />
@@ -235,8 +246,16 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
         {s.items.map((a) => {
           const date = dateFmt(a.awarded_at ?? a.published_at);
           const single = a.lots.length === 1 ? a.lots[0] : null;
+          const src = sourceById.get(a.source);
           return (
             <li key={a.notice_id} className="min-w-0 rounded-xl border border-line bg-white p-4">
+              {src && (
+                <a href={`/sources/${src.slug}`} className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink hover:underline">
+                  <SourceAvatar source={src} size={22} />
+                  <span className="truncate">{src.name}</span>
+                  {src.verified === 1 && <VerifiedBadge />}
+                </a>
+              )}
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
                 {a.provisional ? "Attribution provisoire" : "Attribution"}
                 {date ? ` · ${date}` : ""}

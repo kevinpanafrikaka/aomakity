@@ -784,6 +784,7 @@ export interface AwardItem {
   awarded_at: string | null;
   source_url: string | null;
   published_at: string | null;
+  source: string; // id de la source qui a publié l'avis d'attribution (ex. "src_dgcmp")
   lots: AwardLot[];
 }
 
