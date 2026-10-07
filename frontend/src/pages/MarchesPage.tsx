@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
 import { Building2, Calendar, CalendarClock, Hourglass, Layers, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
 import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
-import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
+import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
 import { SourceAvatar } from "../components/SourceBadge";
@@ -414,10 +414,6 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
   const sentence = buildAwardsSentence({ firstName, hour, total: s.total, last30: s.stats?.last30 ?? 0, provisional: s.stats?.provisional ?? 0 });
-  const chips: FilterChip[] = [
-    ...(s.sector ? [{ key: "sector", label: s.sector, onRemove: () => s.setSector("") }] : []),
-    ...(s.tile ? [{ key: "tile", label: s.tile === "recent" ? "Derniers 30 jours" : "Provisoires", onRemove: () => s.setTile("") }] : []),
-  ];
   return (
     <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
       <div className={HERO_SECTION}>
@@ -444,7 +440,6 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
         </div>
       </div>
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector />
-      <ActiveFilters chips={chips} onClear={() => { s.setSector(""); s.setTile(""); }} summary={chips.length ? `Filtres : ${chips.map((c) => c.label).join(", ")}` : ""} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => (
           <AwardCard key={a.notice_id} a={a} src={sourceById.get(a.source)} onFollowChange={handleFollowChange} />
