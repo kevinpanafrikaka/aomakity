@@ -1,4 +1,5 @@
-import type { Env } from "./types";
+import type { AuthedUser, Env } from "./types";
+import { attachStats } from "./stats";
 
 // Données tirées des avis écartés (30/09/2026, migration 023) : résultats d'attribution et marchés prévus.
 const PAGE_SIZE = 20;
@@ -16,7 +17,7 @@ function likeParam(url: URL): string | null {
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
 // Regroupés par avis (06/10/2026) : un avis à plusieurs lots (lot_label) est un seul marché avec plusieurs
 // gagnants, pas N cartes identiques — la pagination compte des avis, pas des lignes de la table awards.
-export async function listAwards(env: Env, url: URL): Promise<Response> {
+export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): Promise<Response> {
   const { page: p, offset } = page(url);
   const conditions = ["a.winner IS NOT NULL", "a.duplicate_of IS NULL"];
   const bindings: unknown[] = [];
@@ -78,6 +79,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     `SELECT a.id, a.notice_id, a.buyer, a.object, a.winner, a.amount, a.currency, a.awarded_at, a.provisional, a.sector, a.tender_id,
             NULLIF(a.lot_label, '') AS lot_label,
             t.title AS notice_title, t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
+            t.pdf_url AS pdf_url, CASE WHEN t.image_keys IS NULL THEN 0 ELSE json_array_length(t.image_keys) END AS image_count,
             (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug,
             (SELECT f.name FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_name
      FROM awards a JOIN tenders t ON t.id = a.notice_id
@@ -89,6 +91,7 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
       id: number; notice_id: string; buyer: string | null; object: string; winner: string; amount: number | null; currency: string | null;
       awarded_at: string | null; provisional: number; sector: string | null; tender_id: string | null; lot_label: string | null;
       notice_title: string; source_url: string | null; source: string; published_at: string | null; firm_slug: string | null; firm_name: string | null;
+      pdf_url: string | null; image_count: number;
     }>();
 
   const byNotice = new Map<string, (typeof lotRows.results)[number][]>();
@@ -113,6 +116,8 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
         source_url: head.source_url,
         source: head.source,
         published_at: head.published_at,
+        pdf_url: head.pdf_url,
+        image_count: head.image_count,
         awarded_at: lots.map((l) => l.awarded_at).find((d) => d) ?? null,
         lots: lots.map((l) => ({
           id: l.id,
@@ -127,7 +132,15 @@ export async function listAwards(env: Env, url: URL): Promise<Response> {
     })
     .filter((a): a is NonNullable<typeof a> => a !== null);
 
-  return Response.json({ ok: true, awards, pagination, stats: statsOut });
+  // Stats d'interaction (vues/téléchargements/partages/clics/enregistré) : notice_id = tenders.id, mêmes compteurs
+  // que sur les cartes AO (07/10/2026, demande de Kevin de reprendre le design du fil).
+  const withStats = await attachStats(
+    env,
+    awards.map((a) => ({ ...a, id: a.notice_id })),
+    auth
+  );
+
+  return Response.json({ ok: true, awards: withStats, pagination, stats: statsOut });
 }
 
 // À venir : marchés que les acheteurs prévoient de lancer (plans de passation).

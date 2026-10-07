@@ -786,6 +786,10 @@ export interface AwardItem {
   published_at: string | null;
   source: string; // id de la source qui a publié l'avis d'attribution (ex. "src_dgcmp")
   lots: AwardLot[];
+  stats: TenderStats; // mêmes compteurs que les cartes AO (07/10/2026) : notice_id = tenders.id
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
+  pdf_url: string | null;
+  image_count: number;
 }
 
 export interface PlannedItem {

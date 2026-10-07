@@ -90,7 +90,7 @@ export default {
           { status: 403 }
         );
       }
-      return listAwards(env, url);
+      return listAwards(env, url, auth);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {
       return listPlanned(env, url);
