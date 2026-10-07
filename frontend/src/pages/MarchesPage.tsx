@@ -143,7 +143,8 @@ function useInsights<T>(
   };
 }
 
-function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string; hideSearch?: boolean }) {
+function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false, hideSector = false }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string; hideSearch?: boolean; hideSector?: boolean }) {
+  if (hideSearch && hideSector) return null;
   return (
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       {!hideSearch && <label className="relative flex-1">
@@ -157,9 +158,43 @@ function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false }
           className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
         />
       </label>}
-      <div className="sm:w-56">
-        <Dropdown label="Secteur" placeholder="Tous les secteurs" clearLabel="Tous les secteurs" value={sector} onChange={setSector} options={SECTORS.map((s) => ({ value: s, label: s }))} />
-      </div>
+      {!hideSector && (
+        <div className="sm:w-56">
+          <Dropdown label="Secteur" placeholder="Tous les secteurs" clearLabel="Tous les secteurs" value={sector} onChange={setSector} options={SECTORS.map((s) => ({ value: s, label: s }))} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Rangée de pastilles de secteur, dans la carte d'accueil d'AOM Awards (08/10/2026, demande de Kevin : « les
+// boutons filtre secteur doivent être dans la carte », même mécanique que la rangée de sources de « Mes sources »).
+function SectorPills({ sector, setSector }: { sector: string; setSector: (v: string) => void }) {
+  return (
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par secteur">
+      <button
+        type="button"
+        onClick={() => setSector("")}
+        aria-pressed={sector === ""}
+        className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
+          sector === "" ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
+        }`}
+      >
+        Tous les secteurs
+      </button>
+      {SECTORS.map((sec) => (
+        <button
+          key={sec}
+          type="button"
+          onClick={() => setSector(sector === sec ? "" : sec)}
+          aria-pressed={sector === sec}
+          className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
+            sector === sec ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
+          }`}
+        >
+          {sec}
+        </button>
+      ))}
     </div>
   );
 }
@@ -404,8 +439,11 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
             ]}
           />
         </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <SectorPills sector={s.sector} setSector={s.setSector} />
+        </div>
       </div>
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} />
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector />
       <ActiveFilters chips={chips} onClear={() => { s.setSector(""); s.setTile(""); }} summary={chips.length ? `Filtres : ${chips.map((c) => c.label).join(", ")}` : ""} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => (
