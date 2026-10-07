@@ -69,10 +69,13 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
   );
 }
 
-function useInsights<T>(load: (page: number, q: string, sector: string, tile: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>) {
+function useInsights<T>(
+  load: (page: number, q: string, sector: string, tile: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>,
+  defaultTile = "" // tuile active au premier chargement (08/10/2026, demande de Kevin : « 30 derniers jours » par défaut sur AOM Awards)
+) {
   const [q, setQ] = useState("");
   const [sector, setSector] = useState("");
-  const [tile, setTile] = useState(""); // tuile active de la carte d'en-tête (ex. « recent », « provisional »)
+  const [tile, setTile] = useState(defaultTile); // tuile active de la carte d'en-tête (ex. « recent », « provisional »)
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [stats, setStats] = useState<AwardStats | undefined>(undefined);
@@ -347,7 +350,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
 }
 
 export function ResultatsPage({ query, firstName = null }: { query?: string; firstName?: string | null }) {
-  const s = useInsights<AwardItem>(fetchAwards);
+  const s = useInsights<AwardItem>(fetchAwards, "recent");
   const setQ = s.setQ;
   useEffect(() => {
     if (query !== undefined) setQ(query.trim());
