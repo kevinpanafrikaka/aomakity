@@ -216,7 +216,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
               <span className="min-w-0 break-words">
                 {lot.lot_label && <span className="text-ink-soft">{lot.lot_label} · </span>}
                 {lot.firm_slug ? (
-                  <a href={`/entreprises/${lot.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
+                  <a href={`/entreprises/${lot.firm_slug}`} className="font-semibold text-ink hover:text-lime hover:underline">
                     {lot.winner}
                   </a>
                 ) : (
@@ -280,7 +280,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
           <p className="mt-0.5 text-sm text-ink-soft">
             Gagnant :{" "}
             {single.firm_slug ? (
-              <a href={`/entreprises/${single.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
+              <a href={`/entreprises/${single.firm_slug}`} className="font-semibold text-ink hover:text-lime hover:underline">
                 {single.winner}
               </a>
             ) : (
