@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { CalendarClock, Hourglass, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
-import { AccessError, fetchAwards, fetchPlanned, fetchSources, type AwardItem, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
+import { Building2, Calendar, CalendarClock, Hourglass, Layers, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
+import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
 import { HERO_SECTION, HeroTiles, ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "../components/TenderActions";
+import { Summary, Tag2 } from "../components/TenderItem";
+import { isRecent, shortDate, timeAgo } from "../lib/dates";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
 //   /resultats : qui a remporté quel marché (avis d'attribution) ;
@@ -171,74 +174,135 @@ function Footer({ shown, loading, error, moreRef }: { shown: number; loading: bo
 
 const dateFmt = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : null);
 
-// Carte d'un marché attribué, avec la barre de stats d'interaction (08/10/2026, demande de Kevin : même design
-// que les cartes AO de l'onglet Appels d'offres — Vues/Favoris/PDF/Partages/Clics, seules les vues ne sont pas cliquables).
-function AwardCard({ a, src }: { a: AwardItem; src?: SourceProfile }) {
+// Carte d'un marché attribué, même style que les cartes AO de l'onglet Appels d'offres (08/10/2026, demande de
+// Kevin, inspirée de TenderItem.tsx) : en-tête source + « Suivre », titre, résumé dépliable (gagnant/montant, ou
+// liste des lots pour un marché à plusieurs gagnants), repères (secteur, lots), ligne d'attribution avec pastille
+// de statut (confirmée/provisoire) à la place de l'échéance, puis la barre de stats.
+function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfile; onFollowChange?: (slug: string, following: boolean) => void }) {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(a.saved ?? false);
+  const [followBusy, setFollowBusy] = useState(false);
   const stats = a.stats;
-  const date = dateFmt(a.awarded_at ?? a.published_at);
+  const date = shortDate(a.awarded_at ?? a.published_at);
   const single = a.lots.length === 1 ? a.lots[0] : null;
+  const following = src?.following ?? false;
+
+  async function handleFollow() {
+    if (!src || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const result = await toggleFollow(src.slug);
+      if (result === null) {
+        rememberNext(window.location.pathname + window.location.search);
+        navigate("/inscription");
+        return;
+      }
+      onFollowChange?.(src.slug, result);
+    } catch {
+      // échec réseau : l'état ne change pas
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+
+  const lotsMore = !single ? (
+    <div className="mt-3 space-y-3 rounded-lg bg-surface px-3.5 py-3">
+      <h4 className="!font-sans text-[13px] font-bold uppercase tracking-wide text-ink-soft">{a.lots.length} lots attribués</h4>
+      <ul className="space-y-1.5">
+        {a.lots.map((lot) => {
+          const lotAmount = formatAmount(lot.amount, lot.currency);
+          return (
+            <li key={lot.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
+              <span className="min-w-0 break-words">
+                {lot.lot_label && <span className="text-ink-soft">{lot.lot_label} · </span>}
+                {lot.firm_slug ? (
+                  <a href={`/entreprises/${lot.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
+                    {lot.winner}
+                  </a>
+                ) : (
+                  <span className="font-semibold text-ink">{lot.winner}</span>
+                )}
+              </span>
+              {lotAmount && <span className="text-ink-soft">{lotAmount}</span>}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-xs text-ink-soft/80">Tiré de l'avis d'attribution : vérifie les détails importants dans le document.</p>
+    </div>
+  ) : undefined;
+
+  const winnerCount = single ? 1 : new Set(a.lots.map((l) => l.winner)).size;
+  const summaryText = single
+    ? `Marché remporté par ${single.winner}${formatAmount(single.amount, single.currency) ? ` pour un montant de ${formatAmount(single.amount, single.currency)}` : ""}.`
+    : `${a.lots.length} lots attribués à ${winnerCount} entreprise${winnerCount > 1 ? "s" : ""}.`;
+
   return (
-    <li className="min-w-0 rounded-xl border border-line bg-white p-4">
-      {src && (
-        <a href={`/sources/${src.slug}`} className="mb-2 flex items-center gap-1.5 text-[13px] font-bold text-ink hover:underline">
-          <SourceAvatar source={src} size={22} />
-          <span className="truncate">{src.name}</span>
-          {src.verified === 1 && <VerifiedBadge />}
-        </a>
-      )}
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-        {a.provisional ? "Attribution provisoire" : "Attribution"}
-        {date ? ` · ${date}` : ""}
-      </p>
-      <p className="mt-1 text-[15px] leading-snug text-ink">{a.object}</p>
-      <dl className="mt-3 grid min-w-0 gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-        {single && (
-          <div className="min-w-0">
-            <dt className="inline text-ink-soft">Gagnant : </dt>
-            <dd className="inline font-semibold text-ink">
-              {single.firm_slug ? (
-                <a href={`/entreprises/${single.firm_slug}`} className="underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
-                  {single.winner}
+    <li className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
+      <div className="px-4 pt-3 sm:px-5">
+        <div className="flex items-center gap-3">
+          {src && (
+            <a href={`/sources/${src.slug}`} aria-label={`Fiche de ${src.name}`} className="shrink-0">
+              <SourceAvatar source={src} size={40} />
+            </a>
+          )}
+          <div className="min-w-0 flex-1 leading-tight">
+            {src && (
+              <div className="flex items-center gap-1.5">
+                <a href={`/sources/${src.slug}`} className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-ink hover:underline">
+                  <span className="truncate">{src.name}</span>
+                  {src.verified === 1 && <VerifiedBadge />}
                 </a>
-              ) : (
-                single.winner
-              )}
-            </dd>
+                <span aria-hidden="true" className="text-ink-soft">·</span>
+                <button
+                  type="button"
+                  onClick={handleFollow}
+                  disabled={followBusy}
+                  aria-pressed={following}
+                  className={`shrink-0 cursor-pointer text-[15px] font-bold ${following ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                >
+                  {following ? "Suivi" : "Suivre"}
+                </button>
+              </div>
+            )}
+            <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+              {timeAgo(a.published_at)}
+              {isRecent(a.published_at) && <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime-deep">Nouveau</span>}
+            </span>
           </div>
-        )}
-        {a.buyer && <div className="min-w-0"><dt className="inline text-ink-soft">Émetteur : </dt><dd className="inline font-semibold text-ink">{a.buyer}</dd></div>}
-        {single && formatAmount(single.amount, single.currency) && (
-          <div className="min-w-0"><dt className="inline text-ink-soft">Montant : </dt><dd className="inline font-semibold text-ink">{formatAmount(single.amount, single.currency)}</dd></div>
-        )}
-        {a.sector && <div className="min-w-0"><dt className="inline text-ink-soft">Secteur : </dt><dd className="inline text-ink">{a.sector}</dd></div>}
-      </dl>
-      {!single && (
-        <div className="mt-3 border-t border-line pt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">{a.lots.length} lots attribués</p>
-          <ul className="mt-2 space-y-1.5">
-            {a.lots.map((lot) => {
-              const lotAmount = formatAmount(lot.amount, lot.currency);
-              return (
-                <li key={lot.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
-                  <span className="min-w-0 break-words">
-                    {lot.lot_label && <span className="text-ink-soft">{lot.lot_label} · </span>}
-                    {lot.firm_slug ? (
-                      <a href={`/entreprises/${lot.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
-                        {lot.winner}
-                      </a>
-                    ) : (
-                      <span className="font-semibold text-ink">{lot.winner}</span>
-                    )}
-                  </span>
-                  {lotAmount && <span className="text-ink-soft">{lotAmount}</span>}
-                </li>
-              );
-            })}
-          </ul>
         </div>
-      )}
-      <div className="mt-3 flex border-t border-line pt-1">
+
+        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{a.object}</h3>
+        {a.buyer && (
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Émetteur : <span className="font-semibold">{a.buyer}</span>
+          </p>
+        )}
+
+        <Summary text={summaryText} more={lotsMore} />
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {a.sector && <Tag2 icon={Building2}>{a.sector}</Tag2>}
+          {a.lots.length > 1 && <Tag2 icon={Layers}>{`${a.lots.length} lots`}</Tag2>}
+        </div>
+
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
+            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{date ? `Attribué le : ${date}` : "Date d'attribution inconnue"}</span>
+          </p>
+          <span
+            className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${
+              a.provisional ? "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-lime/15 text-lime-deep"
+            }`}
+          >
+            {a.provisional ? <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> : <Trophy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {a.provisional ? "Provisoire" : "Confirmée"}
+          </span>
+        </div>
+      </div>
+
+      <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
         <ViewsStat count={stats.views} />
         <SaveButton tenderId={a.notice_id} saved={saved} onChange={setSaved} bar count={stats.saves} />
         {(a.pdf_url || a.image_count > 0) && <DownloadButton tenderId={a.notice_id} count={stats.downloads} images={!a.pdf_url} />}
@@ -281,6 +345,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
     fetchSources().then(setSources).catch(() => undefined);
   }, []);
   const sourceById = useMemo(() => new Map((sources ?? []).map((src) => [src.id, src])), [sources]);
+  // Toutes les cartes de la même source se mettent à jour ensemble (comme sur le fil « Appels d'offres »).
+  const handleFollowChange = useCallback((slug: string, following: boolean) => {
+    setSources((prev) => prev?.map((src) => (src.slug === slug ? { ...src, following } : src)) ?? prev);
+  }, []);
   if (s.denied) {
     return (
       <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
@@ -323,7 +391,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
       <ActiveFilters chips={chips} onClear={() => { s.setSector(""); s.setTile(""); }} summary={chips.length ? `Filtres : ${chips.map((c) => c.label).join(", ")}` : ""} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => (
-          <AwardCard key={a.notice_id} a={a} src={sourceById.get(a.source)} />
+          <AwardCard key={a.notice_id} a={a} src={sourceById.get(a.source)} onFollowChange={handleFollowChange} />
         ))}
       </ul>
       <Footer shown={s.items.length} loading={s.loading} error={s.error} moreRef={s.moreRef} />
