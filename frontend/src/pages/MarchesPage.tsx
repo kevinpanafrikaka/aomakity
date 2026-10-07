@@ -498,7 +498,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
           <SectorPills sector={s.sector} setSector={s.setSector} counts={s.sectors} />
         </div>
       </div>
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector sort={s.sort} setSort={s.setSort} />
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => (
           <AwardCard key={a.notice_id} a={a} src={sourceById.get(a.source)} onFollowChange={handleFollowChange} />
