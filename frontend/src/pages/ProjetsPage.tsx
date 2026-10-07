@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ExternalLink, LoaderCircle, Search } from "lucide-react";
+import { CalendarClock, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
 import { formatDate } from "../components/TenderItem";
 import { fetchProjects, type DevProject, type ProjectsResult } from "../lib/api";
+import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
+import Dropdown from "../components/app/Dropdown";
+import { buildProjectsSentence, cardTitle } from "../lib/greeting-cards";
 
 // Projets de développement en Guinée (02/10/2026) : projets de l'ONU et des grands bailleurs, publiés en données ouvertes (standard IATI).
 // Ce ne sont pas des appels d'offres : c'est ce qui se prépare et se finance, pour repérer les futurs marchés.
@@ -108,11 +111,12 @@ function ProjectCard({ project }: { project: DevProject }) {
   );
 }
 
-export default function ProjetsPage({ query }: { query?: string }) {
+export default function ProjetsPage({ query, firstName = null }: { query?: string; firstName?: string | null }) {
   const [own, setQ] = useState("");
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
+  const [tile, setTile] = useState(""); // "" | "upcoming" | "ongoing" (08/10/2026, même mécanique que les tuiles d'AOM Awards)
   const [data, setData] = useState<ProjectsResult | null>(null);
   const [items, setItems] = useState<DevProject[]>([]);
   const [page, setPage] = useState(1);
@@ -126,7 +130,7 @@ export default function ProjetsPage({ query }: { query?: string }) {
       setLoading(true);
       setError(false);
       try {
-        const result = await fetchProjects({ q: q.trim() || undefined, publisher: publisher || undefined, sector: sector || undefined, page: nextPage });
+        const result = await fetchProjects({ q: q.trim() || undefined, publisher: publisher || undefined, sector: sector || undefined, tile: tile || undefined, page: nextPage });
         if (mine !== seq.current) return;
         setData(result);
         setItems((previous) => (nextPage === 1 ? result.projects : [...previous, ...result.projects]));
@@ -137,7 +141,7 @@ export default function ProjetsPage({ query }: { query?: string }) {
         if (mine === seq.current) setLoading(false);
       }
     },
-    [q, publisher, sector]
+    [q, publisher, sector, tile]
   );
 
   useEffect(() => {
@@ -147,70 +151,92 @@ export default function ProjetsPage({ query }: { query?: string }) {
 
   const total = data?.pagination.total ?? 0;
   const hasMore = items.length < total;
-  const select = "min-h-11 min-w-0 rounded-lg border border-line bg-white px-3 text-[15px] text-ink focus:outline-2 focus:outline-lime";
+  const stats = data?.stats;
+  // Salutation et phrase écrites d'avance, comme sur AOM Awards (08/10/2026, demande de Kevin : même carte d'accueil).
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = buildProjectsSentence({ firstName, hour, total: stats?.total ?? total, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0 });
 
   return (
     <div className="pb-6">
-      <section className="rounded-xl border border-line bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white p-4 dark:from-[#1b2a1a] dark:via-darker dark:to-darker sm:p-5">
-        <h1 className="font-head text-2xl font-bold text-ink sm:text-3xl">AOM Projets</h1>
-        <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
-          Ce que les bailleurs financent en Guinée, et à quel moment les marchés vont sortir. Ce sont des projets, pas des appels d'offres.
-        </p>
+      <div className={HERO_SECTION}>
+        <div className="px-4 pb-3 pt-4 sm:px-5">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+            <Rocket className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Projets
+          </p>
+          <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+          <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <HeroTiles
+            tiles={[
+              { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: tile === "", urgent: false, onClick: () => setTile("") },
+              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: tile === "upcoming", urgent: false, onClick: () => setTile(tile === "upcoming" ? "" : "upcoming") },
+              { key: "ongoing", icon: TrendingUp, value: stats?.ongoing, label: "déjà en cours", short: "en cours", active: tile === "ongoing", urgent: false, onClick: () => setTile(tile === "ongoing" ? "" : "ongoing") },
+            ]}
+          />
+        </div>
         {data && data.sectors.length > 0 && (
-          <div className="mt-4 rounded-xl border border-line bg-white/80 p-3.5">
-            <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
-            <ul className="mt-2 space-y-1.5">
-              {data.sectors.slice(0, 6).map((sec) => {
-                const max = data.sectors[0]?.n ?? 1;
-                const active = sector === sec.name;
-                return (
-                  <li key={sec.name}>
-                    <button
-                      type="button"
-                      onClick={() => setSector(active ? "" : sec.name)}
-                      aria-pressed={active}
-                      className={`group grid min-h-9 w-full cursor-pointer grid-cols-[minmax(0,8.5rem)_1fr_2rem] items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm sm:grid-cols-[15rem_1fr_2.5rem] ${active ? "bg-lime/15" : "hover:bg-surface"}`}
-                    >
-                      <span className={`leading-tight ${active ? "font-bold text-ink" : "text-ink-soft group-hover:text-ink"}`}>{sec.name}</span>
-                      <span className="h-2.5 rounded-full bg-[#e8ece4]">
-                        <span className="block h-2.5 rounded-full bg-lime" style={{ width: `${Math.max(4, (sec.n / max) * 100)}%` }} />
-                      </span>
-                      <span className="text-right font-semibold tabular-nums text-ink">{sec.n}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="mt-1.5 text-xs text-ink-soft">Touche un secteur pour filtrer la liste.</p>
+          <div className="px-4 pb-4 sm:px-5">
+            <div className="rounded-xl border border-line bg-white/80 p-3.5">
+              <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
+              {/* Tous les secteurs, pas seulement les 6 premiers (08/10/2026, limite relevée par Kevin) : défilement vertical au-delà. */}
+              <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                {data.sectors.map((sec) => {
+                  const max = data.sectors[0]?.n ?? 1;
+                  const active = sector === sec.name;
+                  return (
+                    <li key={sec.name}>
+                      <button
+                        type="button"
+                        onClick={() => setSector(active ? "" : sec.name)}
+                        aria-pressed={active}
+                        className={`group grid min-h-9 w-full cursor-pointer grid-cols-[minmax(0,8.5rem)_1fr_2rem] items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm sm:grid-cols-[15rem_1fr_2.5rem] ${active ? "bg-lime/15" : "hover:bg-surface"}`}
+                      >
+                        <span className={`leading-tight ${active ? "font-bold text-ink" : "text-ink-soft group-hover:text-ink"}`}>{sec.name}</span>
+                        <span className="h-2.5 rounded-full bg-[#e8ece4]">
+                          <span className="block h-2.5 rounded-full bg-lime" style={{ width: `${Math.max(4, (sec.n / max) * 100)}%` }} />
+                        </span>
+                        <span className="text-right font-semibold tabular-nums text-ink">{sec.n}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-1.5 text-xs text-ink-soft">Touche un secteur pour filtrer la liste.</p>
+            </div>
           </div>
         )}
-        {query === undefined && <label className="relative mt-4 block">
-          <span className="sr-only">Rechercher un projet</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-          <input
-            type="search"
-            value={own}
-            onChange={(event) => setQ(event.target.value)}
-            placeholder="Rechercher un projet (santé, eau, route, éducation…)"
-            className="min-h-12 w-full rounded-full border border-line bg-white pl-12 pr-4 text-[16px] text-ink shadow-sm placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
+      </div>
+
+      {/* Recherche et organisme sous la carte, comme AOM Awards (08/10/2026) : le secteur se choisit déjà dans la
+          carte (barres ci-dessus), donc pas de deuxième sélecteur « Secteur » redondant ici. */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        {query === undefined && (
+          <label className="relative flex-1">
+            <span className="sr-only">Rechercher un projet</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+            <input
+              type="search"
+              value={own}
+              onChange={(event) => setQ(event.target.value)}
+              placeholder="Rechercher un projet (santé, eau, route, éducation…)"
+              className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
+            />
+          </label>
+        )}
+        <div className="sm:w-64">
+          <Dropdown
+            label="Organisme"
+            placeholder="Tous les organismes"
+            clearLabel="Tous les organismes"
+            value={publisher}
+            onChange={setPublisher}
+            options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
           />
-        </label>}
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <select aria-label="Organisme" value={publisher} onChange={(event) => setPublisher(event.target.value)} className={select}>
-            <option value="">Tous les organismes</option>
-            {data?.publishers.map((p) => (
-              <option key={p.ref} value={p.ref}>{p.name} ({p.n})</option>
-            ))}
-          </select>
-          <select aria-label="Secteur" value={sector} onChange={(event) => setSector(event.target.value)} className={select}>
-            <option value="">Tous les secteurs</option>
-            {data?.sectors.map((s) => (
-              <option key={s.name} value={s.name}>{s.name} ({s.n})</option>
-            ))}
-          </select>
         </div>
-        {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{total} projet{total > 1 ? "s" : ""}</p>}
-      </section>
+      </div>
+      {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{total} projet{total > 1 ? "s" : ""}</p>}
 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les projets. Réessaie dans un instant.</p>}
       <div className="mt-4 space-y-3">

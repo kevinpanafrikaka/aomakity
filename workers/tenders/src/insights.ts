@@ -209,44 +209,90 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
 }
 
 // Projets de développement (02/10/2026, migration 049) : projets de l'ONU et des grands bailleurs en Guinée (données ouvertes IATI).
+// Tuiles « À venir »/« En cours » et compteurs secteur/organisme qui respectent la recherche (08/10/2026, demande de
+// Kevin, même principe que la refonte d'AOM Awards) : chaque compteur ignore son propre filtre (pour ne pas se
+// mettre lui-même à zéro) et la tuile active, mais respecte les autres filtres — y compris la recherche texte, que
+// l'ancienne version ignorait complètement (bug relevé par Kevin après la revue d'AOM Awards).
 export async function listProjects(env: Env, url: URL): Promise<Response> {
   const { page: p, offset } = page(url);
-  const conditions = ["(end_at IS NULL OR end_at >= date('now', '-180 days'))"];
-  const bindings: unknown[] = [];
+  const includePast = url.searchParams.get("all") === "1";
+  const qCond = ["(end_at IS NULL OR end_at >= date('now', '-180 days'))"];
+  const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
-    conditions.push("(title LIKE ? OR description LIKE ? OR title_fr LIKE ? OR description_fr LIKE ? OR publisher LIKE ?)");
-    bindings.push(q, q, q, q, q);
-  }
-  const sector = url.searchParams.get("sector");
-  if (sector) {
-    conditions.push("sector = ?");
-    bindings.push(sector);
-  }
-  const publisher = url.searchParams.get("publisher");
-  if (publisher) {
-    conditions.push("publisher_ref = ?");
-    bindings.push(publisher);
+    qCond.push("(title LIKE ? OR description LIKE ? OR title_fr LIKE ? OR description_fr LIKE ? OR publisher LIKE ?)");
+    qBindings.push(q, q, q, q, q);
   }
   // Par défaut : les projets en cours ou à venir ; « all=1 » ajoute ceux terminés depuis moins de 6 mois.
-  if (url.searchParams.get("all") !== "1") conditions.push("(end_at IS NULL OR end_at >= date('now'))");
-  const where = conditions.join(" AND ");
-  const [rows, count, publishers, sectors] = await Promise.all([
+  if (!includePast) qCond.push("(end_at IS NULL OR end_at >= date('now'))");
+
+  const sector = url.searchParams.get("sector");
+  const publisher = url.searchParams.get("publisher");
+  const tile = url.searchParams.get("tile"); // "upcoming" | "ongoing" | null
+
+  // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
+  const whereCond = [...qCond];
+  const whereBindings = [...qBindings];
+  if (sector) {
+    whereCond.push("sector = ?");
+    whereBindings.push(sector);
+  }
+  if (publisher) {
+    whereCond.push("publisher_ref = ?");
+    whereBindings.push(publisher);
+  }
+  const where = whereCond.join(" AND ");
+
+  const listCond = [...whereCond];
+  const listBindings = [...whereBindings];
+  if (tile === "upcoming") listCond.push("start_at IS NOT NULL AND date(start_at) > date('now')");
+  else if (tile === "ongoing") listCond.push("(start_at IS NULL OR date(start_at) <= date('now'))");
+  const listWhere = listCond.join(" AND ");
+
+  // Secteurs : tous les filtres sauf le secteur lui-même (et la tuile), pour que chaque pastille garde son propre total.
+  const sectorCond = [...qCond];
+  const sectorBindings = [...qBindings];
+  if (publisher) {
+    sectorCond.push("publisher_ref = ?");
+    sectorBindings.push(publisher);
+  }
+  const sectorWhere = sectorCond.join(" AND ");
+
+  // Organismes : même principe, sans le filtre organisme lui-même.
+  const publisherCond = [...qCond];
+  const publisherBindings = [...qBindings];
+  if (sector) {
+    publisherCond.push("sector = ?");
+    publisherBindings.push(sector);
+  }
+  const publisherWhere = publisherCond.join(" AND ");
+
+  const [rows, count, stats, publishers, sectors] = await Promise.all([
     env.DB.prepare(
       `SELECT aid, publisher_ref, publisher, title, description, title_fr, description_fr, status, start_at, end_at, budget_eur, sector, url
-       FROM dev_projects WHERE ${where}
+       FROM dev_projects WHERE ${listWhere}
        ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
        LIMIT ? OFFSET ?`
     )
-      .bind(...bindings, PAGE_SIZE, offset)
+      .bind(...listBindings, PAGE_SIZE, offset)
       .all(),
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM dev_projects WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM dev_projects WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
-      `SELECT publisher_ref AS ref, publisher AS name, COUNT(*) AS n FROM dev_projects WHERE end_at IS NULL OR end_at >= date('now') GROUP BY publisher_ref, publisher ORDER BY n DESC`
-    ).all(),
+      `SELECT COUNT(*) AS total,
+              COUNT(CASE WHEN start_at IS NOT NULL AND date(start_at) > date('now') THEN 1 END) AS upcoming,
+              COUNT(CASE WHEN start_at IS NULL OR date(start_at) <= date('now') THEN 1 END) AS ongoing
+       FROM dev_projects WHERE ${where}`
+    )
+      .bind(...whereBindings)
+      .first<{ total: number; upcoming: number; ongoing: number }>(),
     env.DB.prepare(
-      `SELECT sector AS name, COUNT(*) AS n FROM dev_projects WHERE sector IS NOT NULL AND (end_at IS NULL OR end_at >= date('now')) GROUP BY sector ORDER BY n DESC`
-    ).all(),
+      `SELECT publisher_ref AS ref, publisher AS name, COUNT(*) AS n FROM dev_projects WHERE ${publisherWhere} GROUP BY publisher_ref, publisher ORDER BY n DESC`
+    )
+      .bind(...publisherBindings)
+      .all(),
+    env.DB.prepare(`SELECT sector AS name, COUNT(*) AS n FROM dev_projects WHERE sector IS NOT NULL AND ${sectorWhere} GROUP BY sector ORDER BY n DESC`)
+      .bind(...sectorBindings)
+      .all(),
   ]);
   return Response.json({
     ok: true,
@@ -254,5 +300,6 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
     publishers: publishers.results,
     sectors: sectors.results,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
+    stats: { total: stats?.total ?? 0, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0 },
   });
 }

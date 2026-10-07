@@ -1104,19 +1104,29 @@ export interface DevProject {
   url: string;
 }
 
+// Compteurs de la carte d'accueil (08/10/2026, comme AOM Awards) : indépendants de la tuile active, mais
+// respectent les autres filtres (recherche, secteur, organisme).
+export interface ProjectStats {
+  total: number;
+  upcoming: number; // start_at dans le futur
+  ongoing: number; // déjà démarré (ou date de début inconnue)
+}
+
 export interface ProjectsResult {
   projects: DevProject[];
   publishers: Array<{ ref: string; name: string; n: number }>;
   sectors: Array<{ name: string; n: number }>;
   pagination: { page: number; pageSize: number; total: number };
+  stats: ProjectStats;
 }
 
-export async function fetchProjects(params: { q?: string; sector?: string; publisher?: string; all?: boolean; page?: number }): Promise<ProjectsResult> {
+export async function fetchProjects(params: { q?: string; sector?: string; publisher?: string; all?: boolean; tile?: string; page?: number }): Promise<ProjectsResult> {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.sector) search.set("sector", params.sector);
   if (params.publisher) search.set("publisher", params.publisher);
   if (params.all) search.set("all", "1");
+  if (params.tile) search.set("tile", params.tile);
   search.set("page", String(params.page ?? 1));
   const response = await fetch(`${API_URL}/api/tenders/projects?${search.toString()}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);

@@ -53,6 +53,14 @@ const CALM_AWARDS: Record<DaySlot, string[]> = {
   soiree: ["Le calme du soir est idéal pour étudier la concurrence.", "Un dernier coup d'œil aux attributions avant de te reposer ?"],
 };
 
+const CALM_PROJECTS: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un tour de ce que financent les bailleurs ?", "Commence la journée en repérant les projets à venir."],
+  matinee: ["Bon moment pour voir ce qui se prépare du côté des bailleurs.", "Prends quelques minutes pour repérer les prochains financements."],
+  midi: ["Une pause, et un coup d'œil aux projets en cours ?", "Profite de ta pause pour voir où va le financement."],
+  "fin-apres-midi": ["Avant de finir la journée, repère les projets qui vont lancer des marchés.", "Un dernier tour des projets avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour anticiper les prochains marchés.", "Un dernier coup d'œil aux projets avant de te reposer ?"],
+};
+
 // ─── Mes sources ─────────────────────────────────────────────────────────────
 
 export interface SourcesSentenceInput {
@@ -313,4 +321,53 @@ export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "last3
 
 export function buildAwardsSentence(input: AwardsSentenceInput): string {
   return pick(awardsVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── AOM Projets ─────────────────────────────────────────────────────────────
+
+export interface ProjectsSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // projets (après filtre éventuel de secteur/organisme/recherche)
+  upcoming: number; // pas encore démarrés
+  ongoing: number; // déjà démarrés (ou date de début inconnue)
+  date?: Date;
+}
+
+export function projectsVariants(input: Pick<ProjectsSentenceInput, "total" | "upcoming" | "ongoing" | "hour">): string[] {
+  const { total, upcoming, ongoing, hour } = input;
+  const totalNb = `${total} ${plural(total, "projet", "projets")}`;
+  const upcomingNb = upcoming === 1 ? "un projet" : `${upcoming} projets`;
+  const ongoingNb = ongoing === 1 ? "un projet" : `${ongoing} projets`;
+
+  if (total === 0) {
+    return [
+      "Aucun projet à afficher pour l'instant.",
+      "Rien à afficher avec ces filtres : essaie d'en retirer un.",
+      "Aucun projet ne correspond à ta recherche.",
+    ];
+  }
+
+  if (upcoming > 0) {
+    return [
+      `${cap(upcomingNb)} ${plural(upcoming, "n'a pas encore démarré", "n'ont pas encore démarré")}, sur ${totalNb} au total.`,
+      `À surveiller : ${upcomingNb} à venir, dont les premiers marchés devraient bientôt sortir.`,
+      `${cap(totalNb)} répertoriés, dont ${upcomingNb} pas encore lancé${plural(upcoming, "", "s")}.`,
+      `${cap(upcomingNb)} ${plural(upcoming, "arrive", "arrivent")} prochainement : prépare-toi.`,
+      `${cap(totalNb)} au total, ${upcomingNb} à venir.`,
+    ];
+  }
+
+  return [
+    `${cap(ongoingNb)} déjà en cours, sur ${totalNb} au total.`,
+    `${cap(totalNb)} répertoriés sur AOMakity.`,
+    `${cap(totalNb)} à parcourir, pour anticiper les prochains marchés.`,
+    `Rien de nouveau à venir pour l'instant, mais ${totalNb} déjà en cours.`,
+    `${cap(totalNb)} : de quoi savoir qui finance quoi en Guinée.`,
+    ...CALM_PROJECTS[daySlot(hour)],
+  ];
+}
+
+export function buildProjectsSentence(input: ProjectsSentenceInput): string {
+  return pick(projectsVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
