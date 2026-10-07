@@ -427,10 +427,12 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              // « Derniers 30 jours » en première position (08/10/2026, demande de Kevin) : inclut déjà les
+              // « 30 derniers jours » en première position (08/10/2026, demande de Kevin) : inclut déjà les
               // marchés définitifs ET provisoires de la période (le filtre ne distingue pas provisional).
-              { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "derniers 30 jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
-              { key: "total", icon: Trophy, value: s.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              // value = s.stats?.total (sur q/secteur seul), pas s.total (pagination.total, qui suit la tuile
+              // active) : sinon cette tuile affichait le même chiffre que « 30 derniers jours » une fois sur elle.
+              { key: "total", icon: Trophy, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
               { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
             ]}
           />

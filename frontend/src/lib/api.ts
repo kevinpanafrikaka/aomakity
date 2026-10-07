@@ -822,6 +822,7 @@ export class AccessError extends Error {
 // Compteurs exacts de la carte d'en-tête d'AOM Awards (06/10/2026) : calculés côté serveur sur tout l'ensemble
 // filtré, pas une estimation sur les seuls éléments déjà chargés en page.
 export interface AwardStats {
+  total: number; // total de marchés attribués sur q/secteur seul, indépendant de la tuile active (08/10/2026)
   lots: number;
   firms: number;
   last30: number;

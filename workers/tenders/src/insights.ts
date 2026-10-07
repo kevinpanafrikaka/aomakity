@@ -60,17 +60,21 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
     // (pas la tuile active) : lots et entreprises gagnantes distinctes, « derniers 30 jours » et « provisoires »
     // (06-07/10/2026).
     env.DB.prepare(
-      `SELECT COUNT(*) AS lots, COUNT(DISTINCT a.winner) AS firms,
+      `SELECT COUNT(DISTINCT a.notice_id) AS total, COUNT(*) AS lots, COUNT(DISTINCT a.winner) AS firms,
               COUNT(DISTINCT CASE WHEN COALESCE(a.awarded_at, t.published_at) >= date('now', '-30 days') THEN a.notice_id END) AS last30,
               COUNT(DISTINCT CASE WHEN a.provisional = 1 THEN a.notice_id END) AS provisional
        FROM awards a JOIN tenders t ON t.id = a.notice_id WHERE ${where}`
     )
       .bind(...bindings)
-      .first<{ lots: number; firms: number; last30: number; provisional: number }>(),
+      .first<{ total: number; lots: number; firms: number; last30: number; provisional: number }>(),
   ]);
 
   const pagination = { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 };
-  const statsOut = { lots: stats?.lots ?? 0, firms: stats?.firms ?? 0, last30: stats?.last30 ?? 0, provisional: stats?.provisional ?? 0 };
+  // « total » distinct de pagination.total : celui-ci suit la tuile active (sert au fil et au « reste N »), alors
+  // que stats.total reste sur q/secteur seul, pour que la tuile « Marchés attribués » affiche toujours l'ensemble
+  // de l'historique même quand une autre tuile (ex. « 30 derniers jours ») est active (08/10/2026, bug signalé par
+  // Kevin : les deux tuiles affichaient le même chiffre car la carte utilisait pagination.total pour les deux).
+  const statsOut = { total: stats?.total ?? 0, lots: stats?.lots ?? 0, firms: stats?.firms ?? 0, last30: stats?.last30 ?? 0, provisional: stats?.provisional ?? 0 };
   const ids = noticeIds.results.map((r) => r.notice_id);
   if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination, stats: statsOut });
 
