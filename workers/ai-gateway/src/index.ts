@@ -5,7 +5,7 @@ import { callDeepseek, callDeepseekOcr } from "./deepseek";
 import { logUsage } from "./usage";
 import { DEEPSEEK_DAILY_NEURONS, deepseekNeuronsToday } from "./neuron-budget";
 import { extractPdfText } from "./extract-pdf";
-import { ocrImage } from "./ocr-image";
+import { isPlausibleOcrText, ocrImage } from "./ocr-image";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
 
@@ -162,7 +162,8 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   if (body.imageBase64.length <= LOCAL_OCR_MAX_BASE64) {
     try {
       const text = await ocrImage(env, body.imageBase64);
-      return Response.json({ text });
+      if (isPlausibleOcrText(text)) return Response.json({ text });
+      errors.push("Workers AI: réponse rejetée (lien markdown seul, probable hallucination)");
     } catch (err) {
       errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
     }
@@ -171,7 +172,8 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   if (remoteConfigured(env)) {
     try {
       const text = await callRemoteOcr(env, body.imageBase64);
-      return Response.json({ text, fallback: true });
+      if (isPlausibleOcrText(text)) return Response.json({ text, fallback: true });
+      errors.push("Renfort EF: réponse rejetée (lien markdown seul, probable hallucination)");
     } catch (err) {
       errors.push(`Renfort EF: ${String(err).slice(0, 200)}`);
     }
@@ -179,8 +181,11 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
 
   try {
     const result = await callDeepseekOcr(env, body.imageBase64, (["image/jpeg", "image/webp", "image/gif"].includes(body.mime ?? "") ? body.mime : "image/png") as "image/png" | "image/jpeg" | "image/webp" | "image/gif");
-    await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
-    return Response.json({ text: result.text, fallback: true });
+    if (isPlausibleOcrText(result.text)) {
+      await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
+      return Response.json({ text: result.text, fallback: true });
+    }
+    errors.push("DeepSeek: réponse rejetée (lien markdown seul, probable hallucination)");
   } catch (err) {
     errors.push(`DeepSeek: ${String(err).slice(0, 200)}`);
   }

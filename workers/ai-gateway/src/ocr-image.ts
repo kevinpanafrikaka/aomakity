@@ -7,6 +7,17 @@ import type { Env } from "./types";
 // Meta (prompt "agree" sans image) avant le premier usage réel — déjà faite sur ce compte.
 const MODEL = "@cf/meta/llama-3.2-11b-vision-instruct";
 
+// Garde-fou anti-hallucination (07/10/2026, cas réel src_armp_30306/30307) : un modèle de vision peut avoir
+// "mémorisé" une image publiée ailleurs sur le web (ex. le même avis scanné republié sur un autre site) et
+// répondre par un lien markdown vers cette image au lieu de transcrire le texte visible demandé. Une réponse
+// qui n'est QUE un ou plusieurs liens `![...]()`` (avec ou sans espaces autour), sans aucun texte transcrit,
+// n'est jamais une vraie transcription — on la rejette plutôt que de l'enregistrer comme si c'était le texte
+// du document. Partagé entre les trois fournisseurs OCR (Workers AI local, renfort EF, DeepSeek).
+const MARKDOWN_IMAGE_ONLY = /^(\s*!\[[^\]]*\]\([^)]*\)\s*)+$/;
+export function isPlausibleOcrText(text: string): boolean {
+  return !MARKDOWN_IMAGE_ONLY.test(text);
+}
+
 export async function ocrImage(env: Env, imageBase64: string): Promise<string> {
   // Ce modèle prend l'image en tableau d'octets (pas une data URI comme la plupart des
   // autres modèles Workers AI) — format spécifique à vérifier à chaque nouveau modèle.
