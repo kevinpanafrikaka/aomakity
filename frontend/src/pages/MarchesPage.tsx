@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
 import { Building2, Calendar, CalendarClock, Hourglass, Layers, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
-import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
+import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardSectorCount, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
 import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
@@ -70,15 +70,17 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
 }
 
 function useInsights<T>(
-  load: (page: number, q: string, sector: string, tile: string) => Promise<{ items: T[]; total: number; stats?: AwardStats }>,
+  load: (page: number, q: string, sector: string, tile: string, sort: string) => Promise<{ items: T[]; total: number; stats?: AwardStats; sectors?: AwardSectorCount[] }>,
   defaultTile = "" // tuile active au premier chargement (08/10/2026, demande de Kevin : « 30 derniers jours » par défaut sur AOM Awards)
 ) {
   const [q, setQ] = useState("");
   const [sector, setSector] = useState("");
   const [tile, setTile] = useState(defaultTile); // tuile active de la carte d'en-tête (ex. « recent », « provisional »)
+  const [sort, setSort] = useState(""); // "" = plus récents, "amount" = plus gros montants (08/10/2026)
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
   const [stats, setStats] = useState<AwardStats | undefined>(undefined);
+  const [sectors, setSectors] = useState<AwardSectorCount[] | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -90,12 +92,13 @@ function useInsights<T>(
     setLoading(true);
     setError(false);
     const timer = setTimeout(() => {
-      load(page, q, sector, tile)
+      load(page, q, sector, tile, sort)
         .then((result) => {
           if (cancelled) return;
           setItems((previous) => (page === 1 ? result.items : [...previous, ...result.items]));
           setTotal(result.total);
           if (result.stats) setStats(result.stats);
+          if (result.sectors) setSectors(result.sectors);
         })
         .catch((err) => {
           if (cancelled) return;
@@ -108,7 +111,7 @@ function useInsights<T>(
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [page, q, sector, tile, load]);
+  }, [page, q, sector, tile, sort, load]);
 
   const remaining = total - items.length;
   // Fil continu, comme les listes de sources, d'émetteurs et d'entreprises : la page suivante se charge en
@@ -133,9 +136,12 @@ function useInsights<T>(
     setSector: (v: string) => { setPage(1); setSector(v); },
     tile,
     setTile: (v: string) => { setPage(1); setTile(v); },
+    sort,
+    setSort: (v: string) => { setPage(1); setSort(v); },
     items,
     total,
     stats,
+    sectors,
     loading,
     error,
     denied,
@@ -143,8 +149,28 @@ function useInsights<T>(
   };
 }
 
-function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false, hideSector = false }: { q: string; setQ: (v: string) => void; sector: string; setSector: (v: string) => void; placeholder: string; hideSearch?: boolean; hideSector?: boolean }) {
-  if (hideSearch && hideSector) return null;
+function Filters({
+  q,
+  setQ,
+  sector,
+  setSector,
+  placeholder,
+  hideSearch = false,
+  hideSector = false,
+  sort,
+  setSort,
+}: {
+  q: string;
+  setQ: (v: string) => void;
+  sector: string;
+  setSector: (v: string) => void;
+  placeholder: string;
+  hideSearch?: boolean;
+  hideSector?: boolean;
+  sort?: string; // présent seulement sur AOM Awards (08/10/2026, demande de Kevin) : affiche le tri à côté de la recherche
+  setSort?: (v: string) => void;
+}) {
+  if (hideSearch && hideSector && !setSort) return null;
   return (
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       {!hideSearch && <label className="relative flex-1">
@@ -163,13 +189,28 @@ function Filters({ q, setQ, sector, setSector, placeholder, hideSearch = false, 
           <Dropdown label="Secteur" placeholder="Tous les secteurs" clearLabel="Tous les secteurs" value={sector} onChange={setSector} options={SECTORS.map((s) => ({ value: s, label: s }))} />
         </div>
       )}
+      {setSort && (
+        <div className="sm:w-56">
+          <Dropdown
+            label="Trier"
+            placeholder="Plus récents"
+            clearLabel="Plus récents"
+            value={sort ?? ""}
+            onChange={setSort}
+            options={[{ value: "amount", label: "Plus gros montants" }]}
+          />
+        </div>
+      )}
     </div>
   );
 }
 
 // Rangée de pastilles de secteur, dans la carte d'accueil d'AOM Awards (08/10/2026, demande de Kevin : « les
 // boutons filtre secteur doivent être dans la carte », même mécanique que la rangée de sources de « Mes sources »).
-function SectorPills({ sector, setSector }: { sector: string; setSector: (v: string) => void }) {
+function SectorPills({ sector, setSector, counts }: { sector: string; setSector: (v: string) => void; counts?: AwardSectorCount[] }) {
+  // Chiffre entre parenthèses sur chaque pastille (08/10/2026, demande de Kevin) : évite de cliquer sur un secteur
+  // vide sans le savoir à l'avance ; calculé sur q seul côté serveur (indépendant du secteur et de la tuile actifs).
+  const byCount = new Map((counts ?? []).map((c) => [c.sector, c.n]));
   return (
     <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par secteur">
       <button
@@ -182,19 +223,23 @@ function SectorPills({ sector, setSector }: { sector: string; setSector: (v: str
       >
         Tous les secteurs
       </button>
-      {SECTORS.map((sec) => (
-        <button
-          key={sec}
-          type="button"
-          onClick={() => setSector(sector === sec ? "" : sec)}
-          aria-pressed={sector === sec}
-          className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
-            sector === sec ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
-          }`}
-        >
-          {sec}
-        </button>
-      ))}
+      {SECTORS.map((sec) => {
+        const n = byCount.get(sec) ?? 0;
+        return (
+          <button
+            key={sec}
+            type="button"
+            onClick={() => setSector(sector === sec ? "" : sec)}
+            aria-pressed={sector === sec}
+            className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-4 text-sm font-semibold ${
+              sector === sec ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
+            }`}
+          >
+            {sec}
+            {counts && <span className={sector === sec ? "text-ink-soft" : "text-ink-soft/70"}>({n})</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -328,8 +373,20 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
         )}
         {a.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
-            Émetteur : <span className="font-semibold">{a.buyer}</span>
+            Émetteur :{" "}
+            {a.buyer_slug ? (
+              <a href={`/acheteurs/${a.buyer_slug}`} className="font-semibold hover:text-lime hover:underline">
+                {a.buyer}
+              </a>
+            ) : (
+              <span className="font-semibold">{a.buyer}</span>
+            )}
           </p>
+        )}
+        {a.tender_id && (
+          <a href={`/ao/${a.tender_id}`} className="mt-0.5 inline-block text-xs font-semibold text-lime hover:underline">
+            Voir l'appel d'offres d'origine →
+          </a>
         )}
 
         {(summaryText || lotsMore) && <Summary text={summaryText} more={lotsMore} />}
@@ -438,10 +495,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
           />
         </div>
         <div className="px-4 pb-4 sm:px-5">
-          <SectorPills sector={s.sector} setSector={s.setSector} />
+          <SectorPills sector={s.sector} setSector={s.setSector} counts={s.sectors} />
         </div>
       </div>
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector />
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Entreprise, émetteur ou objet du marché" hideSearch={query !== undefined} hideSector sort={s.sort} setSort={s.setSort} />
       <ul className="mt-5 space-y-3">
         {s.items.map((a) => (
           <AwardCard key={a.notice_id} a={a} src={sourceById.get(a.source)} onFollowChange={handleFollowChange} />
@@ -466,7 +523,7 @@ function daysUntil(iso: string): number {
 }
 
 function AVenirList({ includePast, setIncludePast }: { includePast: boolean; setIncludePast: (v: boolean) => void }) {
-  const load = useCallback((page: number, q: string, sector: string, _tile: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
+  const load = useCallback((page: number, q: string, sector: string, _tile: string, _sort: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
   const s = useInsights<PlannedItem>(load);
   return (
     <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. C'est le moment de te préparer.">

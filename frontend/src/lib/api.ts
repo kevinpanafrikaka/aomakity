@@ -779,12 +779,14 @@ export interface AwardItem {
   notice_id: string;
   object: string;
   buyer: string | null;
+  buyer_slug: string | null; // fiche publique de l'émetteur, si retrouvée via tenders.buyer_id (08/10/2026)
   sector: string | null;
   provisional: number;
   awarded_at: string | null;
   source_url: string | null;
   published_at: string | null;
   source: string; // id de la source qui a publié l'avis d'attribution (ex. "src_dgcmp")
+  tender_id: string | null; // appel d'offres d'origine retrouvé, si rapprochement réussi (08/10/2026)
   lots: AwardLot[];
   stats: TenderStats; // mêmes compteurs que les cartes AO (07/10/2026) : notice_id = tenders.id
   saved?: boolean; // présent seulement si l'utilisateur est connecté
@@ -829,21 +831,34 @@ export interface AwardStats {
   provisional: number;
 }
 
-async function fetchInsights<T>(path: string, page: number, q: string, sector: string, extra?: { includePast?: boolean; tile?: string }): Promise<{ items: T[]; total: number; stats?: AwardStats }> {
+// Compteur par secteur, sur q seul (pas le secteur ni la tuile) : affiché sur les pastilles de la carte (08/10/2026).
+export interface AwardSectorCount {
+  sector: string;
+  n: number;
+}
+
+async function fetchInsights<T>(
+  path: string,
+  page: number,
+  q: string,
+  sector: string,
+  extra?: { includePast?: boolean; tile?: string; sort?: string }
+): Promise<{ items: T[]; total: number; stats?: AwardStats; sectors?: AwardSectorCount[] }> {
   const params = new URLSearchParams({ page: String(page) });
   if (extra?.includePast) params.set("includePast", "1");
   if (extra?.tile) params.set("tile", extra.tile);
+  if (extra?.sort) params.set("sort", extra.sort);
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
   const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
   if (response.status === 401) throw new AccessError("login");
   if (response.status === 403) throw new AccessError("plan");
   if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: AwardStats };
-  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats };
+  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: AwardStats; sectors?: AwardSectorCount[] };
+  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats, sectors: data.sectors };
 }
 
-export const fetchAwards = (page: number, q: string, sector: string, tile?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile });
+export const fetchAwards = (page: number, q: string, sector: string, tile?: string, sort?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile, sort });
 export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, { includePast });
 
 // ---- Fiches acheteurs (30/09/2026) ----

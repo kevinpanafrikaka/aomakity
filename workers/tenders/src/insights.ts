@@ -43,13 +43,19 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
   else if (tile === "provisional") listConditions.push("a.provisional = 1");
   const listWhere = listConditions.join(" AND ");
 
-  const [noticeIds, count, stats] = await Promise.all([
+  // Tri « Plus gros montants » (08/10/2026, demande de Kevin) : somme des lots du marché, tous gagnants confondus.
+  // Limite assumée (non résolue) : les montants sont en GNF/USD/EUR mêlés sans conversion, donc ce tri compare des
+  // devises différentes brutalement — à corriger avec un taux de change si ça devient gênant en usage réel.
+  const sortByAmount = url.searchParams.get("sort") === "amount";
+  const orderBy = sortByAmount ? "(sort_amount IS NULL) ASC, sort_amount DESC, a.notice_id DESC" : "sort_date DESC, a.notice_id DESC";
+
+  const [noticeIds, count, stats, sectorCounts] = await Promise.all([
     env.DB.prepare(
-      `SELECT a.notice_id AS notice_id, MAX(COALESCE(a.awarded_at, t.published_at)) AS sort_date
+      `SELECT a.notice_id AS notice_id, MAX(COALESCE(a.awarded_at, t.published_at)) AS sort_date, SUM(a.amount) AS sort_amount
        FROM awards a JOIN tenders t ON t.id = a.notice_id
        WHERE ${listWhere}
        GROUP BY a.notice_id
-       ORDER BY sort_date DESC, a.notice_id DESC LIMIT ? OFFSET ?`
+       ORDER BY ${orderBy} LIMIT ? OFFSET ?`
     )
       .bind(...bindings, PAGE_SIZE, offset)
       .all<{ notice_id: string }>(),
@@ -67,6 +73,17 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
     )
       .bind(...bindings)
       .first<{ total: number; lots: number; firms: number; last30: number; provisional: number }>(),
+    // Compteur par secteur pour les pastilles de la carte (08/10/2026, demande de Kevin) : sur q seul (pas le
+    // secteur lui-même, pas la tuile), pour que chaque pastille affiche son propre total sans dépendre de l'état
+    // des autres filtres — même principe que stats ci-dessus.
+    env.DB.prepare(
+      `SELECT a.sector AS sector, COUNT(DISTINCT a.notice_id) AS n
+       FROM awards a JOIN tenders t ON t.id = a.notice_id
+       WHERE a.winner IS NOT NULL AND a.duplicate_of IS NULL ${q ? "AND (a.winner LIKE ? OR a.buyer LIKE ? OR a.object LIKE ?)" : ""} AND a.sector IS NOT NULL
+       GROUP BY a.sector`
+    )
+      .bind(...(q ? [q, q, q] : []))
+      .all<{ sector: string; n: number }>(),
   ]);
 
   const pagination = { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 };
@@ -75,8 +92,9 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
   // de l'historique même quand une autre tuile (ex. « 30 derniers jours ») est active (08/10/2026, bug signalé par
   // Kevin : les deux tuiles affichaient le même chiffre car la carte utilisait pagination.total pour les deux).
   const statsOut = { total: stats?.total ?? 0, lots: stats?.lots ?? 0, firms: stats?.firms ?? 0, last30: stats?.last30 ?? 0, provisional: stats?.provisional ?? 0 };
+  const sectors = sectorCounts.results.map((r) => ({ sector: r.sector, n: r.n }));
   const ids = noticeIds.results.map((r) => r.notice_id);
-  if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination, stats: statsOut });
+  if (ids.length === 0) return Response.json({ ok: true, awards: [], pagination, stats: statsOut, sectors });
 
   const placeholders = ids.map(() => "?").join(",");
   const lotRows = await env.DB.prepare(
@@ -85,7 +103,8 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
             t.title AS notice_title, t.source_url AS source_url, t.source AS source, t.published_at AS published_at,
             t.pdf_url AS pdf_url, CASE WHEN t.image_keys IS NULL THEN 0 ELSE json_array_length(t.image_keys) END AS image_count,
             (SELECT f.slug FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_slug,
-            (SELECT f.name FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_name
+            (SELECT f.name FROM firms f WHERE f.id = a.firm_id AND f.profile_public = 1) AS firm_name,
+            (SELECT b.slug FROM buyers b WHERE b.id = t.buyer_id AND b.profile_public = 1) AS buyer_slug
      FROM awards a JOIN tenders t ON t.id = a.notice_id
      WHERE a.notice_id IN (${placeholders}) AND a.winner IS NOT NULL AND a.duplicate_of IS NULL
      ORDER BY a.id ASC`
@@ -95,7 +114,7 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
       id: number; notice_id: string; buyer: string | null; object: string; winner: string; amount: number | null; currency: string | null;
       awarded_at: string | null; provisional: number; sector: string | null; tender_id: string | null; lot_label: string | null;
       notice_title: string; source_url: string | null; source: string; published_at: string | null; firm_slug: string | null; firm_name: string | null;
-      pdf_url: string | null; image_count: number;
+      pdf_url: string | null; image_count: number; buyer_slug: string | null;
     }>();
 
   const byNotice = new Map<string, (typeof lotRows.results)[number][]>();
@@ -114,6 +133,7 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
         notice_id: id,
         object: head.notice_title,
         buyer: head.buyer,
+        buyer_slug: head.buyer_slug,
         sector: head.sector,
         provisional: head.provisional,
         tender_id: head.tender_id,
@@ -144,7 +164,7 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
     auth
   );
 
-  return Response.json({ ok: true, awards: withStats, pagination, stats: statsOut });
+  return Response.json({ ok: true, awards: withStats, pagination, stats: statsOut, sectors });
 }
 
 // À venir : marchés que les acheteurs prévoient de lancer (plans de passation).
