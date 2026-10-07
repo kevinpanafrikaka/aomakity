@@ -233,8 +233,11 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
   ) : undefined;
 
   const winnerCount = single ? 1 : new Set(a.lots.map((l) => l.winner)).size;
+  // Le nom du gagnant est affiché à part (ligne « Gagnant : », cliquable vers sa fiche) : le résumé ne répète donc
+  // que le montant pour un marché à un seul gagnant (08/10/2026, demande de Kevin).
+  const singleAmount = single ? formatAmount(single.amount, single.currency) : null;
   const summaryText = single
-    ? `Marché remporté par ${single.winner}${formatAmount(single.amount, single.currency) ? ` pour un montant de ${formatAmount(single.amount, single.currency)}` : ""}.`
+    ? singleAmount ? `Montant du marché : ${singleAmount}.` : ""
     : `${a.lots.length} lots attribués à ${winnerCount} entreprise${winnerCount > 1 ? "s" : ""}.`;
 
   return (
@@ -273,13 +276,25 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
         </div>
 
         <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{a.object}</h3>
+        {single && (
+          <p className="mt-0.5 text-sm text-ink-soft">
+            Gagnant :{" "}
+            {single.firm_slug ? (
+              <a href={`/entreprises/${single.firm_slug}`} className="font-semibold text-ink underline decoration-lime decoration-2 underline-offset-2 hover:text-lime-deep">
+                {single.winner}
+              </a>
+            ) : (
+              <span className="font-semibold text-ink">{single.winner}</span>
+            )}
+          </p>
+        )}
         {a.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
             Émetteur : <span className="font-semibold">{a.buyer}</span>
           </p>
         )}
 
-        <Summary text={summaryText} more={lotsMore} />
+        {(summaryText || lotsMore) && <Summary text={summaryText} more={lotsMore} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {a.sector && <Tag2 icon={Building2}>{a.sector}</Tag2>}
