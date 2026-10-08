@@ -11,6 +11,7 @@ import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, 
 import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned, listProjects, getProjectTransactions } from "./insights";
+import { recordPlannedEvent, togglePlannedSave } from "./planned-stats";
 import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
@@ -94,7 +95,15 @@ export default {
       return listAwards(env, url, auth);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {
-      return listPlanned(env, url);
+      return listPlanned(env, url, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "planned" && segments[3] === "event") {
+      return recordPlannedEvent(env, request, await authenticate(request, env), segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "planned" && segments[3] === "save") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return togglePlannedSave(env, auth, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "projects") {
       return listProjects(env, url, await authenticate(request, env));

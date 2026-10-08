@@ -499,6 +499,24 @@ export async function toggleProjectSave(aid: string): Promise<boolean | null> {
   return ((await response.json()) as { saved: boolean }).saved;
 }
 
+// Mêmes fonctions pour un marché prévu AOM Radar (08/10/2026, carte dans le style des cartes AO) : pas de « download ».
+export function recordPlannedEvent(id: number, kind: "view" | "share" | "open"): void {
+  void fetch(`${API_URL}/api/tenders/planned/${id}/event`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, visitor: visitorId() }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export async function togglePlannedSave(id: number): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/planned/${id}/save`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { saved: boolean }).saved;
+}
+
 // Transactions datées (Datastore officiel IATI, 08/10/2026) : engagements et décaissements de ce projet, chacun
 // avec sa date — contrairement à budget_eur/spend_eur qui restent un instantané. Chargées au clic, comme fetchSimilar.
 export interface ProjectTransaction {
@@ -828,6 +846,14 @@ export interface AwardItem {
   image_count: number;
 }
 
+// Compteurs d'interaction d'une carte AOM Radar (08/10/2026, même principe que les AO et AOM Projets).
+export interface PlannedInteractionStats {
+  views: number;
+  shares: number;
+  saves: number;
+  opens: number; // clics sur « Voir le plan d'origine »
+}
+
 export interface PlannedItem {
   id: number;
   buyer: string | null;
@@ -843,7 +869,11 @@ export interface PlannedItem {
   sign_at: string | null;
   start_at: string | null;
   source_id: string | null;
+  source_url: string | null; // page d'origine (Telemo/ARMP) ; renseignée sur une minorité de lignes seulement
+  created_at: string | null;
   buyer_slug: string | null;
+  stats: PlannedInteractionStats;
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
 }
 
 // Erreur portée par l'accès refusé : « login » (pas connecté) ou « plan » (forfait insuffisant).

@@ -1,6 +1,7 @@
 import type { AuthedUser, Env } from "./types";
 import { attachStats } from "./stats";
 import { attachProjectStats } from "./project-stats";
+import { attachPlannedStats } from "./planned-stats";
 
 // Données tirées des avis écartés (30/09/2026, migration 023) : résultats d'attribution et marchés prévus.
 const PAGE_SIZE = 20;
@@ -173,7 +174,7 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
 // « réfère-toi des autres onglets et du style de leurs cartes »), même mécanique qu'AOM Awards/Projets : chaque
 // compteur ignore son propre filtre mais respecte les autres, pour que les tuiles et pastilles affichent toujours
 // leur propre total plutôt que de dépendre de l'état des autres filtres.
-export async function listPlanned(env: Env, url: URL): Promise<Response> {
+export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): Promise<Response> {
   const { page: p, offset } = page(url);
   const includePast = url.searchParams.get("includePast") === "1";
   // Les marchés dont la date limite prévue est dépassée, OU trop proche pour être crédible, sont masqués par défaut
@@ -225,6 +226,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
     env.DB.prepare(
       `SELECT pp.id, pp.buyer, pp.object, pp.procurement_type, pp.sector, pp.planned_period, pp.estimated_amount,
               pp.external_ref AS reference, pp.method, pp.deadline_at, pp.award_at, pp.sign_at, pp.start_at, pp.source_id,
+              pp.source_url, pp.created_at,
               CASE WHEN b.profile_public = 1 THEN b.slug END AS buyer_slug
        FROM planned_procurements pp LEFT JOIN buyers b ON b.id = pp.buyer_id
        WHERE ${listWhere}
@@ -233,7 +235,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
        LIMIT ? OFFSET ?`
     )
       .bind(...listBindings, PAGE_SIZE, offset)
-      .all(),
+      .all<{ id: number }>(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
@@ -248,9 +250,11 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
       .all<{ sector: string; n: number }>(),
   ]);
 
+  const planned = await attachPlannedStats(env, rows.results, auth);
+
   return Response.json({
     ok: true,
-    planned: rows.results,
+    planned,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
     stats: { total: stats?.total ?? 0, dated: stats?.dated ?? 0, nodate: stats?.nodate ?? 0 },
     sectors: sectors.results.map((r) => ({ sector: r.sector, n: r.n })),
