@@ -221,7 +221,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
   const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
-    qCond.push("(title LIKE ? OR description LIKE ? OR title_fr LIKE ? OR description_fr LIKE ? OR publisher LIKE ?)");
+    qCond.push("(title LIKE ? OR dev_projects.description LIKE ? OR title_fr LIKE ? OR description_fr LIKE ? OR publisher LIKE ?)");
     qBindings.push(q, q, q, q, q);
   }
   // Par défaut : les projets en cours ou à venir ; « all=1 » ajoute ceux terminés depuis moins de 6 mois.
@@ -270,8 +270,10 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
 
   const [rows, count, stats, publishers, sectors] = await Promise.all([
     env.DB.prepare(
-      `SELECT aid, publisher_ref, publisher, title, description, title_fr, description_fr, status, start_at, end_at, budget_eur, spend_eur, sector, url
-       FROM dev_projects WHERE ${listWhere}
+      `SELECT dev_projects.aid, publisher_ref, publisher, title, dev_projects.description, title_fr, description_fr, status, start_at, end_at, budget_eur, spend_eur, sector, url,
+              b.slug AS buyer_slug, b.logo_url AS buyer_logo_url
+       FROM dev_projects LEFT JOIN buyers b ON b.id = dev_projects.buyer_id AND b.profile_public = 1
+       WHERE ${listWhere}
        ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
        LIMIT ? OFFSET ?`
     )
@@ -280,6 +282,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
         aid: string; publisher_ref: string; publisher: string; title: string; description: string | null;
         title_fr: string | null; description_fr: string | null; status: string | null; start_at: string | null;
         end_at: string | null; budget_eur: number | null; spend_eur: number | null; sector: string | null; url: string;
+        buyer_slug: string | null; buyer_logo_url: string | null;
       }>(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM dev_projects WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(

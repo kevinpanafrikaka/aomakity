@@ -1130,6 +1130,8 @@ export interface DevProject {
   spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas une série dans le temps (voir ProjectCard)
   sector: string | null;
   url: string;
+  buyer_slug: string | null; // fiche Émetteur du bailleur dans AOM World, si elle existe (08/10/2026)
+  buyer_logo_url: string | null;
   stats: ProjectInteractionStats;
   saved?: boolean; // présent seulement si l'utilisateur est connecté
 }

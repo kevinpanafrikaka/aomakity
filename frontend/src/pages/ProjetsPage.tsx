@@ -197,9 +197,18 @@ function ProjectCard({ project }: { project: DevProject }) {
     <article ref={ref} className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
       <div className="px-4 pt-3 sm:px-5">
         <div className="flex items-center gap-3">
-          <SourceAvatar source={{ accent_color: avatar.color, initials: avatar.initials, name: project.publisher }} size={40} />
+          <SourceAvatar
+            source={{ accent_color: avatar.color, initials: avatar.initials, name: project.publisher, logo_url: project.buyer_logo_url }}
+            size={40}
+          />
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="truncate text-[15px] font-bold text-ink">{project.publisher}</p>
+            {project.buyer_slug ? (
+              <a href={`/acheteurs/${project.buyer_slug}`} className="block truncate text-[15px] font-bold text-ink hover:text-lime hover:underline">
+                {project.publisher}
+              </a>
+            ) : (
+              <p className="truncate text-[15px] font-bold text-ink">{project.publisher}</p>
+            )}
           </div>
         </div>
 

@@ -44,6 +44,43 @@ const PUBLISHERS: Record<string, string> = {
 // Deux identifiants IATI d'un même organisme : un seul filtre dans la page.
 const REF_ALIAS: Record<string, string> = { "US-GOV-11": "US-GOV-1" };
 
+// Fiche Émetteur (buyers.id) de chaque bailleur, pour que la carte du projet affiche son logo/sa fiche quand elle
+// existe (08/10/2026, demande de Kevin : « ajoute ces entités dans AOM World »). 7 bailleurs avaient déjà une
+// fiche créée pour d'autres raisons (ex. PNUD apparaît aussi comme acheteur direct d'un AO) — réutilisées telles
+// quelles, vérifié par recherche de nom avant migration 069 plutôt que deviné. Banque mondiale (comptes 44000 et
+// fonds fiduciaires XI-IATI-WBTF) et Union européenne (DG INTPA et FPI) partagent une seule fiche chacune.
+const PUBLISHER_BUYER: Record<string, string> = {
+  "XM-DAC-41114": "buyer_pnud",
+  "XM-DAC-41122": "buyer_unicef",
+  "XI-IATI-UNPF": "buyer_fonds-communs-de-l-onu",
+  "XM-DAC-928": "buyer_oms",
+  "XM-DAC-41301": "buyer_fao",
+  "XM-DAC-41140": "buyer_pam",
+  "XM-DAC-41304": "buyer_unesco",
+  "XM-DAC-41123": "buyer_onudi",
+  "XM-DAC-41302": "buyer_oit",
+  "XM-DAC-41108": "buyer_fida",
+  "XM-DAC-47066": "buyer_oim",
+  "XM-DAC-45001": "buyer_centre-du-commerce-international",
+  "XM-DAC-41111": "buyer_fenu",
+  "XM-DAC-41116": "buyer_pnue",
+  "XM-DAC-41149": "buyer_bureau-de-coordination-du-developpement-de-l-onu",
+  "44000": "buyer_banque-mondiale",
+  "XI-IATI-WBTF": "buyer_banque-mondiale",
+  "XM-DAC-46002": "buyer_banque-africaine-de-developpement",
+  "XM-DAC-46025": "buyer_banque-islamique-de-developpement",
+  "47122": "buyer_gavi",
+  "47045": "buyer_fonds-mondial",
+  "XM-DAC-41317": "buyer_fonds-vert-pour-le-climat",
+  "XI-BRIDGE-6385676864": "buyer_fem-gef-fonds-pour-l-environnement-mondial",
+  "XI-IATI-EC_INTPA": "buyer_union-europeenne",
+  "XI-IATI-EC_FPI": "buyer_union-europeenne",
+  "US-GOV-1": "buyer_usaid",
+  "US-GOV-11": "buyer_usaid",
+  "DE-1": "buyer_giz",
+  "FR-3": "buyer_agence-francaise-de-developpement",
+};
+
 // USAID publie aussi ses lignes de budget interne (salaires, voyages, frais généraux) et des champs masqués : ce ne sont pas des projets.
 const NOT_A_PROJECT = /redacted|pay and benefits|travel and transportation|administration and oversight|miscellaneous goods|communications, utilities|working capital fund/i;
 
@@ -152,11 +189,11 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   };
 
   const stmt = env.DB.prepare(
-    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, spend_eur, sector, url, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, spend_eur, sector, url, buyer_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(aid) DO UPDATE SET publisher = excluded.publisher, title = excluded.title, description = excluded.description,
        status = excluded.status, start_at = excluded.start_at, end_at = excluded.end_at, budget_eur = excluded.budget_eur,
-       spend_eur = excluded.spend_eur, sector = excluded.sector, url = excluded.url, updated_at = datetime('now')`
+       spend_eur = excluded.spend_eur, sector = excluded.sector, url = excluded.url, buyer_id = excluded.buyer_id, updated_at = datetime('now')`
   );
   const BATCH = 50;
   for (let i = 0; i < activities.length; i += BATCH) {
@@ -176,7 +213,8 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
           // légèrement supérieur par écart de change, écrêté pour que la barre reste lisible).
           a.spend_eur && a.spend_eur > 0 ? Math.round(Math.min(a.spend_eur, a.commitment_eur ?? a.spend_eur)) : null,
           mainSector(a.aid),
-          `https://d-portal.org/ctrack.html?aid=${encodeURIComponent(a.aid)}#view=act`
+          `https://d-portal.org/ctrack.html?aid=${encodeURIComponent(a.aid)}#view=act`,
+          PUBLISHER_BUYER[a.reporting_ref] ?? null
         )
       )
     );
