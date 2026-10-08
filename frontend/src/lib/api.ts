@@ -481,6 +481,24 @@ export async function toggleSave(tenderId: string): Promise<boolean | null> {
   return ((await response.json()) as { saved: boolean }).saved;
 }
 
+// Mêmes fonctions pour un projet AOM Projets (08/10/2026, carte dans le style des cartes AO) : pas de « download ».
+export function recordProjectEvent(aid: string, kind: "view" | "share" | "open"): void {
+  void fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/event`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, visitor: visitorId() }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export async function toggleProjectSave(aid: string): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/save`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { saved: boolean }).saved;
+}
+
 export async function toggleFollow(slug: string): Promise<boolean | null> {
   const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/follow`, { method: "POST", credentials: "include" });
   if (response.status === 401) return null;
@@ -1088,6 +1106,15 @@ export function alsoSourceProfiles(tender: Pick<TenderCard, "also_sources">, byI
 }
 
 // ---- Projets de développement (02/10/2026) : ONU et grands bailleurs en Guinée, données ouvertes IATI ----
+// Compteurs d'interaction d'un projet (08/10/2026, carte dans le style des cartes AO) : pas de « downloads »,
+// un projet n'a pas de PDF à télécharger. Nommé à part de ProjectStats (compteurs des tuiles de la carte d'accueil).
+export interface ProjectInteractionStats {
+  views: number;
+  shares: number;
+  saves: number;
+  opens: number; // clics sur « Voir la fiche d'origine »
+}
+
 export interface DevProject {
   aid: string;
   publisher_ref: string;
@@ -1103,6 +1130,8 @@ export interface DevProject {
   spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas une série dans le temps (voir ProjectCard)
   sector: string | null;
   url: string;
+  stats: ProjectInteractionStats;
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
 }
 
 // Compteurs de la carte d'accueil (08/10/2026, comme AOM Awards) : indépendants de la tuile active, mais

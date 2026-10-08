@@ -1,5 +1,6 @@
 import type { AuthedUser, Env } from "./types";
 import { attachStats } from "./stats";
+import { attachProjectStats } from "./project-stats";
 
 // Données tirées des avis écartés (30/09/2026, migration 023) : résultats d'attribution et marchés prévus.
 const PAGE_SIZE = 20;
@@ -213,7 +214,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
 // Kevin, même principe que la refonte d'AOM Awards) : chaque compteur ignore son propre filtre (pour ne pas se
 // mettre lui-même à zéro) et la tuile active, mais respecte les autres filtres — y compris la recherche texte, que
 // l'ancienne version ignorait complètement (bug relevé par Kevin après la revue d'AOM Awards).
-export async function listProjects(env: Env, url: URL): Promise<Response> {
+export async function listProjects(env: Env, url: URL, auth: AuthedUser | null): Promise<Response> {
   const { page: p, offset } = page(url);
   const includePast = url.searchParams.get("all") === "1";
   const qCond = ["(end_at IS NULL OR end_at >= date('now', '-180 days'))"];
@@ -275,7 +276,11 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
        LIMIT ? OFFSET ?`
     )
       .bind(...listBindings, PAGE_SIZE, offset)
-      .all(),
+      .all<{
+        aid: string; publisher_ref: string; publisher: string; title: string; description: string | null;
+        title_fr: string | null; description_fr: string | null; status: string | null; start_at: string | null;
+        end_at: string | null; budget_eur: number | null; spend_eur: number | null; sector: string | null; url: string;
+      }>(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM dev_projects WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
@@ -294,9 +299,11 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
       .bind(...sectorBindings)
       .all(),
   ]);
+  // Stats d'interaction (vues/favoris/partages/clics, même principe que les AO et AOM Awards, 08/10/2026).
+  const projectsWithStats = await attachProjectStats(env, rows.results, auth);
   return Response.json({
     ok: true,
-    projects: rows.results,
+    projects: projectsWithStats,
     publishers: publishers.results,
     sectors: sectors.results,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },

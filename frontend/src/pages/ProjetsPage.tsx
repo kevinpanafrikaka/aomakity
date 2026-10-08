@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarClock, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
-import { formatDate } from "../components/TenderItem";
-import { fetchProjects, type DevProject, type ProjectsResult } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { Building2, CalendarClock, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
+import { formatDate, Tag2 } from "../components/TenderItem";
+import { fetchProjects, recordProjectEvent, rememberNext, toggleProjectSave, MIN_COUNT_DISPLAY, type DevProject, type ProjectsResult } from "../lib/api";
 import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
+import ShareSheet from "../components/ShareSheet";
+import { SourceAvatar } from "../components/SourceBadge";
+import { SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import { buildProjectsSentence, cardTitle } from "../lib/greeting-cards";
 
 // Projets de développement en Guinée (02/10/2026) : projets de l'ONU et des grands bailleurs, publiés en données ouvertes (standard IATI).
@@ -50,9 +54,135 @@ function Timeline({ start, end, phase }: { start: string | null; end: string | n
   );
 }
 
+// Avatar à initiales du bailleur (08/10/2026, carte dans le style des cartes AO) : un projet n'a pas de « source »
+// gérée par AOMakity (pas de fiche, pas de logo), donc un rond à initiales sur une couleur déterministe, comme
+// pour les entreprises sans logo (EntreprisesPage.tsx).
+const AVATAR_COLORS = ["#5C6BC0", "#26A69A", "#8D6E63", "#7CB342", "#EF6C00", "#AB47BC", "#546E7A"];
+function autoAvatar(name: string): { initials: string; color: string } {
+  const words = name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 1);
+  const initials = ((words[0]?.[0] ?? name[0] ?? "?") + (words[1]?.[0] ?? words[0]?.[1] ?? "")).toUpperCase();
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return { initials, color: AVATAR_COLORS[h % AVATAR_COLORS.length] as string };
+}
+
+// Barre de stats d'un projet (08/10/2026, même design que TenderActions.tsx, mais branchée sur les routes
+// /tenders/projects/:aid/… — un projet n'est pas un tenders.id, donc les composants génériques ne s'appliquent
+// pas tels quels). Pas de bouton PDF : un projet n'a pas de document à télécharger.
+const BAR_BUTTON =
+  "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
+
+function ProjectCountLabel({ count, plural }: { count: number; plural: string }) {
+  return <span className="max-w-full truncate tabular-nums">{count >= MIN_COUNT_DISPLAY ? count : plural}</span>;
+}
+
+function ProjectViewsStat({ count }: { count: number }) {
+  return (
+    <span
+      className="inline-flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[12px] font-semibold text-ink-soft/80 sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm"
+      title={`${count} vue${count > 1 ? "s" : ""}`}
+    >
+      <ViewsIcon className="h-5 w-5 shrink-0" />
+      <ProjectCountLabel count={count} plural="Vues" />
+    </span>
+  );
+}
+
+function ProjectSaveButton({ aid, saved, onChange, count }: { aid: string; saved: boolean; onChange: (saved: boolean) => void; count: number }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  async function handleClick() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const result = await toggleProjectSave(aid);
+      if (result === null) {
+        rememberNext(window.location.pathname + window.location.search);
+        navigate("/inscription");
+        return;
+      }
+      onChange(result);
+    } catch {
+      // échec réseau : l'état ne change pas
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <button type="button" onClick={handleClick} aria-pressed={saved} className={`${BAR_BUTTON} ${saved ? "text-lime" : "text-ink-soft"}`}>
+      <SavesIcon className="h-5 w-5 shrink-0" />
+      <ProjectCountLabel count={count} plural="Favoris" />
+    </button>
+  );
+}
+
+function ProjectShareButton({ aid, url, title, count }: { aid: string; url: string; title: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={BAR_BUTTON}>
+        <SharesIcon className="h-5 w-5 shrink-0" />
+        <ProjectCountLabel count={count} plural="Partages" />
+      </button>
+      <ShareSheet open={open} onClose={() => setOpen(false)} url={url} title={title} onShared={() => recordProjectEvent(aid, "share")} />
+    </>
+  );
+}
+
+// Pas de fiche AOMakity dédiée à un projet : « Clics » renvoie vers la fiche d'origine (d-portal), comme le
+// faisait le lien « Voir la fiche d'origine » qu'il remplace.
+function ProjectOpenButton({ aid, url, count }: { aid: string; url: string; count: number }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordProjectEvent(aid, "open")} className={BAR_BUTTON}>
+      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ProjectCountLabel count={count} plural="Clics" />
+    </a>
+  );
+}
+
+// Une vue = la carte reste visible (au moins la moitié) pendant 1,5 s, comme sur les cartes AO. Une seule fois par
+// carte et par chargement de page.
+const seenProjects = new Set<string>();
+function useProjectViewOnce(aid: string) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || seenProjects.has(aid) || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          timer = setTimeout(() => {
+            if (seenProjects.has(aid)) return;
+            seenProjects.add(aid);
+            recordProjectEvent(aid, "view");
+            observer.disconnect();
+          }, 1500);
+        } else if (timer) {
+          clearTimeout(timer);
+        }
+      },
+      { threshold: 0.5 }
+    );
+    observer.observe(el);
+    return () => {
+      if (timer) clearTimeout(timer);
+      observer.disconnect();
+    };
+  }, [aid]);
+  return ref;
+}
+
+// Carte d'un projet, même style que les cartes AO (08/10/2026, demande de Kevin) : en-tête bailleur (avatar à
+// initiales, pas de « Suivre » — pas de fiche suivable pour un bailleur), titre, résumé dépliable, repères
+// (secteur + phase), frise + barre budget/dépensé (propres aux projets), puis la barre de stats.
 function ProjectCard({ project }: { project: DevProject }) {
   const [open, setOpen] = useState(false);
   const [original, setOriginal] = useState(false); // traduction française automatique par défaut, texte d'origine à la demande
+  const [saved, setSaved] = useState(project.saved ?? false);
+  const ref = useProjectViewOnce(project.aid);
   const translated = !!project.title_fr;
   const shownTitle = translated && !original ? project.title_fr! : project.title;
   const shownDescription = translated && !original ? project.description_fr ?? project.description : project.description;
@@ -60,71 +190,108 @@ function ProjectCard({ project }: { project: DevProject }) {
   const end = formatDate(project.end_at);
   const long = (shownDescription?.length ?? 0) > 220;
   const phase = projectPhase(project.start_at, project.end_at);
+  const stats = project.stats;
+  const avatar = autoAvatar(project.publisher);
+
   return (
-    <article className="rounded-xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
-      <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-        <span className="rounded-full bg-ink px-2.5 py-1 text-white">{project.publisher}</span>
-        {project.sector && <span className="rounded-full bg-surface px-2.5 py-1 text-ink-soft">{project.sector}</span>}
-        <span className={`rounded-full px-2.5 py-1 ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>{phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}</span>
-      </div>
-      <h3 className="mt-3 font-head text-lg font-bold leading-snug text-ink">{shownTitle}</h3>
-      {shownDescription && (
-        <p lang={translated && !original ? "fr" : undefined} className={`mt-2 text-[15px] leading-relaxed text-ink-soft ${open ? "" : "line-clamp-3"}`}>{shownDescription}</p>
-      )}
-      {long && (
-        <button type="button" onClick={() => setOpen(!open)} className="mt-1 cursor-pointer text-sm font-bold text-ink hover:underline">
-          {open ? "Voir moins" : "… Voir plus"}
-        </button>
-      )}
-      {translated && (
-        <p className="mt-2 text-xs text-ink-soft">
-          {original ? "Texte d'origine." : "Traduit automatiquement."}{" "}
-          <button type="button" onClick={() => setOriginal(!original)} className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-lime">
-            {original ? "Voir la traduction" : "Voir l'original"}
-          </button>
-        </p>
-      )}
-      {phase ? (
-        <>
-          <Timeline start={project.start_at} end={project.end_at} phase={phase} />
-          <p className="mt-1 text-sm text-ink-soft">
-            <span className="font-semibold text-ink">{phase.label}</span> · {phase.hint} <span className="text-xs">(estimation d'après les dates)</span>
-          </p>
-        </>
-      ) : (
-        (start || end) && <p className="mt-3 text-sm text-ink-soft">Période : <span className="font-semibold text-ink">{start ?? "?"} → {end ?? "?"}</span></p>
-      )}
-      <div className="mt-2">
-        {project.budget_eur ? (
-          <>
-            <p className="text-sm text-ink-soft">
-              {/(global|mondial)/i.test(`${project.title} ${project.title_fr ?? ""}`) ? "Budget annoncé (programme mondial) : " : "Budget annoncé : "}
-              <span className="font-semibold text-ink">{EUR.format(project.budget_eur)}</span>
-            </p>
-            {/* Instantané engagé/dépensé (08/10/2026) : d-portal ne fournit pas de décaissements datés, donc pas de
-                courbe possible — juste cette photo du jour (voir le commentaire au-dessus de la barre). */}
-            {project.spend_eur != null && (
-              <div className="mt-1.5">
-                <div className="h-2 rounded-full bg-[#e8ece4]">
-                  <div
-                    className="h-2 rounded-full bg-lime"
-                    style={{ width: `${Math.max(2, Math.min(100, (project.spend_eur / project.budget_eur) * 100))}%` }}
-                  />
-                </div>
-                <p className="mt-1 text-xs text-ink-soft">
-                  {EUR.format(project.spend_eur)} déjà dépensés, soit {Math.round(Math.min(100, (project.spend_eur / project.budget_eur) * 100))} % du budget
-                  <span className="text-ink-soft/70"> · photo du jour, pas une évolution dans le temps</span>
-                </p>
-              </div>
+    <article ref={ref} className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
+      <div className="px-4 pt-3 sm:px-5">
+        <div className="flex items-center gap-3">
+          <SourceAvatar source={{ accent_color: avatar.color, initials: avatar.initials, name: project.publisher }} size={40} />
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="truncate text-[15px] font-bold text-ink">{project.publisher}</p>
+            <span className="text-[13px] text-ink-soft">Projet de développement (IATI)</span>
+          </div>
+        </div>
+
+        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{shownTitle}</h3>
+
+        {shownDescription && (
+          <div className="mt-2">
+            <div className="relative">
+              <p lang={translated && !original ? "fr" : undefined} className={`whitespace-pre-line text-[15px] leading-relaxed text-ink-soft ${open ? "" : "line-clamp-3"}`}>
+                {shownDescription}
+              </p>
+              {!open && long && (
+                <button
+                  type="button"
+                  onClick={() => setOpen(true)}
+                  className="absolute bottom-0 right-0 cursor-pointer bg-gradient-to-l from-white from-75% to-transparent pl-10 text-[15px] font-bold leading-relaxed text-ink hover:text-lime"
+                >
+                  … Voir plus
+                </button>
+              )}
+            </div>
+            {open && long && (
+              <button type="button" onClick={() => setOpen(false)} className="mt-1 cursor-pointer text-sm font-bold text-ink-soft hover:text-lime">
+                Voir moins
+              </button>
             )}
+          </div>
+        )}
+        {translated && (
+          <p className="mt-2 text-xs text-ink-soft">
+            {original ? "Texte d'origine." : "Traduit automatiquement."}{" "}
+            <button type="button" onClick={() => setOriginal(!original)} className="cursor-pointer font-semibold text-ink underline underline-offset-2 hover:text-lime">
+              {original ? "Voir la traduction" : "Voir l'original"}
+            </button>
+          </p>
+        )}
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+          {project.sector && <Tag2 icon={Building2}>{project.sector}</Tag2>}
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
+            {phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
+          </span>
+        </div>
+
+        {phase ? (
+          <>
+            <Timeline start={project.start_at} end={project.end_at} phase={phase} />
+            <p className="mt-1 text-sm text-ink-soft">
+              {phase.hint} <span className="text-xs">(estimation d'après les dates)</span>
+            </p>
           </>
         ) : (
-          <p className="text-sm text-ink-soft">Budget non publié</p>
+          (start || end) && <p className="mt-3 text-sm text-ink-soft">Période : <span className="font-semibold text-ink">{start ?? "?"} → {end ?? "?"}</span></p>
         )}
+
+        <div className="mt-2">
+          {project.budget_eur ? (
+            <>
+              <p className="text-sm text-ink-soft">
+                {/(global|mondial)/i.test(`${project.title} ${project.title_fr ?? ""}`) ? "Budget annoncé (programme mondial) : " : "Budget annoncé : "}
+                <span className="font-semibold text-ink">{EUR.format(project.budget_eur)}</span>
+              </p>
+              {/* Instantané engagé/dépensé (08/10/2026) : d-portal ne fournit pas de décaissements datés, donc pas de
+                  courbe possible — juste cette photo du jour. */}
+              {project.spend_eur != null && (
+                <div className="mt-1.5">
+                  <div className="h-2 rounded-full bg-[#e8ece4]">
+                    <div
+                      className="h-2 rounded-full bg-lime"
+                      style={{ width: `${Math.max(2, Math.min(100, (project.spend_eur / project.budget_eur) * 100))}%` }}
+                    />
+                  </div>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    {EUR.format(project.spend_eur)} déjà dépensés, soit {Math.round(Math.min(100, (project.spend_eur / project.budget_eur) * 100))} % du budget
+                    <span className="text-ink-soft/70"> · photo du jour, pas une évolution dans le temps</span>
+                  </p>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-ink-soft">Budget non publié</p>
+          )}
+        </div>
       </div>
-      <a href={project.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink hover:underline">
-        Voir la fiche d'origine <ExternalLink className="h-4 w-4" aria-hidden="true" />
-      </a>
+
+      <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
+        <ProjectViewsStat count={stats.views} />
+        <ProjectSaveButton aid={project.aid} saved={saved} onChange={setSaved} count={stats.saves} />
+        <ProjectShareButton aid={project.aid} url={project.url} title={shownTitle} count={stats.shares} />
+        <ProjectOpenButton aid={project.aid} url={project.url} count={stats.opens} />
+      </div>
     </article>
   );
 }

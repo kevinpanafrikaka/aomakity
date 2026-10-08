@@ -11,6 +11,7 @@ import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, 
 import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
 import { listAwards, listPlanned, listProjects } from "./insights";
+import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
 
@@ -96,7 +97,15 @@ export default {
       return listPlanned(env, url);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "projects") {
-      return listProjects(env, url);
+      return listProjects(env, url, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "projects" && segments[3] === "event") {
+      return recordProjectEvent(env, request, await authenticate(request, env), segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "projects" && segments[3] === "save") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return toggleProjectSave(env, auth, segments[2] as string);
     }
     // Fiches acheteurs — avant la route de détail d'un AO (/tenders/:id), qui accepterait « buyers » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "buyers") {
