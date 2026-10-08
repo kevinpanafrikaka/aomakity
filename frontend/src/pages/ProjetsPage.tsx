@@ -200,7 +200,6 @@ function ProjectCard({ project }: { project: DevProject }) {
           <SourceAvatar source={{ accent_color: avatar.color, initials: avatar.initials, name: project.publisher }} size={40} />
           <div className="min-w-0 flex-1 leading-tight">
             <p className="truncate text-[15px] font-bold text-ink">{project.publisher}</p>
-            <span className="text-[13px] text-ink-soft">Projet de développement (IATI)</span>
           </div>
         </div>
 
