@@ -35,8 +35,8 @@ const PUBLISHERS: Record<string, string> = {
   // Ajoutés le 03/10/2026 (demande de Kevin) : Union européenne, USAID, Allemagne (BMZ, qui finance la GIZ) et AFD.
   "XI-IATI-EC_INTPA": "Union européenne (DG INTPA)",
   "XI-IATI-EC_FPI": "Union européenne (FPI)",
-  "US-GOV-1": "USAID (États-Unis)",
-  "US-GOV-11": "USAID (États-Unis)",
+  "US-GOV-1": "USAID",
+  "US-GOV-11": "USAID",
   "DE-1": "Allemagne (BMZ / GIZ)",
   "FR-3": "Agence française de développement",
 };
