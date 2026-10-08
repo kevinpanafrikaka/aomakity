@@ -90,6 +90,7 @@ interface Activity {
   day_start: number | null;
   day_end: number | null;
   commitment_eur: number | null;
+  spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas de série datée disponible côté d-portal
 }
 
 async function query<T>(params: Record<string, string>): Promise<T[]> {
@@ -108,7 +109,7 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   const minEnd = Math.floor(Date.now() / DAY_MS) - 180; // pas de projet terminé depuis plus de 6 mois
   const activities = (
     await query<Activity>({
-      select: "aid,reporting_ref,title,description,status_code,day_start,day_end,commitment_eur",
+      select: "aid,reporting_ref,title,description,status_code,day_start,day_end,commitment_eur,spend_eur",
       from: "act",
       country_code: "GN",
       day_end_gt: String(minEnd),
@@ -151,11 +152,11 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   };
 
   const stmt = env.DB.prepare(
-    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, sector, url, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, spend_eur, sector, url, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(aid) DO UPDATE SET publisher = excluded.publisher, title = excluded.title, description = excluded.description,
        status = excluded.status, start_at = excluded.start_at, end_at = excluded.end_at, budget_eur = excluded.budget_eur,
-       sector = excluded.sector, url = excluded.url, updated_at = datetime('now')`
+       spend_eur = excluded.spend_eur, sector = excluded.sector, url = excluded.url, updated_at = datetime('now')`
   );
   const BATCH = 50;
   for (let i = 0; i < activities.length; i += BATCH) {
@@ -171,6 +172,9 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
           isoDay(a.day_start),
           isoDay(a.day_end),
           a.commitment_eur && a.commitment_eur > 0 ? Math.round(a.commitment_eur) : null,
+          // Négatif ou nul = rien dépensé ou donnée absente ; jamais plus que l'engagé (certains publishers déclarent un dépensé
+          // légèrement supérieur par écart de change, écrêté pour que la barre reste lisible).
+          a.spend_eur && a.spend_eur > 0 ? Math.round(Math.min(a.spend_eur, a.commitment_eur ?? a.spend_eur)) : null,
           mainSector(a.aid),
           `https://d-portal.org/ctrack.html?aid=${encodeURIComponent(a.aid)}#view=act`
         )

@@ -1100,6 +1100,7 @@ export interface DevProject {
   start_at: string | null;
   end_at: string | null;
   budget_eur: number | null;
+  spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas une série dans le temps (voir ProjectCard)
   sector: string | null;
   url: string;
 }

@@ -269,7 +269,7 @@ export async function listProjects(env: Env, url: URL): Promise<Response> {
 
   const [rows, count, stats, publishers, sectors] = await Promise.all([
     env.DB.prepare(
-      `SELECT aid, publisher_ref, publisher, title, description, title_fr, description_fr, status, start_at, end_at, budget_eur, sector, url
+      `SELECT aid, publisher_ref, publisher, title, description, title_fr, description_fr, status, start_at, end_at, budget_eur, spend_eur, sector, url
        FROM dev_projects WHERE ${listWhere}
        ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
        LIMIT ? OFFSET ?`

@@ -94,16 +94,34 @@ function ProjectCard({ project }: { project: DevProject }) {
       ) : (
         (start || end) && <p className="mt-3 text-sm text-ink-soft">Période : <span className="font-semibold text-ink">{start ?? "?"} → {end ?? "?"}</span></p>
       )}
-      <p className="mt-2 text-sm text-ink-soft">
+      <div className="mt-2">
         {project.budget_eur ? (
           <>
-            {/(global|mondial)/i.test(`${project.title} ${project.title_fr ?? ""}`) ? "Budget annoncé (programme mondial) : " : "Budget annoncé : "}
-            <span className="font-semibold text-ink">{EUR.format(project.budget_eur)}</span>
+            <p className="text-sm text-ink-soft">
+              {/(global|mondial)/i.test(`${project.title} ${project.title_fr ?? ""}`) ? "Budget annoncé (programme mondial) : " : "Budget annoncé : "}
+              <span className="font-semibold text-ink">{EUR.format(project.budget_eur)}</span>
+            </p>
+            {/* Instantané engagé/dépensé (08/10/2026) : d-portal ne fournit pas de décaissements datés, donc pas de
+                courbe possible — juste cette photo du jour (voir le commentaire au-dessus de la barre). */}
+            {project.spend_eur != null && (
+              <div className="mt-1.5">
+                <div className="h-2 rounded-full bg-[#e8ece4]">
+                  <div
+                    className="h-2 rounded-full bg-lime"
+                    style={{ width: `${Math.max(2, Math.min(100, (project.spend_eur / project.budget_eur) * 100))}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-xs text-ink-soft">
+                  {EUR.format(project.spend_eur)} déjà dépensés, soit {Math.round(Math.min(100, (project.spend_eur / project.budget_eur) * 100))} % du budget
+                  <span className="text-ink-soft/70"> · photo du jour, pas une évolution dans le temps</span>
+                </p>
+              </div>
+            )}
           </>
         ) : (
-          "Budget non publié"
+          <p className="text-sm text-ink-soft">Budget non publié</p>
         )}
-      </p>
+      </div>
       <a href={project.url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-ink hover:underline">
         Voir la fiche d'origine <ExternalLink className="h-4 w-4" aria-hidden="true" />
       </a>
