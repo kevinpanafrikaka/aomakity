@@ -176,8 +176,12 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
 export async function listPlanned(env: Env, url: URL): Promise<Response> {
   const { page: p, offset } = page(url);
   const includePast = url.searchParams.get("includePast") === "1";
-  // Les marchés dont la date limite prévue est dépassée sont masqués par défaut (comme les AO clôturés) ; includePast=1 les remontre.
-  const qCond = includePast ? [] : ["(pp.deadline_at IS NULL OR pp.deadline_at >= date('now'))"];
+  // Les marchés dont la date limite prévue est dépassée, OU trop proche pour être crédible, sont masqués par défaut
+  // (08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne correspondait à
+  // aucun AO réel publié) : un AO réel sort toujours plusieurs semaines avant sa date limite de dépôt, donc une
+  // prévision de plan à moins de 30 jours sans AO déjà vu est presque certainement une date de PPM jamais mise à
+  // jour, pas un marché réellement imminent. includePast=1 les remontre (dépassées et trop proches).
+  const qCond = includePast ? [] : ["(pp.deadline_at IS NULL OR pp.deadline_at >= date('now', '+30 days'))"];
   const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
@@ -187,7 +191,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
 
   const sector = url.searchParams.get("sector");
   const type = url.searchParams.get("procurementType");
-  const tile = url.searchParams.get("tile"); // "soon" (dépôt dans 7 jours) | "nodate" (pas encore de date) | null
+  const tile = url.searchParams.get("tile"); // "dated" (date de dépôt prévue, donc ≥ 30 jours) | "nodate" (pas encore de date) | null
 
   // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
   const whereCond = [...qCond];
@@ -204,7 +208,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
 
   const listCond = [...whereCond];
   const listBindings = [...whereBindings];
-  if (tile === "soon") listCond.push("pp.deadline_at IS NOT NULL AND pp.deadline_at >= date('now') AND pp.deadline_at <= date('now', '+7 days')");
+  if (tile === "dated") listCond.push("pp.deadline_at IS NOT NULL");
   else if (tile === "nodate") listCond.push("pp.deadline_at IS NULL");
   const listWhere = listCond.join(" AND ");
 
@@ -233,12 +237,12 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
     env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
-              COUNT(CASE WHEN pp.deadline_at IS NOT NULL AND pp.deadline_at >= date('now') AND pp.deadline_at <= date('now', '+7 days') THEN 1 END) AS soon,
+              COUNT(CASE WHEN pp.deadline_at IS NOT NULL THEN 1 END) AS dated,
               COUNT(CASE WHEN pp.deadline_at IS NULL THEN 1 END) AS nodate
        FROM planned_procurements pp WHERE ${where}`
     )
       .bind(...whereBindings)
-      .first<{ total: number; soon: number; nodate: number }>(),
+      .first<{ total: number; dated: number; nodate: number }>(),
     env.DB.prepare(`SELECT pp.sector AS sector, COUNT(*) AS n FROM planned_procurements pp WHERE pp.sector IS NOT NULL AND ${sectorWhere} GROUP BY pp.sector`)
       .bind(...sectorBindings)
       .all<{ sector: string; n: number }>(),
@@ -248,7 +252,7 @@ export async function listPlanned(env: Env, url: URL): Promise<Response> {
     ok: true,
     planned: rows.results,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
-    stats: { total: stats?.total ?? 0, soon: stats?.soon ?? 0, nodate: stats?.nodate ?? 0 },
+    stats: { total: stats?.total ?? 0, dated: stats?.dated ?? 0, nodate: stats?.nodate ?? 0 },
     sectors: sectors.results.map((r) => ({ sector: r.sector, n: r.n })),
   });
 }

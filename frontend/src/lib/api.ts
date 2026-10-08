@@ -872,10 +872,13 @@ export interface AwardSectorCount {
 }
 
 // Compteurs de la carte d'en-tête d'AOM Radar (08/10/2026, même mécanique qu'Awards/Projets) : sur q/secteur
-// seulement (pas la tuile), pour que chaque tuile affiche toujours son propre total.
+// seulement (pas la tuile), pour que chaque tuile affiche toujours son propre total. Les prévisions de dépôt à
+// moins de 30 jours sont exclues par défaut (comme les dates dépassées) : un AO réel sort toujours plusieurs
+// semaines avant sa date limite, donc une prévision aussi proche sans AO déjà vu est presque sûrement une date de
+// plan jamais mise à jour (constaté sur un cas réel, demande de Kevin de « corriger les données »).
 export interface PlannedStats {
-  total: number; // marchés prévus (dates dépassées exclues par défaut, includePast les remontre)
-  soon: number; // dépôt des offres prévu dans les 7 prochains jours
+  total: number; // marchés prévus crédibles (dates dépassées ou trop proches exclues par défaut, includePast les remontre)
+  dated: number; // avec une date de dépôt prévue (donc à au moins 30 jours)
   nodate: number; // pas encore de date de dépôt connue dans le plan de passation
 }
 

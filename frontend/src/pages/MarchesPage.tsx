@@ -544,7 +544,7 @@ function AVenirList({
   // demande de Kevin : « réfère-toi du style des autres cartes »). Les tuiles sont de vrais filtres.
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
-  const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, soon: s.stats?.soon ?? 0 });
+  const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, dated: s.stats?.dated ?? 0 });
   return (
     <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer." hideHeading>
       <div className={HERO_SECTION}>
@@ -559,7 +559,7 @@ function AVenirList({
           <HeroTiles
             tiles={[
               { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
-              { key: "soon", icon: Hourglass, value: s.stats?.soon, label: "dépôt dans 7 jours", short: "< 7 jours", active: s.tile === "soon", urgent: true, onClick: () => s.setTile(s.tile === "soon" ? "" : "soon") },
+              { key: "dated", icon: CalendarClock, value: s.stats?.dated, label: "avec date de dépôt", short: "datés", active: s.tile === "dated", urgent: false, onClick: () => s.setTile(s.tile === "dated" ? "" : "dated") },
               { key: "nodate", icon: CalendarX2, value: s.stats?.nodate, label: "sans date encore fixée", short: "sans date", active: s.tile === "nodate", urgent: false, onClick: () => s.setTile(s.tile === "nodate" ? "" : "nodate") },
             ]}
           />
@@ -571,8 +571,15 @@ function AVenirList({
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} hideSector />
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
         <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
-        Afficher aussi les marchés dont la date prévue est dépassée
+        Afficher aussi les marchés dont la date prévue est dépassée ou trop proche pour être fiable
       </label>
+      {/* 08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne
+          correspondait à aucun AO réel publié : un AO réel sort toujours plusieurs semaines avant sa date limite de
+          dépôt, donc une prévision à moins de 30 jours sans AO déjà vu est quasi sûrement une date de plan jamais
+          mise à jour, pas un marché réellement imminent. */}
+      <p className="mt-1 text-xs text-ink-soft">
+        Les marchés dont le dépôt est prévu à moins de 30 jours ne sont pas affichés par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
+      </p>
       <ul className="mt-5 space-y-3">
         {s.items.map((p) => {
           const amount = formatAmount(p.estimated_amount, "GNF");

@@ -385,15 +385,15 @@ const CALM_RADAR: Record<DaySlot, string[]> = {
 export interface RadarSentenceInput {
   firstName: string | null;
   hour: number;
-  total: number; // marchés prévus (après filtre éventuel de secteur/recherche), dates dépassées exclues par défaut
-  soon: number; // dépôt des offres prévu dans les 7 prochains jours
+  total: number; // marchés prévus crédibles (dates dépassées ou trop proches pour être fiables exclues par défaut)
+  dated: number; // avec une date de dépôt prévue (donc à au moins 30 jours, voir insights.ts)
   date?: Date;
 }
 
-export function radarVariants(input: Pick<RadarSentenceInput, "total" | "soon" | "hour">): string[] {
-  const { total, soon, hour } = input;
+export function radarVariants(input: Pick<RadarSentenceInput, "total" | "dated" | "hour">): string[] {
+  const { total, dated, hour } = input;
   const totalNb = `${total} ${plural(total, "marché prévu", "marchés prévus")}`;
-  const soonNb = soon === 1 ? "un marché" : `${soon} marchés`;
+  const datedNb = dated === 1 ? "un marché" : `${dated} marchés`;
 
   if (total === 0) {
     return [
@@ -403,19 +403,17 @@ export function radarVariants(input: Pick<RadarSentenceInput, "total" | "soon" |
     ];
   }
 
-  if (soon > 0) {
+  if (dated > 0) {
     return [
-      `La date limite de dépôt approche pour ${soonNb}, sur ${totalNb} au total.`,
-      `À surveiller : ${soonNb} à dépôt proche, dans les 7 prochains jours.`,
-      `${cap(totalNb)} répertoriés, dont ${soonNb} à dépôt proche.`,
-      `${cap(soonNb)} ${plural(soon, "arrive", "arrivent")} à échéance de dépôt bientôt : prépare-toi.`,
-      `${cap(totalNb)} au total, ${soonNb} à dépôt proche.`,
+      `${cap(datedNb)} ${plural(dated, "a", "ont")} déjà une date de dépôt annoncée, sur ${totalNb} au total.`,
+      `À surveiller : ${datedNb} avec une échéance déjà connue.`,
+      `${cap(totalNb)} répertoriés, dont ${datedNb} avec une date de dépôt annoncée.`,
+      `${cap(totalNb)} à parcourir, dont ${datedNb} déjà datés.`,
     ];
   }
 
   return [
     `${cap(totalNb)} répertoriés sur AOMakity.`,
-    `Rien de pressant dans les 7 prochains jours, mais ${totalNb} déjà en préparation.`,
     `${cap(totalNb)} à parcourir, pour anticiper les prochains appels d'offres.`,
     `${cap(totalNb)} : de quoi te préparer avant que les AO ne sortent.`,
     ...CALM_RADAR[daySlot(hour)],
