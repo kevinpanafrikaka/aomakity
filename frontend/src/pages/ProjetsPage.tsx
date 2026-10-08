@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
-import { fetchProjects, recordProjectEvent, rememberNext, toggleProjectSave, MIN_COUNT_DISPLAY, type DevProject, type ProjectsResult } from "../lib/api";
+import {
+  fetchProjects,
+  fetchProjectTransactions,
+  recordProjectEvent,
+  rememberNext,
+  toggleProjectSave,
+  MIN_COUNT_DISPLAY,
+  type DevProject,
+  type ProjectsResult,
+  type ProjectTransaction,
+} from "../lib/api";
 import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
 import ShareSheet from "../components/ShareSheet";
@@ -219,6 +229,88 @@ function useProjectViewOnce(aid: string) {
   return ref;
 }
 
+// Devise variable d'un projet à l'autre (USD, EUR...) contrairement à budget_eur/spend_eur qui sont toujours en
+// euros : pas de formateur fixe possible, on construit celui qu'il faut à l'affichage. Notation compacte (« 11 M$ »)
+// pour que les étiquettes tiennent sous des barres étroites.
+function formatMoney(value: number, currency: string | null): string {
+  try {
+    return new Intl.NumberFormat("fr-FR", { style: "currency", currency: currency ?? "USD", maximumFractionDigits: 1, notation: "compact" }).format(value);
+  } catch {
+    return `${Math.round(value).toLocaleString("fr-FR")}${currency ? ` ${currency}` : ""}`;
+  }
+}
+
+// Évolution des décaissements (08/10/2026, Datastore officiel IATI de Kevin) : chargée au clic, comme « AO
+// similaires ». d-portal (le reste de la carte) ne donne qu'un instantané engagé/dépensé ; le Datastore expose
+// chaque transaction datée, ce qui permet une vraie courbe — mais seulement pour les projets où le bailleur publie
+// ce détail (environ 330 projets sur 453 le 08/10/2026, voir project_transactions). Décaissements (code 3)
+// seulement, regroupés par année ; les engagements (code 2) restent résumés par la barre Budget/Dépensé plus haut.
+function ProjectTransactions({ aid }: { aid: string }) {
+  const [open, setOpen] = useState(false);
+  const [items, setItems] = useState<ProjectTransaction[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function toggle() {
+    const next = !open;
+    setOpen(next);
+    if (next && items === null) {
+      try {
+        setItems(await fetchProjectTransactions(aid));
+      } catch {
+        setFailed(true);
+      }
+    }
+  }
+
+  let years: Array<[string, number]> = [];
+  let currency: string | null = null;
+  if (items) {
+    const byYear = new Map<string, number>();
+    for (const t of items) {
+      if (t.type_code !== "3") continue;
+      currency = currency ?? t.currency;
+      const year = t.date.slice(0, 4);
+      byYear.set(year, (byYear.get(year) ?? 0) + t.value);
+    }
+    years = [...byYear.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }
+  const max = Math.max(1, ...years.map(([, v]) => v));
+
+  return (
+    <div className="mx-4 border-t border-line sm:mx-5">
+      <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 py-2.5 text-sm font-bold text-ink-soft hover:text-lime">
+        <TrendingUp className="h-4 w-4 text-lime" aria-hidden="true" />
+        Voir l'évolution des décaissements
+        <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="pb-3">
+          {failed ? (
+            <p className="text-sm text-ink-soft">Impossible de charger l'historique pour le moment.</p>
+          ) : items === null ? (
+            <p className="text-sm text-ink-soft">Recherche en cours…</p>
+          ) : years.length === 0 ? (
+            <p className="text-sm text-ink-soft">Ce bailleur ne publie pas de décaissements datés pour ce projet.</p>
+          ) : (
+            <>
+              <div className="flex items-end gap-2">
+                {years.map(([year, value]) => (
+                  <div key={year} className="flex min-w-0 flex-1 flex-col items-center gap-1">
+                    <span className="truncate text-[10px] font-semibold text-ink">{formatMoney(value, currency)}</span>
+                    <div className="w-full rounded-t bg-lime" style={{ height: `${Math.max(4, (value / max) * 48)}px` }} />
+                    <span className="text-[10px] text-ink-soft">{year}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-ink-soft">Décaissements déclarés par année par le bailleur, données officielles IATI.</p>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Carte d'un projet, même style que les cartes AO (08/10/2026, demande de Kevin) : en-tête bailleur (avatar à
 // initiales, pas de « Suivre » — pas de fiche suivable pour un bailleur), titre, résumé dépliable, repères
 // (secteur + phase), frise + barre budget/dépensé (propres aux projets), puis la barre de stats.
@@ -324,8 +416,9 @@ function ProjectCard({ project }: { project: DevProject }) {
                 {/(global|mondial)/i.test(`${project.title} ${project.title_fr ?? ""}`) ? "Budget annoncé (programme mondial) : " : "Budget annoncé : "}
                 <span className="font-semibold text-ink">{EUR.format(project.budget_eur)}</span>
               </p>
-              {/* Instantané engagé/dépensé (08/10/2026) : d-portal ne fournit pas de décaissements datés, donc pas de
-                  courbe possible — juste cette photo du jour. */}
+              {/* Instantané engagé/dépensé : d-portal (seul utilisé ici) ne fournit pas de décaissements datés, donc
+                  pas de courbe possible avec ces deux chiffres seuls — juste une photo du jour. La courbe réelle,
+                  quand elle existe, est plus bas dans « Voir l'évolution des décaissements » (Datastore IATI). */}
               {project.spend_eur != null && (
                 <div className="mt-1.5">
                   <div className="h-2 rounded-full bg-[#e8ece4]">
@@ -346,6 +439,8 @@ function ProjectCard({ project }: { project: DevProject }) {
           )}
         </div>
       </div>
+
+      <ProjectTransactions aid={project.aid} />
 
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
         <ProjectViewsStat count={stats.views} />

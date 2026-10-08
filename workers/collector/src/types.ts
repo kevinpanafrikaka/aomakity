@@ -5,6 +5,7 @@ export interface Env {
   ENRICHMENT_QUEUE: Queue<{ tenderId: string; pdfKey: string; translateProject: string }>; // traduction des projets IATI
   MYBROWSER?: Fetcher;
   WEBSCRAPING_AI_KEY?: string;
+  IATI_DATASTORE_KEY?: string; // transactions datées (engagements/décaissements), 08/10/2026
 }
 
 export interface Source {

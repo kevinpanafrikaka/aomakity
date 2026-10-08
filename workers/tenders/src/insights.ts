@@ -313,3 +313,14 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     stats: { total: stats?.total ?? 0, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0 },
   });
 }
+
+// Transactions datées d'un projet (08/10/2026, Datastore officiel IATI) : chargées au clic sur la carte, comme
+// « AO similaires » — pas dans la réponse de listProjects (certains projets ont plusieurs dizaines de lignes).
+export async function getProjectTransactions(env: Env, aid: string): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    `SELECT type_code, date, value, currency, description FROM project_transactions WHERE project_aid = ? ORDER BY date ASC`
+  )
+    .bind(aid)
+    .all<{ type_code: string; date: string; value: number; currency: string | null; description: string | null }>();
+  return Response.json({ ok: true, transactions: results });
+}

@@ -115,6 +115,52 @@ function sectorLabel(group: string): string {
 
 const STATUS: Record<number, string> = { 1: "planned", 2: "implementation", 3: "completed", 4: "completed", 5: "other" };
 
+// Transactions datées (engagements/décaissements), 08/10/2026 : le Datastore officiel IATI (api.iatistandard.org,
+// clé gratuite de Kevin) expose chaque transaction individuellement, contrairement à d-portal qui ne donne qu'un
+// instantané (commitment_eur/spend_eur ci-dessus). Sert à construire une vraie courbe d'évolution par projet.
+// Code transaction IATI : 2 = engagement (commitment), 3 = décaissement (disbursement).
+const DATASTORE_API = "https://api.iatistandard.org/datastore/transaction/select";
+const TRANSACTION_ROWS = 1000; // maximum accepté par page, constaté le 08/10/2026 (rows=5000 demandé, 1000 rendus)
+const MAX_TRANSACTION_PAGES = 25; // 25 000 au pire ; ~15 000 transactions constatées sur nos bailleurs le 08/10/2026
+
+interface TransactionDoc {
+  iati_identifier: string;
+  default_currency?: string;
+  transaction_value?: number[];
+  transaction_description_narrative?: string[];
+  transaction_transaction_type_code?: string[];
+  transaction_transaction_date_iso_date?: string[];
+}
+
+// Abonnement gratuit « Exploratoire » : 500 requêtes/jour, 1/seconde (vérifié le 08/10/2026 sur le tableau de bord
+// de Kevin) — largement assez pour une pagination de ~15-25 pages une fois par jour (collectIati() ne tourne déjà
+// qu'une fois toutes les ~20h, voir MIN_HOURS_BETWEEN_RUNS). Si la clé manque (pas encore posée), on continue sans
+// transactions plutôt que de faire échouer toute la collecte IATI.
+async function fetchTransactions(env: Env, refs: string[]): Promise<TransactionDoc[]> {
+  if (!env.IATI_DATASTORE_KEY) return [];
+  const q = `recipient_country_code:GN AND transaction_transaction_type_code:(2 OR 3) AND reporting_org_ref:(${refs
+    .map((r) => JSON.stringify(r))
+    .join(" OR ")})`;
+  const docs: TransactionDoc[] = [];
+  for (let page = 0; page < MAX_TRANSACTION_PAGES; page++) {
+    const url = new URL(DATASTORE_API);
+    url.searchParams.set("q", q);
+    url.searchParams.set("rows", String(TRANSACTION_ROWS));
+    url.searchParams.set("start", String(page * TRANSACTION_ROWS));
+    url.searchParams.set("wt", "json");
+    url.searchParams.set(
+      "fl",
+      "iati_identifier,default_currency,transaction_value,transaction_description_narrative,transaction_transaction_type_code,transaction_transaction_date_iso_date"
+    );
+    const response = await fetch(url, { headers: { "Ocp-Apim-Subscription-Key": env.IATI_DATASTORE_KEY } });
+    if (!response.ok) throw new Error(`IATI Datastore HTTP ${response.status}`);
+    const data = (await response.json()) as { response: { numFound: number; docs: TransactionDoc[] } };
+    docs.push(...data.response.docs);
+    if (data.response.docs.length === 0 || docs.length >= data.response.numFound) break;
+  }
+  return docs;
+}
+
 const isoDay = (days: number | null | undefined): string | null =>
   typeof days === "number" && days > 0 ? new Date(days * DAY_MS).toISOString().slice(0, 10) : null;
 
@@ -231,5 +277,43 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   for (let i = 0; i < toTranslate.length; i += 50) {
     await env.ENRICHMENT_QUEUE.sendBatch(toTranslate.slice(i, i + 50).map((aid) => ({ body: { tenderId: aid, pdfKey: "", translateProject: aid } })));
   }
-  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `IATI : ${activities.length} projets enregistrés, ${toTranslate.length} à traduire` }));
+
+  // Transactions datées (08/10/2026) : seulement pour les projets qu'on garde réellement (pending couvre tous les
+  // projets en base, pas que ceux touchés ce passage-ci — un projet sorti de notre fenêtre de 6 mois n'y est plus).
+  const knownAids = new Set(pending.map((p) => p.aid));
+  const transactions = await fetchTransactions(env, Object.keys(PUBLISHERS));
+  const txRows: Array<{ id: string; project_aid: string; type_code: string; date: string; value: number; currency: string | null; description: string | null }> = [];
+  for (const doc of transactions) {
+    if (!knownAids.has(doc.iati_identifier)) continue;
+    const type = doc.transaction_transaction_type_code?.[0];
+    const date = doc.transaction_transaction_date_iso_date?.[0]?.slice(0, 10);
+    const value = doc.transaction_value?.[0];
+    if (!type || !date || typeof value !== "number") continue;
+    txRows.push({
+      id: `${doc.iati_identifier}|${type}|${date}`,
+      project_aid: doc.iati_identifier,
+      type_code: type,
+      date,
+      value,
+      currency: doc.default_currency ?? null,
+      description: doc.transaction_description_narrative?.[0] ? repairAccents(doc.transaction_description_narrative[0]).slice(0, 200) : null,
+    });
+  }
+  const txStmt = env.DB.prepare(
+    `INSERT INTO project_transactions (id, project_aid, type_code, date, value, currency, description)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET value = excluded.value, currency = excluded.currency, description = excluded.description`
+  );
+  for (let i = 0; i < txRows.length; i += 50) {
+    await env.DB.batch(txRows.slice(i, i + 50).map((t) => txStmt.bind(t.id, t.project_aid, t.type_code, t.date, t.value, t.currency, t.description)));
+  }
+
+  console.log(
+    JSON.stringify({
+      level: "info",
+      worker: "collector",
+      source: source.id,
+      message: `IATI : ${activities.length} projets enregistrés, ${toTranslate.length} à traduire, ${txRows.length} transactions (${transactions.length} lues)`,
+    })
+  );
 }

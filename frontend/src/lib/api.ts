@@ -499,6 +499,22 @@ export async function toggleProjectSave(aid: string): Promise<boolean | null> {
   return ((await response.json()) as { saved: boolean }).saved;
 }
 
+// Transactions datées (Datastore officiel IATI, 08/10/2026) : engagements et décaissements de ce projet, chacun
+// avec sa date — contrairement à budget_eur/spend_eur qui restent un instantané. Chargées au clic, comme fetchSimilar.
+export interface ProjectTransaction {
+  type_code: string; // "2" engagement, "3" décaissement
+  date: string;
+  value: number;
+  currency: string | null;
+  description: string | null;
+}
+
+export async function fetchProjectTransactions(aid: string): Promise<ProjectTransaction[]> {
+  const response = await fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/transactions`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { transactions: ProjectTransaction[] }).transactions;
+}
+
 export async function toggleFollow(slug: string): Promise<boolean | null> {
   const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/follow`, { method: "POST", credentials: "include" });
   if (response.status === 401) return null;
