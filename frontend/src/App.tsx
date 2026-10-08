@@ -39,7 +39,7 @@ function App() {
         <Route path="/sources" element={<InApp to="/app/sources"><SourcesListPage /></InApp>} />
         <Route path="/sources/:slug" element={<InApp to="/app/sources"><SourceDetailPage /></InApp>} />
         <Route path="/resultats" element={<InApp to="/app/resultats"><ResultatsPage /></InApp>} />
-        <Route path="/a-venir" element={<AVenirPage />} />
+        <Route path="/a-venir" element={<InApp to="/app/radar"><AVenirPage /></InApp>} />
         <Route path="/acheteurs" element={<InApp to="/app/acheteurs"><BuyersListPage /></InApp>} />
         <Route path="/acheteurs/:slug" element={<InApp to="/app/acheteurs"><BuyerDetailPage /></InApp>} />
         <Route path="/entreprises" element={<InApp to="/app/monde/entreprises"><FirmsListPage /></InApp>} />

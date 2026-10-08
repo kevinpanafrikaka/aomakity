@@ -509,10 +509,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   );
 }
 
-export function AVenirPage() {
+export function AVenirPage({ query }: { query?: string } = {}) {
   const [includePast, setIncludePast] = useState(false);
   // key : changer le réglage relance la liste depuis la première page.
-  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} />;
+  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} query={query} />;
 }
 
 function daysUntil(iso: string): number {
@@ -522,12 +522,17 @@ function daysUntil(iso: string): number {
   return Math.round((Date.UTC(y as number, (m as number) - 1, d as number) - start) / 86_400_000);
 }
 
-function AVenirList({ includePast, setIncludePast }: { includePast: boolean; setIncludePast: (v: boolean) => void }) {
+function AVenirList({ includePast, setIncludePast, query }: { includePast: boolean; setIncludePast: (v: boolean) => void; query?: string }) {
   const load = useCallback((page: number, q: string, sector: string, _tile: string, _sort: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
   const s = useInsights<PlannedItem>(load);
+  const setQ = s.setQ;
+  useEffect(() => {
+    if (query !== undefined) setQ(query.trim());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query]);
   return (
-    <Shell title="À venir" intro="Les marchés que les organismes prévoient de lancer, d'après leurs plans de passation. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. C'est le moment de te préparer.">
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" />
+    <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer.">
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} />
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
         <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
         Afficher aussi les marchés dont la date prévue est dépassée

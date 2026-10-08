@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Bell, Bookmark, Globe, House, LogOut, Moon, Rocket, Search, Sun, Trophy, X, MessageSquare, Sparkles } from "lucide-react";
+import { Bell, Bookmark, Globe, House, LogOut, Moon, Radar, Rocket, Search, Sun, Trophy, X, MessageSquare, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
-// Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "alertes", "compte", "organisation", "profil"] as const;
+// Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "profil"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -102,7 +102,7 @@ export default function AppLayout({
     // Les entreprises n'ont pas de page à part : /entreprises(/slug) va sous l'onglet Entreprises d'AOM World (06/10/2026, demande de Kevin).
     const path = /^\/entreprises(\/|$)/.test(href)
       ? `/app/monde${href}`
-      : /^\/(monde|sources|acheteurs|projets|resultats|alertes|compte|organisation|profil)(\/|$)/.test(href)
+      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|profil)(\/|$)/.test(href)
         ? `/app${href}`
         : /^\/app(\/|$)/.test(href)
           ? href
@@ -129,7 +129,7 @@ export default function AppLayout({
                 type="search"
                 value={search}
                 onChange={(event) => onSearch(event.target.value)}
-                placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : "Rechercher"}
+                placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher"}
                 className="h-10 w-full rounded-full bg-surface pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
               {search && (
@@ -152,6 +152,7 @@ export default function AppLayout({
               { label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
               { label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
               { label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+              { label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
             ].map(({ label, Icon, active, onClick }) => (
               <button
                 key={label}
@@ -191,6 +192,18 @@ export default function AppLayout({
                   {alertBadge > 99 ? "99+" : alertBadge}
                 </span>
               )}
+            </button>
+            {/* Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la
+                barre du bas pour AOM Radar. Caché dès lg : Favoris reste accessible par la colonne de gauche et les
+                icônes du centre sur ordinateur, pas besoin d'un 2e accès ici. */}
+            <button
+              type="button"
+              onClick={() => onTab("enregistres")}
+              aria-label="Favoris"
+              aria-current={tab === "enregistres" && !section ? "page" : undefined}
+              className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line lg:hidden ${tab === "enregistres" && !section ? "bg-white ring-2 ring-lime" : "bg-surface"}`}
+            >
+              <Bookmark className="h-5 w-5" aria-hidden="true" />
             </button>
             <div className="relative">
               <button
@@ -255,7 +268,7 @@ export default function AppLayout({
                     setSearchOpen(false);
                   }
                 }}
-                placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : section === "projets" ? "Rechercher un projet" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
+                placeholder={section === "monde" ? "Rechercher une source, un émetteur ou une entreprise" : section === "resultats" ? "Rechercher une attribution" : section === "radar" ? "Rechercher un marché prévu" : section === "projets" ? "Rechercher un projet" : tab === "notifications" && !section ? "Rechercher une notification" : "Rechercher un appel d'offres"}
                 className="h-10 w-full rounded-full bg-surface pl-9 pr-4 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
               />
             </label>
@@ -286,6 +299,7 @@ export default function AppLayout({
                 { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
                 { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
                 { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+                { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
                 { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
                 { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
               ].map(({ key, label, Icon, active, onClick }) => (
@@ -334,7 +348,8 @@ export default function AppLayout({
         <ul className="mx-auto grid max-w-md grid-cols-5">
           {[
             { label: "Offres", full: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, badge: 0, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
-            { label: "Favoris", full: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, badge: 0, onClick: () => onTab("enregistres") },
+            // Favoris déplacé dans la barre du haut (08/10/2026, demande de Kevin) : cette place accueille AOM Radar.
+            { label: "Radar", full: "AOM Radar", Icon: Radar, active: section === "radar", badge: 0, onClick: () => navigate("/app/radar") },
             { label: "Projets", full: "AOM Projets", Icon: Rocket, active: section === "projets", badge: 0, onClick: () => navigate("/app/projets") },
             { label: "World", full: "AOM World", Icon: Globe, active: inWorld, badge: 0, onClick: () => navigate("/app/monde") },
             { label: "Awards", full: "AOM Awards", Icon: Trophy, active: section === "resultats", badge: 0, onClick: () => navigate("/app/resultats") },

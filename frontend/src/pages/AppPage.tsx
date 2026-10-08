@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
-import { ResultatsPage } from "./MarchesPage";
+import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import ProjetsPage from "./ProjetsPage";
 import WorldHeader from "../components/app/WorldHeader";
@@ -388,7 +388,7 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
-        if (section === "monde" || section === "resultats" || section === "projets" || tab === "notifications") setSearch("");
+        if (section === "monde" || section === "resultats" || section === "radar" || section === "projets" || tab === "notifications") setSearch("");
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
@@ -397,7 +397,7 @@ export default function AppPage() {
       }}
       search={search}
       onSearch={(value) => {
-        if (section && section !== "monde" && section !== "resultats" && section !== "projets") navigate("/app");
+        if (section && section !== "monde" && section !== "resultats" && section !== "radar" && section !== "projets") navigate("/app");
         setSearch(value);
       }}
       onLogout={handleLogout}
@@ -428,6 +428,7 @@ export default function AppPage() {
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
             <Route path="projets" element={<ProjetsPage query={search} firstName={me?.firstName ?? null} />} />
             <Route path="resultats" element={<ResultatsPage query={search} firstName={me?.firstName ?? null} />} />
+            <Route path="radar" element={<AVenirPage query={search} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
