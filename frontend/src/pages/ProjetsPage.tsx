@@ -61,6 +61,43 @@ function Timeline({ start, end, phase }: { start: string | null; end: string | n
   );
 }
 
+// Pastilles de secteur « Où va le financement » (08/10/2026, demande de Kevin : mêmes boutons filtre que les
+// secteurs d'AOM Awards, à la place des barres). data.sectors vient déjà trié par n DESC côté serveur, donc
+// l'ordre d'affichage reprend celui du tri sans recalcul ici.
+function SectorPills({ sector, setSector, counts }: { sector: string; setSector: (v: string) => void; counts: Array<{ name: string; n: number }> }) {
+  return (
+    <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par secteur">
+      <button
+        type="button"
+        onClick={() => setSector("")}
+        aria-pressed={sector === ""}
+        className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
+          sector === "" ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
+        }`}
+      >
+        Tous les secteurs
+      </button>
+      {counts.map((sec) => {
+        const active = sector === sec.name;
+        return (
+          <button
+            key={sec.name}
+            type="button"
+            onClick={() => setSector(active ? "" : sec.name)}
+            aria-pressed={active}
+            className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-4 text-sm font-semibold ${
+              active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
+            }`}
+          >
+            {sec.name}
+            <span className={active ? "text-ink-soft" : "text-ink-soft/70"}>({sec.n})</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // Avatar à initiales du bailleur (08/10/2026, carte dans le style des cartes AO) : un projet n'a pas de « source »
 // gérée par AOMakity (pas de fiche, pas de logo), donc un rond à initiales sur une couleur déterministe, comme
 // pour les entreprises sans logo (EntreprisesPage.tsx).
@@ -389,29 +426,7 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
           <div className="px-4 pb-4 sm:px-5">
             <div className="rounded-xl border border-line bg-white/80 p-3.5">
               <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
-              {/* Tous les secteurs, pas seulement les 6 premiers (08/10/2026, limite relevée par Kevin) : défilement vertical au-delà. */}
-              <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                {data.sectors.map((sec) => {
-                  const max = data.sectors[0]?.n ?? 1;
-                  const active = sector === sec.name;
-                  return (
-                    <li key={sec.name}>
-                      <button
-                        type="button"
-                        onClick={() => setSector(active ? "" : sec.name)}
-                        aria-pressed={active}
-                        className={`group grid min-h-9 w-full cursor-pointer grid-cols-[minmax(0,8.5rem)_1fr_2rem] items-center gap-2 rounded-lg px-1.5 py-1 text-left text-sm sm:grid-cols-[15rem_1fr_2.5rem] ${active ? "bg-lime/15" : "hover:bg-surface"}`}
-                      >
-                        <span className={`leading-tight ${active ? "font-bold text-ink" : "text-ink-soft group-hover:text-ink"}`}>{sec.name}</span>
-                        <span className="h-2.5 rounded-full bg-[#e8ece4]">
-                          <span className="block h-2.5 rounded-full bg-lime" style={{ width: `${Math.max(4, (sec.n / max) * 100)}%` }} />
-                        </span>
-                        <span className="text-right font-semibold tabular-nums text-ink">{sec.n}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+              <SectorPills sector={sector} setSector={setSector} counts={data.sectors} />
               <p className="mt-1.5 text-xs text-ink-soft">Touche un secteur pour filtrer la liste.</p>
             </div>
           </div>
