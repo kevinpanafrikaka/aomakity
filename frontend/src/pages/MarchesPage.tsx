@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, Hourglass, Layers, Lock, LoaderCircle, Search, Trophy } from "lucide-react";
-import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardSectorCount, type AwardStats, type PlannedItem, type SourceProfile } from "../lib/api";
+import { Building2, Calendar, CalendarClock, CalendarX2, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, Trophy } from "lucide-react";
+import { AccessError, fetchAwards, fetchPlanned, fetchSources, rememberNext, toggleFollow, type AwardItem, type AwardSectorCount, type AwardStats, type PlannedItem, type PlannedStats, type SourceProfile } from "../lib/api";
 import { HERO_SECTION, HeroTiles } from "../components/app/HeroParts";
 import Dropdown from "../components/app/Dropdown";
-import { buildAwardsSentence, cardTitle } from "../lib/greeting-cards";
+import { buildAwardsSentence, buildRadarSentence, cardTitle } from "../lib/greeting-cards";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "../components/TenderActions";
@@ -69,8 +69,8 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
   );
 }
 
-function useInsights<T>(
-  load: (page: number, q: string, sector: string, tile: string, sort: string) => Promise<{ items: T[]; total: number; stats?: AwardStats; sectors?: AwardSectorCount[] }>,
+function useInsights<T, S = AwardStats>(
+  load: (page: number, q: string, sector: string, tile: string, sort: string) => Promise<{ items: T[]; total: number; stats?: S; sectors?: AwardSectorCount[] }>,
   defaultTile = "" // tuile active au premier chargement (08/10/2026, demande de Kevin : « 30 derniers jours » par défaut sur AOM Awards)
 ) {
   const [q, setQ] = useState("");
@@ -79,7 +79,7 @@ function useInsights<T>(
   const [sort, setSort] = useState(""); // "" = plus récents, "amount" = plus gros montants (08/10/2026)
   const [items, setItems] = useState<T[]>([]);
   const [total, setTotal] = useState(0);
-  const [stats, setStats] = useState<AwardStats | undefined>(undefined);
+  const [stats, setStats] = useState<S | undefined>(undefined);
   const [sectors, setSectors] = useState<AwardSectorCount[] | undefined>(undefined);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -509,10 +509,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   );
 }
 
-export function AVenirPage({ query }: { query?: string } = {}) {
+export function AVenirPage({ query, firstName = null }: { query?: string; firstName?: string | null } = {}) {
   const [includePast, setIncludePast] = useState(false);
   // key : changer le réglage relance la liste depuis la première page.
-  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} query={query} />;
+  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} query={query} firstName={firstName} />;
 }
 
 function daysUntil(iso: string): number {
@@ -522,17 +522,53 @@ function daysUntil(iso: string): number {
   return Math.round((Date.UTC(y as number, (m as number) - 1, d as number) - start) / 86_400_000);
 }
 
-function AVenirList({ includePast, setIncludePast, query }: { includePast: boolean; setIncludePast: (v: boolean) => void; query?: string }) {
-  const load = useCallback((page: number, q: string, sector: string, _tile: string, _sort: string) => fetchPlanned(page, q, sector, includePast), [includePast]);
-  const s = useInsights<PlannedItem>(load);
+function AVenirList({
+  includePast,
+  setIncludePast,
+  query,
+  firstName = null,
+}: {
+  includePast: boolean;
+  setIncludePast: (v: boolean) => void;
+  query?: string;
+  firstName?: string | null;
+}) {
+  const load = useCallback((page: number, q: string, sector: string, tile: string) => fetchPlanned(page, q, sector, includePast, tile), [includePast]);
+  const s = useInsights<PlannedItem, PlannedStats>(load);
   const setQ = s.setQ;
   useEffect(() => {
     if (query !== undefined) setQ(query.trim());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
+  // Salutation et phrase écrites d'avance (lib/greeting-cards.ts), comme les autres onglets AOM (08/10/2026,
+  // demande de Kevin : « réfère-toi du style des autres cartes »). Les tuiles sont de vrais filtres.
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, soon: s.stats?.soon ?? 0 });
   return (
-    <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer.">
-      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} />
+    <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer." hideHeading>
+      <div className={HERO_SECTION}>
+        <div className="px-4 pb-3 pt-4 sm:px-5">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+            <Radar className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Radar
+          </p>
+          <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+          <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <HeroTiles
+            tiles={[
+              { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              { key: "soon", icon: Hourglass, value: s.stats?.soon, label: "dépôt dans 7 jours", short: "< 7 jours", active: s.tile === "soon", urgent: true, onClick: () => s.setTile(s.tile === "soon" ? "" : "soon") },
+              { key: "nodate", icon: CalendarX2, value: s.stats?.nodate, label: "sans date encore fixée", short: "sans date", active: s.tile === "nodate", urgent: false, onClick: () => s.setTile(s.tile === "nodate" ? "" : "nodate") },
+            ]}
+          />
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <SectorPills sector={s.sector} setSector={s.setSector} counts={s.sectors} />
+        </div>
+      </div>
+      <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} hideSector />
       <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
         <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
         Afficher aussi les marchés dont la date prévue est dépassée

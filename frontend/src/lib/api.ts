@@ -871,13 +871,21 @@ export interface AwardSectorCount {
   n: number;
 }
 
-async function fetchInsights<T>(
+// Compteurs de la carte d'en-tête d'AOM Radar (08/10/2026, même mécanique qu'Awards/Projets) : sur q/secteur
+// seulement (pas la tuile), pour que chaque tuile affiche toujours son propre total.
+export interface PlannedStats {
+  total: number; // marchés prévus (dates dépassées exclues par défaut, includePast les remontre)
+  soon: number; // dépôt des offres prévu dans les 7 prochains jours
+  nodate: number; // pas encore de date de dépôt connue dans le plan de passation
+}
+
+async function fetchInsights<T, S = AwardStats>(
   path: string,
   page: number,
   q: string,
   sector: string,
   extra?: { includePast?: boolean; tile?: string; sort?: string }
-): Promise<{ items: T[]; total: number; stats?: AwardStats; sectors?: AwardSectorCount[] }> {
+): Promise<{ items: T[]; total: number; stats?: S; sectors?: AwardSectorCount[] }> {
   const params = new URLSearchParams({ page: String(page) });
   if (extra?.includePast) params.set("includePast", "1");
   if (extra?.tile) params.set("tile", extra.tile);
@@ -888,12 +896,13 @@ async function fetchInsights<T>(
   if (response.status === 401) throw new AccessError("login");
   if (response.status === 403) throw new AccessError("plan");
   if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: AwardStats; sectors?: AwardSectorCount[] };
+  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: S; sectors?: AwardSectorCount[] };
   return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats, sectors: data.sectors };
 }
 
 export const fetchAwards = (page: number, q: string, sector: string, tile?: string, sort?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile, sort });
-export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, { includePast });
+export const fetchPlanned = (page: number, q: string, sector: string, includePast = false, tile = "") =>
+  fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, { includePast, tile });
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {

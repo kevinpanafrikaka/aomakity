@@ -169,44 +169,88 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
 }
 
 // À venir : marchés que les acheteurs prévoient de lancer (plans de passation).
+// Tuiles cliquables et pastilles de secteur de la carte d'en-tête d'AOM Radar (08/10/2026, demande de Kevin :
+// « réfère-toi des autres onglets et du style de leurs cartes »), même mécanique qu'AOM Awards/Projets : chaque
+// compteur ignore son propre filtre mais respecte les autres, pour que les tuiles et pastilles affichent toujours
+// leur propre total plutôt que de dépendre de l'état des autres filtres.
 export async function listPlanned(env: Env, url: URL): Promise<Response> {
   const { page: p, offset } = page(url);
-  const conditions = ["1 = 1"];
-  const bindings: unknown[] = [];
+  const includePast = url.searchParams.get("includePast") === "1";
+  // Les marchés dont la date limite prévue est dépassée sont masqués par défaut (comme les AO clôturés) ; includePast=1 les remontre.
+  const qCond = includePast ? [] : ["(pp.deadline_at IS NULL OR pp.deadline_at >= date('now'))"];
+  const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
-    conditions.push("(pp.object LIKE ? OR pp.buyer LIKE ?)");
-    bindings.push(q, q);
+    qCond.push("(pp.object LIKE ? OR pp.buyer LIKE ?)");
+    qBindings.push(q, q);
   }
+
   const sector = url.searchParams.get("sector");
-  if (sector) {
-    conditions.push("pp.sector = ?");
-    bindings.push(sector);
-  }
   const type = url.searchParams.get("procurementType");
-  if (type) {
-    conditions.push("pp.procurement_type = ?");
-    bindings.push(type);
+  const tile = url.searchParams.get("tile"); // "soon" (dépôt dans 7 jours) | "nodate" (pas encore de date) | null
+
+  // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
+  const whereCond = [...qCond];
+  const whereBindings = [...qBindings];
+  if (sector) {
+    whereCond.push("pp.sector = ?");
+    whereBindings.push(sector);
   }
-  // Les marchés dont la date limite prévue est dépassée sont masqués par défaut (comme les AO clôturés) ; includePast=1 les remontre.
-  if (url.searchParams.get("includePast") !== "1") conditions.push("(pp.deadline_at IS NULL OR pp.deadline_at >= date('now'))");
-  const where = conditions.join(" AND ");
-  const [rows, count] = await Promise.all([
+  if (type) {
+    whereCond.push("pp.procurement_type = ?");
+    whereBindings.push(type);
+  }
+  const where = whereCond.join(" AND ");
+
+  const listCond = [...whereCond];
+  const listBindings = [...whereBindings];
+  if (tile === "soon") listCond.push("pp.deadline_at IS NOT NULL AND pp.deadline_at >= date('now') AND pp.deadline_at <= date('now', '+7 days')");
+  else if (tile === "nodate") listCond.push("pp.deadline_at IS NULL");
+  const listWhere = listCond.join(" AND ");
+
+  // Secteurs : tous les filtres sauf le secteur lui-même (et la tuile), pour que chaque pastille garde son propre total.
+  const sectorCond = [...qCond];
+  const sectorBindings = [...qBindings];
+  if (type) {
+    sectorCond.push("pp.procurement_type = ?");
+    sectorBindings.push(type);
+  }
+  const sectorWhere = sectorCond.join(" AND ");
+
+  const [rows, count, stats, sectors] = await Promise.all([
     env.DB.prepare(
       `SELECT pp.id, pp.buyer, pp.object, pp.procurement_type, pp.sector, pp.planned_period, pp.estimated_amount,
               pp.external_ref AS reference, pp.method, pp.deadline_at, pp.award_at, pp.sign_at, pp.start_at, pp.source_id,
               CASE WHEN b.profile_public = 1 THEN b.slug END AS buyer_slug
        FROM planned_procurements pp LEFT JOIN buyers b ON b.id = pp.buyer_id
-       WHERE ${where}
+       WHERE ${listWhere}
        ORDER BY CASE WHEN pp.deadline_at >= date('now') THEN 0 WHEN pp.deadline_at IS NULL THEN 1 ELSE 2 END,
                 CASE WHEN pp.deadline_at >= date('now') THEN pp.deadline_at END ASC, pp.deadline_at DESC, pp.id DESC
        LIMIT ? OFFSET ?`
     )
-      .bind(...bindings, PAGE_SIZE, offset)
+      .bind(...listBindings, PAGE_SIZE, offset)
       .all(),
-    env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${where}`).bind(...bindings).first<{ total: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
+    env.DB.prepare(
+      `SELECT COUNT(*) AS total,
+              COUNT(CASE WHEN pp.deadline_at IS NOT NULL AND pp.deadline_at >= date('now') AND pp.deadline_at <= date('now', '+7 days') THEN 1 END) AS soon,
+              COUNT(CASE WHEN pp.deadline_at IS NULL THEN 1 END) AS nodate
+       FROM planned_procurements pp WHERE ${where}`
+    )
+      .bind(...whereBindings)
+      .first<{ total: number; soon: number; nodate: number }>(),
+    env.DB.prepare(`SELECT pp.sector AS sector, COUNT(*) AS n FROM planned_procurements pp WHERE pp.sector IS NOT NULL AND ${sectorWhere} GROUP BY pp.sector`)
+      .bind(...sectorBindings)
+      .all<{ sector: string; n: number }>(),
   ]);
-  return Response.json({ ok: true, planned: rows.results, pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 } });
+
+  return Response.json({
+    ok: true,
+    planned: rows.results,
+    pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
+    stats: { total: stats?.total ?? 0, soon: stats?.soon ?? 0, nodate: stats?.nodate ?? 0 },
+    sectors: sectors.results.map((r) => ({ sector: r.sector, n: r.n })),
+  });
 }
 
 // Projets de développement (02/10/2026, migration 049) : projets de l'ONU et des grands bailleurs en Guinée (données ouvertes IATI).

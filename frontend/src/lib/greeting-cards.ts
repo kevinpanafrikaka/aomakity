@@ -371,3 +371,57 @@ export function projectsVariants(input: Pick<ProjectsSentenceInput, "total" | "u
 export function buildProjectsSentence(input: ProjectsSentenceInput): string {
   return pick(projectsVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
+
+// ─── AOM Radar ───────────────────────────────────────────────────────────────
+
+const CALM_RADAR: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un tour de ce que les organismes prévoient de lancer ?", "Commence la journée en repérant les marchés à venir."],
+  matinee: ["Bon moment pour voir ce qui se prépare côté marchés publics.", "Prends quelques minutes pour repérer les prochains appels d'offres."],
+  midi: ["Une pause, et un coup d'œil aux marchés prévus ?", "Profite de ta pause pour anticiper les prochains marchés."],
+  "fin-apres-midi": ["Avant de finir la journée, repère les marchés qui vont sortir bientôt.", "Un dernier tour des marchés prévus avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour anticiper les prochains marchés.", "Un dernier coup d'œil aux marchés prévus avant de te reposer ?"],
+};
+
+export interface RadarSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // marchés prévus (après filtre éventuel de secteur/recherche), dates dépassées exclues par défaut
+  soon: number; // dépôt des offres prévu dans les 7 prochains jours
+  date?: Date;
+}
+
+export function radarVariants(input: Pick<RadarSentenceInput, "total" | "soon" | "hour">): string[] {
+  const { total, soon, hour } = input;
+  const totalNb = `${total} ${plural(total, "marché prévu", "marchés prévus")}`;
+  const soonNb = soon === 1 ? "un marché" : `${soon} marchés`;
+
+  if (total === 0) {
+    return [
+      "Aucun marché prévu à afficher pour l'instant.",
+      "Rien à afficher avec ces filtres : essaie d'en retirer un.",
+      "Aucun marché prévu ne correspond à ta recherche.",
+    ];
+  }
+
+  if (soon > 0) {
+    return [
+      `La date limite de dépôt approche pour ${soonNb}, sur ${totalNb} au total.`,
+      `À surveiller : ${soonNb} à dépôt proche, dans les 7 prochains jours.`,
+      `${cap(totalNb)} répertoriés, dont ${soonNb} à dépôt proche.`,
+      `${cap(soonNb)} ${plural(soon, "arrive", "arrivent")} à échéance de dépôt bientôt : prépare-toi.`,
+      `${cap(totalNb)} au total, ${soonNb} à dépôt proche.`,
+    ];
+  }
+
+  return [
+    `${cap(totalNb)} répertoriés sur AOMakity.`,
+    `Rien de pressant dans les 7 prochains jours, mais ${totalNb} déjà en préparation.`,
+    `${cap(totalNb)} à parcourir, pour anticiper les prochains appels d'offres.`,
+    `${cap(totalNb)} : de quoi te préparer avant que les AO ne sortent.`,
+    ...CALM_RADAR[daySlot(hour)],
+  ];
+}
+
+export function buildRadarSentence(input: RadarSentenceInput): string {
+  return pick(radarVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}

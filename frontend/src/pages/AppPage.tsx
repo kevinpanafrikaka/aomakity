@@ -428,7 +428,7 @@ export default function AppPage() {
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
             <Route path="projets" element={<ProjetsPage query={search} firstName={me?.firstName ?? null} />} />
             <Route path="resultats" element={<ResultatsPage query={search} firstName={me?.firstName ?? null} />} />
-            <Route path="radar" element={<AVenirPage query={search} />} />
+            <Route path="radar" element={<AVenirPage query={search} firstName={me?.firstName ?? null} />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
