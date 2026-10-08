@@ -424,11 +424,8 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
         </div>
         {data && data.sectors.length > 0 && (
           <div className="px-4 pb-4 sm:px-5">
-            <div className="rounded-xl border border-line bg-white/80 p-3.5">
-              <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
-              <SectorPills sector={sector} setSector={setSector} counts={data.sectors} />
-              <p className="mt-1.5 text-xs text-ink-soft">Touche un secteur pour filtrer la liste.</p>
-            </div>
+            <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
+            <SectorPills sector={sector} setSector={setSector} counts={data.sectors} />
           </div>
         )}
       </div>
