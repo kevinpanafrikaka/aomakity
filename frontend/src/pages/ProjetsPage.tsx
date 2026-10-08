@@ -492,6 +492,23 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
 
   const total = data?.pagination.total ?? 0;
   const hasMore = items.length < total;
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  // Fil continu (08/10/2026, demande de Kevin : « les cartes projets doivent s'afficher de façon illimitée »),
+  // même mécanique que la page d'une source : la page suivante se charge en approchant de la fin de la liste.
+  useEffect(() => {
+    const node = moreRef.current;
+    if (!node || loading || error || !hasMore) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void load(page + 1);
+      },
+      { rootMargin: "800px 0px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [load, loading, error, hasMore, page]);
+
   const stats = data?.stats;
   // Salutation et phrase écrites d'avance, comme sur AOM Awards (08/10/2026, demande de Kevin : même carte d'accueil).
   const hour = new Date().getHours();
@@ -560,7 +577,7 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
           <ProjectCard key={project.aid} project={project} />
         ))}
       </div>
-      {loading && (
+      {loading && items.length === 0 && (
         <div className="flex justify-center py-10">
           <LoaderCircle className="h-8 w-8 animate-spin text-lime" aria-label="Chargement" />
         </div>
@@ -570,13 +587,12 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
           Aucun projet pour cette recherche. Les projets sont mis à jour chaque jour.
         </p>
       )}
-      {!loading && hasMore && (
-        <div className="mt-4 text-center">
-          <button type="button" onClick={() => void load(page + 1)} className="min-h-11 cursor-pointer rounded-lg bg-ink px-6 text-sm font-bold text-white hover:opacity-90">
-            Voir plus de projets
-          </button>
+      {loading && items.length > 0 && (
+        <div className="flex justify-center py-6">
+          <LoaderCircle className="h-6 w-6 animate-spin text-lime" aria-label="Chargement" />
         </div>
       )}
+      {hasMore && !error && <div ref={moreRef} className="h-px" aria-hidden="true" />}
       <p className="mt-6 text-xs leading-relaxed text-ink-soft">
         Source : données ouvertes publiées par chaque organisme selon le standard IATI (International Aid Transparency Initiative), lues via d-portal.org. Les montants sont
         indicatifs (convertis en euros) et peuvent couvrir un programme mondial, pas seulement la Guinée. Les phases sont estimées d'après les dates de début et de fin.
