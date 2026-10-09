@@ -94,20 +94,32 @@ export function repairAccents(text: string): string {
     .replace(/¿/g, "");
 }
 
-// Secteur CAD (3 premiers chiffres du code) -> secteur affiché.
+// Secteur CAD (3 premiers chiffres du code) -> secteur AOMakity (09/10/2026, demande de Kevin : une seule liste de
+// secteurs dans toute l'app, au lieu de deux vocabulaires qui ne se recoupaient que sur « Santé »/« Autre » — ce
+// qui cassait silencieusement la tuile « Pour toi » et le tri par pertinence d'AOM Projets pour tout profil suivant
+// un secteur autre que Santé). Correspondance vérifiée sur les vrais titres de projets le 09/10/2026 (pas seulement
+// sur le libellé du code CAD) : Eau et assainissement → BTP & Construction (réseaux d'eau, usines de traitement,
+// centres d'enfouissement) ; Gouvernance et société civile (152/430, le plus gros bloc) → Administration publique
+// & Gouvernance (quasi tout le portefeuille Fonds de consolidation de la paix ONU) ; Économie et emploi → Services
+// & Conseil (commerce, PME, entrepreneuriat, études — pas de la banque, malgré le nom du code CAD). Maillon le
+// plus faible, assumé faute de mieux : Protection sociale et humanitaire → ONG & Coopération internationale (ce
+// bloc mélange en réalité nutrition, repas scolaires, veille sanitaire OMS et politique de l'emploi — aucune case
+// AOMakity ne lui va vraiment). Agriculture et Environnement sont fusionnés (AOMakity n'a qu'une case pour les
+// deux). « Fournitures & Équipements » et « Services & Conseil » (sauf la case Économie et emploi ci-dessus) ne
+// recevront jamais de projet IATI : ce sont des catégories de CE QU'ON ACHÈTE, qui n'existent pas dans une
+// taxonomie de financement par thème.
 function sectorLabel(group: string): string {
   const g = group.slice(0, 2);
-  if (g === "11") return "Éducation";
+  if (g === "11") return "Éducation & Formation";
   if (g === "12" || g === "13") return "Santé";
-  if (g === "14") return "Eau et assainissement";
-  if (g === "15") return "Gouvernance et société civile";
-  if (g === "16" || g === "72" || g === "73" || g === "74") return "Protection sociale et humanitaire";
-  if (g === "21") return "Transport et infrastructures";
-  if (g === "22") return "Numérique et télécoms";
-  if (g === "23") return "Énergie";
-  if (g === "24" || g === "25" || g === "32" || g === "33") return "Économie et emploi";
-  if (g === "31") return "Agriculture et sécurité alimentaire";
-  if (g === "41") return "Environnement et climat";
+  if (g === "14") return "BTP & Construction";
+  if (g === "15") return "Administration publique & Gouvernance";
+  if (g === "16" || g === "72" || g === "73" || g === "74") return "ONG & Coopération internationale";
+  if (g === "21") return "Transport & Logistique";
+  if (g === "22") return "Télécoms & Numérique";
+  if (g === "23") return "Énergie & Mines";
+  if (g === "24" || g === "25" || g === "32" || g === "33") return "Services & Conseil";
+  if (g === "31" || g === "41") return "Agriculture & Environnement";
   return "Autre";
 }
 
