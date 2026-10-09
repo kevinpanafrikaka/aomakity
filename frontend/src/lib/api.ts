@@ -1224,7 +1224,6 @@ export async function fetchProjects(params: {
   q?: string;
   sector?: string;
   publisher?: string;
-  donorType?: string; // 09/10/2026 : menu « Type » d'AOM Projets (type de bailleur, voir DONOR_TYPES côté serveur)
   all?: boolean;
   tile?: string;
   page?: number;
@@ -1235,7 +1234,6 @@ export async function fetchProjects(params: {
   if (params.q) search.set("q", params.q);
   if (params.sector) search.set("sector", params.sector);
   if (params.publisher) search.set("publisher", params.publisher);
-  if (params.donorType) search.set("donorType", params.donorType);
   if (params.all) search.set("all", "1");
   if (params.tile) search.set("tile", params.tile);
   if (params.sort) search.set("sort", params.sort);

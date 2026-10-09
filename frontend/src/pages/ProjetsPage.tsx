@@ -24,17 +24,6 @@ import { buildProjectsSentence, cardTitle } from "../lib/greeting-cards";
 // Ce ne sont pas des appels d'offres : c'est ce qui se prépare et se finance, pour repérer les futurs marchés.
 const STATUS_LABEL: Record<string, string> = { planned: "À venir", implementation: "En cours", completed: "Terminé", other: "Statut inconnu" };
 
-// Menu « Type » (09/10/2026, demande de Kevin) : type de bailleur, pas de type de marché (un projet n'en a pas).
-// Options fixes, comme le menu Type d'Appels d'offres (Fournitures/Travaux/...) — la classification elle-même vit
-// côté serveur (workers/tenders/src/insights.ts, DONOR_TYPE) car c'est elle qui filtre les lignes.
-const DONOR_TYPES = [
-  { value: "un", label: "Agence ONU" },
-  { value: "eu", label: "Union européenne" },
-  { value: "bilateral", label: "Coopération bilatérale" },
-  { value: "bank", label: "Banque de développement" },
-  { value: "fund", label: "Fonds vertical" },
-];
-
 const EUR = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 // Phase estimée d'après les dates de début et de fin (indicatif : un projet n'achète pas selon un calendrier fixe). Sert à repérer
@@ -76,42 +65,6 @@ function Timeline({ start, end, phase }: { start: string | null; end: string | n
   );
 }
 
-// Pastilles de secteur « Où va le financement » (08/10/2026, demande de Kevin : mêmes boutons filtre que les
-// secteurs d'AOM Awards, à la place des barres). data.sectors vient déjà trié par n DESC côté serveur, donc
-// l'ordre d'affichage reprend celui du tri sans recalcul ici.
-function SectorPills({ sector, setSector, counts }: { sector: string; setSector: (v: string) => void; counts: Array<{ name: string; n: number }> }) {
-  return (
-    <div className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par secteur">
-      <button
-        type="button"
-        onClick={() => setSector("")}
-        aria-pressed={sector === ""}
-        className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${
-          sector === "" ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
-        }`}
-      >
-        Tous les secteurs
-      </button>
-      {counts.map((sec) => {
-        const active = sector === sec.name;
-        return (
-          <button
-            key={sec.name}
-            type="button"
-            onClick={() => setSector(active ? "" : sec.name)}
-            aria-pressed={active}
-            className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-1 rounded-full border px-4 text-sm font-semibold ${
-              active ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime hover:text-ink"
-            }`}
-          >
-            {sec.name}
-            <span className={active ? "text-ink-soft" : "text-ink-soft/70"}>({sec.n})</span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 // Avatar à initiales du bailleur (08/10/2026, carte dans le style des cartes AO) : un projet n'a pas de « source »
 // gérée par AOMakity (pas de fiche, pas de logo), donc un rond à initiales sur une couleur déterministe, comme
@@ -453,7 +406,6 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
-  const [donorType, setDonorType] = useState(""); // 09/10/2026, menu « Type » : type de bailleur (DONOR_TYPES)
   const [tile, setTile] = useState(""); // "" | "upcoming" | "ongoing" (08/10/2026, même mécanique que les tuiles d'AOM Awards)
   // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri, même disposition et même design qu'Appels
   // d'offres ») : "auto" = automatique (Pertinence si un profil existe, sinon l'ordre par défaut), les trois
@@ -480,7 +432,6 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           q: q.trim() || undefined,
           publisher: publisher || undefined,
           sector: sector || undefined,
-          donorType: donorType || undefined,
           tile: tile || undefined,
           page: nextPage,
           sort: fromProfile ? "relevance" : sort === "auto" ? undefined : sort,
@@ -498,7 +449,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         if (mine === seq.current) setLoading(false);
       }
     },
-    [q, publisher, sector, donorType, tile, sort, prefSectors]
+    [q, publisher, sector, tile, sort, prefSectors]
   );
 
   useEffect(() => {
@@ -570,75 +521,68 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             ]}
           />
         </div>
-        {data && data.sectors.length > 0 && (
-          <div className="px-4 pb-4 sm:px-5">
-            <p className="text-sm font-bold text-ink">Où va le financement <span className="font-normal text-ink-soft">· nombre de projets par secteur</span></p>
-            <SectorPills sector={sector} setSector={setSector} counts={data.sectors} />
+        {/* 3 boutons filtres dans la carte d'accueil (09/10/2026, demande de Kevin, à la place des pastilles
+            « Où va le financement » et de la rangée sous la carte) : Secteur (liste tous les secteurs vers
+            lesquels des projets sont destinés, data.sectors), Organisations, Trier — plus de menu Type (le type
+            de bailleur essayé juste avant a été retiré sur demande de Kevin). */}
+        <div className="px-4 pb-4 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <div className="min-w-0 flex-1 sm:max-w-[14rem]">
+              <Dropdown
+                label="Secteur"
+                placeholder="Tous les secteurs"
+                clearLabel="Tous les secteurs"
+                value={sector}
+                onChange={setSector}
+                options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
+              />
+            </div>
+            <div className="min-w-0 flex-1 sm:max-w-[14rem]">
+              <Dropdown
+                label="Organisations"
+                placeholder="Toutes les organisations"
+                clearLabel="Toutes les organisations"
+                value={publisher}
+                onChange={setPublisher}
+                options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
+              />
+            </div>
+            {/* Trier : même disposition et même design que le menu Trier d'Appels d'offres (09/10/2026,
+                FilterBar.tsx) — étiquette « Trier » + Dropdown variant="plain" aligné à droite. */}
+            <div className="flex items-center gap-1 sm:ml-auto">
+              <span className="text-sm font-semibold text-ink-soft">Trier</span>
+              <Dropdown
+                label="Trier par"
+                placeholder={prefSectors.length > 0 ? "Pertinence" : "Budget décroissant"}
+                variant="plain"
+                align="right"
+                value={sort}
+                onChange={(v) => setSort((v || "auto") as typeof sort)}
+                options={[
+                  ...(prefSectors.length > 0 ? [{ value: "auto", label: "Pertinence" }] : []),
+                  { value: "budget", label: "Budget décroissant" },
+                  { value: "deadline", label: "Fin proche" },
+                  { value: "popular", label: "Populaires" },
+                ]}
+              />
+            </div>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Recherche et organisme sous la carte, comme AOM Awards (08/10/2026) : le secteur se choisit déjà dans la
-          carte (barres ci-dessus), donc pas de deuxième sélecteur « Secteur » redondant ici. */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
-        {query === undefined && (
-          <label className="relative flex-1">
-            <span className="sr-only">Rechercher un projet</span>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-            <input
-              type="search"
-              value={own}
-              onChange={(event) => setQ(event.target.value)}
-              placeholder="Rechercher un projet (santé, eau, route, éducation…)"
-              className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
-            />
-          </label>
-        )}
-        <div className="sm:w-64">
-          <Dropdown
-            label="Organisations"
-            placeholder="Toutes les organisations"
-            clearLabel="Toutes les organisations"
-            value={publisher}
-            onChange={setPublisher}
-            options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
+      {query === undefined && (
+        <label className="relative mt-6 block">
+          <span className="sr-only">Rechercher un projet</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+          <input
+            type="search"
+            value={own}
+            onChange={(event) => setQ(event.target.value)}
+            placeholder="Rechercher un projet (santé, eau, route, éducation…)"
+            className="h-11 w-full rounded-lg border border-line bg-white pl-9 pr-3 text-[15px] text-ink focus:outline-2 focus:outline-lime"
           />
-        </div>
-        {/* Type (09/10/2026, demande de Kevin : « comment appliquer le Type ? ») : un projet IATI n'a pas de type
-            de marché, donc ce menu classe par type de bailleur (Agence ONU / UE / bilatéral / banque de
-            développement / fonds vertical) plutôt que de reprendre à vide le Type d'Appels d'offres. */}
-        <div className="sm:w-56">
-          <Dropdown
-            label="Type"
-            placeholder="Tous les types"
-            clearLabel="Tous les types"
-            value={donorType}
-            onChange={setDonorType}
-            options={DONOR_TYPES}
-          />
-        </div>
-        {/* Trier (09/10/2026, demande de Kevin : « même disposition et même design » que le menu Trier d'Appels
-            d'offres, FilterBar.tsx) : étiquette « Trier » + Dropdown variant="plain" aligné à droite, pas un bouton
-            encadré pleine largeur. Pertinence n'apparaît que si un profil existe (secteurs suivis) ; pas de
-            « Plus récents » (aucune date de fraîcheur fiable pour un projet, voir le commentaire plus haut). */}
-        <div className="flex items-center gap-1 sm:ml-auto">
-          <span className="text-sm font-semibold text-ink-soft">Trier</span>
-          <Dropdown
-            label="Trier par"
-            placeholder={prefSectors.length > 0 ? "Pertinence" : "Budget décroissant"}
-            variant="plain"
-            align="right"
-            value={sort}
-            onChange={(v) => setSort((v || "auto") as typeof sort)}
-            options={[
-              ...(prefSectors.length > 0 ? [{ value: "auto", label: "Pertinence" }] : []),
-              { value: "budget", label: "Budget décroissant" },
-              { value: "deadline", label: "Fin proche" },
-              { value: "popular", label: "Populaires" },
-            ]}
-          />
-        </div>
-      </div>
+        </label>
+      )}
       {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{total} projet{total > 1 ? "s" : ""}</p>}
 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les projets. Réessaie dans un instant.</p>}
