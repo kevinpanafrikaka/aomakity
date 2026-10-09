@@ -529,8 +529,8 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             <div className="min-w-0 flex-1 sm:max-w-[14rem]">
               <Dropdown
                 label="Secteur"
-                placeholder="Tous les secteurs"
-                clearLabel="Tous les secteurs"
+                placeholder="Secteur"
+                clearLabel="Tous"
                 value={sector}
                 onChange={setSector}
                 options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
@@ -539,8 +539,8 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             <div className="min-w-0 flex-1 sm:max-w-[14rem]">
               <Dropdown
                 label="Organisations"
-                placeholder="Toutes les organisations"
-                clearLabel="Toutes les organisations"
+                placeholder="Organisations"
+                clearLabel="Toutes"
                 value={publisher}
                 onChange={setPublisher}
                 options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
