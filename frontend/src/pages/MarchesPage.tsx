@@ -878,10 +878,13 @@ function AVenirList({
               // « Pour toi » (09/10/2026, demande de Kevin, même tuile que le fil Appels d'offres/AOM Projets) :
               // affiche le nombre de marchés prévus dont le secteur ET le type correspondent au profil
               // (personnel/Entreprise), et ramène au tri Pertinence (la liste met d'abord ces marchés, puis le
-              // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile). Seule
-              // tuile restante : « avec date de dépôt »/« sans date encore fixée » retirées le même jour (décision
-              // de Kevin, les marchés sans date ne sont plus affichés du tout — plus rien à distinguer).
+              // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile).
               { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
+              // Total (09/10/2026, demande de Kevin : une seule tuile pleine largeur « ne plaît pas »), non
+              // cliquable (info: true) comme sur AOM Projets — « avec date de dépôt »/« sans date encore fixée »
+              // retirées le même jour ne sont pas réintroduites (les marchés sans date ne sont plus affichés du
+              // tout, plus rien à distinguer).
+              { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>
