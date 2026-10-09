@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, Tag, Trophy } from "lucide-react";
+import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Trophy } from "lucide-react";
 import {
   AccessError,
   fetchAwards,
@@ -48,6 +48,11 @@ const SECTORS = [
   "Administration publique & Gouvernance",
   "ONG & Coopération internationale",
 ];
+
+// Type de marché d'AOM Radar (09/10/2026, demande de Kevin : même ingéniosité que le menu Type d'AOM Projets) :
+// mêmes 4 valeurs que le menu Type d'Appels d'offres (FilterBar.tsx) et que pp.procurement_type, bien réparties
+// sur les données réelles (vérifié le 09/10/2026 : 79 Fournitures / 49 Travaux / 35 Consultance / 9 Services).
+const PROCUREMENT_TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
 function formatAmount(amount: number | null, currency: string | null): string | null {
   if (!amount) return null;
@@ -165,6 +170,9 @@ function useInsights<T, S = AwardStats>(
     error,
     denied,
     moreRef,
+    // 09/10/2026, menu « Type » d'AOM Radar : filtre externe au hook (pas de setter dédié comme sector/tile/sort
+    // ci-dessus), donc exposé pour que le composant appelant remette la page à 1 lui-même en le changeant.
+    resetPage: () => setPage(1),
   };
 }
 
@@ -798,14 +806,27 @@ function AVenirList({
   prefSectors?: string[];
   prefProcurementTypes?: string[];
 }) {
+  // Type de marché (09/10/2026, menu « Type », même ingéniosité qu'AOM Projets) : état local, comme includePast
+  // n'a pas besoin de l'être (pas de remontage forcé, ce n'est qu'un filtre de plus).
+  const [type, setType] = useState("");
+  // Sur mobile, Secteur et Type se replient derrière un bouton « Filtres » (09/10/2026, même mécanique que
+  // FilterBar.tsx/AOM Projets).
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const load = useCallback(
-    (page: number, q: string, sector: string, tile: string) => {
+    (page: number, q: string, sector: string, tile: string, sort: string) => {
+      const hasProfile = prefSectors.length > 0 || prefProcurementTypes.length > 0;
       // Profil : classe en premier ce qui correspond au secteur/type suivi, comme le fil Appels d'offres
-      // (08/10/2026, demande de Kevin) — seulement sans recherche texte.
-      const fromProfile = !q.trim() && (prefSectors.length > 0 || prefProcurementTypes.length > 0);
-      return fetchPlanned(page, q, sector, includePast, tile, fromProfile ? { sort: "relevance", prefSectors, prefProcurementTypes } : undefined);
+      // (08/10/2026, demande de Kevin) — seulement sans recherche texte et sans tri explicite choisi dans le menu
+      // « Trier » (09/10/2026). prefSectors/prefProcurementTypes sont envoyés dès qu'un profil existe, pas
+      // seulement en relevance : ils servent aussi au séparateur de la liste.
+      const autoRelevance = !q.trim() && hasProfile && sort === "";
+      return fetchPlanned(page, q, sector, includePast, tile, type, {
+        sort: autoRelevance ? "relevance" : sort === "" ? undefined : (sort as "relevance" | "deadline" | "recent" | "popular"),
+        prefSectors: hasProfile ? prefSectors : undefined,
+        prefProcurementTypes: hasProfile ? prefProcurementTypes : undefined,
+      });
     },
-    [includePast, prefSectors, prefProcurementTypes]
+    [includePast, type, prefSectors, prefProcurementTypes]
   );
   const s = useInsights<PlannedItem, PlannedStats>(load);
   const setQ = s.setQ;
@@ -830,8 +851,10 @@ function AVenirList({
   const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, dated: s.stats?.dated ?? 0 });
 
   // Séparateur « Tu as vu tout ce qui correspond à ton profil » (08/10/2026, demande de Kevin), même condition que
-  // l'envoi de sort=relevance dans load() ci-dessus.
-  const fromProfileSort = !s.q.trim() && (prefSectors.length > 0 || prefProcurementTypes.length > 0);
+  // l'envoi de sort=relevance dans load() ci-dessus (09/10/2026 : + sort === "", un tri explicite dans le menu
+  // « Trier » prime sur le profil).
+  const fromProfileSort = !s.q.trim() && (prefSectors.length > 0 || prefProcurementTypes.length > 0) && s.sort === "";
+  const hasProfile = prefSectors.length > 0 || prefProcurementTypes.length > 0;
   const inProfile = (p: PlannedItem) =>
     (prefSectors.length === 0 || (!!p.sector && prefSectors.includes(p.sector))) &&
     (prefProcurementTypes.length === 0 || (!!p.procurement_type && prefProcurementTypes.includes(p.procurement_type)));
@@ -856,8 +879,66 @@ function AVenirList({
             ]}
           />
         </div>
+        {/* Secteur/Type/Trier (09/10/2026, même ingéniosité qu'AOM Projets, à la place des pastilles de secteur) :
+            Secteur liste tous les secteurs vers lesquels des marchés prévus sont destinés (s.sectors), Type reprend
+            les 4 valeurs d'Appels d'offres. Sur mobile, Secteur/Type se replient derrière un bouton « Filtres »,
+            partagent la même ligne une fois ouverts ; Trier reste toujours visible, intact, à droite — même ordre
+            (order-1/2/3) que FilterBar.tsx. */}
         <div className="px-4 pb-4 sm:px-5">
-          <SectorPills sector={s.sector} setSector={s.setSector} counts={s.sectors} />
+          <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              Filtres{[s.sector, type].filter(Boolean).length > 0 && ` (${[s.sector, type].filter(Boolean).length})`}
+            </button>
+
+            <div className="order-2 ml-auto flex items-center gap-1 sm:order-2 sm:ml-0">
+              <span className="text-sm font-semibold text-ink-soft">Trier</span>
+              <Dropdown
+                label="Trier par"
+                placeholder={hasProfile ? "Pertinence" : "Fin proche"}
+                variant="plain"
+                align="right"
+                value={s.sort}
+                onChange={(v) => s.setSort(v)}
+                options={[
+                  ...(hasProfile ? [{ value: "relevance", label: "Pertinence" }] : []),
+                  { value: "deadline", label: "Fin proche" },
+                  { value: "recent", label: "Récents" },
+                  { value: "popular", label: "Populaires" },
+                ]}
+              />
+            </div>
+
+            <div className={`${filtersOpen ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>
+              <div className={`${filtersOpen ? "grid" : "hidden"} grid-cols-2 gap-2 sm:flex`}>
+                <div className="min-w-0 sm:max-w-[14rem]">
+                  <Dropdown
+                    label="Secteur"
+                    placeholder="Secteur"
+                    clearLabel="Tous"
+                    value={s.sector}
+                    onChange={s.setSector}
+                    options={(s.sectors ?? []).map((sec) => ({ value: sec.sector, label: `${sec.sector} (${sec.n})` }))}
+                  />
+                </div>
+                <div className="min-w-0 sm:max-w-[14rem]">
+                  <Dropdown
+                    label="Type"
+                    placeholder="Type"
+                    clearLabel="Tous"
+                    value={type}
+                    onChange={(v) => { s.resetPage(); setType(v); }}
+                    options={PROCUREMENT_TYPES.map((t) => ({ value: t, label: t }))}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} hideSector />

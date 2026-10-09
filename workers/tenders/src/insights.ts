@@ -214,7 +214,20 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
   let orderBy =
     "CASE WHEN pp.deadline_at >= date('now') THEN 0 WHEN pp.deadline_at IS NULL THEN 1 ELSE 2 END, CASE WHEN pp.deadline_at >= date('now') THEN pp.deadline_at END ASC, pp.deadline_at DESC, pp.id DESC";
   let orderBindings: unknown[] = [];
-  if (url.searchParams.get("sort") === "relevance") {
+  const radarSortParam = url.searchParams.get("sort");
+  // Menu « Trier » (09/10/2026, demande de Kevin : même ingéniosité qu'AOM Projets). « Récents » est possible ici
+  // (contrairement à Projets) : pp.created_at varie vraiment d'un lot à l'autre, vérifié plus haut. Pas de tri par
+  // montant : estimated_amount n'est renseigné que sur 5 lignes sur 222 (vérifié le 09/10/2026), un tri dessus
+  // serait presque entièrement des valeurs nulles.
+  if (radarSortParam === "deadline") {
+    orderBy = "CASE WHEN pp.deadline_at IS NULL THEN 1 ELSE 0 END, pp.deadline_at ASC, pp.id DESC";
+  } else if (radarSortParam === "recent") {
+    orderBy = "pp.created_at DESC, pp.id DESC";
+  } else if (radarSortParam === "popular") {
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    orderBy = "(SELECT COUNT(*) FROM planned_events e WHERE e.planned_id = pp.id AND e.kind = 'view' AND e.day >= ?) DESC, pp.id DESC";
+    orderBindings = [weekAgo];
+  } else if (radarSortParam === "relevance") {
     const prefSectors = listParam(url, "prefSectors");
     const prefTypes = listParam(url, "prefProcurementTypes");
     const followed = auth

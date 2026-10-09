@@ -917,12 +917,13 @@ async function fetchInsights<T, S = AwardStats>(
   page: number,
   q: string,
   sector: string,
-  extra?: { includePast?: boolean; tile?: string; sort?: string; prefSectors?: string[]; prefProcurementTypes?: string[] }
+  extra?: { includePast?: boolean; tile?: string; sort?: string; prefSectors?: string[]; prefProcurementTypes?: string[]; procurementType?: string }
 ): Promise<{ items: T[]; total: number; stats?: S; sectors?: AwardSectorCount[] }> {
   const params = new URLSearchParams({ page: String(page) });
   if (extra?.includePast) params.set("includePast", "1");
   if (extra?.tile) params.set("tile", extra.tile);
   if (extra?.sort) params.set("sort", extra.sort);
+  if (extra?.procurementType) params.set("procurementType", extra.procurementType);
   if (extra?.prefSectors && extra.prefSectors.length > 0) params.set("prefSectors", extra.prefSectors.join(","));
   if (extra?.prefProcurementTypes && extra.prefProcurementTypes.length > 0) params.set("prefProcurementTypes", extra.prefProcurementTypes.join(","));
   if (q.trim()) params.set("q", q.trim());
@@ -942,9 +943,19 @@ export const fetchPlanned = (
   sector: string,
   includePast = false,
   tile = "",
-  // 08/10/2026 : classe les marchés du secteur/type suivi en premier, comme le fil Appels d'offres.
-  pref?: { sort: "relevance"; prefSectors: string[]; prefProcurementTypes: string[] }
-) => fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, { includePast, tile, sort: pref?.sort, prefSectors: pref?.prefSectors, prefProcurementTypes: pref?.prefProcurementTypes });
+  procurementType = "", // 09/10/2026, menu « Type » : type de marché (Fournitures/Travaux/Services/Consultance)
+  // 09/10/2026 : "relevance" classe les marchés du secteur/type suivi en premier (comme le fil Appels d'offres) ;
+  // les trois autres sont le menu « Trier » explicite, qui prime sur le profil.
+  pref?: { sort?: "relevance" | "deadline" | "recent" | "popular"; prefSectors?: string[]; prefProcurementTypes?: string[] }
+) =>
+  fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, {
+    includePast,
+    tile,
+    procurementType: procurementType || undefined,
+    sort: pref?.sort,
+    prefSectors: pref?.prefSectors,
+    prefProcurementTypes: pref?.prefProcurementTypes,
+  });
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {
