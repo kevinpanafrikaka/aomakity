@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -406,6 +406,9 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
+  // Sur mobile, Secteur et Organisations se replient derrière un bouton « Filtres » (09/10/2026, demande de
+  // Kevin), même mécanique que FilterBar.tsx (Appels d'offres) : toujours visibles dès sm, repliés en dessous.
+  const [filtersOpen, setFiltersOpen] = useState(false);
   // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri, même disposition et même design qu'Appels
   // d'offres ») : "auto" = automatique (Pertinence si un profil existe, sinon l'ordre par défaut), les trois
   // autres sont un choix explicite qui prime sur le profil.
@@ -523,29 +526,44 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         {/* 3 boutons filtres dans la carte d'accueil (09/10/2026, demande de Kevin, à la place des pastilles
             « Où va le financement » et de la rangée sous la carte) : Secteur (liste tous les secteurs vers
             lesquels des projets sont destinés, data.sectors), Organisations, Trier — plus de menu Type (le type
-            de bailleur essayé juste avant a été retiré sur demande de Kevin). */}
+            de bailleur essayé juste avant a été retiré sur demande de Kevin). Sur mobile, Secteur/Organisations se
+            replient derrière un bouton « Filtres » (09/10/2026, même mécanique que FilterBar.tsx) ; Trier reste
+            toujours visible, à droite. */}
         <div className="px-4 pb-4 sm:px-5">
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-            <div className="min-w-0 flex-1 sm:max-w-[14rem]">
-              <Dropdown
-                label="Secteur"
-                placeholder="Secteur"
-                clearLabel="Tous"
-                value={sector}
-                onChange={setSector}
-                options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
-              />
+            <button
+              type="button"
+              onClick={() => setFiltersOpen((v) => !v)}
+              aria-expanded={filtersOpen}
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              Filtres{[sector, publisher].filter(Boolean).length > 0 && ` (${[sector, publisher].filter(Boolean).length})`}
+            </button>
+
+            <div className={`${filtersOpen ? "flex" : "hidden"} w-full flex-col gap-2 sm:flex sm:w-auto sm:flex-1 sm:flex-row sm:flex-nowrap`}>
+              <div className="min-w-0 sm:flex-1 sm:max-w-[14rem]">
+                <Dropdown
+                  label="Secteur"
+                  placeholder="Secteur"
+                  clearLabel="Tous"
+                  value={sector}
+                  onChange={setSector}
+                  options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
+                />
+              </div>
+              <div className="min-w-0 sm:flex-1 sm:max-w-[14rem]">
+                <Dropdown
+                  label="Organisations"
+                  placeholder="Organisations"
+                  clearLabel="Toutes"
+                  value={publisher}
+                  onChange={setPublisher}
+                  options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
+                />
+              </div>
             </div>
-            <div className="min-w-0 flex-1 sm:max-w-[14rem]">
-              <Dropdown
-                label="Organisations"
-                placeholder="Organisations"
-                clearLabel="Toutes"
-                value={publisher}
-                onChange={setPublisher}
-                options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
-              />
-            </div>
+
             {/* Trier : même disposition et même design que le menu Trier d'Appels d'offres (09/10/2026,
                 FilterBar.tsx) — étiquette « Trier » + Dropdown variant="plain" aligné à droite. */}
             <div className="flex items-center gap-1 sm:ml-auto">
@@ -582,7 +600,6 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           />
         </label>
       )}
-      {data && <p className="mt-3 text-sm font-semibold text-ink-soft">{total} projet{total > 1 ? "s" : ""}</p>}
 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les projets. Réessaie dans un instant.</p>}
       <div className="mt-4 space-y-3">
