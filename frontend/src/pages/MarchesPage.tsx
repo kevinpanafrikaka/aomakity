@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Trophy } from "lucide-react";
+import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
 import {
   AccessError,
   fetchAwards,
@@ -873,7 +873,11 @@ function AVenirList({
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              // « Pour toi » (09/10/2026, demande de Kevin, même tuile que le fil Appels d'offres/AOM Projets) :
+              // affiche le nombre de marchés prévus dont le secteur ET le type correspondent au profil
+              // (personnel/Entreprise), et ramène au tri Pertinence (la liste met d'abord ces marchés, puis le
+              // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile).
+              { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.tile === "" && s.sort === "", urgent: false, onClick: () => { s.setTile(""); s.setSort(""); } },
               { key: "dated", icon: CalendarClock, value: s.stats?.dated, label: "avec date de dépôt", short: "datés", active: s.tile === "dated", urgent: false, onClick: () => s.setTile(s.tile === "dated" ? "" : "dated") },
               { key: "nodate", icon: CalendarX2, value: s.stats?.nodate, label: "sans date encore fixée", short: "sans date", active: s.tile === "nodate", urgent: false, onClick: () => s.setTile(s.tile === "nodate" ? "" : "nodate") },
             ]}

@@ -910,6 +910,7 @@ export interface PlannedStats {
   total: number; // marchés prévus crédibles (dates dépassées ou trop proches exclues par défaut, includePast les remontre)
   dated: number; // avec une date de dépôt prévue (donc à au moins 30 jours)
   nodate: number; // pas encore de date de dépôt connue dans le plan de passation
+  profileMatch: number; // secteur ET type dans le profil (09/10/2026, tuile « Pour toi »)
 }
 
 async function fetchInsights<T, S = AwardStats>(

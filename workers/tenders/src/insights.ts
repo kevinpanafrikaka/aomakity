@@ -203,6 +203,11 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
   const sector = url.searchParams.get("sector");
   const type = url.searchParams.get("procurementType");
   const tile = url.searchParams.get("tile"); // "dated" (date de dépôt prévue, donc ≥ 30 jours) | "nodate" (pas encore de date) | null
+  // Secteurs/types suivis du profil (09/10/2026, tuile « Pour toi » de la carte d'en-tête, même principe
+  // qu'AOM Projets) : lus ici, hors du bloc sort === "relevance" ci-dessous, pour que le compteur de la tuile
+  // reste juste même quand un autre tri est choisi dans le menu « Trier ».
+  const prefSectorsForTile = listParam(url, "prefSectors");
+  const prefTypesForTile = listParam(url, "prefProcurementTypes");
 
   // Tri par pertinence (08/10/2026, demande de Kevin : « applique le mécanisme d'Appels d'offres à Projets et
   // Radar »), même principe et mêmes poids que tenders/list.ts : profil (secteur + nature du marché, pas de
@@ -228,8 +233,8 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     orderBy = "(SELECT COUNT(*) FROM planned_events e WHERE e.planned_id = pp.id AND e.kind = 'view' AND e.day >= ?) DESC, pp.id DESC";
     orderBindings = [weekAgo];
   } else if (radarSortParam === "relevance") {
-    const prefSectors = listParam(url, "prefSectors");
-    const prefTypes = listParam(url, "prefProcurementTypes");
+    const prefSectors = prefSectorsForTile;
+    const prefTypes = prefTypesForTile;
     const followed = auth
       ? (await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>()).results.map((r) => r.source_id)
       : [];
@@ -293,11 +298,14 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
               COUNT(CASE WHEN pp.deadline_at IS NOT NULL THEN 1 END) AS dated,
-              COUNT(CASE WHEN pp.deadline_at IS NULL THEN 1 END) AS nodate
+              COUNT(CASE WHEN pp.deadline_at IS NULL THEN 1 END) AS nodate,
+              COUNT(CASE WHEN ${prefSectorsForTile.length > 0 ? `pp.sector IN (${prefSectorsForTile.map(() => "?").join(",")})` : "1"}
+                          AND ${prefTypesForTile.length > 0 ? `pp.procurement_type IN (${prefTypesForTile.map(() => "?").join(",")})` : "1"}
+                     THEN 1 END) AS profile_match
        FROM planned_procurements pp WHERE ${where}`
     )
-      .bind(...whereBindings)
-      .first<{ total: number; dated: number; nodate: number }>(),
+      .bind(...whereBindings, ...prefSectorsForTile, ...prefTypesForTile)
+      .first<{ total: number; dated: number; nodate: number; profile_match: number }>(),
     env.DB.prepare(`SELECT pp.sector AS sector, COUNT(*) AS n FROM planned_procurements pp WHERE pp.sector IS NOT NULL AND ${sectorWhere} GROUP BY pp.sector`)
       .bind(...sectorBindings)
       .all<{ sector: string; n: number }>(),
@@ -309,7 +317,7 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     ok: true,
     planned,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
-    stats: { total: stats?.total ?? 0, dated: stats?.dated ?? 0, nodate: stats?.nodate ?? 0 },
+    stats: { total: stats?.total ?? 0, dated: stats?.dated ?? 0, nodate: stats?.nodate ?? 0, profileMatch: stats?.profile_match ?? 0 },
     sectors: sectors.results.map((r) => ({ sector: r.sector, n: r.n })),
   });
 }
