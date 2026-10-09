@@ -331,7 +331,20 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
   // région/type de marché non plus : un projet bailleur n'a ni l'un ni l'autre.
   let orderBy = "CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title";
   let orderBindings: unknown[] = [];
-  if (url.searchParams.get("sort") === "relevance") {
+  const sortParam = url.searchParams.get("sort");
+  // Menu « Trier » (09/10/2026, demande de Kevin : mêmes boutons de tri que le fil Appels d'offres) : Budget
+  // décroissant et Populaires (vues 7 jours) existaient déjà implicitement dans l'ordre par défaut / le tri par
+  // pertinence ci-dessous ; « Fin proche » (end_at croissant) est nouveau. Pas de « Plus récents » : aucune date
+  // de fraîcheur fiable n'existe pour un projet (voir le commentaire plus haut).
+  if (sortParam === "budget") {
+    orderBy = "COALESCE(budget_eur, 0) DESC, title";
+  } else if (sortParam === "deadline") {
+    orderBy = "CASE WHEN end_at IS NULL THEN 1 ELSE 0 END, end_at ASC, title";
+  } else if (sortParam === "popular") {
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    orderBy = "(SELECT COUNT(*) FROM project_events e WHERE e.project_aid = dev_projects.aid AND e.kind = 'view' AND e.day >= ?) DESC, title";
+    orderBindings = [weekAgo];
+  } else if (sortParam === "relevance") {
     const prefSectors = listParam(url, "prefSectors");
     const followedBuyers = auth
       ? (await env.DB.prepare(`SELECT buyer_id FROM buyer_follows WHERE user_id = ?`).bind(auth.userId).all<{ buyer_id: string }>()).results.map((r) => r.buyer_id)

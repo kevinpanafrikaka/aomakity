@@ -1226,7 +1226,7 @@ export async function fetchProjects(params: {
   all?: boolean;
   tile?: string;
   page?: number;
-  sort?: "relevance"; // 08/10/2026 : classe les projets du secteur suivi en premier, comme le fil Appels d'offres
+  sort?: "relevance" | "budget" | "deadline" | "popular"; // 09/10/2026 : même menu Trier que le fil Appels d'offres
   prefSectors?: string[];
 }): Promise<ProjectsResult> {
   const search = new URLSearchParams();
