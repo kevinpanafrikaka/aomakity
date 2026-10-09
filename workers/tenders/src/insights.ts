@@ -198,7 +198,13 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
   // dépôt, donc une prévision de plan à moins de 30 jours sans AO déjà vu est presque certainement une date de PPM
   // jamais mise à jour, pas un marché réellement imminent. includePast=1 les remontre (dépassées et trop proches),
   // mais pas les marchés sans date du tout, qui restent exclus dans tous les cas.
-  const qCond = includePast ? ["pp.deadline_at IS NOT NULL"] : ["pp.deadline_at IS NOT NULL", "pp.deadline_at >= date('now', '+30 days')"];
+  // Borne à 90 jours en arrière (09/10/2026, bug repéré par Kevin : la case cochée affichait 4593 marchés au lieu
+  // d'une poignée, car rien ne limitait jusqu'où remonter dans l'historique — vérifié : 63 % de ces 4593 avaient
+  // une date limite dépassée depuis plus de 90 jours, certaines depuis plus d'un an). La case sert à revoir des
+  // dates récemment passées ou trop proches pour être fiables, pas à rouvrir tout l'historique collecté.
+  const qCond = includePast
+    ? ["pp.deadline_at IS NOT NULL", "pp.deadline_at >= date('now', '-90 days')"]
+    : ["pp.deadline_at IS NOT NULL", "pp.deadline_at >= date('now', '+30 days')"];
   const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
