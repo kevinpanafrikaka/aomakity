@@ -901,15 +901,15 @@ export interface AwardSectorCount {
   n: number;
 }
 
-// Compteurs de la carte d'en-tête d'AOM Radar (08/10/2026, même mécanique qu'Awards/Projets) : sur q/secteur
-// seulement (pas la tuile), pour que chaque tuile affiche toujours son propre total. Les prévisions de dépôt à
-// moins de 30 jours sont exclues par défaut (comme les dates dépassées) : un AO réel sort toujours plusieurs
-// semaines avant sa date limite, donc une prévision aussi proche sans AO déjà vu est presque sûrement une date de
-// plan jamais mise à jour (constaté sur un cas réel, demande de Kevin de « corriger les données »).
+// Compteurs de la carte d'en-tête d'AOM Radar (08/10/2026, même mécanique qu'Awards/Projets) : sur q/secteur/type.
+// Les marchés sans date de dépôt connue ne sont plus affichés du tout (09/10/2026, décision de Kevin : « pour ne
+// pas polluer AOMakity » — 180 marchés sur 222 n'avaient jamais de date, surtout des achats directs simplifiés
+// sans période de soumission à planifier). Les prévisions de dépôt à moins de 30 jours restent exclues par défaut
+// (comme les dates dépassées) : un AO réel sort toujours plusieurs semaines avant sa date limite, donc une
+// prévision aussi proche sans AO déjà vu est presque sûrement une date de plan jamais mise à jour (constaté sur un
+// cas réel, demande de Kevin de « corriger les données »).
 export interface PlannedStats {
-  total: number; // marchés prévus crédibles (dates dépassées ou trop proches exclues par défaut, includePast les remontre)
-  dated: number; // avec une date de dépôt prévue (donc à au moins 30 jours)
-  nodate: number; // pas encore de date de dépôt connue dans le plan de passation
+  total: number; // marchés prévus crédibles (avec date connue, ni dépassée ni trop proche par défaut, includePast remontre les deux dernières)
   profileMatch: number; // secteur ET type dans le profil (09/10/2026, tuile « Pour toi »)
 }
 
@@ -943,7 +943,6 @@ export const fetchPlanned = (
   q: string,
   sector: string,
   includePast = false,
-  tile = "",
   procurementType = "", // 09/10/2026, menu « Type » : type de marché (Fournitures/Travaux/Services/Consultance)
   // 09/10/2026 : "relevance" classe les marchés du secteur/type suivi en premier (comme le fil Appels d'offres) ;
   // les trois autres sont le menu « Trier » explicite, qui prime sur le profil.
@@ -951,7 +950,6 @@ export const fetchPlanned = (
 ) =>
   fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, {
     includePast,
-    tile,
     procurementType: procurementType || undefined,
     sort: pref?.sort,
     prefSectors: pref?.prefSectors,

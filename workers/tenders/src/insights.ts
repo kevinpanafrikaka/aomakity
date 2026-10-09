@@ -187,12 +187,18 @@ export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): P
 export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): Promise<Response> {
   const { page: p, offset } = page(url);
   const includePast = url.searchParams.get("includePast") === "1";
-  // Les marchés dont la date limite prévue est dépassée, OU trop proche pour être crédible, sont masqués par défaut
-  // (08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne correspondait à
-  // aucun AO réel publié) : un AO réel sort toujours plusieurs semaines avant sa date limite de dépôt, donc une
-  // prévision de plan à moins de 30 jours sans AO déjà vu est presque certainement une date de PPM jamais mise à
-  // jour, pas un marché réellement imminent. includePast=1 les remontre (dépassées et trop proches).
-  const qCond = includePast ? [] : ["(pp.deadline_at IS NULL OR pp.deadline_at >= date('now', '+30 days'))"];
+  // Les marchés sans date de dépôt connue ne sont plus affichés du tout (09/10/2026, décision de Kevin : « pour ne
+  // pas polluer AOMakity ») : sur les 222 marchés crédibles d'avant ce changement, 180 n'avaient jamais de date
+  // (surtout des lignes ARMP en méthode DC — achat direct/simplifié, qui n'a pas de période de soumission à
+  // planifier), donc peu actionnables. Les lignes restent collectées normalement (rien perdu en base), seulement
+  // masquées ici — réversible en retirant `pp.deadline_at IS NOT NULL` ci-dessous.
+  // Les marchés dont la date limite prévue est dépassée, OU trop proche pour être crédible, restent masqués par
+  // défaut (08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne
+  // correspondait à aucun AO réel publié) : un AO réel sort toujours plusieurs semaines avant sa date limite de
+  // dépôt, donc une prévision de plan à moins de 30 jours sans AO déjà vu est presque certainement une date de PPM
+  // jamais mise à jour, pas un marché réellement imminent. includePast=1 les remontre (dépassées et trop proches),
+  // mais pas les marchés sans date du tout, qui restent exclus dans tous les cas.
+  const qCond = includePast ? ["pp.deadline_at IS NOT NULL"] : ["pp.deadline_at IS NOT NULL", "pp.deadline_at >= date('now', '+30 days')"];
   const qBindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {
@@ -202,7 +208,6 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
 
   const sector = url.searchParams.get("sector");
   const type = url.searchParams.get("procurementType");
-  const tile = url.searchParams.get("tile"); // "dated" (date de dépôt prévue, donc ≥ 30 jours) | "nodate" (pas encore de date) | null
   // Secteurs/types suivis du profil (09/10/2026, tuile « Pour toi » de la carte d'en-tête, même principe
   // qu'AOM Projets) : lus ici, hors du bloc sort === "relevance" ci-dessous, pour que le compteur de la tuile
   // reste juste même quand un autre tri est choisi dans le menu « Trier ».
@@ -253,7 +258,8 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     orderBindings = [...prefSectors, ...prefTypes, ...followed, weekAgo];
   }
 
-  // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
+  // « where » : tous les filtres actifs — sert aux stats de la carte et à la pagination de la liste. Plus de filtre
+  // par tuile depuis le 09/10/2026 (dated/nodate retirées, voir plus bas) : listWhere = where.
   const whereCond = [...qCond];
   const whereBindings = [...qBindings];
   if (sector) {
@@ -265,14 +271,10 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     whereBindings.push(type);
   }
   const where = whereCond.join(" AND ");
+  const listWhere = where;
+  const listBindings = whereBindings;
 
-  const listCond = [...whereCond];
-  const listBindings = [...whereBindings];
-  if (tile === "dated") listCond.push("pp.deadline_at IS NOT NULL");
-  else if (tile === "nodate") listCond.push("pp.deadline_at IS NULL");
-  const listWhere = listCond.join(" AND ");
-
-  // Secteurs : tous les filtres sauf le secteur lui-même (et la tuile), pour que chaque pastille garde son propre total.
+  // Secteurs : tous les filtres sauf le secteur lui-même, pour que chaque pastille garde son propre total.
   const sectorCond = [...qCond];
   const sectorBindings = [...qBindings];
   if (type) {
@@ -297,15 +299,13 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
-              COUNT(CASE WHEN pp.deadline_at IS NOT NULL THEN 1 END) AS dated,
-              COUNT(CASE WHEN pp.deadline_at IS NULL THEN 1 END) AS nodate,
               COUNT(CASE WHEN ${prefSectorsForTile.length > 0 ? `pp.sector IN (${prefSectorsForTile.map(() => "?").join(",")})` : "1"}
                           AND ${prefTypesForTile.length > 0 ? `pp.procurement_type IN (${prefTypesForTile.map(() => "?").join(",")})` : "1"}
                      THEN 1 END) AS profile_match
        FROM planned_procurements pp WHERE ${where}`
     )
       .bind(...whereBindings, ...prefSectorsForTile, ...prefTypesForTile)
-      .first<{ total: number; dated: number; nodate: number; profile_match: number }>(),
+      .first<{ total: number; profile_match: number }>(),
     env.DB.prepare(`SELECT pp.sector AS sector, COUNT(*) AS n FROM planned_procurements pp WHERE pp.sector IS NOT NULL AND ${sectorWhere} GROUP BY pp.sector`)
       .bind(...sectorBindings)
       .all<{ sector: string; n: number }>(),
@@ -317,7 +317,7 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
     ok: true,
     planned,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
-    stats: { total: stats?.total ?? 0, dated: stats?.dated ?? 0, nodate: stats?.nodate ?? 0, profileMatch: stats?.profile_match ?? 0 },
+    stats: { total: stats?.total ?? 0, profileMatch: stats?.profile_match ?? 0 },
     sectors: sectors.results.map((r) => ({ sector: r.sector, n: r.n })),
   });
 }

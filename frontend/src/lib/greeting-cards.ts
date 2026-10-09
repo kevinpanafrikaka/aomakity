@@ -385,15 +385,15 @@ const CALM_RADAR: Record<DaySlot, string[]> = {
 export interface RadarSentenceInput {
   firstName: string | null;
   hour: number;
-  total: number; // marchés prévus crédibles (dates dépassées ou trop proches pour être fiables exclues par défaut)
-  dated: number; // avec une date de dépôt prévue (donc à au moins 30 jours, voir insights.ts)
+  total: number; // marchés prévus crédibles : avec une date de dépôt connue (09/10/2026), ni dépassée ni trop proche par défaut
   date?: Date;
 }
 
-export function radarVariants(input: Pick<RadarSentenceInput, "total" | "dated" | "hour">): string[] {
-  const { total, dated, hour } = input;
+// « dated » retiré (09/10/2026, décision de Kevin : les marchés sans date de dépôt connue ne sont plus affichés du
+// tout) — total ne compte plus que des marchés déjà datés, donc plus de distinction « dont X sont datés » à faire.
+export function radarVariants(input: Pick<RadarSentenceInput, "total" | "hour">): string[] {
+  const { total, hour } = input;
   const totalNb = `${total} ${plural(total, "marché prévu", "marchés prévus")}`;
-  const datedNb = dated === 1 ? "un marché" : `${dated} marchés`;
 
   if (total === 0) {
     return [
@@ -403,17 +403,9 @@ export function radarVariants(input: Pick<RadarSentenceInput, "total" | "dated" 
     ];
   }
 
-  if (dated > 0) {
-    return [
-      `${cap(datedNb)} ${plural(dated, "a", "ont")} déjà une date de dépôt annoncée, sur ${totalNb} au total.`,
-      `À surveiller : ${datedNb} avec une échéance déjà connue.`,
-      `${cap(totalNb)} répertoriés, dont ${datedNb} avec une date de dépôt annoncée.`,
-      `${cap(totalNb)} à parcourir, dont ${datedNb} déjà datés.`,
-    ];
-  }
-
   return [
-    `${cap(totalNb)} répertoriés sur AOMakity.`,
+    `${cap(totalNb)} avec une date de dépôt déjà connue, à surveiller.`,
+    `${cap(totalNb)} répertoriés sur AOMakity, prêts à anticiper.`,
     `${cap(totalNb)} à parcourir, pour anticiper les prochains appels d'offres.`,
     `${cap(totalNb)} : de quoi te préparer avant que les AO ne sortent.`,
     ...CALM_RADAR[daySlot(hour)],

@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
+import { Building2, Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
 import {
   AccessError,
   fetchAwards,
@@ -813,14 +813,16 @@ function AVenirList({
   // FilterBar.tsx/AOM Projets).
   const [filtersOpen, setFiltersOpen] = useState(false);
   const load = useCallback(
-    (page: number, q: string, sector: string, tile: string, sort: string) => {
+    // 5e paramètre « tile » du hook partagé (useInsights) non utilisé ici : Radar n'a plus de filtre par tuile
+    // depuis le retrait de dated/nodate (09/10/2026, décision de Kevin de ne plus afficher les marchés sans date).
+    (page: number, q: string, sector: string, _tile: string, sort: string) => {
       const hasProfile = prefSectors.length > 0 || prefProcurementTypes.length > 0;
       // Profil : classe en premier ce qui correspond au secteur/type suivi, comme le fil Appels d'offres
       // (08/10/2026, demande de Kevin) — seulement sans recherche texte et sans tri explicite choisi dans le menu
       // « Trier » (09/10/2026). prefSectors/prefProcurementTypes sont envoyés dès qu'un profil existe, pas
       // seulement en relevance : ils servent aussi au séparateur de la liste.
       const autoRelevance = !q.trim() && hasProfile && sort === "";
-      return fetchPlanned(page, q, sector, includePast, tile, type, {
+      return fetchPlanned(page, q, sector, includePast, type, {
         sort: autoRelevance ? "relevance" : sort === "" ? undefined : (sort as "relevance" | "deadline" | "recent" | "popular"),
         prefSectors: hasProfile ? prefSectors : undefined,
         prefProcurementTypes: hasProfile ? prefProcurementTypes : undefined,
@@ -848,7 +850,7 @@ function AVenirList({
   // demande de Kevin : « réfère-toi du style des autres cartes »). Les tuiles sont de vrais filtres.
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
-  const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, dated: s.stats?.dated ?? 0 });
+  const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total });
 
   // Séparateur « Tu as vu tout ce qui correspond à ton profil » (08/10/2026, demande de Kevin), même condition que
   // l'envoi de sort=relevance dans load() ci-dessus (09/10/2026 : + sort === "", un tri explicite dans le menu
@@ -876,10 +878,10 @@ function AVenirList({
               // « Pour toi » (09/10/2026, demande de Kevin, même tuile que le fil Appels d'offres/AOM Projets) :
               // affiche le nombre de marchés prévus dont le secteur ET le type correspondent au profil
               // (personnel/Entreprise), et ramène au tri Pertinence (la liste met d'abord ces marchés, puis le
-              // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile).
-              { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.tile === "" && s.sort === "", urgent: false, onClick: () => { s.setTile(""); s.setSort(""); } },
-              { key: "dated", icon: CalendarClock, value: s.stats?.dated, label: "avec date de dépôt", short: "datés", active: s.tile === "dated", urgent: false, onClick: () => s.setTile(s.tile === "dated" ? "" : "dated") },
-              { key: "nodate", icon: CalendarX2, value: s.stats?.nodate, label: "sans date encore fixée", short: "sans date", active: s.tile === "nodate", urgent: false, onClick: () => s.setTile(s.tile === "nodate" ? "" : "nodate") },
+              // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile). Seule
+              // tuile restante : « avec date de dépôt »/« sans date encore fixée » retirées le même jour (décision
+              // de Kevin, les marchés sans date ne sont plus affichés du tout — plus rien à distinguer).
+              { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
             ]}
           />
         </div>
@@ -953,9 +955,10 @@ function AVenirList({
       {/* 08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne
           correspondait à aucun AO réel publié : un AO réel sort toujours plusieurs semaines avant sa date limite de
           dépôt, donc une prévision à moins de 30 jours sans AO déjà vu est quasi sûrement une date de plan jamais
-          mise à jour, pas un marché réellement imminent. */}
+          mise à jour, pas un marché réellement imminent. 09/10/2026 : les marchés sans aucune date de dépôt connue
+          ne sont plus affichés du tout (décision de Kevin), d'où la mention explicite ici. */}
       <p className="mt-1 text-xs text-ink-soft">
-        Les marchés dont le dépôt est prévu à moins de 30 jours ne sont pas affichés par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
+        Seuls les marchés avec une date de dépôt connue sont affichés. Ceux prévus à moins de 30 jours ne le sont pas par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
       </p>
       <div className="mt-5 space-y-3">
         {s.items.map((p, index) => (
