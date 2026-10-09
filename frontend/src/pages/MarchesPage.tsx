@@ -949,20 +949,25 @@ function AVenirList({
             </div>
           </div>
         </div>
+        {/* 09/10/2026, demande de Kevin : déplacé dans la carte d'accueil, à côté des autres filtres (Secteur/Type/
+            Trier), au lieu de rester en dehors sur fond blanc — reste historique d'avant la refonte de la rangée de
+            filtres, jamais migré avec elle. 08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt
+            « prévu aujourd'hui » ne correspondait à aucun AO réel publié : un AO réel sort toujours plusieurs
+            semaines avant sa date limite de dépôt, donc une prévision à moins de 30 jours sans AO déjà vu est quasi
+            sûrement une date de plan jamais mise à jour, pas un marché réellement imminent. Les marchés sans
+            aucune date de dépôt connue ne sont plus affichés du tout (décision de Kevin), d'où la mention
+            explicite ci-dessous. */}
+        <div className="px-4 pb-4 sm:px-5">
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
+            <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
+            Afficher aussi les marchés dont la date prévue est dépassée ou trop proche pour être fiable
+          </label>
+          <p className="mt-1 text-xs text-ink-soft">
+            Seuls les marchés avec une date de dépôt connue sont affichés. Ceux prévus à moins de 30 jours ne le sont pas par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
+          </p>
+        </div>
       </div>
       <Filters q={s.q} setQ={s.setQ} sector={s.sector} setSector={s.setSector} placeholder="Objet du marché ou organisme" hideSearch={query !== undefined} hideSector />
-      <label className="mt-3 flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
-        <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
-        Afficher aussi les marchés dont la date prévue est dépassée ou trop proche pour être fiable
-      </label>
-      {/* 08/10/2026, demande de Kevin après avoir repéré un plan dont le dépôt « prévu aujourd'hui » ne
-          correspondait à aucun AO réel publié : un AO réel sort toujours plusieurs semaines avant sa date limite de
-          dépôt, donc une prévision à moins de 30 jours sans AO déjà vu est quasi sûrement une date de plan jamais
-          mise à jour, pas un marché réellement imminent. 09/10/2026 : les marchés sans aucune date de dépôt connue
-          ne sont plus affichés du tout (décision de Kevin), d'où la mention explicite ici. */}
-      <p className="mt-1 text-xs text-ink-soft">
-        Seuls les marchés avec une date de dépôt connue sont affichés. Ceux prévus à moins de 30 jours ne le sont pas par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
-      </p>
       <div className="mt-5 space-y-3">
         {s.items.map((p, index) => (
           <Fragment key={p.id}>
