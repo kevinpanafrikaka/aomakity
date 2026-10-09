@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -496,9 +496,10 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
         </div>
         <div className="px-4 pb-4 sm:px-5">
-          {/* Une seule tuile (09/10/2026, demande de Kevin) : « déjà en cours »/« pas encore démarrés » retirées —
-              381 contre 2 sur les données réelles, un filtre qui n'en est quasiment jamais un (même repère que le
-              statut IATI déjà écarté du menu Type). HeroTiles s'étale sur toute la largeur avec une seule tuile. */}
+          {/* 3 tuiles (09/10/2026, demande de Kevin) : « Pour toi » reste le seul filtre cliquable ; Total et
+              Pas encore démarré sont redevenues des tuiles, mais en pure information (info: true, pas de clic) —
+              ça retire le défaut d'un bouton-filtre quasi toujours identique (381 contre 2 sur les données
+              réelles) sans perdre le chiffre, qui reste une vraie information. */}
           <HeroTiles
             tiles={[
               // « Pour toi » (même tuile que le fil Appels d'offres) : affiche le nombre de projets dont le secteur
@@ -514,6 +515,8 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
                 urgent: false,
                 onClick: () => setSort("auto"),
               },
+              { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>

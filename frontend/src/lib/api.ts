@@ -1203,12 +1203,11 @@ export interface DevProject {
   saved?: boolean; // présent seulement si l'utilisateur est connecté
 }
 
-// Compteurs de la carte d'accueil : respectent les filtres (recherche, secteur, organisme). Les TUILES « déjà en
-// cours »/« pas encore démarrés » ont été retirées (09/10/2026, demande de Kevin) : sur les données réelles, 381
-// contre 2 — un filtre qui n'en est quasiment jamais un, même repère que le statut IATI déjà écarté du menu Type.
-// upcoming/ongoing restent calculés côté serveur : la phrase d'accueil (buildProjectsSentence) s'en sert encore
-// comme simple INFORMATION (texte, pas bouton), ce qui n'a pas le même défaut qu'un filtre binaire quasi toujours
-// identique. Le détail par phase reste aussi visible sur chaque carte (projectPhase).
+// Compteurs de la carte d'accueil : respectent les filtres (recherche, secteur, organisme). « Total » et « Pas
+// encore démarré » sont des tuiles non cliquables (info: true, 09/10/2026, demande de Kevin) — ongoing/upcoming
+// avaient d'abord été des boutons-filtre, retirés faute d'utilité (381 contre 2 sur les données réelles), puis
+// remis en pure information sur demande de Kevin : le chiffre reste une vraie donnée, seul le fait de pouvoir
+// cliquer dessus posait problème. Sert aussi à la phrase d'accueil (buildProjectsSentence).
 export interface ProjectStats {
   total: number;
   upcoming: number; // start_at dans le futur
