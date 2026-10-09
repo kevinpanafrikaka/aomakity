@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
 import { Building2, Calendar, CalendarClock, CalendarX2, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, Tag, Trophy } from "lucide-react";
@@ -528,10 +528,25 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   );
 }
 
-export function AVenirPage({ query, firstName = null }: { query?: string; firstName?: string | null } = {}) {
+export function AVenirPage({
+  query,
+  firstName = null,
+  prefSectors = [],
+  prefProcurementTypes = [],
+}: { query?: string; firstName?: string | null; prefSectors?: string[]; prefProcurementTypes?: string[] } = {}) {
   const [includePast, setIncludePast] = useState(false);
   // key : changer le réglage relance la liste depuis la première page.
-  return <AVenirList key={includePast ? "all" : "upcoming"} includePast={includePast} setIncludePast={setIncludePast} query={query} firstName={firstName} />;
+  return (
+    <AVenirList
+      key={includePast ? "all" : "upcoming"}
+      includePast={includePast}
+      setIncludePast={setIncludePast}
+      query={query}
+      firstName={firstName}
+      prefSectors={prefSectors}
+      prefProcurementTypes={prefProcurementTypes}
+    />
+  );
 }
 
 // Barre de stats d'un marché prévu (08/10/2026, demande de Kevin : « impose la même structure et le même design
@@ -773,13 +788,25 @@ function AVenirList({
   setIncludePast,
   query,
   firstName = null,
+  prefSectors = [],
+  prefProcurementTypes = [],
 }: {
   includePast: boolean;
   setIncludePast: (v: boolean) => void;
   query?: string;
   firstName?: string | null;
+  prefSectors?: string[];
+  prefProcurementTypes?: string[];
 }) {
-  const load = useCallback((page: number, q: string, sector: string, tile: string) => fetchPlanned(page, q, sector, includePast, tile), [includePast]);
+  const load = useCallback(
+    (page: number, q: string, sector: string, tile: string) => {
+      // Profil : classe en premier ce qui correspond au secteur/type suivi, comme le fil Appels d'offres
+      // (08/10/2026, demande de Kevin) — seulement sans recherche texte.
+      const fromProfile = !q.trim() && (prefSectors.length > 0 || prefProcurementTypes.length > 0);
+      return fetchPlanned(page, q, sector, includePast, tile, fromProfile ? { sort: "relevance", prefSectors, prefProcurementTypes } : undefined);
+    },
+    [includePast, prefSectors, prefProcurementTypes]
+  );
   const s = useInsights<PlannedItem, PlannedStats>(load);
   const setQ = s.setQ;
   useEffect(() => {
@@ -801,6 +828,15 @@ function AVenirList({
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
   const sentence = buildRadarSentence({ firstName, hour, total: s.stats?.total ?? s.total, dated: s.stats?.dated ?? 0 });
+
+  // Séparateur « Tu as vu tout ce qui correspond à ton profil » (08/10/2026, demande de Kevin), même condition que
+  // l'envoi de sort=relevance dans load() ci-dessus.
+  const fromProfileSort = !s.q.trim() && (prefSectors.length > 0 || prefProcurementTypes.length > 0);
+  const inProfile = (p: PlannedItem) =>
+    (prefSectors.length === 0 || (!!p.sector && prefSectors.includes(p.sector))) &&
+    (prefProcurementTypes.length === 0 || (!!p.procurement_type && prefProcurementTypes.includes(p.procurement_type)));
+  const firstOutsideProfile = fromProfileSort ? s.items.findIndex((p) => !inProfile(p)) : -1;
+
   return (
     <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer." hideHeading>
       <div className={HERO_SECTION}>
@@ -837,8 +873,16 @@ function AVenirList({
         Les marchés dont le dépôt est prévu à moins de 30 jours ne sont pas affichés par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
       </p>
       <div className="mt-5 space-y-3">
-        {s.items.map((p) => (
-          <PlannedCard key={p.id} p={p} source={sourceById.get(p.source_id ?? "")} onFollowChange={handleFollowChange} />
+        {s.items.map((p, index) => (
+          <Fragment key={p.id}>
+            {index === firstOutsideProfile && index > 0 && (
+              <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
+                <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres marchés prévus, hors de tes secteurs ou types suivis.</p>
+              </div>
+            )}
+            <PlannedCard p={p} source={sourceById.get(p.source_id ?? "")} onFollowChange={handleFollowChange} />
+          </Fragment>
         ))}
       </div>
       <Footer shown={s.items.length} loading={s.loading} error={s.error} moreRef={s.moreRef} />

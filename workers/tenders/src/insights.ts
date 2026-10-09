@@ -16,6 +16,16 @@ function likeParam(url: URL): string | null {
   return q ? `%${q}%` : null;
 }
 
+// Liste séparée par des virgules (ex. prefSectors), comme listParam de list.ts (08/10/2026, tri par pertinence
+// d'AOM Projets/Radar).
+function listParam(url: URL, name: string, max = 20): string[] {
+  return (url.searchParams.get(name) ?? "")
+    .split(",")
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0)
+    .slice(0, max);
+}
+
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
 // Regroupés par avis (06/10/2026) : un avis à plusieurs lots (lot_label) est un seul marché avec plusieurs
 // gagnants, pas N cartes identiques — la pagination compte des avis, pas des lignes de la table awards.
@@ -194,6 +204,37 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
   const type = url.searchParams.get("procurementType");
   const tile = url.searchParams.get("tile"); // "dated" (date de dépôt prévue, donc ≥ 30 jours) | "nodate" (pas encore de date) | null
 
+  // Tri par pertinence (08/10/2026, demande de Kevin : « applique le mécanisme d'Appels d'offres à Projets et
+  // Radar »), même principe et mêmes poids que tenders/list.ts : profil (secteur + nature du marché, pas de
+  // région — jamais extraite pour un plan de passation), source suivie (+3, via source_follows comme pour les AO),
+  // dépôt proche (+3 dans 3 jours, +1,5 dans 7 — ne joue en pratique que si « Afficher aussi… » est coché, le
+  // filtre par défaut exclut déjà tout ce qui est à moins de 30 jours), fraîcheur (+2/+1, pp.created_at — fiable ici,
+  // contrairement à dev_projects.updated_at, vérifié : les dates varient vraiment d'un lot à l'autre), vues 7 jours
+  // (planned_events, +0,5/vue, plafonné à 2).
+  let orderBy =
+    "CASE WHEN pp.deadline_at >= date('now') THEN 0 WHEN pp.deadline_at IS NULL THEN 1 ELSE 2 END, CASE WHEN pp.deadline_at >= date('now') THEN pp.deadline_at END ASC, pp.deadline_at DESC, pp.id DESC";
+  let orderBindings: unknown[] = [];
+  if (url.searchParams.get("sort") === "relevance") {
+    const prefSectors = listParam(url, "prefSectors");
+    const prefTypes = listParam(url, "prefProcurementTypes");
+    const followed = auth
+      ? (await env.DB.prepare(`SELECT source_id FROM source_follows WHERE user_id = ?`).bind(auth.userId).all<{ source_id: string }>()).results.map((r) => r.source_id)
+      : [];
+    const followedMarks = followed.map(() => "?").join(",");
+    const followedScore = followed.length > 0 ? `(CASE WHEN pp.source_id IN (${followedMarks}) THEN 3 ELSE 0 END)` : "0";
+    const inList = (column: string, values: string[]) => (values.length > 0 ? `(${column} IN (${values.map(() => "?").join(",")}))` : "1");
+    const profileMatch = `(CASE WHEN ${inList("pp.sector", prefSectors)} AND ${inList("pp.procurement_type", prefTypes)} THEN 1 ELSE 0 END) DESC,`;
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    orderBy = `${profileMatch}
+      ${followedScore}
+      + (CASE WHEN pp.deadline_at IS NOT NULL AND date(pp.deadline_at) BETWEEN date('now') AND date('now', '+3 days') THEN 3
+              WHEN pp.deadline_at IS NOT NULL AND date(pp.deadline_at) BETWEEN date('now') AND date('now', '+7 days') THEN 1.5 ELSE 0 END)
+      + (CASE WHEN date(pp.created_at) >= date('now', '-3 days') THEN 2 WHEN date(pp.created_at) >= date('now', '-7 days') THEN 1 ELSE 0 END)
+      + MIN(2, 0.5 * (SELECT COUNT(*) FROM planned_events e WHERE e.planned_id = pp.id AND e.kind = 'view' AND e.day >= ?))
+      DESC, pp.id DESC`;
+    orderBindings = [...prefSectors, ...prefTypes, ...followed, weekAgo];
+  }
+
   // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
   const whereCond = [...qCond];
   const whereBindings = [...qBindings];
@@ -230,11 +271,10 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
               CASE WHEN b.profile_public = 1 THEN b.slug END AS buyer_slug
        FROM planned_procurements pp LEFT JOIN buyers b ON b.id = pp.buyer_id
        WHERE ${listWhere}
-       ORDER BY CASE WHEN pp.deadline_at >= date('now') THEN 0 WHEN pp.deadline_at IS NULL THEN 1 ELSE 2 END,
-                CASE WHEN pp.deadline_at >= date('now') THEN pp.deadline_at END ASC, pp.deadline_at DESC, pp.id DESC
+       ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`
     )
-      .bind(...listBindings, PAGE_SIZE, offset)
+      .bind(...listBindings, ...orderBindings, PAGE_SIZE, offset)
       .all<{ id: number }>(),
     env.DB.prepare(`SELECT COUNT(*) AS total FROM planned_procurements pp WHERE ${listWhere}`).bind(...listBindings).first<{ total: number }>(),
     env.DB.prepare(
@@ -283,6 +323,31 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
   const publisher = url.searchParams.get("publisher");
   const tile = url.searchParams.get("tile"); // "upcoming" | "ongoing" | null
 
+  // Tri par pertinence (08/10/2026, demande de Kevin : « applique le mécanisme d'Appels d'offres à Projets et
+  // Radar »), même principe que tenders/list.ts : bailleur suivi (+3) et vues 7 jours (+0,5/vue, plafonné à 2), le
+  // profil (secteur) passe avant. Pas de « fraîcheur » ici : dev_projects.updated_at est remis à jour pour TOUS les
+  // projets à chaque collecte quotidienne (vérifié le 08/10/2026 : 404 lignes à la même date), donc ce n'est pas un
+  // vrai signal de nouveauté — l'ajouter aurait fabriqué un classement sur une donnée qui ne veut rien dire. Pas de
+  // région/type de marché non plus : un projet bailleur n'a ni l'un ni l'autre.
+  let orderBy = "CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title";
+  let orderBindings: unknown[] = [];
+  if (url.searchParams.get("sort") === "relevance") {
+    const prefSectors = listParam(url, "prefSectors");
+    const followedBuyers = auth
+      ? (await env.DB.prepare(`SELECT buyer_id FROM buyer_follows WHERE user_id = ?`).bind(auth.userId).all<{ buyer_id: string }>()).results.map((r) => r.buyer_id)
+      : [];
+    const followedMarks = followedBuyers.map(() => "?").join(",");
+    const followedScore = followedBuyers.length > 0 ? `(CASE WHEN buyer_id IN (${followedMarks}) THEN 3 ELSE 0 END)` : "0";
+    const profileMatch =
+      prefSectors.length > 0 ? `(CASE WHEN sector IN (${prefSectors.map(() => "?").join(",")}) THEN 1 ELSE 0 END) DESC,` : "";
+    const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+    orderBy = `${profileMatch}
+      ${followedScore}
+      + MIN(2, 0.5 * (SELECT COUNT(*) FROM project_events e WHERE e.project_aid = dev_projects.aid AND e.kind = 'view' AND e.day >= ?))
+      DESC, CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title`;
+    orderBindings = [...prefSectors, ...followedBuyers, weekAgo];
+  }
+
   // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
   const whereCond = [...qCond];
   const whereBindings = [...qBindings];
@@ -326,10 +391,10 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
               b.slug AS buyer_slug, b.logo_url AS buyer_logo_url
        FROM dev_projects LEFT JOIN buyers b ON b.id = dev_projects.buyer_id AND b.profile_public = 1
        WHERE ${listWhere}
-       ORDER BY CASE WHEN end_at >= date('now') OR end_at IS NULL THEN 0 ELSE 1 END, COALESCE(budget_eur, 0) DESC, title
+       ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`
     )
-      .bind(...listBindings, PAGE_SIZE, offset)
+      .bind(...listBindings, ...orderBindings, PAGE_SIZE, offset)
       .all<{
         aid: string; publisher_ref: string; publisher: string; title: string; description: string | null;
         title_fr: string | null; description_fr: string | null; status: string | null; start_at: string | null;

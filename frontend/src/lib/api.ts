@@ -917,12 +917,14 @@ async function fetchInsights<T, S = AwardStats>(
   page: number,
   q: string,
   sector: string,
-  extra?: { includePast?: boolean; tile?: string; sort?: string }
+  extra?: { includePast?: boolean; tile?: string; sort?: string; prefSectors?: string[]; prefProcurementTypes?: string[] }
 ): Promise<{ items: T[]; total: number; stats?: S; sectors?: AwardSectorCount[] }> {
   const params = new URLSearchParams({ page: String(page) });
   if (extra?.includePast) params.set("includePast", "1");
   if (extra?.tile) params.set("tile", extra.tile);
   if (extra?.sort) params.set("sort", extra.sort);
+  if (extra?.prefSectors && extra.prefSectors.length > 0) params.set("prefSectors", extra.prefSectors.join(","));
+  if (extra?.prefProcurementTypes && extra.prefProcurementTypes.length > 0) params.set("prefProcurementTypes", extra.prefProcurementTypes.join(","));
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
   const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
@@ -934,8 +936,15 @@ async function fetchInsights<T, S = AwardStats>(
 }
 
 export const fetchAwards = (page: number, q: string, sector: string, tile?: string, sort?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile, sort });
-export const fetchPlanned = (page: number, q: string, sector: string, includePast = false, tile = "") =>
-  fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, { includePast, tile });
+export const fetchPlanned = (
+  page: number,
+  q: string,
+  sector: string,
+  includePast = false,
+  tile = "",
+  // 08/10/2026 : classe les marchés du secteur/type suivi en premier, comme le fil Appels d'offres.
+  pref?: { sort: "relevance"; prefSectors: string[]; prefProcurementTypes: string[] }
+) => fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, { includePast, tile, sort: pref?.sort, prefSectors: pref?.prefSectors, prefProcurementTypes: pref?.prefProcurementTypes });
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {
@@ -1210,13 +1219,24 @@ export interface ProjectsResult {
   stats: ProjectStats;
 }
 
-export async function fetchProjects(params: { q?: string; sector?: string; publisher?: string; all?: boolean; tile?: string; page?: number }): Promise<ProjectsResult> {
+export async function fetchProjects(params: {
+  q?: string;
+  sector?: string;
+  publisher?: string;
+  all?: boolean;
+  tile?: string;
+  page?: number;
+  sort?: "relevance"; // 08/10/2026 : classe les projets du secteur suivi en premier, comme le fil Appels d'offres
+  prefSectors?: string[];
+}): Promise<ProjectsResult> {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.sector) search.set("sector", params.sector);
   if (params.publisher) search.set("publisher", params.publisher);
   if (params.all) search.set("all", "1");
   if (params.tile) search.set("tile", params.tile);
+  if (params.sort) search.set("sort", params.sort);
+  if (params.prefSectors && params.prefSectors.length > 0) search.set("prefSectors", params.prefSectors.join(","));
   search.set("page", String(params.page ?? 1));
   const response = await fetch(`${API_URL}/api/tenders/projects?${search.toString()}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);

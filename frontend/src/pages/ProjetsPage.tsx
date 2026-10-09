@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
@@ -452,7 +452,7 @@ function ProjectCard({ project }: { project: DevProject }) {
   );
 }
 
-export default function ProjetsPage({ query, firstName = null }: { query?: string; firstName?: string | null }) {
+export default function ProjetsPage({ query, firstName = null, prefSectors = [] }: { query?: string; firstName?: string | null; prefSectors?: string[] }) {
   const [own, setQ] = useState("");
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
@@ -471,7 +471,18 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
       setLoading(true);
       setError(false);
       try {
-        const result = await fetchProjects({ q: q.trim() || undefined, publisher: publisher || undefined, sector: sector || undefined, tile: tile || undefined, page: nextPage });
+        // Profil : ne filtre plus, il classe en premier ce qui correspond au secteur suivi, comme le fil Appels
+        // d'offres (08/10/2026, demande de Kevin) — seulement sans recherche texte (sinon les mots tapés priment).
+        const fromProfile = !q.trim() && prefSectors.length > 0;
+        const result = await fetchProjects({
+          q: q.trim() || undefined,
+          publisher: publisher || undefined,
+          sector: sector || undefined,
+          tile: tile || undefined,
+          page: nextPage,
+          sort: fromProfile ? "relevance" : undefined,
+          prefSectors: fromProfile ? prefSectors : undefined,
+        });
         if (mine !== seq.current) return;
         setData(result);
         setItems((previous) => (nextPage === 1 ? result.projects : [...previous, ...result.projects]));
@@ -482,7 +493,7 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
         if (mine === seq.current) setLoading(false);
       }
     },
-    [q, publisher, sector, tile]
+    [q, publisher, sector, tile, prefSectors]
   );
 
   useEffect(() => {
@@ -514,6 +525,11 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
   const sentence = buildProjectsSentence({ firstName, hour, total: stats?.total ?? total, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0 });
+
+  // Séparateur « Tu as vu tout ce qui correspond à ton profil » (08/10/2026, demande de Kevin : même mécanisme que
+  // le fil Appels d'offres) : même condition que l'envoi de sort=relevance dans load() ci-dessus.
+  const fromProfileSort = !q.trim() && prefSectors.length > 0;
+  const firstOutsideProfile = fromProfileSort ? items.findIndex((p) => !p.sector || !prefSectors.includes(p.sector)) : -1;
 
   return (
     <div className="pb-6">
@@ -573,8 +589,16 @@ export default function ProjetsPage({ query, firstName = null }: { query?: strin
 
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les projets. Réessaie dans un instant.</p>}
       <div className="mt-4 space-y-3">
-        {items.map((project) => (
-          <ProjectCard key={project.aid} project={project} />
+        {items.map((project, index) => (
+          <Fragment key={project.aid}>
+            {index === firstOutsideProfile && index > 0 && (
+              <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
+                <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres projets, hors de tes secteurs suivis.</p>
+              </div>
+            )}
+            <ProjectCard project={project} />
+          </Fragment>
         ))}
       </div>
       {loading && items.length === 0 && (
