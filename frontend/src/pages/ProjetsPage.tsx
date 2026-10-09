@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, TrendingUp } from "lucide-react";
+import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -471,7 +471,9 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           tile: tile || undefined,
           page: nextPage,
           sort: fromProfile ? "relevance" : sort === "auto" ? undefined : sort,
-          prefSectors: fromProfile ? prefSectors : undefined,
+          // Toujours envoyé (pas seulement en mode relevance) : sert aussi au compteur de la tuile « Pour toi »,
+          // qui doit rester juste même quand un autre tri est choisi dans le menu « Trier » (09/10/2026).
+          prefSectors: prefSectors.length > 0 ? prefSectors : undefined,
         });
         if (mine !== seq.current) return;
         setData(result);
@@ -534,7 +536,22 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: tile === "", urgent: false, onClick: () => setTile("") },
+              // « Pour toi » (09/10/2026, demande de Kevin, même tuile que le fil Appels d'offres) : affiche le
+              // nombre de projets dont le secteur correspond au profil (personnel/Entreprise), et ramène au tri
+              // Pertinence (le fil liste d'abord ces projets, puis le séparateur, puis les autres — voir plus bas).
+              {
+                key: "pourToi",
+                icon: Target,
+                value: stats?.profileMatch,
+                label: "pour toi",
+                short: "pour toi",
+                active: tile === "" && sort === "auto",
+                urgent: false,
+                onClick: () => {
+                  setTile("");
+                  setSort("auto");
+                },
+              },
               { key: "ongoing", icon: TrendingUp, value: stats?.ongoing, label: "déjà en cours", short: "en cours", active: tile === "ongoing", urgent: false, onClick: () => setTile(tile === "ongoing" ? "" : "ongoing") },
               { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: tile === "upcoming", urgent: false, onClick: () => setTile(tile === "upcoming" ? "" : "upcoming") },
             ]}

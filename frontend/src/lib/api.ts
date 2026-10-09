@@ -1209,6 +1209,7 @@ export interface ProjectStats {
   total: number;
   upcoming: number; // start_at dans le futur
   ongoing: number; // déjà démarré (ou date de début inconnue)
+  profileMatch: number; // secteur dans prefSectors (09/10/2026, tuile « Pour toi »)
 }
 
 export interface ProjectsResult {

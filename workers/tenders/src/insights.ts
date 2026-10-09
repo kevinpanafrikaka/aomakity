@@ -322,6 +322,10 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
   const sector = url.searchParams.get("sector");
   const publisher = url.searchParams.get("publisher");
   const tile = url.searchParams.get("tile"); // "upcoming" | "ongoing" | null
+  // Secteurs suivis du profil (09/10/2026, tuile « Pour toi » de la carte d'en-tête) : lu ici, hors du bloc
+  // sort === "relevance" ci-dessous, pour que le compteur de la tuile reste juste même quand un autre tri est
+  // choisi dans le menu « Trier ».
+  const prefSectorsForTile = listParam(url, "prefSectors");
 
   // Tri par pertinence (08/10/2026, demande de Kevin : « applique le mécanisme d'Appels d'offres à Projets et
   // Radar »), même principe que tenders/list.ts : bailleur suivi (+3) et vues 7 jours (+0,5/vue, plafonné à 2), le
@@ -345,7 +349,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     orderBy = "(SELECT COUNT(*) FROM project_events e WHERE e.project_aid = dev_projects.aid AND e.kind = 'view' AND e.day >= ?) DESC, title";
     orderBindings = [weekAgo];
   } else if (sortParam === "relevance") {
-    const prefSectors = listParam(url, "prefSectors");
+    const prefSectors = prefSectorsForTile;
     const followedBuyers = auth
       ? (await env.DB.prepare(`SELECT buyer_id FROM buyer_follows WHERE user_id = ?`).bind(auth.userId).all<{ buyer_id: string }>()).results.map((r) => r.buyer_id)
       : [];
@@ -418,11 +422,12 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     env.DB.prepare(
       `SELECT COUNT(*) AS total,
               COUNT(CASE WHEN start_at IS NOT NULL AND date(start_at) > date('now') THEN 1 END) AS upcoming,
-              COUNT(CASE WHEN start_at IS NULL OR date(start_at) <= date('now') THEN 1 END) AS ongoing
+              COUNT(CASE WHEN start_at IS NULL OR date(start_at) <= date('now') THEN 1 END) AS ongoing,
+              COUNT(CASE WHEN ${prefSectorsForTile.length > 0 ? `sector IN (${prefSectorsForTile.map(() => "?").join(",")})` : "1"} THEN 1 END) AS profile_match
        FROM dev_projects WHERE ${where}`
     )
-      .bind(...whereBindings)
-      .first<{ total: number; upcoming: number; ongoing: number }>(),
+      .bind(...whereBindings, ...prefSectorsForTile)
+      .first<{ total: number; upcoming: number; ongoing: number; profile_match: number }>(),
     env.DB.prepare(
       `SELECT publisher_ref AS ref, publisher AS name, COUNT(*) AS n FROM dev_projects WHERE ${publisherWhere} GROUP BY publisher_ref, publisher ORDER BY n DESC`
     )
@@ -440,7 +445,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     publishers: publishers.results,
     sectors: sectors.results,
     pagination: { page: p, pageSize: PAGE_SIZE, total: count?.total ?? 0 },
-    stats: { total: stats?.total ?? 0, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0 },
+    stats: { total: stats?.total ?? 0, upcoming: stats?.upcoming ?? 0, ongoing: stats?.ongoing ?? 0, profileMatch: stats?.profile_match ?? 0 },
   });
 }
 
