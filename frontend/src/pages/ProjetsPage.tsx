@@ -24,6 +24,17 @@ import { buildProjectsSentence, cardTitle } from "../lib/greeting-cards";
 // Ce ne sont pas des appels d'offres : c'est ce qui se prépare et se finance, pour repérer les futurs marchés.
 const STATUS_LABEL: Record<string, string> = { planned: "À venir", implementation: "En cours", completed: "Terminé", other: "Statut inconnu" };
 
+// Menu « Type » (09/10/2026, demande de Kevin) : type de bailleur, pas de type de marché (un projet n'en a pas).
+// Options fixes, comme le menu Type d'Appels d'offres (Fournitures/Travaux/...) — la classification elle-même vit
+// côté serveur (workers/tenders/src/insights.ts, DONOR_TYPE) car c'est elle qui filtre les lignes.
+const DONOR_TYPES = [
+  { value: "un", label: "Agence ONU" },
+  { value: "eu", label: "Union européenne" },
+  { value: "bilateral", label: "Coopération bilatérale" },
+  { value: "bank", label: "Banque de développement" },
+  { value: "fund", label: "Fonds vertical" },
+];
+
 const EUR = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 // Phase estimée d'après les dates de début et de fin (indicatif : un projet n'achète pas selon un calendrier fixe). Sert à repérer
@@ -442,6 +453,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
+  const [donorType, setDonorType] = useState(""); // 09/10/2026, menu « Type » : type de bailleur (DONOR_TYPES)
   const [tile, setTile] = useState(""); // "" | "upcoming" | "ongoing" (08/10/2026, même mécanique que les tuiles d'AOM Awards)
   // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri, même disposition et même design qu'Appels
   // d'offres ») : "auto" = automatique (Pertinence si un profil existe, sinon l'ordre par défaut), les trois
@@ -468,6 +480,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           q: q.trim() || undefined,
           publisher: publisher || undefined,
           sector: sector || undefined,
+          donorType: donorType || undefined,
           tile: tile || undefined,
           page: nextPage,
           sort: fromProfile ? "relevance" : sort === "auto" ? undefined : sort,
@@ -485,7 +498,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         if (mine === seq.current) setLoading(false);
       }
     },
-    [q, publisher, sector, tile, sort, prefSectors]
+    [q, publisher, sector, donorType, tile, sort, prefSectors]
   );
 
   useEffect(() => {
@@ -589,6 +602,19 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             value={publisher}
             onChange={setPublisher}
             options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
+          />
+        </div>
+        {/* Type (09/10/2026, demande de Kevin : « comment appliquer le Type ? ») : un projet IATI n'a pas de type
+            de marché, donc ce menu classe par type de bailleur (Agence ONU / UE / bilatéral / banque de
+            développement / fonds vertical) plutôt que de reprendre à vide le Type d'Appels d'offres. */}
+        <div className="sm:w-56">
+          <Dropdown
+            label="Type"
+            placeholder="Tous les types"
+            clearLabel="Tous les types"
+            value={donorType}
+            onChange={setDonorType}
+            options={DONOR_TYPES}
           />
         </div>
         {/* Trier (09/10/2026, demande de Kevin : « même disposition et même design » que le menu Trier d'Appels

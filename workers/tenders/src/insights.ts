@@ -26,6 +26,49 @@ function listParam(url: URL, name: string, max = 20): string[] {
     .slice(0, max);
 }
 
+// Type de bailleur (09/10/2026, demande de Kevin : menu « Type » d'AOM Projets, sur le modèle du menu Type
+// d'Appels d'offres). Classement manuel des organismes actuellement collectés (workers/collector/src/sources/
+// iati.ts, PUBLISHERS) en 5 catégories reconnaissables. Le statut IATI (planned/implementation/completed), déjà
+// en base, a été écarté comme filtre : vérifié le 09/10/2026, 93 % des projets sont « implementation », un menu
+// dessus afficherait presque toujours le même choix. À compléter à la main quand un nouveau bailleur est ajouté
+// côté collecteur (pas de source commune entre les deux workers dans ce dépôt).
+export const DONOR_TYPES: Array<{ value: string; label: string }> = [
+  { value: "un", label: "Agence ONU" },
+  { value: "eu", label: "Union européenne" },
+  { value: "bilateral", label: "Coopération bilatérale" },
+  { value: "bank", label: "Banque de développement" },
+  { value: "fund", label: "Fonds vertical" },
+];
+const DONOR_TYPE: Record<string, string> = {
+  "XI-IATI-UNPF": "un", // Fonds communs de l'ONU
+  "XM-DAC-41114": "un", // PNUD
+  "XM-DAC-928": "un", // OMS
+  "XM-DAC-41122": "un", // UNICEF
+  "XM-DAC-41301": "un", // FAO
+  "XM-DAC-41140": "un", // PAM
+  "XM-DAC-41304": "un", // UNESCO
+  "XM-DAC-41123": "un", // ONUDI
+  "XM-DAC-41302": "un", // OIT
+  "XM-DAC-45001": "un", // Centre du commerce international (ITC, agence conjointe ONU/OMC)
+  "XM-DAC-41108": "un", // FIDA
+  "XM-DAC-41111": "un", // FENU
+  "XM-DAC-47066": "un", // OIM
+  "XM-DAC-41116": "un", // PNUE
+  "XM-DAC-41149": "un", // Bureau de coordination du développement de l'ONU
+  "XI-IATI-EC_INTPA": "eu",
+  "XI-IATI-EC_FPI": "eu",
+  "FR-3": "bilateral", // Agence française de développement
+  "DE-1": "bilateral", // Allemagne (BMZ / GIZ)
+  "XM-DAC-46002": "bank", // Banque africaine de développement
+  "44000": "bank", // Banque mondiale
+  "XM-DAC-46025": "bank", // Banque islamique de développement
+  "XI-IATI-WBTF": "bank", // Banque mondiale (fonds fiduciaires)
+  "47122": "fund", // Gavi
+  "XM-DAC-41317": "fund", // Fonds vert pour le climat
+  "47045": "fund", // Fonds mondial
+  "XI-BRIDGE-6385676864": "fund", // Fonds pour l'environnement mondial
+};
+
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
 // Regroupés par avis (06/10/2026) : un avis à plusieurs lots (lot_label) est un seul marché avec plusieurs
 // gagnants, pas N cartes identiques — la pagination compte des avis, pas des lignes de la table awards.
@@ -321,11 +364,13 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
 
   const sector = url.searchParams.get("sector");
   const publisher = url.searchParams.get("publisher");
+  const donorType = url.searchParams.get("donorType"); // "un" | "eu" | "bilateral" | "bank" | "fund" | null (DONOR_TYPES)
   const tile = url.searchParams.get("tile"); // "upcoming" | "ongoing" | null
   // Secteurs suivis du profil (09/10/2026, tuile « Pour toi » de la carte d'en-tête) : lu ici, hors du bloc
   // sort === "relevance" ci-dessous, pour que le compteur de la tuile reste juste même quand un autre tri est
   // choisi dans le menu « Trier ».
   const prefSectorsForTile = listParam(url, "prefSectors");
+  const donorTypeRefs = donorType ? Object.keys(DONOR_TYPE).filter((ref) => DONOR_TYPE[ref] === donorType) : [];
 
   // Tri par pertinence (08/10/2026, demande de Kevin : « applique le mécanisme d'Appels d'offres à Projets et
   // Radar »), même principe que tenders/list.ts : bailleur suivi (+3) et vues 7 jours (+0,5/vue, plafonné à 2), le
@@ -365,6 +410,15 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     orderBindings = [...prefSectors, ...followedBuyers, weekAgo];
   }
 
+  // Type de bailleur (09/10/2026) : ajouté à chaque bloc de conditions ci-dessous (sauf le sien propre, il n'y en
+  // a pas pour l'instant — pas de pastilles à compteurs pour ce menu, options fixes comme le menu Type d'AO).
+  const pushDonorType = (cond: string[], bindings: unknown[]) => {
+    if (donorType) {
+      cond.push(donorTypeRefs.length > 0 ? `publisher_ref IN (${donorTypeRefs.map(() => "?").join(",")})` : "0");
+      bindings.push(...donorTypeRefs);
+    }
+  };
+
   // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
   const whereCond = [...qCond];
   const whereBindings = [...qBindings];
@@ -376,6 +430,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     whereCond.push("publisher_ref = ?");
     whereBindings.push(publisher);
   }
+  pushDonorType(whereCond, whereBindings);
   const where = whereCond.join(" AND ");
 
   const listCond = [...whereCond];
@@ -391,6 +446,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     sectorCond.push("publisher_ref = ?");
     sectorBindings.push(publisher);
   }
+  pushDonorType(sectorCond, sectorBindings);
   const sectorWhere = sectorCond.join(" AND ");
 
   // Organismes : même principe, sans le filtre organisme lui-même.
@@ -400,6 +456,7 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     publisherCond.push("sector = ?");
     publisherBindings.push(sector);
   }
+  pushDonorType(publisherCond, publisherBindings);
   const publisherWhere = publisherCond.join(" AND ");
 
   const [rows, count, stats, publishers, sectors] = await Promise.all([
