@@ -321,7 +321,6 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
 
   const sector = url.searchParams.get("sector");
   const publisher = url.searchParams.get("publisher");
-  const tile = url.searchParams.get("tile"); // "upcoming" | "ongoing" | null
   // Secteurs suivis du profil (09/10/2026, tuile « Pour toi » de la carte d'en-tête) : lu ici, hors du bloc
   // sort === "relevance" ci-dessous, pour que le compteur de la tuile reste juste même quand un autre tri est
   // choisi dans le menu « Trier ».
@@ -365,7 +364,9 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     orderBindings = [...prefSectors, ...followedBuyers, weekAgo];
   }
 
-  // « where » : tous les filtres sauf la tuile — sert aux tuiles elles-mêmes (stats) et à la pagination de la liste.
+  // « where » : tous les filtres actifs — sert à la fois aux stats de la carte et à la pagination de la liste.
+  // Plus de filtre par tuile depuis le 09/10/2026 (« déjà en cours »/« pas encore démarrés » retirées, voir plus
+  // bas) : listWhere/listBindings n'ont donc plus besoin de diverger de where/whereBindings.
   const whereCond = [...qCond];
   const whereBindings = [...qBindings];
   if (sector) {
@@ -377,14 +378,10 @@ export async function listProjects(env: Env, url: URL, auth: AuthedUser | null):
     whereBindings.push(publisher);
   }
   const where = whereCond.join(" AND ");
+  const listWhere = where;
+  const listBindings = whereBindings;
 
-  const listCond = [...whereCond];
-  const listBindings = [...whereBindings];
-  if (tile === "upcoming") listCond.push("start_at IS NOT NULL AND date(start_at) > date('now')");
-  else if (tile === "ongoing") listCond.push("(start_at IS NULL OR date(start_at) <= date('now'))");
-  const listWhere = listCond.join(" AND ");
-
-  // Secteurs : tous les filtres sauf le secteur lui-même (et la tuile), pour que chaque pastille garde son propre total.
+  // Secteurs : tous les filtres sauf le secteur lui-même, pour que chaque pastille garde son propre total.
   const sectorCond = [...qCond];
   const sectorBindings = [...qBindings];
   if (publisher) {

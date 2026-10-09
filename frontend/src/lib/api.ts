@@ -1203,8 +1203,12 @@ export interface DevProject {
   saved?: boolean; // présent seulement si l'utilisateur est connecté
 }
 
-// Compteurs de la carte d'accueil (08/10/2026, comme AOM Awards) : indépendants de la tuile active, mais
-// respectent les autres filtres (recherche, secteur, organisme).
+// Compteurs de la carte d'accueil : respectent les filtres (recherche, secteur, organisme). Les TUILES « déjà en
+// cours »/« pas encore démarrés » ont été retirées (09/10/2026, demande de Kevin) : sur les données réelles, 381
+// contre 2 — un filtre qui n'en est quasiment jamais un, même repère que le statut IATI déjà écarté du menu Type.
+// upcoming/ongoing restent calculés côté serveur : la phrase d'accueil (buildProjectsSentence) s'en sert encore
+// comme simple INFORMATION (texte, pas bouton), ce qui n'a pas le même défaut qu'un filtre binaire quasi toujours
+// identique. Le détail par phase reste aussi visible sur chaque carte (projectPhase).
 export interface ProjectStats {
   total: number;
   upcoming: number; // start_at dans le futur
@@ -1225,7 +1229,6 @@ export async function fetchProjects(params: {
   sector?: string;
   publisher?: string;
   all?: boolean;
-  tile?: string;
   page?: number;
   sort?: "relevance" | "budget" | "deadline" | "popular"; // 09/10/2026 : même menu Trier que le fil Appels d'offres
   prefSectors?: string[];
@@ -1235,7 +1238,6 @@ export async function fetchProjects(params: {
   if (params.sector) search.set("sector", params.sector);
   if (params.publisher) search.set("publisher", params.publisher);
   if (params.all) search.set("all", "1");
-  if (params.tile) search.set("tile", params.tile);
   if (params.sort) search.set("sort", params.sort);
   if (params.prefSectors && params.prefSectors.length > 0) search.set("prefSectors", params.prefSectors.join(","));
   search.set("page", String(params.page ?? 1));

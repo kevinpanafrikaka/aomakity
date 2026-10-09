@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { Building2, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -406,7 +406,6 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
   const q = query !== undefined ? query : own;
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
-  const [tile, setTile] = useState(""); // "" | "upcoming" | "ongoing" (08/10/2026, même mécanique que les tuiles d'AOM Awards)
   // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri, même disposition et même design qu'Appels
   // d'offres ») : "auto" = automatique (Pertinence si un profil existe, sinon l'ordre par défaut), les trois
   // autres sont un choix explicite qui prime sur le profil.
@@ -432,7 +431,6 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           q: q.trim() || undefined,
           publisher: publisher || undefined,
           sector: sector || undefined,
-          tile: tile || undefined,
           page: nextPage,
           sort: fromProfile ? "relevance" : sort === "auto" ? undefined : sort,
           // Toujours envoyé (pas seulement en mode relevance) : sert aussi au compteur de la tuile « Pour toi »,
@@ -449,7 +447,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         if (mine === seq.current) setLoading(false);
       }
     },
-    [q, publisher, sector, tile, sort, prefSectors]
+    [q, publisher, sector, sort, prefSectors]
   );
 
   useEffect(() => {
@@ -498,26 +496,24 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
         </div>
         <div className="px-4 pb-4 sm:px-5">
+          {/* Une seule tuile (09/10/2026, demande de Kevin) : « déjà en cours »/« pas encore démarrés » retirées —
+              381 contre 2 sur les données réelles, un filtre qui n'en est quasiment jamais un (même repère que le
+              statut IATI déjà écarté du menu Type). HeroTiles s'étale sur toute la largeur avec une seule tuile. */}
           <HeroTiles
             tiles={[
-              // « Pour toi » (09/10/2026, demande de Kevin, même tuile que le fil Appels d'offres) : affiche le
-              // nombre de projets dont le secteur correspond au profil (personnel/Entreprise), et ramène au tri
-              // Pertinence (le fil liste d'abord ces projets, puis le séparateur, puis les autres — voir plus bas).
+              // « Pour toi » (même tuile que le fil Appels d'offres) : affiche le nombre de projets dont le secteur
+              // correspond au profil (personnel/Entreprise), et ramène au tri Pertinence (le fil liste d'abord ces
+              // projets, puis le séparateur, puis les autres — voir plus bas).
               {
                 key: "pourToi",
                 icon: Target,
                 value: stats?.profileMatch,
                 label: "pour toi",
                 short: "pour toi",
-                active: tile === "" && sort === "auto",
+                active: sort === "auto",
                 urgent: false,
-                onClick: () => {
-                  setTile("");
-                  setSort("auto");
-                },
+                onClick: () => setSort("auto"),
               },
-              { key: "ongoing", icon: TrendingUp, value: stats?.ongoing, label: "déjà en cours", short: "en cours", active: tile === "ongoing", urgent: false, onClick: () => setTile(tile === "ongoing" ? "" : "ongoing") },
-              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: tile === "upcoming", urgent: false, onClick: () => setTile(tile === "upcoming" ? "" : "upcoming") },
             ]}
           />
         </div>
