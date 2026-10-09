@@ -283,13 +283,20 @@ export async function listPlanned(env: Env, url: URL, auth: AuthedUser | null): 
   }
   const sectorWhere = sectorCond.join(" AND ");
 
+  // COALESCE(pp.source_url, t.source_url) (09/10/2026, demande de Kevin) : les plans ARMP (lus en bloc depuis un
+  // seul PDF/Excel par ligne, enrichment/notice.ts planFromContainer) n'ont jamais eu de source_url propre — le
+  // lien existe mais seulement sur le tender d'origine (tenders.source_url, le PDF entier). Plusieurs lignes du
+  // même plan partagent donc le même lien (normal, c'est le même document) ; les plans Telemo ont déjà leur propre
+  // source_url par ligne, la jointure ne change rien pour eux.
   const [rows, count, stats, sectors] = await Promise.all([
     env.DB.prepare(
       `SELECT pp.id, pp.buyer, pp.object, pp.procurement_type, pp.sector, pp.planned_period, pp.estimated_amount,
               pp.external_ref AS reference, pp.method, pp.deadline_at, pp.award_at, pp.sign_at, pp.start_at, pp.source_id,
-              pp.source_url, pp.created_at,
+              COALESCE(pp.source_url, t.source_url) AS source_url, pp.created_at,
               CASE WHEN b.profile_public = 1 THEN b.slug END AS buyer_slug
-       FROM planned_procurements pp LEFT JOIN buyers b ON b.id = pp.buyer_id
+       FROM planned_procurements pp
+       LEFT JOIN buyers b ON b.id = pp.buyer_id
+       LEFT JOIN tenders t ON t.id = pp.notice_id
        WHERE ${listWhere}
        ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`
