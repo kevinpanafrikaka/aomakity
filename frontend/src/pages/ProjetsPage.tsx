@@ -531,42 +531,22 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             toujours visible, à droite. */}
         <div className="px-4 pb-4 sm:px-5">
           <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+            {/* Même ordre que FilterBar.tsx (Appels d'offres, 09/10/2026) : Filtres (order-1) et Trier (order-2)
+                restent toujours sur la première ligne, intacts ; le groupe Secteur/Organisations (order-3,
+                basis-full) se place toujours en dessous quand il est ouvert, sans jamais pousser Trier. */}
             <button
               type="button"
               onClick={() => setFiltersOpen((v) => !v)}
               aria-expanded={filtersOpen}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
+              className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
               <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[sector, publisher].filter(Boolean).length > 0 && ` (${[sector, publisher].filter(Boolean).length})`}
             </button>
 
-            <div className={`${filtersOpen ? "flex" : "hidden"} w-full flex-col gap-2 sm:flex sm:w-auto sm:flex-1 sm:flex-row sm:flex-nowrap`}>
-              <div className="min-w-0 sm:flex-1 sm:max-w-[14rem]">
-                <Dropdown
-                  label="Secteur"
-                  placeholder="Secteur"
-                  clearLabel="Tous"
-                  value={sector}
-                  onChange={setSector}
-                  options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
-                />
-              </div>
-              <div className="min-w-0 sm:flex-1 sm:max-w-[14rem]">
-                <Dropdown
-                  label="Organisations"
-                  placeholder="Organisations"
-                  clearLabel="Toutes"
-                  value={publisher}
-                  onChange={setPublisher}
-                  options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
-                />
-              </div>
-            </div>
-
             {/* Trier : même disposition et même design que le menu Trier d'Appels d'offres (09/10/2026,
                 FilterBar.tsx) — étiquette « Trier » + Dropdown variant="plain" aligné à droite. */}
-            <div className="flex items-center gap-1 sm:ml-auto">
+            <div className="order-2 ml-auto flex items-center gap-1 sm:order-2 sm:ml-0">
               <span className="text-sm font-semibold text-ink-soft">Trier</span>
               <Dropdown
                 label="Trier par"
@@ -582,6 +562,31 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
                   { value: "popular", label: "Populaires" },
                 ]}
               />
+            </div>
+
+            <div className={`${filtersOpen ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>
+              <div className={`${filtersOpen ? "grid" : "hidden"} grid-cols-2 gap-2 sm:flex`}>
+                <div className="min-w-0 sm:max-w-[14rem]">
+                  <Dropdown
+                    label="Secteur"
+                    placeholder="Secteur"
+                    clearLabel="Tous"
+                    value={sector}
+                    onChange={setSector}
+                    options={(data?.sectors ?? []).map((s) => ({ value: s.name, label: `${s.name} (${s.n})` }))}
+                  />
+                </div>
+                <div className="min-w-0 sm:max-w-[14rem]">
+                  <Dropdown
+                    label="Organisations"
+                    placeholder="Organisations"
+                    clearLabel="Toutes"
+                    value={publisher}
+                    onChange={setPublisher}
+                    options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
