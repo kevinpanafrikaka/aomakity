@@ -443,9 +443,10 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
   const [publisher, setPublisher] = useState("");
   const [sector, setSector] = useState("");
   const [tile, setTile] = useState(""); // "" | "upcoming" | "ongoing" (08/10/2026, même mécanique que les tuiles d'AOM Awards)
-  // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri qu'Appels d'offres ») : "" = automatique (Pertinence
-  // si un profil existe, sinon l'ordre par défaut), les trois autres sont un choix explicite qui prime sur le profil.
-  const [sort, setSort] = useState<"" | "budget" | "deadline" | "popular">("");
+  // Tri (09/10/2026, demande de Kevin : « mêmes boutons de tri, même disposition et même design qu'Appels
+  // d'offres ») : "auto" = automatique (Pertinence si un profil existe, sinon l'ordre par défaut), les trois
+  // autres sont un choix explicite qui prime sur le profil.
+  const [sort, setSort] = useState<"auto" | "budget" | "deadline" | "popular">("auto");
   const [data, setData] = useState<ProjectsResult | null>(null);
   const [items, setItems] = useState<DevProject[]>([]);
   const [page, setPage] = useState(1);
@@ -462,14 +463,14 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
         // Profil : ne filtre plus, il classe en premier ce qui correspond au secteur suivi, comme le fil Appels
         // d'offres (08/10/2026, demande de Kevin) — seulement sans recherche texte (sinon les mots tapés priment)
         // et seulement si aucun tri explicite n'est choisi dans le menu « Trier » (09/10/2026).
-        const fromProfile = !q.trim() && prefSectors.length > 0 && sort === "";
+        const fromProfile = !q.trim() && prefSectors.length > 0 && sort === "auto";
         const result = await fetchProjects({
           q: q.trim() || undefined,
           publisher: publisher || undefined,
           sector: sector || undefined,
           tile: tile || undefined,
           page: nextPage,
-          sort: fromProfile ? "relevance" : sort || undefined,
+          sort: fromProfile ? "relevance" : sort === "auto" ? undefined : sort,
           prefSectors: fromProfile ? prefSectors : undefined,
         });
         if (mine !== seq.current) return;
@@ -517,7 +518,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
 
   // Séparateur « Tu as vu tout ce qui correspond à ton profil » (08/10/2026, demande de Kevin : même mécanisme que
   // le fil Appels d'offres) : même condition que l'envoi de sort=relevance dans load() ci-dessus.
-  const fromProfileSort = !q.trim() && prefSectors.length > 0 && sort === "";
+  const fromProfileSort = !q.trim() && prefSectors.length > 0 && sort === "auto";
   const firstOutsideProfile = fromProfileSort ? items.findIndex((p) => !p.sector || !prefSectors.includes(p.sector)) : -1;
 
   return (
@@ -549,7 +550,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
 
       {/* Recherche et organisme sous la carte, comme AOM Awards (08/10/2026) : le secteur se choisit déjà dans la
           carte (barres ci-dessus), donc pas de deuxième sélecteur « Secteur » redondant ici. */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         {query === undefined && (
           <label className="relative flex-1">
             <span className="sr-only">Rechercher un projet</span>
@@ -573,18 +574,22 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             options={(data?.publishers ?? []).map((p) => ({ value: p.ref, label: `${p.name} (${p.n})` }))}
           />
         </div>
-        {/* Trier (09/10/2026, demande de Kevin : « mêmes boutons de tri que les Appels d'offres ») : Pertinence
-            n'apparaît que si un profil existe (secteurs suivis), comme « Trier » d'Appels d'offres ; pas de
+        {/* Trier (09/10/2026, demande de Kevin : « même disposition et même design » que le menu Trier d'Appels
+            d'offres, FilterBar.tsx) : étiquette « Trier » + Dropdown variant="plain" aligné à droite, pas un bouton
+            encadré pleine largeur. Pertinence n'apparaît que si un profil existe (secteurs suivis) ; pas de
             « Plus récents » (aucune date de fraîcheur fiable pour un projet, voir le commentaire plus haut). */}
-        <div className="sm:w-56">
+        <div className="flex items-center gap-1 sm:ml-auto">
+          <span className="text-sm font-semibold text-ink-soft">Trier</span>
           <Dropdown
-            label="Trier"
+            label="Trier par"
             placeholder={prefSectors.length > 0 ? "Pertinence" : "Budget décroissant"}
-            clearLabel={prefSectors.length > 0 ? "Pertinence" : "Budget décroissant"}
+            variant="plain"
+            align="right"
             value={sort}
-            onChange={(v) => setSort(v as typeof sort)}
+            onChange={(v) => setSort((v || "auto") as typeof sort)}
             options={[
-              ...(prefSectors.length > 0 ? [{ value: "budget", label: "Budget décroissant" }] : []),
+              ...(prefSectors.length > 0 ? [{ value: "auto", label: "Pertinence" }] : []),
+              { value: "budget", label: "Budget décroissant" },
               { value: "deadline", label: "Fin proche" },
               { value: "popular", label: "Populaires" },
             ]}
