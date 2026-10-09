@@ -33,16 +33,16 @@ const PUBLISHERS: Record<string, string> = {
   "XM-DAC-41317": "Fonds vert pour le climat",
   "XI-BRIDGE-6385676864": "Fonds pour l'environnement mondial",
   // Ajoutés le 03/10/2026 (demande de Kevin) : Union européenne, USAID, Allemagne (BMZ, qui finance la GIZ) et AFD.
+  // USAID retirée le 09/10/2026 (demande de Kevin) : l'agence a été dissoute en 2025, ses prévisions IATI n'étaient
+  // plus fiables (ex. src US-GOV-1-72067422CA00003, date de dépôt « aujourd'hui » sans aucun AO réel correspondant).
   "XI-IATI-EC_INTPA": "Union européenne (DG INTPA)",
   "XI-IATI-EC_FPI": "Union européenne (FPI)",
-  "US-GOV-1": "USAID",
-  "US-GOV-11": "USAID",
   "DE-1": "Allemagne (BMZ / GIZ)",
   "FR-3": "Agence française de développement",
 };
 
 // Deux identifiants IATI d'un même organisme : un seul filtre dans la page.
-const REF_ALIAS: Record<string, string> = { "US-GOV-11": "US-GOV-1" };
+const REF_ALIAS: Record<string, string> = {};
 
 // Fiche Émetteur (buyers.id) de chaque bailleur, pour que la carte du projet affiche son logo/sa fiche quand elle
 // existe (08/10/2026, demande de Kevin : « ajoute ces entités dans AOM World »). 7 bailleurs avaient déjà une
@@ -75,8 +75,6 @@ const PUBLISHER_BUYER: Record<string, string> = {
   "XI-BRIDGE-6385676864": "buyer_fem-gef-fonds-pour-l-environnement-mondial",
   "XI-IATI-EC_INTPA": "buyer_union-europeenne",
   "XI-IATI-EC_FPI": "buyer_union-europeenne",
-  "US-GOV-1": "buyer_usaid",
-  "US-GOV-11": "buyer_usaid",
   "DE-1": "buyer_giz",
   "FR-3": "buyer_agence-francaise-de-developpement",
 };

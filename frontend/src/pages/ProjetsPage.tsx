@@ -24,12 +24,6 @@ import { buildProjectsSentence, cardTitle } from "../lib/greeting-cards";
 // Ce ne sont pas des appels d'offres : c'est ce qui se prépare et se finance, pour repérer les futurs marchés.
 const STATUS_LABEL: Record<string, string> = { planned: "À venir", implementation: "En cours", completed: "Terminé", other: "Statut inconnu" };
 
-// Bailleurs dissous depuis la collecte IATI (08/10/2026, demande de Kevin). USAID a été démantelée en 2025 (ses
-// fonctions restantes absorbées par le Département d'État américain) mais IATI continue de décrire ses projets
-// comme « en cours » : on garde les projets (certains ont pu être repris ailleurs) mais on arrête d'affirmer un
-// statut qu'on ne peut plus vérifier, plutôt que de les supprimer (décision de Kevin : les garder, pas les effacer).
-const DISSOLVED_PUBLISHERS = new Set(["US-GOV-1", "US-GOV-11"]);
-const DISSOLVED_TONE = "bg-[#fdf1dc] text-[#a35f00] dark:bg-amber-950 dark:text-amber-300";
 const EUR = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
 // Phase estimée d'après les dates de début et de fin (indicatif : un projet n'achète pas selon un calendrier fixe). Sert à repérer
@@ -326,7 +320,6 @@ function ProjectCard({ project }: { project: DevProject }) {
   const end = formatDate(project.end_at);
   const long = (shownDescription?.length ?? 0) > 220;
   const phase = projectPhase(project.start_at, project.end_at);
-  const dissolved = DISSOLVED_PUBLISHERS.has(project.publisher_ref);
   const stats = project.stats;
   const avatar = autoAvatar(project.publisher);
 
@@ -385,25 +378,17 @@ function ProjectCard({ project }: { project: DevProject }) {
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {project.sector && <Tag2 icon={Building2}>{project.sector}</Tag2>}
-          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${dissolved ? DISSOLVED_TONE : phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
-            {dissolved ? "Statut incertain" : phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
+            {phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
           </span>
         </div>
-
-        {dissolved && (
-          <p className="mt-2 text-sm text-ink-soft">
-            Le bailleur (USAID) a été dissous en 2025 : ce projet peut être arrêté ou repris par une autre entité, l'information n'est plus à jour.
-          </p>
-        )}
 
         {phase ? (
           <>
             <Timeline start={project.start_at} end={project.end_at} phase={phase} />
-            {!dissolved && (
-              <p className="mt-1 text-sm text-ink-soft">
-                {phase.hint} <span className="text-xs">(estimation d'après les dates)</span>
-              </p>
-            )}
+            <p className="mt-1 text-sm text-ink-soft">
+              {phase.hint} <span className="text-xs">(estimation d'après les dates)</span>
+            </p>
           </>
         ) : (
           (start || end) && <p className="mt-3 text-sm text-ink-soft">Période : <span className="font-semibold text-ink">{start ?? "?"} → {end ?? "?"}</span></p>
