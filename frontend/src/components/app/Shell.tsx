@@ -129,7 +129,7 @@ export default function Shell({
               )}
             </label>
           )}
-          {!search && <div />}
+          {!search && <div className="hidden sm:block" />}
 
           <div className="flex items-center justify-end gap-2">
             {search && (
