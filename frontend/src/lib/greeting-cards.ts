@@ -415,3 +415,55 @@ export function radarVariants(input: Pick<RadarSentenceInput, "total" | "hour">)
 export function buildRadarSentence(input: RadarSentenceInput): string {
   return pick(radarVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
+
+// ─── Admin : Utilisateurs (10/10/2026, demande de Kevin : « applique cette architecture » aux onglets admin,
+// en commençant par celui-là) ──────────────────────────────────────────────────────────────────────────────
+
+const CALM_USERS: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un coup d'œil sur les comptes ?", "Commence la journée en voyant qui s'est inscrit."],
+  matinee: ["Bon moment pour voir où en sont les comptes.", "Prends quelques minutes pour parcourir les utilisateurs."],
+  midi: ["Une pause, et un tour des comptes ?", "Profite de ta pause pour voir qui s'est abonné."],
+  "fin-apres-midi": ["Avant de finir la journée, un œil sur les comptes ?", "Un dernier tour des utilisateurs avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour relire les comptes.", "Un dernier coup d'œil aux utilisateurs avant de te reposer ?"],
+};
+
+export interface AdminUsersSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number;
+  payants: number; // plan Pro ou Entreprise
+  nonVerifies: number; // email_verified = 0
+  date?: Date;
+}
+
+export function adminUsersVariants(input: Pick<AdminUsersSentenceInput, "total" | "payants" | "nonVerifies" | "hour">): string[] {
+  const { total, payants, nonVerifies, hour } = input;
+  const totalNb = `${total} ${plural(total, "utilisateur", "utilisateurs")}`;
+  const payantsNb = payants === 1 ? "un compte payant" : `${payants} comptes payants`;
+  const nonVerifiesNb = nonVerifies === 1 ? "un compte" : `${nonVerifies} comptes`;
+
+  if (total === 0) {
+    return ["Aucun utilisateur pour l'instant."];
+  }
+
+  if (payants > 0) {
+    return [
+      `${cap(totalNb)} au total, dont ${payantsNb}.`,
+      `${cap(payantsNb)} sur ${totalNb} en tout.`,
+      `${cap(totalNb)} inscrits, ${payantsNb} parmi eux.`,
+    ];
+  }
+
+  if (nonVerifies > 0) {
+    return [
+      `${cap(totalNb)} au total, dont ${nonVerifiesNb} sans email vérifié.`,
+      `${cap(totalNb)} inscrits ; ${nonVerifiesNb} n'${plural(nonVerifies, "a", "ont")} pas encore confirmé son email.`,
+    ];
+  }
+
+  return [`${cap(totalNb)} au total sur AOMakity.`, ...CALM_USERS[daySlot(hour)]];
+}
+
+export function buildAdminUsersSentence(input: AdminUsersSentenceInput): string {
+  return pick(adminUsersVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}

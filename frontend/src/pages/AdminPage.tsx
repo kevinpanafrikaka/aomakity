@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
-import { AlertTriangle, Flag, Globe2, HeartPulse } from "lucide-react";
+import { AlertTriangle, Banknote, Flag, Globe2, HeartPulse, MailWarning, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
+import { HERO_SECTION, HeroTiles, type HeroTile } from "../components/app/HeroParts";
+import { cardTitle, buildAdminUsersSentence } from "../lib/greeting-cards";
 import {
   fetchAdminBuyers,
   fetchAdminFirms,
@@ -353,9 +355,14 @@ function SourcesSection() {
   );
 }
 
-function UtilisateursSection() {
+// Carte d'en-tête (10/10/2026, demande de Kevin : « applique cette architecture » aux onglets admin, en
+// commençant par Utilisateurs) — même principe que les cartes « Appels d'offres », « AOM Awards »... : salutation
+// + phrase écrites d'avance (lib/greeting-cards.ts), tuiles qui sont de vrais filtres (pas une simple
+// information), appliqués côté client puisque la liste entière (200 au plus) est déjà en mémoire.
+function UtilisateursSection({ firstName }: { firstName: string | null }) {
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | "paying" | "unverified">("all");
 
   useEffect(() => {
     fetchAdminUsers()
@@ -363,16 +370,51 @@ function UtilisateursSection() {
       .catch(() => setError("Impossible de charger les utilisateurs."));
   }, []);
 
+  const payants = users?.filter((u) => u.plan !== "free").length ?? 0;
+  const nonVerifies = users?.filter((u) => u.email_verified === 0).length ?? 0;
+
+  const filtered = useMemo(() => {
+    if (!users) return [];
+    if (filter === "paying") return users.filter((u) => u.plan !== "free");
+    if (filter === "unverified") return users.filter((u) => u.email_verified === 0);
+    return users;
+  }, [users, filter]);
+
+  const hour = new Date().getHours();
+  const title = cardTitle(firstName, hour);
+  const sentence = users ? buildAdminUsersSentence({ firstName, hour, total: users.length, payants, nonVerifies }) : "";
+
+  const tiles: HeroTile[] = [
+    { key: "all", icon: UsersIcon, value: users?.length, label: "tous", short: "tous", active: filter === "all", urgent: false, onClick: () => setFilter("all") },
+    { key: "paying", icon: Banknote, value: payants, label: "payants", short: "payants", active: filter === "paying", urgent: false, onClick: () => setFilter("paying") },
+    { key: "unverified", icon: MailWarning, value: nonVerifies, label: "non vérifiés", short: "non vérif.", active: filter === "unverified", urgent: nonVerifies > 0, onClick: () => setFilter("unverified") },
+  ];
+
   return (
     <div className="space-y-5">
-      <SectionTitle>Utilisateurs{users ? ` (${users.length})` : ""}</SectionTitle>
+      <div className={HERO_SECTION}>
+        <div className="px-4 pb-3 pt-4 sm:px-5">
+          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+            <UsersIcon className="h-4 w-4 text-lime" aria-hidden="true" /> Utilisateurs
+          </p>
+          <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
+          {users && (
+            <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
+              {sentence}
+            </p>
+          )}
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <HeroTiles tiles={tiles} />
+        </div>
+      </div>
       {error && <ErrorBox message={error} />}
       {!users && !error && <Loading />}
       {users && (
         <DataTable
-          rows={users}
+          rows={filtered}
           rowKey={(r) => r.id}
-          empty="Aucun utilisateur."
+          empty="Aucun utilisateur ne correspond à ce filtre."
           columns={[
             { key: "name", label: "Nom", render: (r) => [r.first_name, r.last_name].filter(Boolean).join(" ") || "—" },
             { key: "email", label: "Email", render: (r) => r.email },
@@ -569,7 +611,7 @@ export default function AdminPage() {
         <Route path="fiches" element={<FichesSection />} />
         <Route path="signalements" element={<SignalementsSection />} />
         <Route path="sources" element={<SourcesSection />} />
-        <Route path="utilisateurs" element={<UtilisateursSection />} />
+        <Route path="utilisateurs" element={<UtilisateursSection firstName={me.firstName} />} />
         <Route path="abonnements" element={<AbonnementsSection />} />
         <Route path="cout-ia" element={<CoutIaSection />} />
         <Route path="status" element={<StatusSection />} />
