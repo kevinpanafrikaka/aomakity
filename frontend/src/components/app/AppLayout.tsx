@@ -121,36 +121,39 @@ export default function AppLayout({
             déjà visible en entier sur ordinateur et déjà pourvue de labels texte (ci-dessous, "Raccourcis") : le
             même lien était cliquable à deux endroits de l'écran pour rien, en icônes seules (donc à deviner) là où
             la colonne de gauche écrit le nom. Sur ordinateur, la barre du haut ne porte plus que la marque, la
-            recherche (élargie en conséquence, elle était plafonnée à 320px alors que c'est une fonction centrale)
-            et les icônes de compte — la navigation vit entièrement dans la colonne de gauche. */}
-        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
-              AOMakity<span className="text-lime">.</span>
-            </span>
-            <label className="relative hidden flex-1 sm:block sm:max-w-sm lg:max-w-xl">
-              <span className="sr-only">Rechercher un appel d'offres</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
-              <input
-                ref={inputRef}
-                type="search"
-                value={search}
-                onChange={(event) => onSearch(event.target.value)}
-                placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher"}
-                className="h-10 w-full rounded-full bg-surface pl-9 pr-9 text-[15px] text-ink placeholder:text-ink-soft focus:outline-2 focus:outline-lime"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => onSearch("")}
-                  aria-label="Effacer la recherche"
-                  className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:text-ink"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              )}
-            </label>
-          </div>
+            recherche et les icônes de compte — la navigation vit entièrement dans la colonne de gauche.
+            La recherche a sa propre colonne (1fr, 10/10/2026, demande de Kevin : « rapproche le bouton Rechercher
+            de l'icône de notification ») au lieu de n'être qu'un enfant flex plafonné en largeur à côté du logo :
+            avant, une fois sa largeur maximale atteinte, l'espace restant jusqu'aux icônes de droite n'était occupé
+            par rien, d'où l'écart visible. Sur mobile, la colonne du milieu ne compte pas (le label reste `hidden`,
+            retiré de la grille) : seules les 2 colonnes logo/icônes du petit écran s'appliquent, comme avant. */}
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-4">
+          <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            AOMakity<span className="text-lime">.</span>
+          </span>
+
+          <label className="relative hidden min-w-0 sm:block">
+            <span className="sr-only">Rechercher un appel d'offres</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+            <input
+              ref={inputRef}
+              type="search"
+              value={search}
+              onChange={(event) => onSearch(event.target.value)}
+              placeholder={section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher"}
+              className="h-10 w-full rounded-full border border-line bg-surface pl-10 pr-9 text-[15px] text-ink shadow-sm transition-colors placeholder:text-ink-soft hover:border-ink-soft/40 focus:border-lime focus:outline-2 focus:outline-lime"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => onSearch("")}
+                aria-label="Effacer la recherche"
+                className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </label>
 
           <div className="flex items-center justify-end gap-2">
             <button
