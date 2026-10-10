@@ -159,6 +159,9 @@ export interface MyProfile {
   freeDescription: string;
   whatsappNumber: string;
   referralSource: string;
+  // Version admin (10/10/2026) : juste pour afficher ou non le bouton « Passer en mode admin » — la vraie
+  // vérification se refait côté serveur sur chaque route /api/admin/* (voir admin-guard.ts côté api-gateway).
+  isAdmin: boolean;
 }
 
 // Adresse publique d'une image envoyée (bucket makony-media, servie par le worker user via l'api-gateway).
@@ -194,6 +197,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarKey?: string | null;
     companyLogoKey?: string | null;
     companyName?: string | null;
+    isAdmin?: boolean;
     error?: { message: string };
   };
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -220,6 +224,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     freeDescription: data.user.free_description ?? "",
     whatsappNumber: data.user.whatsapp_number ?? "",
     referralSource: data.user.referral_source ?? "",
+    isAdmin: data.isAdmin === true,
   };
 }
 
@@ -1253,4 +1258,35 @@ export async function fetchProjects(params: {
   const response = await fetch(`${API_URL}/api/tenders/projects?${search.toString()}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   return (await response.json()) as ProjectsResult;
+}
+
+// Version admin (10/10/2026) : lecture seule en V1 — fiches à valider, signalements, sources, santé des workers.
+// Les 3 routes /api/admin/health|stats sont celles qui existaient déjà (protégées par le même garde côté serveur,
+// voir admin-guard.ts), seule /api/admin/overview est nouvelle.
+export interface AdminOverview {
+  reports: { companies: number; buyers: number };
+  firms: { total: number; needsReview: number; draft: number };
+  buyers: { total: number; draft: number };
+  sources: { total: number; active: number };
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverview> {
+  const response = await fetch(`${API_URL}/api/admin/overview`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminOverview & { ok: boolean };
+  return data;
+}
+
+export interface AdminWorkerHealth {
+  worker_name: string;
+  status: string;
+  latency_ms: number | null;
+  checked_at: string;
+}
+
+export async function fetchAdminHealth(): Promise<AdminWorkerHealth[]> {
+  const response = await fetch(`${API_URL}/api/admin/health`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; health: AdminWorkerHealth[] };
+  return data.health;
 }

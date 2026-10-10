@@ -5,6 +5,7 @@ import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
 import ProfilPage from "./pages/ProfilPage";
 import AppPage from "./pages/AppPage";
+import AdminPage from "./pages/AdminPage";
 import AbonnementPage from "./pages/AbonnementPage";
 import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
@@ -36,6 +37,7 @@ function App() {
         <Route path="/inscription" element={<InscriptionPage />} />
         <Route path="/profil" element={<ProfilPage />} />
         <Route path="/app/*" element={<AppPage />} />
+        <Route path="/admin/*" element={<AdminPage />} />
         <Route path="/sources" element={<InApp to="/app/sources"><SourcesListPage /></InApp>} />
         <Route path="/sources/:slug" element={<InApp to="/app/sources"><SourceDetailPage /></InApp>} />
         <Route path="/resultats" element={<InApp to="/app/resultats"><ResultatsPage /></InApp>} />
