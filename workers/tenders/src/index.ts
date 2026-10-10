@@ -15,6 +15,7 @@ import { recordPlannedEvent, togglePlannedSave } from "./planned-stats";
 import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
+import { getAdminOverview } from "./admin";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -24,6 +25,12 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const segments = url.pathname.split("/").filter(Boolean); // ["tenders", ...]
+
+    // Protégée en amont par api-gateway (requireAdmin, voir router.ts/admin-guard.ts) — aucune vérification
+    // supplémentaire ici, comme les autres routes /admin/* déjà en place côté collector/monitoring.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "overview") {
+      return getAdminOverview(env);
+    }
 
     if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {
       return listTenders(env, url, await authenticate(request, env));

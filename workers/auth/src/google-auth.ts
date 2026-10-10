@@ -84,10 +84,10 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
   }
 
   let user = await env.DB.prepare(
-    `SELECT id, company_id, email, email_verified, plan FROM users WHERE google_sub = ?`
+    `SELECT id, company_id, email, email_verified, plan, is_admin FROM users WHERE google_sub = ?`
   )
     .bind(googleSub)
-    .first<Pick<UserRow, "id" | "company_id" | "email" | "email_verified" | "plan">>();
+    .first<Pick<UserRow, "id" | "company_id" | "email" | "email_verified" | "plan" | "is_admin">>();
 
   let isNewUser = false;
   const names = splitName(payload, name);
@@ -97,10 +97,10 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
     // email est lié automatiquement (Google garantit l'email vérifié), décision du
     // 26/09/2026 avec Kevin. Sinon, création d'un nouveau compte.
     const existingByEmail = await env.DB.prepare(
-      `SELECT id, company_id, email, email_verified, plan FROM users WHERE email = ?`
+      `SELECT id, company_id, email, email_verified, plan, is_admin FROM users WHERE email = ?`
     )
       .bind(email)
-      .first<Pick<UserRow, "id" | "company_id" | "email" | "email_verified" | "plan">>();
+      .first<Pick<UserRow, "id" | "company_id" | "email" | "email_verified" | "plan" | "is_admin">>();
 
     if (existingByEmail) {
       await env.DB.prepare(`UPDATE users SET google_sub = ?, email_verified = 1 WHERE id = ?`)
@@ -122,7 +122,7 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
         ).bind(userId, companyId, email, passwordHash, googleSub, name ?? null, names.first, names.last),
       ]);
 
-      user = { id: userId, company_id: companyId, email, email_verified: 1, plan: "free" };
+      user = { id: userId, company_id: companyId, email, email_verified: 1, plan: "free", is_admin: 0 };
     }
   }
 
@@ -134,7 +134,7 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
     .run();
   await importGooglePicture(env, user.id, typeof payload.picture === "string" ? payload.picture : undefined);
 
-  const accessToken = await signAccessToken(env, { sub: user.id, companyId: user.company_id, plan: user.plan });
+  const accessToken = await signAccessToken(env, { sub: user.id, companyId: user.company_id, plan: user.plan, isAdmin: user.is_admin === 1 });
   const refreshToken = generateOpaqueToken();
   const refreshTokenHash = await hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000).toISOString();

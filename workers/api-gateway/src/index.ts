@@ -15,7 +15,7 @@ export default {
       return withCors(Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 }), request, env);
     }
 
-    if (match.requireAdmin && !isAdminAuthorized(request, env)) {
+    if (match.requireAdmin && !(await isAdminAuthorized(request, env))) {
       return withCors(Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 }), request, env);
     }
 

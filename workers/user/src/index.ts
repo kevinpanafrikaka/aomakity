@@ -89,6 +89,13 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/inbox/read-all") return markAllRead(env, auth);
 
+    // Appelé par api-gateway via Service Binding (pas par le navigateur) pour vérifier qui est admin, en relayant
+    // le cookie de session tel quel — remplace le secret partagé unique (10/10/2026, voir admin-guard.ts côté
+    // api-gateway). Après `authenticate(request, env)` ci-dessus, donc déjà protégé par une session valide.
+    if (request.method === "GET" && url.pathname === "/internal/admin-check") {
+      return Response.json({ ok: true, isAdmin: auth.isAdmin });
+    }
+
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, auth);
     if (request.method === "PUT" && url.pathname === "/users/me") {
       const parsed = await parseJsonBody<UpdateProfileRequest>(request);

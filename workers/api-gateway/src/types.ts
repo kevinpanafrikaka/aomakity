@@ -6,6 +6,5 @@ export interface Env {
   MONITORING: Fetcher;
   NOTIFICATION: Fetcher; // désabonnement depuis un email (route publique protégée par un jeton signé)
   COLLECTOR: Fetcher;
-  ADMIN_SECRET: string;
   ALLOWED_ORIGINS: string;
 }

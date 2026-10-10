@@ -58,7 +58,7 @@ export async function register(env: Env, body: RegisterRequest): Promise<Respons
     env.DB.prepare(`DELETE FROM pending_signups WHERE email = ?`).bind(email),
   ]);
 
-  const accessToken = await signAccessToken(env, { sub: userId, companyId, plan: "free" });
+  const accessToken = await signAccessToken(env, { sub: userId, companyId, plan: "free", isAdmin: false });
   const refreshToken = generateOpaqueToken();
   const refreshTokenHash = await hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000).toISOString();

@@ -30,6 +30,10 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
       regions: regions.results.map((r) => r.region),
       marketTypes: marketTypes.results.map((r) => r.market_type),
     },
+    // Version admin (10/10/2026) : vient directement du jeton déjà décodé (auth.isAdmin), pas d'une nouvelle
+    // requête — sert uniquement à afficher ou non le bouton « Passer en mode admin » côté frontend ; la vraie
+    // vérification se refait côté serveur sur chaque route /api/admin/* (voir api-gateway/src/admin-guard.ts).
+    isAdmin: auth.isAdmin,
   });
 }
 

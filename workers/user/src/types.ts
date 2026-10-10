@@ -16,6 +16,7 @@ export interface AuthedUser {
   userId: string;
   companyId: string;
   plan: "free" | "pro" | "entreprise";
+  isAdmin: boolean;
 }
 
 export interface UserProfileRow {

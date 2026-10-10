@@ -31,4 +31,5 @@ export interface UserRow {
   verification_code_expires_at: string | null;
   verification_code_attempts: number;
   plan: "free" | "pro" | "entreprise";
+  is_admin: number;
 }

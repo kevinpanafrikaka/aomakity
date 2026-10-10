@@ -11,6 +11,7 @@ interface SessionRow {
   user_id: string;
   company_id: string;
   plan: "free" | "pro" | "entreprise";
+  is_admin: number;
 }
 
 export async function refresh(env: Env, request: Request): Promise<Response> {
@@ -19,7 +20,7 @@ export async function refresh(env: Env, request: Request): Promise<Response> {
 
   const refreshTokenHash = await hashToken(refreshToken);
   const session = await env.DB.prepare(
-    `SELECT s.id as session_id, s.user_id, u.company_id, u.plan
+    `SELECT s.id as session_id, s.user_id, u.company_id, u.plan, u.is_admin
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.refresh_token_hash = ? AND s.expires_at > datetime('now')`
   )
@@ -43,7 +44,12 @@ export async function refresh(env: Env, request: Request): Promise<Response> {
     ),
   ]);
 
-  const accessToken = await signAccessToken(env, { sub: session.user_id, companyId: session.company_id, plan: session.plan });
+  const accessToken = await signAccessToken(env, {
+    sub: session.user_id,
+    companyId: session.company_id,
+    plan: session.plan,
+    isAdmin: session.is_admin === 1,
+  });
 
   const response = Response.json({ ok: true });
   response.headers.append("Set-Cookie", buildSetCookie(ACCESS_TOKEN_COOKIE, accessToken, ACCESS_TOKEN_TTL_SECONDS));

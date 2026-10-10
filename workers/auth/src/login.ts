@@ -9,7 +9,7 @@ const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
 
 export async function login(env: Env, body: LoginRequest): Promise<Response> {
   const user = await env.DB.prepare(
-    `SELECT id, company_id, email, password_hash, email_verified, plan FROM users WHERE email = ?`
+    `SELECT id, company_id, email, password_hash, email_verified, plan, is_admin FROM users WHERE email = ?`
   )
     .bind(body.email)
     .first<UserRow>();
@@ -22,7 +22,7 @@ export async function login(env: Env, body: LoginRequest): Promise<Response> {
   if (!user) return invalidCredentials();
   if (!(await verifyPassword(body.password, user.password_hash))) return invalidCredentials();
 
-  const accessToken = await signAccessToken(env, { sub: user.id, companyId: user.company_id, plan: user.plan });
+  const accessToken = await signAccessToken(env, { sub: user.id, companyId: user.company_id, plan: user.plan, isAdmin: user.is_admin === 1 });
   const refreshToken = generateOpaqueToken();
   const refreshTokenHash = await hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_SECONDS * 1000).toISOString();
