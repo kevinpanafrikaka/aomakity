@@ -30,7 +30,6 @@ export default function Shell({
   notifications,
   mobileQuickAction,
   modeSwitch,
-  badge,
   onLogout,
   onContainerClick,
   right,
@@ -43,7 +42,6 @@ export default function Shell({
   notifications?: { badge: number; active: boolean; onClick: () => void };
   mobileQuickAction?: { Icon: NavItem["Icon"]; label: string; active: boolean; onClick: () => void }; // bouton rapide entre la recherche et la cloche, mobile/tablette seulement
   modeSwitch?: { label: string; href: string }; // entrée de menu type « Passer en mode admin » / « Revenir à mon espace »
-  badge?: string; // pastille à côté du logo (ex. « Admin ») — seul repère visuel distinguant les deux espaces
   onLogout: () => void;
   onContainerClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
   right?: ReactNode;
@@ -103,11 +101,8 @@ export default function Shell({
     <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={onContainerClick}>
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-4">
-          <span className="flex select-none items-center gap-2">
-            <span className="font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
-              AOMakity<span className="text-lime">.</span>
-            </span>
-            {badge && <span className="rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime-deep">{badge}</span>}
+          <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            AOMakity<span className="text-lime">.</span>
           </span>
 
           {search && (

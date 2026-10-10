@@ -13,7 +13,6 @@ export default function AdminLayout({ me, onLogout, children }: { me: MyProfile;
     <Shell
       me={me}
       navGroups={navGroups}
-      badge="Admin"
       modeSwitch={{ label: "Revenir à mon espace", href: "/app" }}
       onLogout={onLogout}
     >
