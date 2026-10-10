@@ -116,12 +116,19 @@ export default function AppLayout({
   return (
     <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={keepInApp}>
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
-        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        {/* Les 6 icônes de navigation qu'il y avait ici au centre (09/10/2026 → 10/10/2026, retirées à la demande
+            de Kevin, « améliore la disposition de la navbar ») faisaient double emploi avec la colonne de gauche,
+            déjà visible en entier sur ordinateur et déjà pourvue de labels texte (ci-dessous, "Raccourcis") : le
+            même lien était cliquable à deux endroits de l'écran pour rien, en icônes seules (donc à deviner) là où
+            la colonne de gauche écrit le nom. Sur ordinateur, la barre du haut ne porte plus que la marque, la
+            recherche (élargie en conséquence, elle était plafonnée à 320px alors que c'est une fonction centrale)
+            et les icônes de compte — la navigation vit entièrement dans la colonne de gauche. */}
+        <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:px-4">
           <div className="flex min-w-0 items-center gap-3">
             <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
               AOMakity<span className="text-lime">.</span>
             </span>
-            <label className="relative hidden flex-1 sm:block sm:max-w-xs">
+            <label className="relative hidden flex-1 sm:block sm:max-w-sm lg:max-w-xl">
               <span className="sr-only">Rechercher un appel d'offres</span>
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
@@ -144,30 +151,6 @@ export default function AppLayout({
               )}
             </label>
           </div>
-
-          <nav aria-label="Sections" className="hidden h-full items-stretch lg:flex">
-            {[
-              { label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-              { label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
-              { label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-              { label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-              { label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-              { label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
-            ].map(({ label, Icon, active, onClick }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={onClick}
-                title={label}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex w-20 cursor-pointer items-center justify-center hover:bg-surface xl:w-24 ${active ? "text-lime" : "text-ink-soft"}`}
-              >
-                <Icon className="h-7 w-7" aria-hidden="true" />
-                {active && <span className="absolute inset-x-2 bottom-0 h-[3px] rounded-t bg-lime" />}
-              </button>
-            ))}
-          </nav>
 
           <div className="flex items-center justify-end gap-2">
             <button
