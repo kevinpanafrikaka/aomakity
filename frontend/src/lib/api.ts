@@ -1290,3 +1290,134 @@ export async function fetchAdminHealth(): Promise<AdminWorkerHealth[]> {
   const data = (await response.json()) as { ok: boolean; health: AdminWorkerHealth[] };
   return data.health;
 }
+
+export interface AdminSource {
+  id: string;
+  name: string;
+  url: string;
+  type: string;
+  active: number;
+  last_success_at: string | null;
+  last_error_at: string | null;
+  created_at: string;
+}
+
+export async function fetchAdminSources(): Promise<AdminSource[]> {
+  const response = await fetch(`${API_URL}/api/admin/sources`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; data: AdminSource[] };
+  return data.data;
+}
+
+export async function toggleAdminSource(id: string): Promise<{ id: string; active: number }> {
+  const response = await fetch(`${API_URL}/api/admin/sources/${encodeURIComponent(id)}`, { method: "PUT", credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; data: { id: string; active: number } };
+  return data.data;
+}
+
+export interface AdminFirm {
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  needs_review: number;
+  profile_public: number;
+  verified: number;
+  created_at: string;
+}
+
+export async function fetchAdminFirms(): Promise<AdminFirm[]> {
+  const response = await fetch(`${API_URL}/api/admin/firms`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; firms: AdminFirm[] };
+  return data.firms;
+}
+
+export interface AdminBuyer {
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  profile_public: number;
+  verified: number;
+  created_at: string;
+}
+
+export async function fetchAdminBuyers(): Promise<AdminBuyer[]> {
+  const response = await fetch(`${API_URL}/api/admin/buyers`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; buyers: AdminBuyer[] };
+  return data.buyers;
+}
+
+export interface AdminReports {
+  companies: { id: number; company_id: string; message: string; user_id: string | null; created_at: string; firm_name: string | null }[];
+  buyers: { id: number; buyer_id: string; message: string; user_id: string | null; created_at: string; buyer_name: string | null }[];
+}
+
+export async function fetchAdminReports(): Promise<AdminReports> {
+  const response = await fetch(`${API_URL}/api/admin/reports`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminReports & { ok: boolean };
+  return data;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  plan: Plan;
+  is_admin: number;
+  email_verified: number;
+  first_name: string | null;
+  last_name: string | null;
+  created_at: string;
+}
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  const response = await fetch(`${API_URL}/api/admin/users`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; users: AdminUser[] };
+  return data.users;
+}
+
+export interface AdminSubscriptions {
+  subscriptions: { user_id: string; plan: string; status: string; current_period_end: string; cancelled_at: string | null }[];
+  transactions: { id: string; user_id: string; plan: string; period: string; amount: number; currency: string; status: string; created_at: string }[];
+}
+
+export async function fetchAdminSubscriptions(): Promise<AdminSubscriptions> {
+  const response = await fetch(`${API_URL}/api/admin/subscriptions`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminSubscriptions & { ok: boolean };
+  return data;
+}
+
+export interface AdminUsageRow {
+  model: string;
+  caller: string;
+  calls: number;
+  cachedCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export async function fetchAdminUsage(): Promise<AdminUsageRow[]> {
+  const response = await fetch(`${API_URL}/api/admin/usage`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; usage: AdminUsageRow[] };
+  return data.usage;
+}
+
+export interface AdminWorkerStats {
+  worker_name: string;
+  event_count: number;
+  last_event_at: string;
+}
+
+export async function fetchAdminStats(): Promise<AdminWorkerStats[]> {
+  const response = await fetch(`${API_URL}/api/admin/stats`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; stats: AdminWorkerStats[] };
+  return data.stats;
+}

@@ -1,22 +1,98 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
 import { AlertTriangle, Flag, Globe2, HeartPulse } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
 import {
+  fetchAdminBuyers,
+  fetchAdminFirms,
   fetchAdminHealth,
   fetchAdminOverview,
+  fetchAdminReports,
+  fetchAdminSources,
+  fetchAdminStats,
+  fetchAdminSubscriptions,
+  fetchAdminUsage,
+  fetchAdminUsers,
   fetchMyProfile,
   logoutUser,
+  toggleAdminSource,
+  type AdminBuyer,
+  type AdminFirm,
   type AdminOverview,
+  type AdminReports,
+  type AdminSource,
+  type AdminSubscriptions,
+  type AdminUsageRow,
+  type AdminUser,
   type AdminWorkerHealth,
+  type AdminWorkerStats,
   type MyProfile,
 } from "../lib/api";
 
-// Vue d'ensemble de la version admin (10/10/2026, demande de Kevin : « on a pas encore construit la version
-// admin »). V1 volontairement en lecture seule : des chiffres qui s'accumulaient sans nulle part où les voir
-// (fiches à valider, signalements, sources, santé des workers) autrement qu'une requête SQL directe. Pas encore
-// d'actions (valider une fiche, ignorer un signalement) — à ajouter bloc par bloc une fois chacun discuté avec
-// Kevin, pour ne pas construire des boutons pour des cas qui ne servent jamais.
+// Version admin (10/10/2026, demande de Kevin : « on a pas encore construit la version admin »). V1
+// volontairement en lecture seule, sauf la case Sources (le bouton Actif/Inactif réutilise une action déjà en
+// place côté serveur depuis avant cette session — voir collector/handlers/toggleSource.ts) : des listes qu'on
+// n'avait nulle part ailleurs qu'une requête SQL directe, maintenant une page chacune.
+
+const fmt = (iso: string | null) => (iso ? new Date(iso.replace(" ", "T") + "Z").toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "—");
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h1 className="font-head text-2xl font-bold text-ink">{children}</h1>;
+}
+
+function Loading() {
+  return <div className="rounded-xl border border-line bg-white p-4 text-sm text-ink-soft">Chargement…</div>;
+}
+
+function ErrorBox({ message }: { message: string }) {
+  return <div className="rounded-xl border border-line bg-white p-4 text-sm text-ink-soft">{message}</div>;
+}
+
+function Badge({ children, tone = "default" }: { children: React.ReactNode; tone?: "default" | "urgent" | "ok" }) {
+  const cls = tone === "urgent" ? "bg-amber-100 text-amber-700" : tone === "ok" ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft";
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${cls}`}>{children}</span>;
+}
+
+function DataTable<T>({
+  columns,
+  rows,
+  rowKey,
+  empty,
+}: {
+  columns: { key: string; label: string; render: (row: T) => React.ReactNode }[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  empty: string;
+}) {
+  if (rows.length === 0) return <ErrorBox message={empty} />;
+  return (
+    <div className="overflow-x-auto rounded-xl border border-line bg-white">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-line text-left text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            {columns.map((c) => (
+              <th key={c.key} className="whitespace-nowrap px-3 py-2">
+                {c.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {rows.map((row) => (
+            <tr key={rowKey(row)}>
+              {columns.map((c) => (
+                <td key={c.key} className="whitespace-nowrap px-3 py-2 text-ink">
+                  {c.render(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function Tile({ label, value, sub, Icon, tone }: { label: string; value: number; sub?: string; Icon: React.ComponentType<{ className?: string }>; tone?: "urgent" }) {
   return (
     <div className="rounded-xl border border-line bg-white p-4">
@@ -30,19 +106,443 @@ function Tile({ label, value, sub, Icon, tone }: { label: string; value: number;
   );
 }
 
-export default function AdminPage() {
-  const navigate = useNavigate();
-  const [me, setMe] = useState<MyProfile | null>(null);
+function OverviewSection() {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [health, setHealth] = useState<AdminWorkerHealth[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetchAdminOverview(), fetchAdminHealth()])
+      .then(([o, h]) => {
+        setOverview(o);
+        setHealth(h);
+      })
+      .catch(() => setError("Impossible de charger la vue d'ensemble."));
+  }, []);
+
+  const down = health?.filter((w) => w.status !== "up") ?? [];
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Vue d'ensemble</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!overview && !error && <Loading />}
+      {overview && (
+        <>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Fiches à valider</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Tile label="Entreprises à revoir" value={overview.firms.needsReview} Icon={Flag} tone="urgent" />
+              <Tile label="Entreprises en brouillon" value={overview.firms.draft} sub={`sur ${overview.firms.total} fiches`} Icon={Flag} />
+              <Tile label="Émetteurs en brouillon" value={overview.buyers.draft} sub={`sur ${overview.buyers.total} fiches`} Icon={Flag} />
+            </div>
+          </section>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Signalements</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Tile label="Sur des entreprises" value={overview.reports.companies} Icon={AlertTriangle} tone="urgent" />
+              <Tile label="Sur des émetteurs" value={overview.reports.buyers} Icon={AlertTriangle} tone="urgent" />
+            </div>
+          </section>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Sources</h2>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <Tile label="Actives" value={overview.sources.active} sub={`sur ${overview.sources.total} sources`} Icon={Globe2} />
+            </div>
+          </section>
+        </>
+      )}
+      <section>
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Status</h2>
+        {health && (
+          <div className="overflow-hidden rounded-xl border border-line bg-white">
+            {down.length === 0 ? (
+              <div className="flex items-center gap-2 p-4 text-sm text-ink">
+                <HeartPulse className="h-4 w-4 text-lime" aria-hidden="true" /> Tous les workers surveillés répondent.
+              </div>
+            ) : (
+              <ul className="divide-y divide-line">
+                {down.map((w) => (
+                  <li key={w.worker_name} className="flex items-center justify-between p-3 text-sm">
+                    <span className="font-semibold text-ink">{w.worker_name}</span>
+                    <span className="text-amber-600">en panne · vérifié {fmt(w.checked_at)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function FichesSection() {
+  const [firms, setFirms] = useState<AdminFirm[] | null>(null);
+  const [buyers, setBuyers] = useState<AdminBuyer[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetchAdminFirms(), fetchAdminBuyers()])
+      .then(([f, b]) => {
+        setFirms(f);
+        setBuyers(b);
+      })
+      .catch(() => setError("Impossible de charger les fiches."));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Fiches à valider</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      <section>
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Entreprises</h2>
+        {!firms ? (
+          <Loading />
+        ) : (
+          <DataTable
+            rows={firms}
+            rowKey={(r) => r.id}
+            empty="Aucune fiche entreprise à revoir."
+            columns={[
+              { key: "name", label: "Nom", render: (r) => <span className="font-semibold">{r.name}</span> },
+              { key: "kind", label: "Type", render: (r) => r.kind },
+              {
+                key: "state",
+                label: "État",
+                render: (r) => (
+                  <span className="flex gap-1">
+                    {r.needs_review === 1 && <Badge tone="urgent">À revoir</Badge>}
+                    {r.profile_public === 0 && <Badge>Brouillon</Badge>}
+                    {r.verified === 1 && <Badge tone="ok">Vérifiée</Badge>}
+                  </span>
+                ),
+              },
+              { key: "created_at", label: "Créée", render: (r) => fmt(r.created_at) },
+            ]}
+          />
+        )}
+      </section>
+      <section>
+        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Émetteurs</h2>
+        {!buyers ? (
+          <Loading />
+        ) : (
+          <DataTable
+            rows={buyers}
+            rowKey={(r) => r.id}
+            empty="Aucune fiche émetteur en brouillon."
+            columns={[
+              { key: "name", label: "Nom", render: (r) => <span className="font-semibold">{r.name}</span> },
+              { key: "kind", label: "Type", render: (r) => r.kind },
+              { key: "verified", label: "Vérifiée", render: (r) => (r.verified === 1 ? <Badge tone="ok">Oui</Badge> : <Badge>Non</Badge>) },
+              { key: "created_at", label: "Créée", render: (r) => fmt(r.created_at) },
+            ]}
+          />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function SignalementsSection() {
+  const [reports, setReports] = useState<AdminReports | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchAdminReports()
+      .then(setReports)
+      .catch(() => setError("Impossible de charger les signalements."));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Signalements</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!reports && !error && <Loading />}
+      {reports && (
+        <>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Sur des entreprises</h2>
+            <DataTable
+              rows={reports.companies}
+              rowKey={(r) => String(r.id)}
+              empty="Aucun signalement."
+              columns={[
+                { key: "target", label: "Entreprise", render: (r) => r.firm_name ?? r.company_id },
+                { key: "message", label: "Message", render: (r) => <span className="block max-w-sm whitespace-normal">{r.message}</span> },
+                { key: "created_at", label: "Reçu", render: (r) => fmt(r.created_at) },
+              ]}
+            />
+          </section>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Sur des émetteurs</h2>
+            <DataTable
+              rows={reports.buyers}
+              rowKey={(r) => String(r.id)}
+              empty="Aucun signalement."
+              columns={[
+                { key: "target", label: "Émetteur", render: (r) => r.buyer_name ?? r.buyer_id },
+                { key: "message", label: "Message", render: (r) => <span className="block max-w-sm whitespace-normal">{r.message}</span> },
+                { key: "created_at", label: "Reçu", render: (r) => fmt(r.created_at) },
+              ]}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function SourcesSection() {
+  const [sources, setSources] = useState<AdminSource[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [toggling, setToggling] = useState<string | null>(null);
+
+  function load() {
+    fetchAdminSources()
+      .then(setSources)
+      .catch(() => setError("Impossible de charger les sources."));
+  }
+  useEffect(load, []);
+
+  async function handleToggle(id: string) {
+    setToggling(id);
+    try {
+      const { active } = await toggleAdminSource(id);
+      setSources((current) => current?.map((s) => (s.id === id ? { ...s, active } : s)) ?? null);
+    } catch {
+      setError("Le changement n'a pas pu être enregistré.");
+    } finally {
+      setToggling(null);
+    }
+  }
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Sources</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!sources && !error && <Loading />}
+      {sources && (
+        <DataTable
+          rows={sources}
+          rowKey={(r) => r.id}
+          empty="Aucune source."
+          columns={[
+            { key: "name", label: "Nom", render: (r) => <span className="font-semibold">{r.name}</span> },
+            { key: "type", label: "Type", render: (r) => r.type },
+            { key: "last_success_at", label: "Dernier succès", render: (r) => fmt(r.last_success_at) },
+            {
+              key: "active",
+              label: "État",
+              render: (r) => (
+                <button
+                  type="button"
+                  onClick={() => handleToggle(r.id)}
+                  disabled={toggling === r.id}
+                  className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold disabled:opacity-50 ${r.active ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft"}`}
+                >
+                  {r.active ? "Active" : "Inactive"}
+                </button>
+              ),
+            },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+function UtilisateursSection() {
+  const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchAdminUsers()
+      .then(setUsers)
+      .catch(() => setError("Impossible de charger les utilisateurs."));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Utilisateurs{users ? ` (${users.length})` : ""}</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!users && !error && <Loading />}
+      {users && (
+        <DataTable
+          rows={users}
+          rowKey={(r) => r.id}
+          empty="Aucun utilisateur."
+          columns={[
+            { key: "name", label: "Nom", render: (r) => [r.first_name, r.last_name].filter(Boolean).join(" ") || "—" },
+            { key: "email", label: "Email", render: (r) => r.email },
+            { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+            {
+              key: "state",
+              label: "État",
+              render: (r) => (
+                <span className="flex gap-1">
+                  {r.email_verified === 1 ? <Badge tone="ok">Vérifié</Badge> : <Badge>Non vérifié</Badge>}
+                  {r.is_admin === 1 && <Badge tone="urgent">Admin</Badge>}
+                </span>
+              ),
+            },
+            { key: "created_at", label: "Inscrit", render: (r) => fmt(r.created_at) },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+function AbonnementsSection() {
+  const [data, setData] = useState<AdminSubscriptions | null>(null);
+  const [emails, setEmails] = useState<Map<string, string>>(new Map());
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetchAdminSubscriptions(), fetchAdminUsers()])
+      .then(([s, users]) => {
+        setData(s);
+        setEmails(new Map(users.map((u) => [u.id, u.email])));
+      })
+      .catch(() => setError("Impossible de charger les abonnements."));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Abonnements</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!data && !error && <Loading />}
+      {data && (
+        <>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Abonnements</h2>
+            <DataTable
+              rows={data.subscriptions}
+              rowKey={(r) => r.user_id}
+              empty="Aucun abonnement."
+              columns={[
+                { key: "user", label: "Compte", render: (r) => emails.get(r.user_id) ?? r.user_id },
+                { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+                {
+                  key: "status",
+                  label: "État",
+                  render: (r) => <Badge tone={r.status === "active" ? "ok" : r.status === "cancelled" ? "default" : "urgent"}>{r.status}</Badge>,
+                },
+                { key: "current_period_end", label: "Jusqu'au", render: (r) => fmt(r.current_period_end) },
+              ]}
+            />
+          </section>
+          <section>
+            <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Transactions récentes</h2>
+            <DataTable
+              rows={data.transactions}
+              rowKey={(r) => r.id}
+              empty="Aucune transaction."
+              columns={[
+                { key: "user", label: "Compte", render: (r) => emails.get(r.user_id) ?? r.user_id },
+                { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+                { key: "amount", label: "Montant", render: (r) => `${r.amount.toLocaleString("fr-FR")} ${r.currency}` },
+                {
+                  key: "status",
+                  label: "État",
+                  render: (r) => <Badge tone={r.status === "success" ? "ok" : r.status === "failed" ? "urgent" : "default"}>{r.status}</Badge>,
+                },
+                { key: "created_at", label: "Date", render: (r) => fmt(r.created_at) },
+              ]}
+            />
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function CoutIaSection() {
+  const [usage, setUsage] = useState<AdminUsageRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchAdminUsage()
+      .then(setUsage)
+      .catch(() => setError("Impossible de charger l'usage IA."));
+  }, []);
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Coût IA</SectionTitle>
+      <p className="text-sm text-ink-soft">Appels et jetons des 7 derniers jours, par modèle. Pas de montant en dollars : les tarifs varient trop selon le fournisseur pour afficher un chiffre fiable.</p>
+      {error && <ErrorBox message={error} />}
+      {!usage && !error && <Loading />}
+      {usage && (
+        <DataTable
+          rows={usage}
+          rowKey={(r) => `${r.model}:${r.caller}`}
+          empty="Aucun appel IA cette semaine."
+          columns={[
+            { key: "model", label: "Modèle", render: (r) => <span className="font-semibold">{r.model}</span> },
+            { key: "caller", label: "Appelant", render: (r) => r.caller },
+            { key: "calls", label: "Appels", render: (r) => r.calls },
+            { key: "cached", label: "Dont en cache", render: (r) => r.cachedCalls },
+            { key: "prompt", label: "Jetons entrée", render: (r) => r.promptTokens.toLocaleString("fr-FR") },
+            { key: "completion", label: "Jetons sortie", render: (r) => r.completionTokens.toLocaleString("fr-FR") },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+function StatusSection() {
+  const [health, setHealth] = useState<AdminWorkerHealth[] | null>(null);
+  const [stats, setStats] = useState<AdminWorkerStats[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetchAdminHealth(), fetchAdminStats()])
+      .then(([h, s]) => {
+        setHealth(h);
+        setStats(s);
+      })
+      .catch(() => setError("Impossible de charger le status."));
+  }, []);
+
+  const eventsByWorker = new Map((stats ?? []).map((s) => [s.worker_name, s]));
+
+  return (
+    <div className="space-y-5">
+      <SectionTitle>Status</SectionTitle>
+      {error && <ErrorBox message={error} />}
+      {!health && !error && <Loading />}
+      {health && (
+        <DataTable
+          rows={health}
+          rowKey={(r) => r.worker_name}
+          empty="Aucun worker surveillé."
+          columns={[
+            { key: "name", label: "Worker", render: (r) => <span className="font-semibold">{r.worker_name}</span> },
+            { key: "status", label: "État", render: (r) => <Badge tone={r.status === "up" ? "ok" : "urgent"}>{r.status === "up" ? "En ligne" : "En panne"}</Badge> },
+            { key: "latency", label: "Latence", render: (r) => (r.latency_ms != null ? `${r.latency_ms} ms` : "—") },
+            { key: "checked_at", label: "Vérifié", render: (r) => fmt(r.checked_at) },
+            { key: "events", label: "Événements (7 j)", render: (r) => eventsByWorker.get(r.worker_name)?.event_count ?? 0 },
+          ]}
+        />
+      )}
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  const navigate = useNavigate();
+  const [me, setMe] = useState<MyProfile | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     fetchMyProfile()
       .then((profile) => {
         if (cancelled) return;
-        // Pas connecté, ou connecté mais pas admin : l'onglet « Passer en mode admin » n'existe que pour les
+        // Pas connecté, ou connecté mais pas admin : l'entrée « Passer en mode admin » n'existe que pour les
         // comptes admin, donc arriver ici autrement n'est pas un usage normal — retour silencieux vers l'espace.
         if (!profile || !profile.isAdmin) navigate("/app", { replace: true });
         else setMe(profile);
@@ -55,18 +555,6 @@ export default function AdminPage() {
     };
   }, [navigate]);
 
-  useEffect(() => {
-    if (!me) return;
-    Promise.all([fetchAdminOverview(), fetchAdminHealth()])
-      .then(([o, h]) => {
-        setOverview(o);
-        setHealth(h);
-      })
-      // 401 ici signifierait que la session a expiré entre le chargement du profil et cet appel — redirige plutôt
-      // que d'afficher une page cassée.
-      .catch(() => setError("Impossible de charger la vue d'ensemble. Réessaie, ou reviens à ton espace."));
-  }, [me]);
-
   async function handleLogout() {
     await logoutUser().catch(() => undefined);
     navigate("/", { replace: true });
@@ -74,68 +562,19 @@ export default function AdminPage() {
 
   if (!me) return null;
 
-  const down = health?.filter((w) => w.status !== "up") ?? [];
-
   return (
     <AdminLayout me={me} onLogout={handleLogout}>
-      <div className="space-y-5">
-        <div>
-          <h1 className="font-head text-2xl font-bold text-ink">Vue d'ensemble</h1>
-          <p className="mt-1 text-sm text-ink-soft">Lecture seule pour l'instant — dis-moi ce qu'il faut pouvoir faire depuis ici.</p>
-        </div>
-
-        {error && <div className="rounded-xl border border-line bg-white p-4 text-sm text-ink-soft">{error}</div>}
-
-        {overview && (
-          <>
-            <section>
-              <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Fiches à valider</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Tile label="Entreprises à revoir" value={overview.firms.needsReview} Icon={Flag} tone="urgent" />
-                <Tile label="Entreprises en brouillon" value={overview.firms.draft} sub={`sur ${overview.firms.total} fiches`} Icon={Flag} />
-                <Tile label="Émetteurs en brouillon" value={overview.buyers.draft} sub={`sur ${overview.buyers.total} fiches`} Icon={Flag} />
-              </div>
-            </section>
-
-            <section>
-              <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Signalements</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Tile label="Sur des entreprises" value={overview.reports.companies} Icon={AlertTriangle} tone="urgent" />
-                <Tile label="Sur des émetteurs" value={overview.reports.buyers} Icon={AlertTriangle} tone="urgent" />
-              </div>
-            </section>
-
-            <section>
-              <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Sources</h2>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                <Tile label="Actives" value={overview.sources.active} sub={`sur ${overview.sources.total} sources`} Icon={Globe2} />
-              </div>
-            </section>
-          </>
-        )}
-
-        <section>
-          <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Santé des workers</h2>
-          {health && (
-            <div className="overflow-hidden rounded-xl border border-line bg-white">
-              {down.length === 0 ? (
-                <div className="flex items-center gap-2 p-4 text-sm text-ink">
-                  <HeartPulse className="h-4 w-4 text-lime" aria-hidden="true" /> Tous les workers surveillés répondent.
-                </div>
-              ) : (
-                <ul className="divide-y divide-line">
-                  {down.map((w) => (
-                    <li key={w.worker_name} className="flex items-center justify-between p-3 text-sm">
-                      <span className="font-semibold text-ink">{w.worker_name}</span>
-                      <span className="text-amber-600">en panne · vérifié {new Date(w.checked_at).toLocaleString("fr-FR")}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+      <Routes>
+        <Route path="" element={<OverviewSection />} />
+        <Route path="fiches" element={<FichesSection />} />
+        <Route path="signalements" element={<SignalementsSection />} />
+        <Route path="sources" element={<SourcesSection />} />
+        <Route path="utilisateurs" element={<UtilisateursSection />} />
+        <Route path="abonnements" element={<AbonnementsSection />} />
+        <Route path="cout-ia" element={<CoutIaSection />} />
+        <Route path="status" element={<StatusSection />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Routes>
     </AdminLayout>
   );
 }
