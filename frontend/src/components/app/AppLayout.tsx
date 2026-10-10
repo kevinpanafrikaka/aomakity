@@ -278,24 +278,41 @@ export default function AppLayout({
               voir HeroParts.tsx) : sans ce +16px, « Appels d'offres » démarrait plus haut que la carte (05/10/2026,
               demande de Kevin). Même ajustement sur la colonne de droite, plus bas. */}
           <div className="sticky top-[88px] flex h-[calc(100vh-104px)] flex-col xl:w-[260px]">
-            <ul className="space-y-1">
-              {[
-                { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-                { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
-                { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-                { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-                { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-                { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
-                { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-                { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
-              ].map(({ key, label, Icon, active, onClick }) => (
-                <li key={key}>
-                  <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                    <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
-                  </button>
-                </li>
+            {/* Regroupée en 3 familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
+                colonne ? ») : avant, les 8 liens étaient à plat, sans rien pour distinguer ton fil perso, les 4
+                modules AOM (déjà signalés par leur préfixe commun dans le texte, mais pas à l'œil) et les pages de
+                compte — un filet discret (même style que celui qui sépare déjà la carte-compte plus bas) marque
+                chaque famille sans ajouter de bruit visuel. */}
+            <div className="space-y-4">
+              {(
+                [
+                  [
+                    { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+                    { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+                  ],
+                  [
+                    { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
+                    { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
+                    { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+                    { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
+                  ],
+                  [
+                    { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
+                    { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
+                  ],
+                ] as const
+              ).map((group, i) => (
+                <ul key={i} className={`space-y-1 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
+                  {group.map(({ key, label, Icon, active, onClick }) => (
+                    <li key={key}>
+                      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                        <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               ))}
-            </ul>
+            </div>
 
             {/* Carte compte (05/10/2026, demande de Kevin) : repère discret façon sélecteur de compte
                 (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — mt-auto la pousse au plus
