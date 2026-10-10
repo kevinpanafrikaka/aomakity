@@ -5,6 +5,7 @@ import { getStatus } from "./status";
 import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
+import { listAdminSubscriptions } from "./admin";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -16,6 +17,12 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/webhooks/chapchappay") {
       return handleWebhook(env, request);
+    }
+
+    // Onglet admin « Abonnements » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme
+    // pour /sources de collector : pas de contrôle supplémentaire ici.
+    if (request.method === "GET" && url.pathname === "/admin/subscriptions") {
+      return listAdminSubscriptions(env);
     }
 
     if (request.method === "POST" && url.pathname === "/initiate") {

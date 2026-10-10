@@ -9,6 +9,7 @@ import { ocrImage } from "./ocr-image";
 import { isPlausibleExtractedText } from "./text-sanity";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
+import { listAdminUsage } from "./admin";
 
 interface GenerateRequest {
   prompt: string;
@@ -200,6 +201,12 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Onglet admin « Coût IA » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme pour
+    // /sources de collector : pas de contrôle supplémentaire ici.
+    if (request.method === "GET" && url.pathname === "/admin/usage") {
+      return listAdminUsage(env);
+    }
 
     // ai-gateway est le seul détenteur des accès IA — un accès non protégé exposerait
     // le crédit/quota IA à n'importe qui trouvant l'URL publique du worker.

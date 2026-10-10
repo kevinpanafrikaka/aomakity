@@ -15,7 +15,7 @@ import { recordPlannedEvent, togglePlannedSave } from "./planned-stats";
 import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
-import { getAdminOverview } from "./admin";
+import { getAdminOverview, listAdminFirms, listAdminBuyers, listAdminReports } from "./admin";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -30,6 +30,15 @@ export default {
     // supplémentaire ici, comme les autres routes /admin/* déjà en place côté collector/monitoring.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "overview") {
       return getAdminOverview(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "firms") {
+      return listAdminFirms(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "buyers") {
+      return listAdminBuyers(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "reports") {
+      return listAdminReports(env);
     }
 
     if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {

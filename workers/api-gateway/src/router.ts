@@ -16,6 +16,12 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/stats") return { service: env.MONITORING, path: "/stats", requireAdmin: true };
   if (pathname === "/api/admin/sources") return { service: env.COLLECTOR, path: "/sources", requireAdmin: true };
   if (pathname === "/api/admin/overview") return { service: env.TENDERS, path: "/admin/overview", requireAdmin: true };
+  if (pathname === "/api/admin/firms") return { service: env.TENDERS, path: "/admin/firms", requireAdmin: true };
+  if (pathname === "/api/admin/buyers") return { service: env.TENDERS, path: "/admin/buyers", requireAdmin: true };
+  if (pathname === "/api/admin/reports") return { service: env.TENDERS, path: "/admin/reports", requireAdmin: true };
+  if (pathname === "/api/admin/users") return { service: env.USER, path: "/admin/users", requireAdmin: true };
+  if (pathname === "/api/admin/subscriptions") return { service: env.PAYMENT, path: "/admin/subscriptions", requireAdmin: true };
+  if (pathname === "/api/admin/usage") return { service: env.AI_GATEWAY, path: "/admin/usage", requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };

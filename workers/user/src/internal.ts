@@ -47,6 +47,15 @@ export async function isEmailVerified(env: Env, userId: string): Promise<Respons
   return Response.json({ ok: true, verified: user?.email_verified === 1 });
 }
 
+// Onglet admin « Utilisateurs » (10/10/2026) : api-gateway a déjà vérifié que l'appelant est admin avant de
+// router ici (voir admin-guard.ts), comme pour /sources de collector — pas de second contrôle nécessaire.
+export async function listAdminUsers(env: Env): Promise<Response> {
+  const { results } = await env.DB.prepare(
+    `SELECT id, email, plan, is_admin, email_verified, first_name, last_name, created_at FROM users ORDER BY created_at DESC LIMIT 200`
+  ).all();
+  return Response.json({ ok: true, users: results });
+}
+
 // Appelé par payment pour l'email de confirmation de paiement : payment n'a pas accès à db-users.
 export async function getUserContact(env: Env, userId: string): Promise<Response> {
   const row = await env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)

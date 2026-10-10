@@ -5,7 +5,7 @@ import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
 import { submitProfile } from "./onboarding";
 import { getOrganisation, updateOrganisation } from "./organisation";
-import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
+import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact, listAdminUsers } from "./internal";
 import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
 import { pushKey, subscribePush, unsubscribePush } from "./push";
@@ -57,6 +57,12 @@ export default {
         return Response.json({ ok: false, error: { code: "bad_request", message: "userId requis" } }, { status: 400 });
       }
       return isOrganisationComplete(env, userId);
+    }
+
+    // Onglet admin « Utilisateurs » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme
+    // pour /sources de collector : pas de contrôle supplémentaire ici.
+    if (request.method === "GET" && url.pathname === "/admin/users") {
+      return listAdminUsers(env);
     }
 
     // Lecture publique des images de profil (adresses non devinables, voir media.ts).

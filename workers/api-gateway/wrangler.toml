@@ -30,6 +30,10 @@ service = "monitoring"
 binding = "COLLECTOR"
 service = "collector"
 
+[[services]]
+binding = "AI_GATEWAY"
+service = "ai-gateway"
+
 [vars]
 # Origine de prod (URL Workers réelle tant que makony.paanahub.com n'a pas de DNS) + futur
 # domaine personnalisé + serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution
