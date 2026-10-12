@@ -22,9 +22,16 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/users") return { service: env.USER, path: "/admin/users", requireAdmin: true };
   if (pathname === "/api/admin/subscriptions") return { service: env.PAYMENT, path: "/admin/subscriptions", requireAdmin: true };
   if (pathname === "/api/admin/usage") return { service: env.AI_GATEWAY, path: "/admin/usage", requireAdmin: true };
+  if (pathname === "/api/admin/promo") return { service: env.PAYMENT, path: "/admin/promo", requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };
+
+  // Lien promotionnel (12/10/2026) : public (vérification du code avant inscription), redeem authentifié par
+  // payment lui-même (cookie de session, pas requireAdmin — n'importe quel utilisateur connecté peut utiliser
+  // SON propre code, comme pour /initiate).
+  const promoMatch = /^\/api\/promo\/([A-Za-z0-9]{4,16})(\/redeem)?$/.exec(pathname);
+  if (promoMatch) return { service: env.PAYMENT, path: `/promo/${promoMatch[1]}${promoMatch[2] ?? ""}`, requireAdmin: false };
 
   if (pathname.startsWith("/api/auth/")) {
     return { service: env.AUTH, path: pathname.slice("/api/auth".length), requireAdmin: false };

@@ -6,6 +6,7 @@ import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 import { listAdminSubscriptions } from "./admin";
+import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode } from "./promo";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -23,6 +24,28 @@ export default {
     // pour /sources de collector : pas de contrôle supplémentaire ici.
     if (request.method === "GET" && url.pathname === "/admin/subscriptions") {
       return listAdminSubscriptions(env);
+    }
+    if (request.method === "GET" && url.pathname === "/admin/promo") {
+      return listPromoCodes(env);
+    }
+    if (request.method === "POST" && url.pathname === "/admin/promo") {
+      const parsed = await parseJsonBody<{ plan?: string; durationDays?: number; note?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return createPromoCode(env, parsed.data);
+    }
+
+    // Lien promotionnel (12/10/2026) : vérification publique, le consultant n'est pas encore connecté.
+    // Insensible à la casse (le code s'écrit en majuscules, mais quelqu'un peut le taper/coller en minuscules) —
+    // checkPromoCode/redeemPromoCode remettent en majuscules avant de chercher en base.
+    const promoMatch = /^\/promo\/([A-Za-z0-9]{4,16})$/.exec(url.pathname);
+    if (request.method === "GET" && promoMatch) {
+      return checkPromoCode(env, promoMatch[1]!);
+    }
+    const redeemMatch = /^\/promo\/([A-Za-z0-9]{4,16})\/redeem$/.exec(url.pathname);
+    if (request.method === "POST" && redeemMatch) {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return redeemPromoCode(env, auth, redeemMatch[1]!);
     }
 
     if (request.method === "POST" && url.pathname === "/initiate") {
