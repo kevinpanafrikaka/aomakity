@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
-import { AlertTriangle, Banknote, Flag, Globe2, HeartPulse, MailWarning, Users as UsersIcon } from "lucide-react";
+import { AlertTriangle, Banknote, Flag, Gift, Globe2, HeartPulse, MailWarning, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
 import { HERO_SECTION, HeroTiles, type HeroTile } from "../components/app/HeroParts";
 import { cardTitle, buildAdminUsersSentence } from "../lib/greeting-cards";
 import {
+  createAdminPromoCode,
   fetchAdminBuyers,
   fetchAdminFirms,
   fetchAdminHealth,
   fetchAdminOverview,
+  fetchAdminPromoCodes,
   fetchAdminReports,
   fetchAdminSources,
   fetchAdminStats,
@@ -21,6 +23,7 @@ import {
   type AdminBuyer,
   type AdminFirm,
   type AdminOverview,
+  type AdminPromoCode,
   type AdminReports,
   type AdminSource,
   type AdminSubscriptions,
@@ -437,6 +440,103 @@ function UtilisateursSection({ firstName }: { firstName: string | null }) {
   );
 }
 
+// Lien promotionnel (12/10/2026, option B, demande de Kevin : offrir le forfait Entreprise 2 mois à un
+// consultant) : génère un code à usage unique (POST /api/admin/promo) et montre qui a déjà utilisé quoi. Le lien à
+// envoyer est `{FRONTEND_URL}/abonnement?promo=<code>` (la page le vérifie, impose le forfait et remplace le
+// paiement par une activation gratuite — voir AbonnementPage.tsx).
+function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
+  const [codes, setCodes] = useState<AdminPromoCode[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [plan, setPlan] = useState<"pro" | "entreprise">("entreprise");
+  const [durationDays, setDurationDays] = useState(60);
+  const [note, setNote] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [justCreated, setJustCreated] = useState<string | null>(null);
+
+  function load() {
+    fetchAdminPromoCodes()
+      .then(setCodes)
+      .catch(() => setError("Impossible de charger les codes promotionnels."));
+  }
+  useEffect(load, []);
+
+  async function handleCreate(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setCreating(true);
+    try {
+      const created = await createAdminPromoCode({ plan, durationDays, note });
+      setJustCreated(created.code);
+      setNote("");
+      load();
+    } catch {
+      setError("Impossible de créer le code.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Codes promotionnels</h2>
+      <form onSubmit={handleCreate} className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-4">
+        <label className="text-sm">
+          <span className="mb-1 block font-semibold text-ink-soft">Forfait</span>
+          <select value={plan} onChange={(e) => setPlan(e.target.value as "pro" | "entreprise")} className="rounded-lg border border-line px-2 py-1.5">
+            <option value="entreprise">Entreprise</option>
+            <option value="pro">Pro</option>
+          </select>
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block font-semibold text-ink-soft">Durée (jours)</span>
+          <input
+            type="number"
+            min={1}
+            max={730}
+            value={durationDays}
+            onChange={(e) => setDurationDays(Number(e.target.value))}
+            className="w-24 rounded-lg border border-line px-2 py-1.5"
+          />
+        </label>
+        <label className="min-w-[180px] flex-1 text-sm">
+          <span className="mb-1 block font-semibold text-ink-soft">Note (ex. « Consultant X »)</span>
+          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="w-full rounded-lg border border-line px-2 py-1.5" />
+        </label>
+        <button type="submit" disabled={creating} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-lime px-4 text-sm font-semibold text-darker disabled:opacity-60">
+          <Gift className="h-4 w-4" aria-hidden="true" /> Générer
+        </button>
+      </form>
+      {justCreated && (
+        <p role="status" className="mb-4 rounded-xl border border-lime/40 bg-lime/10 p-3 text-sm text-ink">
+          Code créé : <code className="font-mono font-bold">{justCreated}</code> — lien à envoyer :{" "}
+          <code className="break-all font-mono">{`${window.location.origin}/abonnement?promo=${justCreated}`}</code>
+        </p>
+      )}
+      {error && <ErrorBox message={error} />}
+      {!codes && !error && <Loading />}
+      {codes && (
+        <DataTable
+          rows={codes}
+          rowKey={(r) => r.code}
+          empty="Aucun code créé."
+          columns={[
+            { key: "code", label: "Code", render: (r) => <code className="font-mono font-bold">{r.code}</code> },
+            { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+            { key: "duration", label: "Durée", render: (r) => `${r.duration_days} j` },
+            { key: "note", label: "Note", render: (r) => r.note ?? "—" },
+            {
+              key: "state",
+              label: "État",
+              render: (r) => (r.redeemed_by ? <Badge tone="ok">Utilisé par {emails.get(r.redeemed_by) ?? r.redeemed_by}</Badge> : <Badge>Disponible</Badge>),
+            },
+            { key: "redeemed_at", label: "Utilisé le", render: (r) => fmt(r.redeemed_at) },
+          ]}
+        />
+      )}
+    </section>
+  );
+}
+
 function AbonnementsSection() {
   const [data, setData] = useState<AdminSubscriptions | null>(null);
   const [emails, setEmails] = useState<Map<string, string>>(new Map());
@@ -495,6 +595,7 @@ function AbonnementsSection() {
               ]}
             />
           </section>
+          <PromoCodesSection emails={emails} />
         </>
       )}
     </div>
