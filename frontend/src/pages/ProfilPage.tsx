@@ -212,6 +212,12 @@ export default function ProfilPage() {
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
   const [preview, setPreview] = useState<TenderCard[]>([]);
+  // Destination mémorisée avant /inscription puis /profil (ex. /abonnement?plan=entreprise&promo=XXXX) — bug
+  // trouvé le 12/10/2026 (lien promotionnel donné à un consultant, perdu en route) : takeNext() était déjà appelé
+  // dans handleNext ci-dessous, mais son résultat jeté ; le bouton de l'écran de fin pointait en dur vers
+  // /abonnement?plan=pro, qui ignorait aussi bien le forfait demandé que le code promo. Gardé ici pour que le
+  // bouton de ProfileDone s'en serve, à la place du lien générique.
+  const [continueHref, setContinueHref] = useState<string | null>(null);
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -304,7 +310,7 @@ export default function ProfilPage() {
     setSaving(true);
     try {
       await submitProfile(form);
-      takeNext(); // la destination mémorisée (ex. /abonnement) est déjà proposée par le bouton de l'annonce de fin
+      setContinueHref(takeNext()); // récupère ET efface la destination mémorisée — le bouton de l'annonce de fin s'en sert ci-dessous
       const regions = form.allRegions ? REGIONS : form.regions;
       await loadCount(form.sectors, regions, form.marketTypes);
       const refreshed = await fetchMyProfile();
@@ -605,6 +611,7 @@ export default function ProfilPage() {
             sectors={me?.sectors ?? form.sectors}
             regions={me?.regions ?? []}
             marketTypes={me?.marketTypes ?? form.marketTypes}
+            continueHref={continueHref}
           />
         )}
           </div>
@@ -667,6 +674,7 @@ function ProfileDone({
   sectors,
   regions,
   marketTypes,
+  continueHref,
 }: {
   plan: Plan;
   firstName: string | null;
@@ -675,6 +683,8 @@ function ProfileDone({
   sectors: string[];
   regions: string[];
   marketTypes: string[];
+  // Destination mémorisée (ex. /abonnement?plan=entreprise&promo=XXXX) : prioritaire sur le lien générique vers Pro.
+  continueHref: string | null;
 }) {
   const title = `Ton profil est prêt${firstName ? `, ${firstName}` : ""}`;
   const hasMatches = matchCount !== null && matchCount > 0;
@@ -785,7 +795,7 @@ function ProfileDone({
           </div>
 
           <div className="mt-6 flex flex-col items-center gap-3">
-            <Button href="/abonnement?plan=pro" className="w-full gap-2 sm:w-auto sm:min-w-72">
+            <Button href={continueHref ?? "/abonnement?plan=pro"} className="w-full gap-2 sm:w-auto sm:min-w-72">
               <Bell className="h-4 w-4" aria-hidden="true" />
               Activer mes alertes
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
