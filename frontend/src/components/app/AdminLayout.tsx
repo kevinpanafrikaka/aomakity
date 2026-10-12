@@ -42,7 +42,7 @@ export default function AdminLayout({ me, onLogout, children }: { me: MyProfile;
   ];
 
   return (
-    <Shell me={me} navGroups={navGroups} bottomNav={bottomNav} modeSwitch={{ label: "Revenir à mon espace", href: "/app" }} onLogout={onLogout}>
+    <Shell me={me} navGroups={navGroups} bottomNav={bottomNav} modeSwitch={{ label: "Revenir à mon espace", href: "/app" }} onLogout={onLogout} singleColumn>
       {children}
     </Shell>
   );

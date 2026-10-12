@@ -30,6 +30,7 @@ export default function Shell({
   notifications,
   mobileQuickAction,
   modeSwitch,
+  singleColumn,
   onLogout,
   onContainerClick,
   right,
@@ -42,6 +43,10 @@ export default function Shell({
   notifications?: { badge: number; active: boolean; onClick: () => void };
   mobileQuickAction?: { Icon: NavItem["Icon"]; label: string; active: boolean; onClick: () => void }; // bouton rapide entre la recherche et la cloche, mobile/tablette seulement
   modeSwitch?: { label: string; href: string }; // entrée de menu type « Passer en mode admin » / « Revenir à mon espace »
+  // Abandonne la 3e colonne (12/10/2026, demande de Kevin pour l'admin) : la colonne centrale et la colonne de
+  // droite fusionnent en une seule, large, sur toute la largeur restante — plus de plafond à 680px ni de colonne
+  // « Suggestions » vide. L'espace normal (AppLayout) ne passe jamais cette prop, donc rien n'y change.
+  singleColumn?: boolean;
   onLogout: () => void;
   onContainerClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
   right?: ReactNode;
@@ -254,7 +259,11 @@ export default function Shell({
         )}
       </header>
 
-      <div className="mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6">
+      <div
+        className={`mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 ${
+          singleColumn ? "" : "xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6"
+        }`}
+      >
         <nav aria-label="Raccourcis" className="hidden lg:block">
           {/* top/hauteur alignés sur la marge propre à la carte d'accueil de la 2e colonne (mt-4 de HERO_SECTION,
               voir HeroParts.tsx) : sans ce +16px, le 1er lien démarrait plus haut que la carte (05/10/2026,
@@ -303,11 +312,13 @@ export default function Shell({
 
         <main className="min-w-0">{children}</main>
 
-        <aside className="hidden xl:block" aria-label="Suggestions">
-          {/* Contenu limité (05/10/2026, demande de Kevin) : pas de défilement propre à la colonne, le
-              défilement de la page reste piloté par le fil central — plus agréable pour l'utilisateur. */}
-          <div className="sticky top-[88px] w-full max-w-[340px] space-y-4">{right}</div>
-        </aside>
+        {!singleColumn && (
+          <aside className="hidden xl:block" aria-label="Suggestions">
+            {/* Contenu limité (05/10/2026, demande de Kevin) : pas de défilement propre à la colonne, le
+                défilement de la page reste piloté par le fil central — plus agréable pour l'utilisateur. */}
+            <div className="sticky top-[88px] w-full max-w-[340px] space-y-4">{right}</div>
+          </aside>
+        )}
       </div>
 
       {bottomNav && bottomNav.length > 0 && (
