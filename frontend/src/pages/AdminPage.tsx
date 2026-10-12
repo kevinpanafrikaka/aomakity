@@ -482,7 +482,11 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
       <form onSubmit={handleCreate} className="mb-4 flex flex-wrap items-end gap-3 rounded-xl border border-line bg-white p-4">
         <label className="text-sm">
           <span className="mb-1 block font-semibold text-ink-soft">Forfait</span>
-          <select value={plan} onChange={(e) => setPlan(e.target.value as "pro" | "entreprise")} className="rounded-lg border border-line px-2 py-1.5">
+          <select
+            value={plan}
+            onChange={(e) => setPlan(e.target.value as "pro" | "entreprise")}
+            className="rounded-lg border border-line bg-white px-2 py-1.5 text-ink focus:border-lime focus:outline-none"
+          >
             <option value="entreprise">Entreprise</option>
             <option value="pro">Pro</option>
           </select>
@@ -495,12 +499,17 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
             max={730}
             value={durationDays}
             onChange={(e) => setDurationDays(Number(e.target.value))}
-            className="w-24 rounded-lg border border-line px-2 py-1.5"
+            className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-ink focus:border-lime focus:outline-none"
           />
         </label>
         <label className="min-w-[180px] flex-1 text-sm">
           <span className="mb-1 block font-semibold text-ink-soft">Note (ex. « Consultant X »)</span>
-          <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} className="w-full rounded-lg border border-line px-2 py-1.5" />
+          <input
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            maxLength={200}
+            className="w-full rounded-lg border border-line bg-white px-2 py-1.5 text-ink placeholder:text-ink-soft/60 focus:border-lime focus:outline-none"
+          />
         </label>
         <button type="submit" disabled={creating} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-lime px-4 text-sm font-semibold text-darker disabled:opacity-60">
           <Gift className="h-4 w-4" aria-hidden="true" /> Générer
