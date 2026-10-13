@@ -12,7 +12,13 @@ export async function setPlan(env: Env, body: SetPlanRequest): Promise<Response>
     .bind(body.plan, body.userId)
     .run();
   await recomputePlan(env, body.userId);
-  await syncTeam(env, body.userId, true);
+  try {
+    await syncTeam(env, body.userId, true);
+  } catch (err) {
+    // own_plan est déjà posé : l'appel est idempotent, l'appelant peut le rejouer (le cron d'expiration de payment le fait le lendemain).
+    console.log(JSON.stringify({ level: "error", worker: "user", userId: body.userId, message: `syncTeam : ${String(err)}` }));
+    return Response.json({ ok: false, error: { code: "team_sync_failed", message: "Synchronisation de l'équipe à rejouer" } }, { status: 500 });
+  }
   return Response.json({ ok: true });
 }
 

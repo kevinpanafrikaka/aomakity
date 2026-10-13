@@ -323,13 +323,16 @@ function FichesSection() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchAdminFirms(), fetchAdminBuyers(), fetchAdminUsers()])
-      .then(([f, b, users]) => {
+    // Les emails des demandeurs sont un confort : si la liste des utilisateurs échoue, les fiches s'affichent quand même.
+    Promise.all([fetchAdminFirms(), fetchAdminBuyers()])
+      .then(([f, b]) => {
         setFirms(f);
         setBuyers(b);
-        setEmails(new Map(users.map((u) => [u.id, u.email])));
       })
       .catch(() => setError("Impossible de charger les fiches."));
+    fetchAdminUsers()
+      .then((users) => setEmails(new Map(users.map((u) => [u.id, u.email]))))
+      .catch(() => undefined);
   }, []);
 
   return (

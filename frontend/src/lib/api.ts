@@ -1694,7 +1694,6 @@ export async function leaveTeam(): Promise<void> {
 }
 
 export interface InvitationPreview {
-  email: string;
   emailMasked: string;
   adminName: string;
   companyName: string | null;

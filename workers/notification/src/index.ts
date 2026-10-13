@@ -51,7 +51,6 @@ export default {
       await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
       return Response.json({ ok: true });
     }
-    // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
     // Invitation d'équipe (13/10/2026) : appelée par le worker user, authentifiée par le secret interne partagé.
     if (url.pathname === "/send-team-invite") {
       if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
@@ -96,6 +95,7 @@ export default {
       return Response.json({ ok: true });
     }
 
+    // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
     if (url.pathname === "/send-page-claim-code") {
       if (!env.PAGE_CLAIM_SECRET || request.headers.get("Authorization") !== `Bearer ${env.PAGE_CLAIM_SECRET}`) {
         return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });

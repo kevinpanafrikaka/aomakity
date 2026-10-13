@@ -77,7 +77,7 @@ export async function googleAuth(env: Env, body: GoogleAuthRequest): Promise<Res
   }
 
   const googleSub = payload.sub as string;
-  const email = payload.email as string | undefined;
+  const email = (payload.email as string | undefined)?.trim().toLowerCase();
   const name = payload.name as string | undefined;
   if (!email || payload.email_verified !== true) {
     return Response.json({ ok: false, error: { code: "email_not_verified", message: "Email Google non vérifié" } }, { status: 401 });

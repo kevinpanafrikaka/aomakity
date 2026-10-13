@@ -123,7 +123,7 @@ export default {
       return Response.json({ ok: true, isAdmin: auth.isAdmin });
     }
 
-    if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, auth);
+    if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);
     if (request.method === "PUT" && url.pathname === "/users/me") {
       const parsed = await parseJsonBody<UpdateProfileRequest>(request);
       if (!parsed.ok) return parsed.response;

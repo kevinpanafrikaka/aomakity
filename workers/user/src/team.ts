@@ -135,11 +135,14 @@ export async function syncTeam(env: Env, adminId: string, notify = false): Promi
   const kept = plan === "free" ? members : members.slice(0, capacity);
   const excess = plan === "free" ? [] : members.slice(capacity);
 
+  // Toutes les écritures en base d'abord, les notifications (cloche, appareil, email : lentes) ensuite et en parallèle : ce code
+  // tourne dans l'appel du webhook de paiement, qui doit répondre vite.
+  const messages: Array<() => Promise<void>> = [];
   for (const m of excess) {
     await removeMember(env, m.user_id);
     if (notify) {
-      await notifyUser(env, m.user_id, `Tu as été retiré de l'équipe de ${adminName}`, `Le forfait de ${adminName} ne compte plus assez de places pour toute l'équipe. Tu repars avec ton propre forfait.`, true);
-      await notifyUser(env, adminId, `${displayName(m)} a été retiré de ton équipe`, `Ton forfait ${PLAN_LABEL[plan]} compte ${SEATS[plan]} places : les derniers arrivés ont été retirés.`);
+      messages.push(() => notifyUser(env, m.user_id, `Tu as été retiré de l'équipe de ${adminName}`, `Le forfait de ${adminName} ne compte plus assez de places pour toute l'équipe. Tu repars avec ton propre forfait.`, true));
+      messages.push(() => notifyUser(env, adminId, `${displayName(m)} a été retiré de ton équipe`, `Ton forfait ${PLAN_LABEL[plan]} compte ${SEATS[plan]} places : les derniers arrivés ont été retirés.`));
     }
   }
   for (const m of kept) {
@@ -149,17 +152,20 @@ export async function syncTeam(env: Env, adminId: string, notify = false): Promi
     const effective = await recomputePlan(env, m.user_id);
     if (!notify || before === next) continue;
     if (before && !next) {
-      await notifyUser(
-        env,
-        m.user_id,
-        "Le forfait de ton équipe n'est plus actif",
-        `L'abonnement de ${adminName} s'est arrêté : tu es maintenant au forfait ${PLAN_LABEL[effective ?? "free"]}. Tu restes dans l'équipe et tu retrouveras le forfait dès que ${adminName} se réabonne.`,
-        true
+      messages.push(() =>
+        notifyUser(
+          env,
+          m.user_id,
+          "Le forfait de ton équipe n'est plus actif",
+          `L'abonnement de ${adminName} s'est arrêté : tu es maintenant au forfait ${PLAN_LABEL[effective ?? "free"]}. Tu restes dans l'équipe et tu retrouveras le forfait dès que ${adminName} se réabonne.`,
+          true
+        )
       );
     } else if (next) {
-      await notifyUser(env, m.user_id, `Ton forfait ${PLAN_LABEL[next]} d'équipe est actif`, `Grâce à l'équipe de ${adminName}, tu bénéficies du forfait ${PLAN_LABEL[next]}.`);
+      messages.push(() => notifyUser(env, m.user_id, `Ton forfait ${PLAN_LABEL[next]} d'équipe est actif`, `Grâce à l'équipe de ${adminName}, tu bénéficies du forfait ${PLAN_LABEL[next]}.`));
     }
   }
+  await Promise.allSettled(messages.map((send) => send()));
 }
 
 interface UserRow {
@@ -217,7 +223,7 @@ export async function getTeam(env: Env, auth: AuthedUser): Promise<Response> {
   const { results: received } = membership
     ? { results: [] as Array<{ id: string; admin_id: string; expires_at: string }> }
     : await env.DB.prepare(`SELECT id, admin_id, expires_at FROM team_invites WHERE email = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 5`)
-        .bind(me.email, now)
+        .bind(me.email.toLowerCase(), now)
         .all<{ id: string; admin_id: string; expires_at: string }>();
   const receivedView = [];
   for (const r of received) {
@@ -285,11 +291,11 @@ export async function inviteMember(env: Env, auth: AuthedUser, body: { email?: s
 
   const email = (body.email ?? "").trim().toLowerCase();
   if (email.length > 254 || !EMAIL_RE.test(email)) return fail(400, "invalid_email", "Adresse email invalide");
-  if (email === me.email) return fail(400, "self_invite", "Tu es déjà dans ton équipe");
+  if (email === me.email.toLowerCase()) return fail(400, "self_invite", "Tu es déjà dans ton équipe");
 
   const { members, pending } = await countTeam(env, me.id);
-  const existingPending = await env.DB.prepare(`SELECT id FROM team_invites WHERE admin_id = ? AND email = ? AND status = 'pending'`)
-    .bind(me.id, email)
+  const existingPending = await env.DB.prepare(`SELECT id FROM team_invites WHERE admin_id = ? AND email = ? AND status = 'pending' AND expires_at > ?`)
+    .bind(me.id, email, new Date().toISOString())
     .first<{ id: string }>();
   // Renvoyer une invitation déjà en attente remplace l'ancienne : elle ne prend pas de place en plus.
   const taken = 1 + members + pending - (existingPending ? 1 : 0);
@@ -297,7 +303,7 @@ export async function inviteMember(env: Env, auth: AuthedUser, body: { email?: s
     return fail(409, "team_full", `Ton forfait ${PLAN_LABEL[plan]} compte ${SEATS[plan]} places (toi compris) : elles sont toutes prises.`);
   }
 
-  const target = await env.DB.prepare(`SELECT id FROM users WHERE email = ?`).bind(email).first<{ id: string }>();
+  const target = await env.DB.prepare(`SELECT id FROM users WHERE lower(email) = ?`).bind(email).first<{ id: string }>();
   if (target) {
     const targetMembership = await membershipOf(env, target.id);
     if (targetMembership?.admin_id === me.id) return fail(409, "already_member", "Cette personne est déjà dans ton équipe");
@@ -410,7 +416,6 @@ export async function previewInvitation(env: Env, token: string): Promise<Respon
   return Response.json({
     ok: true,
     invitation: {
-      email: invite.email,
       emailMasked: maskEmail(invite.email),
       adminName: displayName(admin),
       companyName: company?.name ?? null,
@@ -431,7 +436,7 @@ export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token
 
   const me = await loadUser(env, auth.userId);
   if (!me) return fail(404, "not_found", "Compte introuvable");
-  if (me.email !== invite.email) {
+  if (me.email.toLowerCase() !== invite.email) {
     return fail(403, "wrong_account", `Cette invitation est destinée à ${maskEmail(invite.email)}. Connecte-toi avec cette adresse.`);
   }
   if (me.id === invite.admin_id) return fail(400, "self_invite", "Tu es déjà dans ton équipe");
@@ -460,7 +465,13 @@ export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token
   await syncTeam(env, admin.id);
 
   const stillMember = await membershipOf(env, me.id);
-  if (!stillMember) return fail(409, "team_full", "L'équipe est complète.");
+  if (!stillMember) {
+    // Deux acceptations simultanées pour la dernière place : le dernier arrivé est retiré par syncTeam. Son invitation
+    // redevient valable (il pourra réessayer si une place se libère) et il est prévenu.
+    await env.DB.prepare(`UPDATE team_invites SET status = 'pending', accepted_by = NULL, accepted_at = NULL WHERE id = ?`).bind(invite.id).run().catch(() => undefined);
+    await notifyUser(env, me.id, "Tu n'as pas pu rejoindre l'équipe", "La dernière place a été prise au même moment. Demande à l'administrateur de te réinviter quand une place se libère.");
+    return fail(409, "team_full", "L'équipe est complète.");
+  }
   await notifyUser(env, admin.id, `${displayName(me)} a rejoint ton équipe`, "Il ou elle bénéficie maintenant de ton forfait.");
   const after = await loadUser(env, me.id);
   return Response.json({ ok: true, plan: after?.plan ?? "free", companyId: after?.company_id ?? admin.company_id });
@@ -470,7 +481,7 @@ export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token
 export async function declineInvitation(env: Env, auth: AuthedUser, body: { inviteId?: string }): Promise<Response> {
   const invite = body.inviteId ? await findInviteById(env, body.inviteId) : null;
   const me = await loadUser(env, auth.userId);
-  if (!invite || !me || invite.email !== me.email || invite.status !== "pending") return fail(404, "invalid_invitation", "Cette invitation n'existe plus.");
+  if (!invite || !me || invite.email !== me.email.toLowerCase() || invite.status !== "pending") return fail(404, "invalid_invitation", "Cette invitation n'existe plus.");
   await env.DB.prepare(`UPDATE team_invites SET status = 'revoked' WHERE id = ?`).bind(invite.id).run();
   await notifyUser(env, invite.admin_id, `${displayName(me)} a refusé ton invitation`, "La place est de nouveau libre.");
   return getTeam(env, auth);
