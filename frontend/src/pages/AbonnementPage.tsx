@@ -20,6 +20,7 @@ import {
   type SubscriptionInfo,
 } from "../lib/api";
 import OrganisationFields from "../components/OrganisationFields";
+import PromoCodeCard from "../components/PromoCodeCard";
 import { organisationProblem } from "../lib/organisation";
 
 // Tunnel d'abonnement : choix du forfait et de la durée, profil Organisation (Entreprise seulement, obligatoire
@@ -43,7 +44,7 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
       { text: "3 secteurs et 2 régions suivis" },
       { text: "Rapport quotidien par email, à l'heure de ton choix" },
       { text: "Appels d'offres nationaux inclus" },
-      { text: "2 comptes : toi et un collègue", soon: true },
+      { text: "2 comptes : toi et un collègue" },
     ],
   },
   entreprise: {
@@ -55,7 +56,7 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },
-      { text: "Jusqu'à 4 comptes : toi et 3 collègues", soon: true },
+      { text: "Jusqu'à 4 comptes : toi et 3 collègues" },
       { text: "Alertes WhatsApp", soon: true },
     ],
   },
@@ -128,10 +129,33 @@ export default function AbonnementPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [redeemed, setRedeemed] = useState(false);
+  const [cardOpen, setCardOpen] = useState(false);
 
   function choose(nextPlan: PaidPlan, nextPeriod: Period) {
     setError(null);
     setParams({ plan: nextPlan, period: nextPeriod }, { replace: true });
+  }
+
+  // Clic sur un forfait : on le choisit, puis la carte demande s'il y a un code promo (décision de Kevin, 13/10/2026).
+  // Pas de carte si un abonnement est déjà actif : un code ne peut pas s'y ajouter (l'activation serait refusée).
+  function pickPlan(nextPlan: PaidPlan) {
+    choose(nextPlan, period);
+    if (subscription?.status !== "active") setCardOpen(true);
+  }
+
+  // Code valide saisi dans la carte : même état que celui du lien ?promo=CODE (le code impose son forfait).
+  function applyPromo(code: string, check: Extract<PromoCheck, { valid: true }>) {
+    setPromo(check);
+    setError(null);
+    setCardOpen(false);
+    setParams({ plan: check.plan, period, promo: code }, { replace: true });
+  }
+
+  // Le code remplace le paiement : on peut le retirer pour revenir au choix et au paiement habituels.
+  function removePromo() {
+    setPromo(null);
+    setError(null);
+    setParams({ plan, period }, { replace: true });
   }
 
   const nextPath = `/abonnement?plan=${plan}&period=${period}${promoCode ? `&promo=${promoCode}` : ""}`;
@@ -310,17 +334,22 @@ export default function AbonnementPage() {
         {promoActive && (
           <p role="status" className="mt-5 flex items-start gap-2 rounded-md border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-ink">
             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-lime-deep" aria-hidden="true" />
-            Lien promotionnel : forfait <strong>{PLANS[promo.plan].name}</strong> offert{" "}
-            {promo.endsAt ? `jusqu'au ${dateFr(promo.endsAt)}` : `pour ${promo.durationDays} jours`}, sans paiement.
+            <span className="min-w-0 flex-1">
+              Code promotionnel : forfait <strong>{PLANS[promo.plan].name}</strong> offert{" "}
+              {promo.endsAt ? `jusqu'au ${dateFr(promo.endsAt)}` : `pour ${promo.durationDays} jours`}, sans paiement.
+            </span>
+            <button type="button" onClick={removePromo} className="shrink-0 cursor-pointer text-sm font-semibold text-ink-soft underline hover:text-ink">
+              Retirer le code
+            </button>
           </p>
         )}
         {promo?.valid === false && (
           <p role="alert" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
             {promo.reason === "already_used"
-              ? "Ce lien promotionnel a déjà été utilisé."
+              ? "Ce code promotionnel a déjà été utilisé."
               : promo.reason === "expired"
-                ? "Ce lien promotionnel a expiré."
-                : "Ce lien promotionnel n'existe pas ou n'est plus valide."} Tu peux quand même choisir un forfait ci-dessous.
+                ? "Ce code promotionnel a expiré."
+                : "Ce code promotionnel n'existe pas ou n'est plus valide."} Tu peux quand même choisir un forfait ci-dessous.
           </p>
         )}
 
@@ -370,7 +399,7 @@ export default function AbonnementPage() {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    onClick={() => choose(key, period)}
+                    onClick={() => pickPlan(key)}
                     className={`flex cursor-pointer flex-col rounded-2xl border p-5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30 ${
                       on ? "border-lime bg-darker text-white shadow-[0_14px_36px_rgba(22,33,26,0.22)] ring-2 ring-lime" : "border-line bg-white text-ink hover:border-lime/60"
                     }`}
@@ -484,13 +513,17 @@ export default function AbonnementPage() {
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               {promoActive
-                ? "Aucune carte ni paiement requis : ce lien active directement ton accès."
+                ? "Aucune carte ni paiement requis : ce code active directement ton accès."
                 : "Tu seras redirigé vers la page de paiement sécurisée de notre partenaire ChapChapPay. AOMakity ne voit ni ne conserve tes informations de paiement."}
             </p>
           </section>
         </form>
       </main>
       </div>
+
+      {cardOpen && (
+        <PromoCodeCard chosenPlan={plan} planNames={{ pro: PLANS.pro.name, entreprise: PLANS.entreprise.name }} onApply={applyPromo} onClose={() => setCardOpen(false)} />
+      )}
     </div>
   );
 }
