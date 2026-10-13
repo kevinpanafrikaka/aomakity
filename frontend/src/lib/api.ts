@@ -669,9 +669,25 @@ export interface OrganisationForm {
   city: string;
   companySize: string;
   registrationNumber: string;
+  nif: string;
+  proEmail: string;
   website: string;
   billingName: string;
 }
+
+export const EMPTY_ORGANISATION: OrganisationForm = {
+  name: "",
+  orgType: "",
+  sector: "",
+  cityRegion: "",
+  city: "",
+  companySize: "",
+  registrationNumber: "",
+  nif: "",
+  proEmail: "",
+  website: "",
+  billingName: "",
+};
 
 async function readJson<T>(response: Response): Promise<T & { ok: boolean; error?: { code: string; message: string } }> {
   return (await response.json()) as T & { ok: boolean; error?: { code: string; message: string } };
@@ -685,19 +701,23 @@ interface OrganisationRow {
   city: string | null;
   company_size: string | null;
   registration_number: string | null;
+  nif: string | null;
+  pro_email: string | null;
   website: string | null;
   billing_name: string | null;
 }
 
 // Renvoie aussi les champs à plat (pas seulement « complete ») pour préremplir le formulaire d'édition,
-// que ce soit dans le tunnel d'abonnement (déjà fait) ou sur la page « Mon entreprise » (05/10/2026).
-export async function fetchOrganisation(): Promise<{ complete: boolean; form: OrganisationForm }> {
+// que ce soit dans le tunnel d'abonnement ou sur la page « Mon entreprise » (05/10/2026).
+// complete = formulaire déjà enregistré ; entrepriseReady = tous les champs exigés pour le forfait Entreprise.
+export async function fetchOrganisation(): Promise<{ complete: boolean; entrepriseReady: boolean; form: OrganisationForm }> {
   const response = await fetch(`${API_URL}/api/organisation`, { credentials: "include" });
-  const data = await readJson<{ complete: boolean; organisation: OrganisationRow }>(response);
+  const data = await readJson<{ complete: boolean; entrepriseReady: boolean; organisation: OrganisationRow }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   const o = data.organisation;
   return {
     complete: data.complete,
+    entrepriseReady: data.entrepriseReady === true,
     form: {
       name: o.name ?? "",
       orgType: o.org_type ?? "",
@@ -706,25 +726,55 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; form: Or
       city: o.city ?? "",
       companySize: o.company_size ?? "",
       registrationNumber: o.registration_number ?? "",
+      nif: o.nif ?? "",
+      proEmail: o.pro_email ?? "",
       website: o.website ?? "",
       billingName: o.billing_name ?? "",
     },
   };
 }
 
-export async function saveOrganisation(form: OrganisationForm): Promise<void> {
+// forEntreprise : enregistrement fait au moment de payer le forfait Entreprise (RCCM, NIF, email pro, site exigés).
+export async function saveOrganisation(form: OrganisationForm, options: { forEntreprise?: boolean } = {}): Promise<void> {
+  const blankToNull = (v: string) => v.trim() || null;
   const response = await fetch(`${API_URL}/api/organisation`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...form,
-      registrationNumber: form.registrationNumber.trim() || null,
-      website: form.website.trim() || null,
+      sector: blankToNull(form.sector),
+      cityRegion: blankToNull(form.cityRegion),
+      city: blankToNull(form.city),
+      companySize: blankToNull(form.companySize),
+      registrationNumber: blankToNull(form.registrationNumber),
+      nif: blankToNull(form.nif),
+      proEmail: blankToNull(form.proEmail),
+      website: blankToNull(form.website),
+      billingName: blankToNull(form.billingName),
+      forEntreprise: options.forEntreprise === true,
     }),
   });
   const data = await readJson<Record<string, never>>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+// Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).
+export interface CompanyMatch {
+  name: string;
+  regNumber: string;
+  nif: string | null;
+  orgType: string | null;
+  city: string | null;
+  website: string | null;
+  exact: boolean;
+}
+
+export async function lookupCompanies(q: string): Promise<CompanyMatch[]> {
+  const response = await fetch(`${API_URL}/api/tenders/companies/lookup?q=${encodeURIComponent(q)}`, { credentials: "include" });
+  if (!response.ok) return [];
+  const data = (await response.json()) as { ok: boolean; companies?: CompanyMatch[] };
+  return data.companies ?? [];
 }
 
 // Crée la transaction chez ChapChapPay et renvoie l'adresse de sa page de paiement.

@@ -28,7 +28,24 @@ export const MARKET_SIZES = ["petits", "moyens", "grands", "tous"];
 export const EXPERIENCES = ["aucune", "quelques", "regulier"];
 export const REFERRAL_SOURCES = ["reseaux_sociaux", "bouche_a_oreille", "recherche", "autre"];
 
-export const ORG_TYPES = ["societe", "ong", "cabinet", "cooperative", "individuelle", "autre"];
+// « Statut » = forme juridique OHADA (13/10/2026, liste validée par Kevin, complétée par les formes réellement
+// présentes dans l'annuaire Telemo : succursale, SA unipersonnelle, entreprenant) + association/ONG.
+export const ORG_TYPES = [
+  "sarlu",
+  "sarl",
+  "individuelle",
+  "entreprenant",
+  "sa",
+  "sau",
+  "sas",
+  "sasu",
+  "snc",
+  "scs",
+  "gie",
+  "succursale",
+  "association",
+  "autre",
+];
 export const COMPANY_SIZES = ["1-5", "6-20", "21-50", "51-200", "200+"];
 
 // « Ville » = préfecture (stable, non touchée par la réforme communale de 2024) ; Conakry, qui est une seule

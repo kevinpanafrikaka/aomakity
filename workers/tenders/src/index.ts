@@ -1,5 +1,6 @@
 import type { Env } from "./types";
 import { authenticate } from "./auth-middleware";
+import { lookupCompanies } from "./company-lookup";
 import { listTenders } from "./list";
 import { getTenderDetail } from "./detail";
 import { getTenderImage, getTenderImagesPdf, getTenderPdf } from "./pdf";
@@ -157,6 +158,11 @@ export default {
     }
     if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "companies" && segments[3] === "report") {
       return reportCompany(env, request, (await authenticate(request, env))?.userId ?? null, segments[2] as string);
+    }
+    // Rapprochement du formulaire entreprise avec l'annuaire Telemo : comptes connectés seulement.
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "companies" && segments[2] === "lookup") {
+      if (!(await authenticate(request, env))) return unauthorized();
+      return lookupCompanies(env, url);
     }
     // Fiches entreprises — avant la route de détail d'un AO (/tenders/:id), qui accepterait « firms » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "companies") {

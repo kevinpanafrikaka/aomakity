@@ -12,13 +12,15 @@ import {
   redeemPromoCode,
   rememberNext,
   saveOrganisation,
+  EMPTY_ORGANISATION,
   type OrganisationForm,
   type PaidPlan,
   type Period,
   type PromoCheck,
   type SubscriptionInfo,
 } from "../lib/api";
-import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
+import OrganisationFields from "../components/OrganisationFields";
+import { organisationProblem } from "../lib/organisation";
 
 // Tunnel d'abonnement : choix du forfait et de la durée, profil Organisation (Entreprise seulement, obligatoire
 // avant paiement), puis redirection vers la page de paiement ChapChapPay. Le client revient sur /paiement/retour.
@@ -105,33 +107,8 @@ function FeatureList({ features, dark }: { features: Feature[]; dark: boolean })
   );
 }
 
-const INPUT_CLASS =
-  "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
-
-const EMPTY_ORG: OrganisationForm = {
-  name: "",
-  orgType: "",
-  sector: "",
-  cityRegion: "",
-  city: "",
-  companySize: "",
-  registrationNumber: "",
-  website: "",
-  billingName: "",
-};
-
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
-
-function Field({ id, label, children, hint }: { id: string; label: string; children: React.ReactNode; hint?: string }) {
-  return (
-    <div>
-      <label htmlFor={id} className="text-sm font-semibold text-ink">{label}</label>
-      <div className="mt-1.5">{children}</div>
-      {hint && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
-    </div>
-  );
-}
 
 export default function AbonnementPage() {
   const navigate = useNavigate();
@@ -146,7 +123,7 @@ export default function AbonnementPage() {
 
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [orgComplete, setOrgComplete] = useState(true);
-  const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORG);
+  const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,7 +161,9 @@ export default function AbonnementPage() {
         const [sub, organisation] = await Promise.all([fetchSubscription().catch(() => null), fetchOrganisation().catch(() => null)]);
         if (cancelledLoad) return;
         setSubscription(sub);
-        setOrgComplete(organisation?.complete ?? false);
+        setOrgComplete(organisation?.entrepriseReady ?? false);
+        // Nom provisoire créé à l'inscription (nom Google, début de l'email) : on ne préremplit qu'un formulaire déjà enregistré.
+        if (organisation?.complete) setOrg(organisation.form);
         setReady(true);
       } catch {
         if (!cancelledLoad) {
@@ -200,14 +179,9 @@ export default function AbonnementPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigate]);
 
+  // Forfait Entreprise : RCCM, NIF, email pro, site web et personne à facturer obligatoires (voir lib/organisation.ts).
   function orgProblem(): string | null {
-    if (!org.name.trim()) return "Indique le nom de ton organisation.";
-    if (!org.orgType) return "Choisis le type d'organisation.";
-    if (!org.sector) return "Choisis le secteur principal.";
-    if (!org.cityRegion || !org.city) return "Choisis la région, puis la ville du siège.";
-    if (!org.companySize) return "Indique le nombre d'employés.";
-    if (!org.billingName.trim()) return "Indique le nom de la personne à facturer.";
-    return null;
+    return organisationProblem(org, true);
   }
 
   async function handlePay(e: FormEvent) {
@@ -223,7 +197,7 @@ export default function AbonnementPage() {
     setBusy(true);
     try {
       if (plan === "entreprise" && !orgComplete) {
-        await saveOrganisation(org);
+        await saveOrganisation(org, { forEntreprise: true });
         setOrgComplete(true);
       }
       const { transactionId, paymentUrl } = await initiatePayment(plan, period);
@@ -253,7 +227,7 @@ export default function AbonnementPage() {
     setBusy(true);
     try {
       if (plan === "entreprise" && !orgComplete) {
-        await saveOrganisation(org);
+        await saveOrganisation(org, { forEntreprise: true });
         setOrgComplete(true);
       }
       await redeemPromoCode(promoCode as string);
@@ -277,7 +251,6 @@ export default function AbonnementPage() {
   const amount = period === "annual" ? chosen.annual : chosen.monthly;
   const saving = chosen.monthly * 12 - chosen.annual;
   const active = subscription?.status === "active" ? subscription : null;
-  const cities = org.cityRegion ? (CITIES[org.cityRegion] ?? []) : [];
 
   const side = SIDE[plan];
 
@@ -448,62 +421,9 @@ export default function AbonnementPage() {
           {plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Le forfait Entreprise est lié à ton organisation. L'immatriculation est facultative.</p>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2">
-                  <Field id="orgName" label="Nom de l'organisation">
-                    <input id="orgName" maxLength={120} value={org.name} onChange={(e) => setOrg({ ...org, name: e.target.value })} className={INPUT_CLASS} />
-                  </Field>
-                </div>
-                <Field id="orgType" label="Type d'organisation">
-                  <select id="orgType" value={org.orgType} onChange={(e) => setOrg({ ...org, orgType: e.target.value })} className={INPUT_CLASS}>
-                    <option value="">Choisir</option>
-                    {ORG_TYPES.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field id="orgSector" label="Secteur principal">
-                  <select id="orgSector" value={org.sector} onChange={(e) => setOrg({ ...org, sector: e.target.value })} className={INPUT_CLASS}>
-                    <option value="">Choisir</option>
-                    {SECTORS.map((s) => (
-                      <option key={s} value={s}>{s}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field id="orgRegion" label="Région du siège">
-                  <select id="orgRegion" value={org.cityRegion} onChange={(e) => setOrg({ ...org, cityRegion: e.target.value, city: "" })} className={INPUT_CLASS}>
-                    <option value="">Choisir</option>
-                    {REGIONS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field id="orgCity" label={org.cityRegion === "Conakry" ? "Commune du siège" : "Ville du siège"}>
-                  <select id="orgCity" value={org.city} disabled={!org.cityRegion} onChange={(e) => setOrg({ ...org, city: e.target.value })} className={`${INPUT_CLASS} disabled:opacity-50`}>
-                    <option value="">Choisir</option>
-                    {cities.map((c) => (
-                      <option key={c} value={c}>{c}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field id="orgSize" label="Nombre d'employés">
-                  <select id="orgSize" value={org.companySize} onChange={(e) => setOrg({ ...org, companySize: e.target.value })} className={INPUT_CLASS}>
-                    <option value="">Choisir</option>
-                    {COMPANY_SIZES.map((o) => (
-                      <option key={o.value} value={o.value}>{o.label}</option>
-                    ))}
-                  </select>
-                </Field>
-                <Field id="orgBilling" label="Personne à facturer">
-                  <input id="orgBilling" maxLength={120} value={org.billingName} onChange={(e) => setOrg({ ...org, billingName: e.target.value })} className={INPUT_CLASS} />
-                </Field>
-                <Field id="orgReg" label="Numéro d'immatriculation (facultatif)">
-                  <input id="orgReg" maxLength={60} value={org.registrationNumber} onChange={(e) => setOrg({ ...org, registrationNumber: e.target.value })} className={INPUT_CLASS} />
-                </Field>
-                <Field id="orgWeb" label="Site web (facultatif)">
-                  <input id="orgWeb" type="url" inputMode="url" maxLength={200} value={org.website} onChange={(e) => setOrg({ ...org, website: e.target.value })} placeholder="www.exemple.com" className={INPUT_CLASS} />
-                </Field>
+              <p className="mt-1 text-sm text-ink-soft">Le forfait Entreprise est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <div className="mt-5">
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise />
               </div>
             </section>
           )}

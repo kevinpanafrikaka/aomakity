@@ -1,3 +1,4 @@
+import { missingForEntreprise, readOrganisation } from "./organisation";
 import type { Env, SetPlanRequest } from "./types";
 
 // Appelé par payment via Service Binding après confirmation d'un paiement — seule route
@@ -25,14 +26,13 @@ export async function setPlan(env: Env, body: SetPlanRequest): Promise<Response>
   return Response.json({ ok: true });
 }
 
-// Appelé par payment avant d'initier un abonnement Entreprise : le profil Organisation doit être complet.
+// Appelé par payment avant d'initier un abonnement Entreprise : le profil Organisation doit contenir tous les champs
+// exigés pour ce forfait (RCCM, NIF, email professionnel, site web… voir missingForEntreprise).
 export async function isOrganisationComplete(env: Env, userId: string): Promise<Response> {
-  const row = await env.DB.prepare(
-    `SELECT c.profile_completed_at AS done FROM users u JOIN companies c ON c.id = u.company_id WHERE u.id = ?`
-  )
-    .bind(userId)
-    .first<{ done: string | null }>();
-  return Response.json({ ok: true, complete: row?.done != null });
+  const user = await env.DB.prepare(`SELECT company_id FROM users WHERE id = ?`).bind(userId).first<{ company_id: string }>();
+  const organisation = user ? await readOrganisation(env, user.company_id) : null;
+  const missing = missingForEntreprise(organisation);
+  return Response.json({ ok: true, complete: missing.length === 0, missing });
 }
 
 // Appelé par payment via Service Binding avant d'initier un abonnement — CDC §5.1 : "mon

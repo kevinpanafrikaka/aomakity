@@ -103,6 +103,9 @@ export interface UpdateOrganisationRequest {
   city?: string;
   companySize?: string;
   registrationNumber?: string | null;
+  nif?: string | null;
+  proEmail?: string | null;
   website?: string | null;
-  billingName?: string;
+  billingName?: string | null;
+  forEntreprise?: boolean;
 }
