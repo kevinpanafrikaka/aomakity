@@ -1,6 +1,6 @@
 import { fetchPage, postForm } from "../crawler";
 import { enqueueRawItem, isAlreadyCollected } from "../enqueue";
-import { guessCity, nameKey, parseSupplierRows, regKey, registeredYear } from "./telemo-directory";
+import { guessCity, nameKey, parseSupplierDetail, parseSupplierRows, regKey, registeredYear } from "./telemo-directory";
 import { parseNoticeDetail, parseNoticeList, type NoticeRow } from "./telemo-notice";
 import type { Env, Source } from "../types";
 import { aliasKey, guessSector, initialsOf, parseAuthorities, parseAuthorityName, parsePlanRows, slugify, type PlanRow } from "./telemo-plan";
@@ -124,6 +124,46 @@ async function collectSupplierDirectory(env: Env, source: Source): Promise<void>
   if (saved > 0) await env.RAW.put("raw/src_telemo/directory-last-run", new Date().toISOString());
 }
 
+// Détail de chaque fournisseur (13/10/2026, décision de Kevin) : /um/usr/moveSupplierDetail.do?tin=<reg_number>
+// donne NIF, forme juridique, date d'inscription réelle, capital social, nombre d'employés, pays, email, site
+// web, boîte postale, téléphones, fax — jamais le représentant légal ni les comptes bancaires (voir telemo-directory.ts).
+// Rattrapage des 1 412 entreprises déjà connues : 180 par passage horaire (1,2 s entre deux requêtes, comme
+// partout ailleurs sur cette source) jusqu'à épuisement du retard, puis il ne reste que les nouvelles entreprises
+// de l'annuaire hebdomadaire (quelques-unes par semaine) à chaque passage.
+const DETAIL_URL_SUPPLIER = `${BASE}/um/usr/moveSupplierDetail.do`;
+const DETAIL_BATCH = 180;
+
+async function backfillSupplierDetails(env: Env, source: Source): Promise<void> {
+  const { results: pending } = await env.DB.prepare(
+    `SELECT id, reg_number FROM company_registry WHERE source = 'telemo' AND detail_fetched_at IS NULL LIMIT ?`
+  )
+    .bind(DETAIL_BATCH)
+    .all<{ id: string; reg_number: string }>();
+  if (pending.length === 0) return;
+
+  let done = 0;
+  for (const row of pending) {
+    try {
+      const page = await postForm(DETAIL_URL_SUPPLIER, { tin: row.reg_number, menuId: "PT02030500" });
+      const d = parseSupplierDetail(page.html);
+      await env.DB.prepare(
+        `UPDATE company_registry SET nif = ?, legal_form = ?, country = ?, registered_at = ?, capital_text = ?,
+           employees = ?, postal_box = ?, email = ?, website = ?, phone2 = ?, phone3 = ?, fax = ?,
+           address = COALESCE(?, address), phone = COALESCE(?, phone), detail_fetched_at = datetime('now')
+         WHERE id = ?`
+      )
+        .bind(d.nif, d.legalForm, d.country, d.registeredAt, d.capitalText, d.employees, d.postalBox, d.email,
+          d.website, d.phone2, d.phone3, d.fax, d.address, d.phone, row.id)
+        .run();
+      done++;
+    } catch (err) {
+      console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `détail fournisseur Telemo ${row.reg_number} : ${String(err)}` }));
+    }
+    await sleep(PAUSE_MS);
+  }
+  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `détail des fournisseurs Telemo : ${done}/${pending.length} lus` }));
+}
+
 export async function collectTelemo(env: Env, source: Source): Promise<void> {
   // Les avis : à chaque passage horaire. Un échec ne doit pas bloquer les plans (ni l'inverse).
   let noticeError: unknown = null;
@@ -139,6 +179,13 @@ export async function collectTelemo(env: Env, source: Source): Promise<void> {
     await collectSupplierDirectory(env, source);
   } catch (err) {
     console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `annuaire fournisseurs Telemo : ${String(err)}` }));
+  }
+
+  // Détail des fournisseurs : à chaque passage horaire, jusqu'à épuisement du rattrapage.
+  try {
+    await backfillSupplierDetails(env, source);
+  } catch (err) {
+    console.log(JSON.stringify({ level: "error", worker: "collector", source: source.id, message: `détail fournisseurs Telemo : ${String(err)}` }));
   }
 
   // Les plans changent lentement : un passage par jour suffit. Repère dans R2 (last_success_at bouge à chaque passage horaire des avis).
