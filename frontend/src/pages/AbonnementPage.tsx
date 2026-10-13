@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
+import dirigeantImage from "../assets/entreprise/dirigeant.webp";
+import equipeImage from "../assets/entreprise/equipe.webp";
 import {
   checkPromoCode,
   fetchMyProfile,
@@ -26,13 +28,21 @@ import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profi
 // à travers l'inscription (rememberNext mémorise l'adresse complète, y compris ?promo=…, et takeNext() y ramène
 // une fois le compte créé) — aucun nouveau mécanisme de mémorisation, juste le même déjà en place.
 
-const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; annual: number; features: string[] }> = {
+// soon = annoncé mais pas encore disponible : affiché en gris avec « Bientôt », jamais présenté comme acquis.
+type Feature = { text: string; soon?: boolean };
+
+const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; annual: number; features: Feature[] }> = {
   pro: {
     name: "Pro",
     tagline: "Pour ne rien rater dans tes secteurs",
     monthly: 79000,
     annual: 869000,
-    features: ["3 secteurs et 2 régions suivis", "Rapport quotidien par email, à l'heure de ton choix", "Appels d'offres nationaux inclus"],
+    features: [
+      { text: "3 secteurs et 2 régions suivis" },
+      { text: "Rapport quotidien par email, à l'heure de ton choix" },
+      { text: "Appels d'offres nationaux inclus" },
+      { text: "2 comptes : toi et un collègue", soon: true },
+    ],
   },
   entreprise: {
     name: "Entreprise",
@@ -40,13 +50,60 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
     monthly: 159000,
     annual: 1749000,
     features: [
-      "Secteurs et régions illimités",
-      "Alertes email instantanées, en plus du rapport quotidien",
-      "Export CSV des appels d'offres",
-      "Alertes WhatsApp (bientôt disponibles)",
+      { text: "Secteurs et régions illimités" },
+      { text: "Alertes email instantanées, en plus du rapport quotidien" },
+      { text: "Export CSV des appels d'offres" },
+      { text: "Jusqu'à 4 comptes : toi et 3 collègues", soon: true },
+      { text: "Alertes WhatsApp", soon: true },
     ],
   },
 };
+
+// Volet image (ordinateur seulement, même modèle que la page de profil) : suit le forfait choisi.
+const SIDE: Record<PaidPlan, { src: string; title: React.ReactNode; text: string }> = {
+  pro: {
+    src: dirigeantImage,
+    title: (
+      <>
+        Ne rate plus un <span className="italic text-lime">appel d'offres</span> de tes secteurs
+      </>
+    ),
+    text: "Chaque jour, à l'heure de ton choix, les nouveaux avis qui te concernent arrivent dans ta boîte mail.",
+  },
+  entreprise: {
+    src: equipeImage,
+    title: (
+      <>
+        Les opportunités <span className="italic text-lime">dès leur publication</span>
+      </>
+    ),
+    text: "Alertes instantanées, secteurs et régions illimités : pour les équipes qui répondent à beaucoup d'appels d'offres.",
+  },
+};
+
+function FeatureList({ features, dark }: { features: Feature[]; dark: boolean }) {
+  return (
+    <ul className={`mt-4 space-y-2 text-[14px] ${dark ? "text-white/85" : "text-ink-soft"}`}>
+      {features.map((f) => (
+        <li key={f.text} className={`flex items-start gap-2 ${f.soon ? (dark ? "text-white/45" : "text-ink-soft/60") : ""}`}>
+          {f.soon ? (
+            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          ) : (
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
+          )}
+          <span>
+            {f.text}
+            {f.soon && (
+              <span className={`ml-1.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${dark ? "bg-white/10 text-white/60" : "bg-line text-ink-soft"}`}>
+                Bientôt
+              </span>
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
@@ -222,11 +279,37 @@ export default function AbonnementPage() {
   const active = subscription?.status === "active" ? subscription : null;
   const cities = org.cityRegion ? (CITIES[org.cityRegion] ?? []) : [];
 
+  const side = SIDE[plan];
+
   return (
-    <div className="min-h-screen bg-[#fafbf8]">
+    <div className="flex min-h-screen bg-[#fafbf8]">
+      {/* Volet image (ordinateur) : même modèle que la page de profil, l'image suit le forfait choisi. */}
+      <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
+        {(Object.keys(SIDE) as PaidPlan[]).map((key) => (
+          <img
+            key={key}
+            src={SIDE[key].src}
+            alt=""
+            fetchPriority={key === plan ? "high" : undefined}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${key === plan ? "opacity-100" : "opacity-0"}`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
+        <div className="relative flex h-full flex-col justify-between p-12">
+          <a href="/" className="font-head text-2xl font-bold text-white drop-shadow">
+            AOMakity<span className="text-lime">.</span>
+          </a>
+          <div key={plan} className="animate-step-in">
+            <h2 className="font-head text-3xl font-bold leading-tight text-white">{side.title}</h2>
+            <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/80">{side.text}</p>
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
+          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink lg:invisible">
             AOMakity<span className="text-lime">.</span>
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
@@ -236,9 +319,9 @@ export default function AbonnementPage() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
-        <h1 className="font-head text-3xl font-bold text-ink">Active tes alertes</h1>
-        <p className="mt-1.5 text-ink-soft">Choisis ton forfait et la durée. Tu peux changer à tout moment.</p>
+      <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
+        <h1 className="font-head text-3xl font-bold text-ink">Choisis ton forfait</h1>
+        <p className="mt-1.5 text-ink-soft">Mensuel ou annuel. Pas de prélèvement automatique : tu paies chaque période toi-même, et tu peux arrêter quand tu veux.</p>
 
         {cancelled && (
           <p role="status" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
@@ -294,6 +377,15 @@ export default function AbonnementPage() {
               ))}
             </div>
 
+            {/* Forfait actuel : on voit ce qu'on a déjà avant de voir ce qu'on gagne. */}
+            {!active && (
+              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm">
+                <span className="font-semibold text-ink">Free</span>
+                <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Ton forfait actuel</span>
+                <span className="text-ink-soft">Recherche et résumés IA illimités, sans alertes ni rapport quotidien.</span>
+              </div>
+            )}
+
             <div role="radiogroup" aria-label="Forfait" className="mt-5 grid gap-4 sm:grid-cols-2">
               {(Object.keys(PLANS) as PaidPlan[]).map((key) => {
                 const p = PLANS[key];
@@ -306,32 +398,37 @@ export default function AbonnementPage() {
                     role="radio"
                     aria-checked={on}
                     onClick={() => choose(key, period)}
-                    className={`cursor-pointer rounded-2xl border p-5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30 ${
+                    className={`flex cursor-pointer flex-col rounded-2xl border p-5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30 ${
                       on ? "border-lime bg-darker text-white shadow-[0_14px_36px_rgba(22,33,26,0.22)] ring-2 ring-lime" : "border-line bg-white text-ink hover:border-lime/60"
                     }`}
                   >
-                    <span className="flex items-center justify-between">
-                      <span className="font-head text-xl font-bold">{p.name}</span>
+                    <span className="flex w-full items-center justify-between gap-2">
+                      <span className="flex flex-wrap items-center gap-2">
+                        <span className="font-head text-xl font-bold">{p.name}</span>
+                        {active?.plan === key && (
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${on ? "bg-white/15 text-white/80" : "bg-line text-ink-soft"}`}>
+                            Ton forfait actuel
+                          </span>
+                        )}
+                      </span>
                       <span
                         aria-hidden="true"
-                        className={`flex h-6 w-6 items-center justify-center rounded-full border-2 ${on ? "border-lime bg-lime" : "border-line"}`}
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${on ? "border-lime bg-lime" : "border-line"}`}
                       >
                         {on && <Check className="h-4 w-4 text-ink" strokeWidth={3} />}
                       </span>
                     </span>
-                    <span className={`mt-1 block text-sm ${on ? "text-white/70" : "text-ink-soft"}`}>{p.tagline}</span>
+                    <span className={`mt-1 block text-sm sm:min-h-10 ${on ? "text-white/70" : "text-ink-soft"}`}>{p.tagline}</span>
                     <span className="mt-4 block font-head text-2xl font-bold">
                       {money(price)}
                       <span className={`text-sm font-normal ${on ? "text-white/60" : "text-ink-soft"}`}>{period === "annual" ? " / an" : " / mois"}</span>
                     </span>
-                    <ul className={`mt-4 space-y-2 text-[14px] ${on ? "text-white/85" : "text-ink-soft"}`}>
-                      {p.features.map((f) => (
-                        <li key={f} className="flex items-start gap-2">
-                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
+                    {period === "annual" && (
+                      <span className={`mt-1 block text-xs font-semibold ${on ? "text-lime" : "text-lime-deep"}`}>
+                        soit {money(Math.round(p.annual / 12))} / mois · 1 mois offert
+                      </span>
+                    )}
+                    <FeatureList features={p.features} dark={on} />
                   </button>
                 );
               })}
@@ -342,14 +439,7 @@ export default function AbonnementPage() {
           <div className="mt-5 rounded-2xl border border-lime bg-darker p-5 text-white sm:p-7">
             <span className="font-head text-xl font-bold">{PLANS[promo.plan].name}</span>
             <span className="mt-1 block text-sm text-white/70">{PLANS[promo.plan].tagline}</span>
-            <ul className="mt-4 space-y-2 text-[14px] text-white/85">
-              {PLANS[promo.plan].features.map((f) => (
-                <li key={f} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
-                  {f}
-                </li>
-              ))}
-            </ul>
+            <FeatureList features={PLANS[promo.plan].features} dark />
           </div>
         )}
 
@@ -480,6 +570,7 @@ export default function AbonnementPage() {
           </section>
         </form>
       </main>
+      </div>
     </div>
   );
 }
