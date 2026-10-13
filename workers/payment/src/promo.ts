@@ -9,38 +9,73 @@ function generateCode(): string {
 }
 
 interface PromoCodeRow {
-  code: string;
   plan: Plan;
   duration_days: number;
-  note: string | null;
-  created_at: string;
-  redeemed_by: string | null;
-  redeemed_at: string | null;
+  max_uses: number;
+  uses: number;
+  ends_at: string | null;
 }
 
-// Lien promotionnel (12/10/2026, option B, demande de Kevin) : vérification publique (le consultant n'est pas
-// encore connecté quand il arrive sur le lien), donc aucune information sensible dans la réponse — juste de quoi
-// afficher « 2 mois de forfait Entreprise offerts » avant de l'envoyer s'inscrire.
+type Unusable = "not_found" | "already_used" | "expired";
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Codes réutilisables (13/10/2026) : un code est utilisable tant qu'il reste des utilisations (uses < max_uses)
+// et que sa date de fin (ends_at, facultative) n'est pas passée. "already_used" = plus aucune utilisation libre.
+function unusableReason(row: PromoCodeRow | null): Unusable | null {
+  if (!row) return "not_found";
+  if (row.ends_at && Date.parse(row.ends_at) <= Date.now()) return "expired";
+  if (row.uses >= row.max_uses) return "already_used";
+  return null;
+}
+
+// Fin de l'accès offert : la date fixe du code si elle existe (ex. fin de la phase de test), sinon maintenant + durée.
+function periodEnd(row: PromoCodeRow): string {
+  return row.ends_at ?? new Date(Date.now() + row.duration_days * DAY_MS).toISOString();
+}
+
+function daysLeft(row: PromoCodeRow): number {
+  return row.ends_at ? Math.max(1, Math.ceil((Date.parse(row.ends_at) - Date.now()) / DAY_MS)) : row.duration_days;
+}
+
+async function readCode(env: Env, code: string): Promise<PromoCodeRow | null> {
+  return env.DB.prepare(`SELECT plan, duration_days, max_uses, uses, ends_at FROM promo_codes WHERE code = ?`).bind(code).first<PromoCodeRow>();
+}
+
+// Vérification publique (la personne n'est pas encore connectée quand elle arrive sur le lien) : aucune information
+// sensible dans la réponse, juste de quoi afficher « forfait Entreprise offert pendant N jours ».
 export async function checkPromoCode(env: Env, code: string): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT plan, duration_days, redeemed_by FROM promo_codes WHERE code = ?`)
-    .bind(code.toUpperCase())
-    .first<Pick<PromoCodeRow, "plan" | "duration_days" | "redeemed_by">>();
-  if (!row) return Response.json({ ok: true, valid: false, reason: "not_found" });
-  if (row.redeemed_by) return Response.json({ ok: true, valid: false, reason: "already_used" });
-  return Response.json({ ok: true, valid: true, plan: row.plan, durationDays: row.duration_days });
+  const row = await readCode(env, code.toUpperCase());
+  const reason = unusableReason(row);
+  if (reason || !row) return Response.json({ ok: true, valid: false, reason: reason ?? "not_found" });
+  return Response.json({ ok: true, valid: true, plan: row.plan, durationDays: daysLeft(row), endsAt: row.ends_at });
 }
 
-// Même activation que le webhook ChapChapPay (activateSubscription dans webhook.ts), mais la période part toujours
-// de maintenant — un consultant qui redeem un code n'a par construction pas d'abonnement payant en cours à
-// prolonger, contrairement au renouvellement normal. Code marqué utilisé dans la même transaction D1 (UPDATE ...
-// WHERE redeemed_by IS NULL) pour empêcher deux redeem simultanés du même code à usage unique.
+function fail(status: number, code: string, message: string): Response {
+  return Response.json({ ok: false, error: { code, message } }, { status });
+}
+
+// Même activation que le webhook ChapChapPay (activateSubscription dans webhook.ts). Réservation atomique en deux
+// temps : une ligne par compte dans promo_redemptions (clé primaire : un compte ne profite qu'une fois d'un même
+// code), puis uses + 1 seulement s'il reste une place — sinon on annule la réservation.
 export async function redeemPromoCode(env: Env, auth: AuthedUser, code: string): Promise<Response> {
   const normalized = code.toUpperCase();
-  const row = await env.DB.prepare(`SELECT plan, duration_days, redeemed_by FROM promo_codes WHERE code = ?`)
-    .bind(normalized)
-    .first<Pick<PromoCodeRow, "plan" | "duration_days" | "redeemed_by">>();
-  if (!row) return Response.json({ ok: false, error: { code: "not_found", message: "Code promotionnel introuvable" } }, { status: 404 });
-  if (row.redeemed_by) return Response.json({ ok: false, error: { code: "already_used", message: "Ce code a déjà été utilisé" } }, { status: 409 });
+  const row = await readCode(env, normalized);
+  const reason = unusableReason(row);
+  if (reason === "not_found" || !row) return fail(404, "not_found", "Code promotionnel introuvable");
+  if (reason === "expired") return fail(409, "expired", "Ce code n'est plus valable");
+  if (reason === "already_used") return fail(409, "already_used", "Ce code a déjà été utilisé");
+
+  const mine = await env.DB.prepare(`SELECT 1 FROM promo_redemptions WHERE code = ? AND user_id = ?`).bind(normalized, auth.userId).first();
+  if (mine) return fail(409, "already_redeemed", "Tu as déjà utilisé ce code");
+
+  // Un code offert ne doit jamais raccourcir ni rétrograder un abonnement en cours (payé ou offert).
+  const current = await env.DB.prepare(`SELECT status, current_period_end FROM subscriptions WHERE user_id = ?`)
+    .bind(auth.userId)
+    .first<{ status: string; current_period_end: string }>();
+  if (current && current.status !== "expired" && Date.parse(current.current_period_end) > Date.now()) {
+    return fail(409, "already_subscribed", "Tu as déjà un abonnement en cours");
+  }
 
   // Mêmes conditions que pour un abonnement payé (initiate.ts §CDC 5.1) : email vérifié, et pour Entreprise, profil
   // Organisation complet — un accès offert ne doit pas être plus facile à obtenir qu'un accès payé.
@@ -48,28 +83,29 @@ export async function redeemPromoCode(env: Env, auth: AuthedUser, code: string):
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
   });
   const { verified } = await verifiedRes.json<{ verified: boolean }>();
-  if (!verified) {
-    return Response.json({ ok: false, error: { code: "email_not_verified", message: "Vérifie ton email avant d'activer ce code" } }, { status: 403 });
-  }
+  if (!verified) return fail(403, "email_not_verified", "Vérifie ton email avant d'activer ce code");
   if (row.plan === "entreprise") {
     const orgRes = await env.USER.fetch(`https://internal/internal/organisation-complete?userId=${auth.userId}`, {
       headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
     });
     const { complete } = await orgRes.json<{ complete: boolean }>();
-    if (!complete) {
-      return Response.json({ ok: false, error: { code: "organisation_incomplete", message: "Décris ton organisation avant d'activer ce code" } }, { status: 403 });
-    }
+    if (!complete) return fail(403, "organisation_incomplete", "Décris ton organisation avant d'activer ce code");
   }
 
-  const claim = await env.DB.prepare(`UPDATE promo_codes SET redeemed_by = ?, redeemed_at = datetime('now') WHERE code = ? AND redeemed_by IS NULL`)
-    .bind(auth.userId, normalized)
+  const reserved = await env.DB.prepare(`INSERT OR IGNORE INTO promo_redemptions (code, user_id) VALUES (?, ?)`).bind(normalized, auth.userId).run();
+  if (!reserved.meta.changes) return fail(409, "already_redeemed", "Tu as déjà utilisé ce code");
+  const claim = await env.DB.prepare(
+    `UPDATE promo_codes SET uses = uses + 1 WHERE code = ? AND uses < max_uses AND (ends_at IS NULL OR ends_at > ?)`
+  )
+    .bind(normalized, new Date().toISOString())
     .run();
   if (!claim.meta.changes) {
-    // Un autre onglet/appareil l'a utilisé entre la lecture et l'écriture ci-dessus.
-    return Response.json({ ok: false, error: { code: "already_used", message: "Ce code a déjà été utilisé" } }, { status: 409 });
+    // La dernière place a été prise entre la lecture et l'écriture (ou le code vient d'expirer).
+    await env.DB.prepare(`DELETE FROM promo_redemptions WHERE code = ? AND user_id = ?`).bind(normalized, auth.userId).run();
+    return fail(409, "already_used", "Ce code a déjà été utilisé");
   }
 
-  const currentPeriodEnd = new Date(Date.now() + row.duration_days * 24 * 60 * 60 * 1000).toISOString();
+  const currentPeriodEnd = periodEnd(row);
   await env.DB.prepare(
     `INSERT INTO subscriptions (id, user_id, plan, status, current_period_end) VALUES (?, ?, ?, 'active', ?)
      ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', cancelled_at = NULL, current_period_end = excluded.current_period_end, updated_at = datetime('now')`
@@ -86,33 +122,65 @@ export async function redeemPromoCode(env: Env, auth: AuthedUser, code: string):
   return Response.json({ ok: true, plan: row.plan, currentPeriodEnd });
 }
 
+export interface CreatePromoBody {
+  plan?: string;
+  durationDays?: number;
+  note?: string;
+  code?: string;
+  maxUses?: number;
+  endsOn?: string; // AAAA-MM-JJ : accès offert jusqu'à la fin de cette journée (UTC = heure de Conakry)
+}
+
 // Onglet admin « Abonnements » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme pour
 // /sources de collector : pas de contrôle supplémentaire ici.
-export async function createPromoCode(env: Env, body: { plan?: string; durationDays?: number; note?: string }): Promise<Response> {
-  if (body.plan !== "pro" && body.plan !== "entreprise") {
-    return Response.json({ ok: false, error: { code: "bad_request", message: "plan doit être 'pro' ou 'entreprise'" } }, { status: 400 });
+export async function createPromoCode(env: Env, body: CreatePromoBody): Promise<Response> {
+  if (body.plan !== "pro" && body.plan !== "entreprise") return fail(400, "bad_request", "plan doit être 'pro' ou 'entreprise'");
+
+  const maxUses = body.maxUses === undefined ? 1 : Number(body.maxUses);
+  if (!Number.isInteger(maxUses) || maxUses < 1 || maxUses > 10000) return fail(400, "bad_request", "maxUses doit être un entier entre 1 et 10 000");
+
+  let endsAt: string | null = null;
+  let durationDays = Number(body.durationDays);
+  if (body.endsOn) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.endsOn)) return fail(400, "bad_request", "endsOn doit être au format AAAA-MM-JJ");
+    endsAt = new Date(`${body.endsOn}T23:59:59Z`).toISOString();
+    if (Number.isNaN(Date.parse(endsAt)) || Date.parse(endsAt) <= Date.now()) return fail(400, "bad_request", "endsOn doit être une date à venir");
+    durationDays = Math.ceil((Date.parse(endsAt) - Date.now()) / DAY_MS);
+  } else if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 730) {
+    return fail(400, "bad_request", "durationDays doit être un entier entre 1 et 730");
   }
-  const durationDays = Number(body.durationDays);
-  if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 730) {
-    return Response.json({ ok: false, error: { code: "bad_request", message: "durationDays doit être un entier entre 1 et 730" } }, { status: 400 });
-  }
+
   const note = typeof body.note === "string" ? body.note.trim().slice(0, 200) || null : null;
 
-  let code = generateCode();
-  // Collision quasi impossible (32^8) mais vérifiée quand même avant d'écrire.
-  for (let i = 0; i < 5; i++) {
+  let code: string;
+  if (body.code) {
+    // Code choisi (ex. TESTNOV2026) : 4 à 16 lettres ou chiffres, comme l'accepte la route publique de la passerelle.
+    code = body.code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,16}$/.test(code)) return fail(400, "bad_request", "Le code doit faire 4 à 16 lettres ou chiffres");
     const exists = await env.DB.prepare(`SELECT 1 FROM promo_codes WHERE code = ?`).bind(code).first();
-    if (!exists) break;
+    if (exists) return fail(409, "code_taken", "Ce code existe déjà");
+  } else {
     code = generateCode();
+    // Collision quasi impossible (31^8) mais vérifiée quand même avant d'écrire.
+    for (let i = 0; i < 5; i++) {
+      const exists = await env.DB.prepare(`SELECT 1 FROM promo_codes WHERE code = ?`).bind(code).first();
+      if (!exists) break;
+      code = generateCode();
+    }
   }
 
-  await env.DB.prepare(`INSERT INTO promo_codes (code, plan, duration_days, note) VALUES (?, ?, ?, ?)`).bind(code, body.plan, durationDays, note).run();
-  return Response.json({ ok: true, code, plan: body.plan, durationDays, note });
+  await env.DB.prepare(`INSERT INTO promo_codes (code, plan, duration_days, note, max_uses, ends_at) VALUES (?, ?, ?, ?, ?, ?)`)
+    .bind(code, body.plan, durationDays, note, maxUses, endsAt)
+    .run();
+  return Response.json({ ok: true, code, plan: body.plan, duration_days: durationDays, note, max_uses: maxUses, uses: 0, ends_at: endsAt });
 }
 
 export async function listPromoCodes(env: Env): Promise<Response> {
   const { results } = await env.DB.prepare(
-    `SELECT code, plan, duration_days, note, created_at, redeemed_by, redeemed_at FROM promo_codes ORDER BY created_at DESC LIMIT 200`
+    `SELECT p.code, p.plan, p.duration_days, p.note, p.created_at, p.max_uses, p.uses, p.ends_at,
+       (SELECT r.user_id FROM promo_redemptions r WHERE r.code = p.code ORDER BY r.redeemed_at DESC LIMIT 1) AS last_user_id,
+       (SELECT MAX(r.redeemed_at) FROM promo_redemptions r WHERE r.code = p.code) AS last_redeemed_at
+     FROM promo_codes p ORDER BY p.created_at DESC LIMIT 200`
   ).all();
   return Response.json({ ok: true, codes: results });
 }

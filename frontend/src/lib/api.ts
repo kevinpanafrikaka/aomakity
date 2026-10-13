@@ -772,13 +772,15 @@ export async function fetchSubscription(): Promise<SubscriptionInfo | null> {
 
 // Lien promotionnel (12/10/2026) : vérification publique (pas besoin d'être connecté), pour afficher « 2 mois de
 // forfait Entreprise offerts » avant d'envoyer la personne s'inscrire.
-export type PromoCheck = { valid: true; plan: PaidPlan; durationDays: number } | { valid: false; reason: "not_found" | "already_used" };
+export type PromoCheck =
+  | { valid: true; plan: PaidPlan; durationDays: number; endsAt: string | null }
+  | { valid: false; reason: "not_found" | "already_used" | "expired" };
 
 export async function checkPromoCode(code: string): Promise<PromoCheck> {
   const response = await fetch(`${API_URL}/api/promo/${encodeURIComponent(code)}`);
   const data = await readJson<PromoCheck>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-  return data.valid ? { valid: true, plan: data.plan, durationDays: data.durationDays } : { valid: false, reason: data.reason };
+  return data.valid ? { valid: true, plan: data.plan, durationDays: data.durationDays, endsAt: data.endsAt } : { valid: false, reason: data.reason };
 }
 
 export async function redeemPromoCode(code: string): Promise<{ plan: PaidPlan; currentPeriodEnd: string }> {
@@ -1418,8 +1420,11 @@ export interface AdminPromoCode {
   duration_days: number;
   note: string | null;
   created_at: string;
-  redeemed_by: string | null;
-  redeemed_at: string | null;
+  max_uses: number;
+  uses: number;
+  ends_at: string | null;
+  last_user_id: string | null;
+  last_redeemed_at: string | null;
 }
 
 export async function fetchAdminPromoCodes(): Promise<AdminPromoCode[]> {
@@ -1429,7 +1434,14 @@ export async function fetchAdminPromoCodes(): Promise<AdminPromoCode[]> {
   return data.codes;
 }
 
-export async function createAdminPromoCode(input: { plan: PaidPlan; durationDays: number; note: string }): Promise<AdminPromoCode> {
+export async function createAdminPromoCode(input: {
+  plan: PaidPlan;
+  durationDays: number;
+  note: string;
+  code?: string;
+  maxUses?: number;
+  endsOn?: string;
+}): Promise<AdminPromoCode> {
   const response = await fetch(`${API_URL}/api/admin/promo`, {
     method: "POST",
     credentials: "include",

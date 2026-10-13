@@ -6,7 +6,7 @@ import { handleWebhook } from "./webhook";
 import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 import { listAdminSubscriptions } from "./admin";
-import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode } from "./promo";
+import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode, type CreatePromoBody } from "./promo";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -29,7 +29,7 @@ export default {
       return listPromoCodes(env);
     }
     if (request.method === "POST" && url.pathname === "/admin/promo") {
-      const parsed = await parseJsonBody<{ plan?: string; durationDays?: number; note?: string }>(request);
+      const parsed = await parseJsonBody<CreatePromoBody>(request);
       if (!parsed.ok) return parsed.response;
       return createPromoCode(env, parsed.data);
     }

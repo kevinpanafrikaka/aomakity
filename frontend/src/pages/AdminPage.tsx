@@ -441,15 +441,18 @@ function UtilisateursSection({ firstName }: { firstName: string | null }) {
 }
 
 // Lien promotionnel (12/10/2026, option B, demande de Kevin : offrir le forfait Entreprise 2 mois à un
-// consultant) : génère un code à usage unique (POST /api/admin/promo) et montre qui a déjà utilisé quoi. Le lien à
-// envoyer est `{FRONTEND_URL}/abonnement?promo=<code>` (la page le vérifie, impose le forfait et remplace le
-// paiement par une activation gratuite — voir AbonnementPage.tsx).
+// consultant) ; réutilisable depuis le 13/10/2026 (phase de test jusqu'à fin novembre) : code choisi ou généré,
+// nombre d'utilisations, date de fin fixe facultative. Le lien à envoyer est `{FRONTEND_URL}/abonnement?promo=<code>`
+// (la page le vérifie, impose le forfait et remplace le paiement par une activation gratuite — voir AbonnementPage.tsx).
 function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
   const [codes, setCodes] = useState<AdminPromoCode[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [plan, setPlan] = useState<"pro" | "entreprise">("entreprise");
   const [durationDays, setDurationDays] = useState(60);
   const [note, setNote] = useState("");
+  const [customCode, setCustomCode] = useState("");
+  const [maxUses, setMaxUses] = useState(1);
+  const [endsOn, setEndsOn] = useState("");
   const [creating, setCreating] = useState(false);
   const [justCreated, setJustCreated] = useState<string | null>(null);
 
@@ -465,12 +468,20 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
     setError(null);
     setCreating(true);
     try {
-      const created = await createAdminPromoCode({ plan, durationDays, note });
+      const created = await createAdminPromoCode({
+        plan,
+        durationDays,
+        note,
+        maxUses,
+        ...(customCode.trim() ? { code: customCode.trim() } : {}),
+        ...(endsOn ? { endsOn } : {}),
+      });
       setJustCreated(created.code);
       setNote("");
+      setCustomCode("");
       load();
-    } catch {
-      setError("Impossible de créer le code.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible de créer le code.");
     } finally {
       setCreating(false);
     }
@@ -492,14 +503,41 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
           </select>
         </label>
         <label className="text-sm">
-          <span className="mb-1 block font-semibold text-ink-soft">Durée (jours)</span>
+          <span className="mb-1 block font-semibold text-ink-soft">Jusqu'au (facultatif)</span>
+          <input type="date" value={endsOn} onChange={(e) => setEndsOn(e.target.value)} className="rounded-lg border border-line bg-white px-2 py-1.5 text-ink placeholder:text-ink-soft/60 focus:border-lime focus:outline-none" />
+        </label>
+        {!endsOn && (
+          <label className="text-sm">
+            <span className="mb-1 block font-semibold text-ink-soft">Durée (jours)</span>
+            <input
+              type="number"
+              min={1}
+              max={730}
+              value={durationDays}
+              onChange={(e) => setDurationDays(Number(e.target.value))}
+              className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-ink placeholder:text-ink-soft/60 focus:border-lime focus:outline-none"
+            />
+          </label>
+        )}
+        <label className="text-sm">
+          <span className="mb-1 block font-semibold text-ink-soft">Utilisations</span>
           <input
             type="number"
             min={1}
-            max={730}
-            value={durationDays}
-            onChange={(e) => setDurationDays(Number(e.target.value))}
-            className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-ink focus:border-lime focus:outline-none"
+            max={10000}
+            value={maxUses}
+            onChange={(e) => setMaxUses(Number(e.target.value))}
+            className="w-24 rounded-lg border border-line bg-white px-2 py-1.5 text-ink placeholder:text-ink-soft/60 focus:border-lime focus:outline-none"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block font-semibold text-ink-soft">Code (facultatif)</span>
+          <input
+            value={customCode}
+            onChange={(e) => setCustomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+            maxLength={16}
+            placeholder="Ex. TESTNOV2026"
+            className="w-36 font-mono rounded-lg border border-line bg-white px-2 py-1.5 text-ink placeholder:text-ink-soft/60 focus:border-lime focus:outline-none"
           />
         </label>
         <label className="min-w-[180px] flex-1 text-sm">
@@ -531,14 +569,27 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
           columns={[
             { key: "code", label: "Code", render: (r) => <code className="font-mono font-bold">{r.code}</code> },
             { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
-            { key: "duration", label: "Durée", render: (r) => `${r.duration_days} j` },
+            { key: "duration", label: "Accès", render: (r) => (r.ends_at ? `jusqu'au ${fmt(r.ends_at)}` : `${r.duration_days} j`) },
             { key: "note", label: "Note", render: (r) => r.note ?? "—" },
             {
               key: "state",
-              label: "État",
-              render: (r) => (r.redeemed_by ? <Badge tone="ok">Utilisé par {emails.get(r.redeemed_by) ?? r.redeemed_by}</Badge> : <Badge>Disponible</Badge>),
+              label: "Utilisations",
+              render: (r) => {
+                const expired = r.ends_at !== null && Date.parse(r.ends_at) <= Date.now();
+                const full = r.uses >= r.max_uses;
+                return (
+                  <Badge tone={expired || full ? "default" : "ok"}>
+                    {r.uses} / {r.max_uses}
+                    {expired ? " · expiré" : full ? " · épuisé" : ""}
+                  </Badge>
+                );
+              },
             },
-            { key: "redeemed_at", label: "Utilisé le", render: (r) => fmt(r.redeemed_at) },
+            {
+              key: "last",
+              label: "Dernier compte",
+              render: (r) => (r.last_user_id ? `${emails.get(r.last_user_id) ?? r.last_user_id} · ${fmt(r.last_redeemed_at)}` : "—"),
+            },
           ]}
         />
       )}

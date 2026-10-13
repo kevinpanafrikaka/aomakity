@@ -254,12 +254,17 @@ export default function AbonnementPage() {
         {promoActive && (
           <p role="status" className="mt-5 flex items-start gap-2 rounded-md border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-ink">
             <Gift className="mt-0.5 h-4 w-4 shrink-0 text-lime-deep" aria-hidden="true" />
-            Lien promotionnel : forfait <strong>{PLANS[promo.plan].name}</strong> offert pour {promo.durationDays} jours, sans paiement.
+            Lien promotionnel : forfait <strong>{PLANS[promo.plan].name}</strong> offert{" "}
+            {promo.endsAt ? `jusqu'au ${dateFr(promo.endsAt)}` : `pour ${promo.durationDays} jours`}, sans paiement.
           </p>
         )}
         {promo?.valid === false && (
           <p role="alert" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
-            {promo.reason === "already_used" ? "Ce lien promotionnel a déjà été utilisé." : "Ce lien promotionnel n'existe pas ou n'est plus valide."} Tu peux quand même choisir un forfait ci-dessous.
+            {promo.reason === "already_used"
+              ? "Ce lien promotionnel a déjà été utilisé."
+              : promo.reason === "expired"
+                ? "Ce lien promotionnel a expiré."
+                : "Ce lien promotionnel n'existe pas ou n'est plus valide."} Tu peux quand même choisir un forfait ci-dessous.
           </p>
         )}
 
@@ -428,7 +433,7 @@ export default function AbonnementPage() {
                 </div>
               )}
               <div className="flex justify-between gap-4 border-t border-line pt-3 text-lg">
-                <dt className="font-semibold text-ink">{promoActive ? `Offert pour ${promo.durationDays} jours` : "Total à payer"}</dt>
+                <dt className="font-semibold text-ink">{promoActive ? (promo.endsAt ? `Offert jusqu'au ${dateFr(promo.endsAt)}` : `Offert pour ${promo.durationDays} jours`) : "Total à payer"}</dt>
                 <dd className="font-head text-xl font-bold text-ink">{promoActive ? "0 GNF" : money(amount)}</dd>
               </div>
             </dl>
