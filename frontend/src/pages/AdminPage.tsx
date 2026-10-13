@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
-import { AlertTriangle, Banknote, Flag, Gift, Globe2, HeartPulse, MailWarning, Users as UsersIcon } from "lucide-react";
+import { AlertTriangle, Banknote, FileText, Flag, Gift, Globe2, HeartPulse, MailWarning, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
 import { HERO_SECTION, HeroTiles, type HeroTile } from "../components/app/HeroParts";
 import { cardTitle, buildAdminUsersSentence } from "../lib/greeting-cards";
 import {
   createAdminPromoCode,
+  decideAdminClaim,
+  fetchAdminClaims,
+  openAdminClaimDocument,
   fetchAdminBuyers,
   fetchAdminFirms,
   fetchAdminHealth,
@@ -23,6 +26,7 @@ import {
   type AdminBuyer,
   type AdminFirm,
   type AdminOverview,
+  type AdminClaim,
   type AdminPromoCode,
   type AdminReports,
   type AdminSource,
@@ -140,6 +144,7 @@ function OverviewSection() {
               <Tile label="Entreprises à revoir" value={overview.firms.needsReview} Icon={Flag} tone="urgent" />
               <Tile label="Entreprises en brouillon" value={overview.firms.draft} sub={`sur ${overview.firms.total} fiches`} Icon={Flag} />
               <Tile label="Émetteurs en brouillon" value={overview.buyers.draft} sub={`sur ${overview.buyers.total} fiches`} Icon={Flag} />
+              <Tile label="Demandes de vérification" value={overview.claims.pending} sub="documents RCCM à examiner" Icon={ShieldCheck} tone="urgent" />
             </div>
           </section>
           <section>
@@ -182,16 +187,147 @@ function OverviewSection() {
   );
 }
 
+// Demandes de vérification d'une Page (13/10/2026) : documents RCCM des entreprises absentes de Telemo. Le document est
+// privé : il s'ouvre avec le cookie de l'admin, jamais par une adresse publique. Un refus doit porter un motif, montré
+// à la personne dans « Mon entreprise ».
+function ClaimsSection({ emails }: { emails: Map<string, string> }) {
+  const [claims, setClaims] = useState<AdminClaim[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [refusing, setRefusing] = useState<string | null>(null);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  function load() {
+    fetchAdminClaims("all")
+      .then(setClaims)
+      .catch(() => setError("Impossible de charger les demandes."));
+  }
+  useEffect(load, []);
+
+  async function decide(id: string, approve: boolean) {
+    setError(null);
+    setBusy(id);
+    try {
+      await decideAdminClaim(id, approve, approve ? undefined : note);
+      setRefusing(null);
+      setNote("");
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'enregistrer la décision.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const pending = claims?.filter((c) => c.status === "pending_review") ?? [];
+  const decided = claims?.filter((c) => c.status !== "pending_review").slice(0, 10) ?? [];
+
+  return (
+    <section>
+      <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Demandes de vérification ({pending.length})</h2>
+      {error && <ErrorBox message={error} />}
+      {!claims && !error && <Loading />}
+      {claims && pending.length === 0 && <ErrorBox message="Aucune demande en attente." />}
+      <div className="space-y-3">
+        {pending.map((c) => (
+          <article key={c.id} className="rounded-xl border border-line bg-white p-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="font-head text-lg font-bold text-ink">{c.company_name}</p>
+                <p className="text-xs text-ink-soft">
+                  {emails.get(c.user_id) ?? c.user_id} · {fmt(c.created_at)} · {c.target_firm_id ? "fiche existante" : "nouvelle entreprise"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openAdminClaimDocument(c.id).catch(() => setError("Impossible d'ouvrir le document."))}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" /> Voir le document
+              </button>
+            </div>
+            <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+              {(
+                [
+                  ["RCCM déclaré", c.declared?.regNumber],
+                  ["NIF", c.declared?.nif],
+                  ["Statut", c.declared?.orgType],
+                  ["Site web", c.declared?.website],
+                  ["Ville", c.declared?.city],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label} className="flex gap-2">
+                  <dt className="text-ink-soft">{label}</dt>
+                  <dd className="font-semibold text-ink">{value || "—"}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs text-ink-soft">Vérifie que le numéro RCCM et le nom du document correspondent à ce qui est déclaré ci-dessus.</p>
+            {refusing === c.id ? (
+              <div className="mt-3 space-y-2">
+                <label htmlFor={`note-${c.id}`} className="text-sm font-semibold text-ink">Motif du refus (montré à la personne)</label>
+                <input
+                  id={`note-${c.id}`}
+                  value={note}
+                  maxLength={300}
+                  onChange={(e) => setNote(e.target.value)}
+                  className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink focus:border-lime focus:outline-none"
+                />
+                <div className="flex gap-2">
+                  <button type="button" disabled={busy === c.id} onClick={() => decide(c.id, false)} className="h-9 cursor-pointer rounded-full bg-amber-600 px-4 text-sm font-semibold text-white disabled:opacity-60">
+                    Confirmer le refus
+                  </button>
+                  <button type="button" onClick={() => { setRefusing(null); setNote(""); }} className="h-9 cursor-pointer rounded-full px-4 text-sm font-semibold text-ink-soft hover:bg-surface">
+                    Annuler
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 flex gap-2">
+                <button type="button" disabled={busy === c.id} onClick={() => decide(c.id, true)} className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full bg-lime px-4 text-sm font-semibold text-darker disabled:opacity-60">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" /> Approuver
+                </button>
+                <button type="button" onClick={() => setRefusing(c.id)} className="h-9 cursor-pointer rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-amber-600">
+                  Refuser…
+                </button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {decided.length > 0 && (
+        <div className="mt-4">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">Dernières décisions</h3>
+          <DataTable
+            rows={decided}
+            rowKey={(r) => r.id}
+            empty=""
+            columns={[
+              { key: "name", label: "Entreprise", render: (r) => <span className="font-semibold">{r.company_name}</span> },
+              { key: "user", label: "Compte", render: (r) => emails.get(r.user_id) ?? r.user_id },
+              { key: "status", label: "Décision", render: (r) => (r.status === "verified" ? <Badge tone="ok">Approuvée</Badge> : <Badge tone="urgent">Refusée</Badge>) },
+              { key: "note", label: "Motif", render: (r) => r.note ?? "—" },
+              { key: "decided_at", label: "Le", render: (r) => fmt(r.decided_at) },
+            ]}
+          />
+        </div>
+      )}
+    </section>
+  );
+}
+
 function FichesSection() {
   const [firms, setFirms] = useState<AdminFirm[] | null>(null);
   const [buyers, setBuyers] = useState<AdminBuyer[] | null>(null);
+  const [emails, setEmails] = useState<Map<string, string>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    Promise.all([fetchAdminFirms(), fetchAdminBuyers()])
-      .then(([f, b]) => {
+    Promise.all([fetchAdminFirms(), fetchAdminBuyers(), fetchAdminUsers()])
+      .then(([f, b, users]) => {
         setFirms(f);
         setBuyers(b);
+        setEmails(new Map(users.map((u) => [u.id, u.email])));
       })
       .catch(() => setError("Impossible de charger les fiches."));
   }, []);
@@ -200,6 +336,7 @@ function FichesSection() {
     <div className="space-y-5">
       <SectionTitle>Fiches à valider</SectionTitle>
       {error && <ErrorBox message={error} />}
+      <ClaimsSection emails={emails} />
       <section>
         <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Entreprises</h2>
         {!firms ? (

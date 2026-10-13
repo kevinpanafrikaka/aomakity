@@ -7,11 +7,21 @@ const SEAL = Array.from({ length: POINTS * 2 }, (_, i) => {
   return `${(12 + radius * Math.cos(angle)).toFixed(2)},${(12 + radius * Math.sin(angle)).toFixed(2)}`;
 }).join(" ");
 
-export default function VerifiedBadge({ className = "h-4 w-4" }: { className?: string }) {
+// Deux badges (13/10/2026, décision de Kevin) : bleu = vérifié par AOMakity (fiche créée et contrôlée par l'équipe),
+// vert = Page vérifiée par l'entreprise elle-même (email Telemo ou document RCCM). Même forme, deux couleurs.
+export type BadgeTone = "blue" | "green";
+export const BADGE_LABEL: Record<BadgeTone, string> = {
+  blue: "Fiche vérifiée par AOMakity",
+  green: "Page vérifiée par l'entreprise",
+};
+const BADGE_COLOR: Record<BadgeTone, string> = { blue: "#1B7FE0", green: "#1F9D55" };
+
+export default function VerifiedBadge({ className = "h-4 w-4", tone = "blue" }: { className?: string; tone?: BadgeTone }) {
+  const color = BADGE_COLOR[tone];
   return (
-    <svg viewBox="0 0 24 24" className={`inline-block shrink-0 ${className}`} role="img" aria-label="Source vérifiée par AOMakity">
-      <title>Source vérifiée par AOMakity</title>
-      <polygon points={SEAL} fill="#1B7FE0" stroke="#1B7FE0" strokeWidth="0.8" strokeLinejoin="round" />
+    <svg viewBox="0 0 24 24" className={`inline-block shrink-0 ${className}`} role="img" aria-label={BADGE_LABEL[tone]}>
+      <title>{BADGE_LABEL[tone]}</title>
+      <polygon points={SEAL} fill={color} stroke={color} strokeWidth="0.8" strokeLinejoin="round" />
       <path d="M7.6 12.4l3 3 5.8-6.2" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

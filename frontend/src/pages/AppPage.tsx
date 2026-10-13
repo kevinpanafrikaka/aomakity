@@ -11,6 +11,7 @@ import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
+import VerifierPage from "./VerifierPage";
 import MonProfilPage from "./MonProfilPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
@@ -435,6 +436,7 @@ export default function AppPage() {
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
+            <Route path="organisation/verifier" element={<VerifierPage />} />
             <Route path="profil" element={<MonProfilPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>

@@ -761,6 +761,9 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
 
 // Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).
 export interface CompanyMatch {
+  id: string;
+  canEmail: boolean;
+  claimed: boolean;
   name: string;
   regNumber: string;
   nif: string | null;
@@ -1102,6 +1105,7 @@ export interface CompanyRow {
   accent_color: string | null;
   initials: string | null;
   verified: number;
+  managed_by?: "makony" | "owner";
   awards_count: number;
   reg_number: string | null;
   city: string | null;
@@ -1338,6 +1342,7 @@ export interface AdminOverview {
   firms: { total: number; needsReview: number; draft: number };
   buyers: { total: number; draft: number };
   sources: { total: number; active: number };
+  claims: { pending: number };
 }
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
@@ -1530,4 +1535,94 @@ export async function fetchAdminStats(): Promise<AdminWorkerStats[]> {
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { ok: boolean; stats: AdminWorkerStats[] };
   return data.stats;
+}
+
+// ─── Vérification d'une Page entreprise (13/10/2026) ─────────────────────────────────────────────────────────
+
+export interface MyPageState {
+  page: { id: string; slug: string; name: string; kind: string; verified: number; managed_by: string } | null;
+  claim: { id: string; method: "telemo" | "document"; status: "code_sent" | "pending_review" | "verified" | "rejected"; company_name: string; note: string | null; created_at: string; decided_at: string | null } | null;
+}
+
+export async function fetchMyPage(): Promise<MyPageState> {
+  const response = await fetch(`${API_URL}/api/tenders/pages/mine`, { credentials: "include" });
+  const data = await readJson<MyPageState>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { page: data.page, claim: data.claim };
+}
+
+// Erreur portant le code et les détails renvoyés par le serveur (essais restants, blocage…), pour que l'écran réagisse.
+export class ClaimApiError extends Error {
+  code: string;
+  remaining?: number;
+  locked?: boolean;
+  constructor(message: string, code: string, remaining?: number, locked?: boolean) {
+    super(message);
+    this.code = code;
+    this.remaining = remaining;
+    this.locked = locked;
+  }
+}
+
+async function claimCall<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+  const data = (await response.json().catch(() => ({ ok: false }))) as T & { ok: boolean; error?: { code: string; message: string }; remaining?: number; locked?: boolean };
+  if (!data.ok) throw new ClaimApiError(data.error?.message ?? `Erreur API (${response.status})`, data.error?.code ?? "error", data.remaining, data.locked);
+  return data;
+}
+
+export function startEmailClaim(registryId: string, email: string): Promise<{ claimId: string; maskedEmail: string; expiresInSeconds: number }> {
+  return claimCall("/api/tenders/pages/claim/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ registryId, email }) });
+}
+
+export function verifyEmailClaim(claimId: string, code: string): Promise<{ page: { slug: string; name: string } }> {
+  return claimCall("/api/tenders/pages/claim/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claimId, code }) });
+}
+
+export interface DeclaredCompany {
+  name: string;
+  regNumber: string;
+  nif?: string | null;
+  orgType?: string | null;
+  website?: string | null;
+  city?: string | null;
+}
+
+export function submitDocumentClaim(file: File, declared: DeclaredCompany, firmId?: string | null): Promise<{ claimId: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("payload", JSON.stringify({ firmId: firmId ?? null, declared }));
+  return claimCall("/api/tenders/pages/claim/document", { method: "POST", body: form });
+}
+
+export interface AdminClaim {
+  id: string;
+  user_id: string;
+  status: "pending_review" | "verified" | "rejected";
+  company_name: string;
+  declared: DeclaredCompany | null;
+  target_firm_id: string | null;
+  document_type: string | null;
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export async function fetchAdminClaims(status: "pending_review" | "all" = "all"): Promise<AdminClaim[]> {
+  const response = await fetch(`${API_URL}/api/admin/claims?status=${status}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { claims: AdminClaim[] }).claims;
+}
+
+// Le document est privé : lu avec le cookie de l'admin, affiché dans un nouvel onglet à partir d'une copie locale.
+export async function openAdminClaimDocument(id: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/admin/claims/${id}/document`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const url = URL.createObjectURL(await response.blob());
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function decideAdminClaim(id: string, approve: boolean, note?: string): Promise<void> {
+  await claimCall(`/api/admin/claims/${id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, note }) });
 }

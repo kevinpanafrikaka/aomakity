@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Check, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Building2, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
+import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
@@ -16,6 +17,54 @@ import { organisationProblem } from "../lib/organisation";
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
 
+// Où en est la vérification de la Page : rien demandé, document en cours d'examen, refusé (avec le motif), ou vérifiée.
+function PageStatusCard({ state }: { state: MyPageState | null }) {
+  if (!state) return null;
+  const { page, claim } = state;
+  const button = "mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]";
+  return (
+    <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
+      {page ? (
+        <>
+          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
+            <FirmBadge firm={page} className="h-6 w-6" /> Ta Page est vérifiée
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            <strong>{page.name}</strong> porte le badge vert : tout le monde voit que ton entreprise a prouvé son identité.
+          </p>
+          <a href={`/entreprises/${page.slug}`} className={button}>Voir ma Page</a>
+        </>
+      ) : claim?.status === "pending_review" ? (
+        <>
+          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
+            <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Vérification en cours
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            Ton document pour <strong>{claim.company_name}</strong> est en cours d'examen par l'équipe AOMakity.
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
+            <ShieldCheck className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Page vérifiée
+          </p>
+          {claim?.status === "rejected" && (
+            <p role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Ta dernière demande pour <strong>{claim.company_name}</strong> a été refusée{claim.note ? ` : ${claim.note}` : "."}
+            </p>
+          )}
+          <p className="mt-1 text-sm text-ink-soft">
+            Fais vérifier ton entreprise pour gérer sa Page et afficher le badge vert. Si elle est inscrite sur Telemo, un code envoyé à son email suffit ; sinon, tu envoies ton document RCCM.
+          </p>
+          <a href="/app/organisation/verifier" className={button}>
+            {claim?.status === "rejected" ? "Refaire une demande" : "Faire vérifier mon entreprise"}
+          </a>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function EntreprisePage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
@@ -25,6 +74,7 @@ export default function EntreprisePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [pageState, setPageState] = useState<MyPageState | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -39,6 +89,7 @@ export default function EntreprisePage() {
         }
         setMe(profile);
         setLogo(profile.companyLogoUrl);
+        fetchMyPage().then((state) => !cancelled && setPageState(state)).catch(() => undefined);
         const { form, complete } = await fetchOrganisation();
         if (cancelled) return;
         // Jamais enregistré : le nom en base est le nom provisoire de l'inscription (nom Google, début de l'email).
@@ -114,6 +165,8 @@ export default function EntreprisePage() {
               url={logo}
               onChange={setLogo}
             />
+
+            <PageStatusCard state={pageState} />
 
             <form onSubmit={handleSave} noValidate className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
