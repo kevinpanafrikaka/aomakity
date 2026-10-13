@@ -5,11 +5,12 @@ import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
 import { submitProfile } from "./onboarding";
 import { getOrganisation, updateOrganisation } from "./organisation";
-import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact } from "./internal";
+import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact, listAdminUsers } from "./internal";
 import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
 import { pushKey, subscribePush, unsubscribePush } from "./push";
 import { deleteImage, serveMedia, uploadImage } from "./media";
+import { acceptInvitation, declineInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -59,15 +60,41 @@ export default {
       return isOrganisationComplete(env, userId);
     }
 
+    // Onglet admin « Utilisateurs » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme
+    // pour /sources de collector : pas de contrôle supplémentaire ici.
+    if (request.method === "GET" && url.pathname === "/admin/users") {
+      return listAdminUsers(env);
+    }
+
     // Lecture publique des images de profil (adresses non devinables, voir media.ts).
     if (request.method === "GET" && url.pathname.startsWith("/media/")) {
       return serveMedia(env, decodeURIComponent(url.pathname.slice("/media/".length)));
     }
 
-    const auth = await authenticate(request, env);
+    // Aperçu d'une invitation d'équipe (page du lien, avant la connexion) : le jeton du lien fait office de preuve.
+    if (request.method === "GET" && url.pathname === "/team/invitation") {
+      return previewInvitation(env, url.searchParams.get("token") ?? "");
+    }
 
-    if (!auth) {
+    const sessionAuth = await authenticate(request, env);
+
+    if (!sessionAuth) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
+    }
+
+    let auth = sessionAuth;
+
+    // Entreprise : l'identifiant vient de la base et non du jeton de connexion (15 min), et un membre d'équipe ne la
+    // modifie pas (seul l'admin le peut). Voir team.ts / liveCompany.
+    if (url.pathname === "/organisation" || url.pathname === "/company" || url.pathname === "/company/logo") {
+      const live = await liveCompany(env, sessionAuth);
+      auth = live.auth;
+      if (request.method !== "GET" && live.isMember) {
+        return Response.json(
+          { ok: false, error: { code: "team_member", message: "Seul l'administrateur de l'équipe peut modifier l'entreprise." } },
+          { status: 403 }
+        );
+      }
     }
 
     if (request.method === "GET" && url.pathname === "/push/key") return pushKey(env);
@@ -89,7 +116,14 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/inbox/read-all") return markAllRead(env, auth);
 
-    if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, auth);
+    // Appelé par api-gateway via Service Binding (pas par le navigateur) pour vérifier qui est admin, en relayant
+    // le cookie de session tel quel — remplace le secret partagé unique (10/10/2026, voir admin-guard.ts côté
+    // api-gateway). Après `authenticate(request, env)` ci-dessus, donc déjà protégé par une session valide.
+    if (request.method === "GET" && url.pathname === "/internal/admin-check") {
+      return Response.json({ ok: true, isAdmin: auth.isAdmin });
+    }
+
+    if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);
     if (request.method === "PUT" && url.pathname === "/users/me") {
       const parsed = await parseJsonBody<UpdateProfileRequest>(request);
       if (!parsed.ok) return parsed.response;
@@ -123,6 +157,34 @@ export default {
       const parsed = await parseJsonBody<UpdateCompanyRequest>(request);
       if (!parsed.ok) return parsed.response;
       return updateCompany(env, auth, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/team") return getTeam(env, auth);
+    if (request.method === "POST" && url.pathname === "/team/invite") {
+      const parsed = await parseJsonBody<{ email?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return inviteMember(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/invite/revoke") {
+      const parsed = await parseJsonBody<{ id?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return revokeInvite(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/remove") {
+      const parsed = await parseJsonBody<{ userId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return removeTeamMember(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/leave") return leaveTeam(env, auth);
+    if (request.method === "POST" && url.pathname === "/team/accept") {
+      const parsed = await parseJsonBody<{ token?: string; inviteId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return acceptInvitation(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/decline") {
+      const parsed = await parseJsonBody<{ inviteId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return declineInvitation(env, auth, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/alerts/test") {

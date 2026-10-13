@@ -8,7 +8,8 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import type { PaymentReceipt } from "./templates";
+import { pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type PaymentReceipt } from "./templates";
+import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
 import { sendEmail } from "./channels/email";
@@ -48,6 +49,65 @@ export default {
       }
       const escaped = parsed.data.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
       await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
+      return Response.json({ ok: true });
+    }
+    // Invitation d'équipe (13/10/2026) : appelée par le worker user, authentifiée par le secret interne partagé.
+    if (url.pathname === "/send-team-invite") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ email?: string; token?: string; adminName?: string; companyName?: string; planLabel?: string; expiresAt?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, token, adminName, companyName, planLabel, expiresAt } = parsed.data;
+      if (!email || !token || !/^[0-9a-f]{64}$/.test(token) || !adminName || !planLabel || !expiresAt) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, token, adminName, planLabel et expiresAt requis" } }, { status: 400 });
+      }
+      const link = `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}/equipe/invitation?token=${token}`;
+      const { subject, emailBody } = teamInviteEmailMessage(adminName.slice(0, 120), (companyName ?? "son entreprise").slice(0, 120), planLabel, link, expiresAt);
+      await sendEmail(env, email, subject, emailBody);
+      return Response.json({ ok: true });
+    }
+
+    // Notification d'équipe à un utilisateur (13/10/2026) : cloche + appareil, et email si demandé. Appelée par le worker user.
+    if (url.pathname === "/notify-user") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ userId?: string; title?: string; body?: string; url?: string; email?: boolean }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { userId, title, body, email } = parsed.data;
+      const path = parsed.data.url && parsed.data.url.startsWith("/") && !parsed.data.url.startsWith("//") ? parsed.data.url : "/app/equipe";
+      if (!userId || !title || !body) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId, title et body requis" } }, { status: 400 });
+      }
+      const user = await env.DB_USERS.prepare(`SELECT email FROM users WHERE id = ?`).bind(userId).first<{ email: string }>();
+      if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
+
+      const notificationId = crypto.randomUUID();
+      await env.DB_USERS.prepare(`INSERT INTO notifications (id, user_id, kind, title, body, data) VALUES (?, ?, 'team', ?, ?, ?)`)
+        .bind(notificationId, userId, title.slice(0, 200), body.slice(0, 500), JSON.stringify({ link: path }))
+        .run();
+      await pushToUser(env, userId, { title: title.slice(0, 200), body: body.slice(0, 500), url: `${path}`, tag: `team-${notificationId}` });
+      if (email) {
+        const message = teamNoticeEmailMessage(title.slice(0, 200), body.slice(0, 500), `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}${path}`);
+        await sendEmail(env, user.email, message.subject, message.emailBody);
+      }
+      return Response.json({ ok: true });
+    }
+
+    // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
+    if (url.pathname === "/send-page-claim-code") {
+      if (!env.PAGE_CLAIM_SECRET || request.headers.get("Authorization") !== `Bearer ${env.PAGE_CLAIM_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ email?: string; code?: string; companyName?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, code, companyName } = parsed.data;
+      if (!email || !code || !/^\d{6}$/.test(code) || !companyName) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, code et companyName requis" } }, { status: 400 });
+      }
+      const { subject, emailBody } = pageClaimEmailMessage(code, companyName.slice(0, 120));
+      await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }
     // Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined)

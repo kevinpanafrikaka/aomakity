@@ -4,13 +4,15 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
-import { ResultatsPage } from "./MarchesPage";
+import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import ProjetsPage from "./ProjetsPage";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
+import VerifierPage from "./VerifierPage";
+import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
@@ -388,7 +390,7 @@ export default function AppPage() {
       me={me}
       tab={tab}
       onTab={(value) => {
-        if (section === "monde" || section === "resultats" || section === "projets" || tab === "notifications") setSearch("");
+        if (section === "monde" || section === "resultats" || section === "radar" || section === "projets" || tab === "notifications") setSearch("");
         if (section) navigate("/app");
         setTab(value);
         setSourceFilter(null);
@@ -397,7 +399,7 @@ export default function AppPage() {
       }}
       search={search}
       onSearch={(value) => {
-        if (section && section !== "monde" && section !== "resultats" && section !== "projets") navigate("/app");
+        if (section && section !== "monde" && section !== "resultats" && section !== "radar" && section !== "projets") navigate("/app");
         setSearch(value);
       }}
       onLogout={handleLogout}
@@ -426,11 +428,17 @@ export default function AppPage() {
             <Route path="sources/:slug" element={<SourceDetailPage />} />
             <Route path="acheteurs" element={<BuyersListPage />} />
             <Route path="acheteurs/:slug" element={<BuyerDetailPage />} />
-            <Route path="projets" element={<ProjetsPage query={search} />} />
+            <Route path="projets" element={<ProjetsPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} />} />
             <Route path="resultats" element={<ResultatsPage query={search} firstName={me?.firstName ?? null} />} />
+            <Route
+              path="radar"
+              element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
+            />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
+            <Route path="organisation/verifier" element={<VerifierPage />} />
+            <Route path="equipe" element={<EquipePage />} />
             <Route path="profil" element={<MonProfilPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark, Settings } from "lucide-react";
+import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark, Settings, Users } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import { PushPrompt } from "./PushSettings";
@@ -20,7 +20,7 @@ function relative(createdAt: string): string {
   return days === 1 ? "Hier" : `Il y a ${days} j`;
 }
 
-type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "announcement";
+type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "team" | "announcement";
 
 const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
   { key: "all", label: "Toutes", test: () => true },
@@ -28,6 +28,7 @@ const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => bo
   { key: "report", label: "Rapports", test: (item) => item.type === "report" },
   { key: "reminder", label: "Rappels", test: (item) => item.type === "reminder" },
   { key: "follow", label: "Suivis", test: (item) => item.type === "follow" },
+  { key: "team", label: "Équipe", test: (item) => item.type === "team" },
   { key: "announcement", label: "AOMakity", test: (item) => item.type === "announcement" },
 ];
 
@@ -104,7 +105,7 @@ export default function NotificationsPanel({
   }, [openId, items]);
 
   useEffect(() => {
-    if (!opened || opened.type === "announcement") {
+    if (!opened || opened.type === "announcement" || opened.type === "team") {
       setTenders(null);
       return;
     }
@@ -151,13 +152,13 @@ export default function NotificationsPanel({
           <p className="text-xs font-semibold text-ink-soft">{relative(opened.createdAt)}</p>
           <h2 className="mt-1 font-head text-xl font-bold text-ink">{opened.title}</h2>
           {opened.body && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{opened.body}</p>}
-          {opened.type === "announcement" && opened.link && (
+          {(opened.type === "announcement" || opened.type === "team") && opened.link && (
             <a href={opened.link} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
-              Voir
+              {opened.type === "team" ? "Ouvrir mon équipe" : "Voir"}
             </a>
           )}
         </div>
-        {opened.type !== "announcement" && (
+        {opened.type !== "announcement" && opened.type !== "team" && (
           <div className="mt-3 space-y-4">
             {tenders === null && (
               <div className="flex justify-center py-8">
@@ -260,12 +261,12 @@ export default function NotificationsPanel({
                             </span>
                           ) : (
                             <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-lime">
-                              {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
+                              {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : item.type === "team" ? <Users className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
                             </span>
                           )}
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : "AOMakity"}</span>
+                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : item.type === "team" ? "Équipe" : "AOMakity"}</span>
                               {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
                             </span>
                             <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>

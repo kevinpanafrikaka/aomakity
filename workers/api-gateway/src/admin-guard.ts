@@ -1,10 +1,18 @@
 import type { Env } from "./types";
 
-// Pas de système de rôles construit nulle part (produit à un seul fondateur) — un secret
-// partagé unique suffit pour les routes /api/admin/* en V1.
-// Garde explicite sur ADMIN_SECRET (05/10/2026, audit) : sans elle, un secret non posé
-// (undefined) aurait laissé passer l'en-tête littéral "Bearer undefined" — même piège déjà
-// évité partout ailleurs (RELAY_SECRET, ADMIN_ALERT_SECRET...).
-export function isAdminAuthorized(request: Request, env: Env): boolean {
-  return !!env.ADMIN_SECRET && request.headers.get("Authorization") === `Bearer ${env.ADMIN_SECRET}`;
+// Version admin (10/10/2026) : remplace le secret partagé unique par une vraie vérification de session — on
+// relaie le cookie de la requête au worker `user` via Service Binding (pas un vrai aller-retour réseau, et aucun
+// secret à déployer ici), qui décode le jeton déjà en place et répond `isAdmin` d'après `users.is_admin`
+// (porté dans le jeton, donc pas de requête en base à chaque appel). Aucune session → pas admin, par défaut.
+export async function isAdminAuthorized(request: Request, env: Env): Promise<boolean> {
+  const cookie = request.headers.get("Cookie");
+  if (!cookie) return false;
+  try {
+    const response = await env.USER.fetch("https://user/internal/admin-check", { headers: { Cookie: cookie } });
+    if (!response.ok) return false;
+    const data = await response.json<{ ok: boolean; isAdmin: boolean }>();
+    return data.ok && data.isAdmin === true;
+  } catch {
+    return false;
+  }
 }

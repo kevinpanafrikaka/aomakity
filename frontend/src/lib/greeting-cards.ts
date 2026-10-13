@@ -53,6 +53,14 @@ const CALM_AWARDS: Record<DaySlot, string[]> = {
   soiree: ["Le calme du soir est idéal pour étudier la concurrence.", "Un dernier coup d'œil aux attributions avant de te reposer ?"],
 };
 
+const CALM_PROJECTS: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un tour de ce que financent les bailleurs ?", "Commence la journée en repérant les projets à venir."],
+  matinee: ["Bon moment pour voir ce qui se prépare du côté des bailleurs.", "Prends quelques minutes pour repérer les prochains financements."],
+  midi: ["Une pause, et un coup d'œil aux projets en cours ?", "Profite de ta pause pour voir où va le financement."],
+  "fin-apres-midi": ["Avant de finir la journée, repère les projets qui vont lancer des marchés.", "Un dernier tour des projets avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour anticiper les prochains marchés.", "Un dernier coup d'œil aux projets avant de te reposer ?"],
+};
+
 // ─── Mes sources ─────────────────────────────────────────────────────────────
 
 export interface SourcesSentenceInput {
@@ -260,15 +268,15 @@ export interface AwardsSentenceInput {
   firstName: string | null;
   hour: number;
   total: number; // marchés attribués (après filtre éventuel de secteur/recherche)
-  thisWeek: number; // marchés attribués cette semaine
+  last30: number; // marchés attribués dans les 30 derniers jours
   provisional: number; // dont attribution encore provisoire
   date?: Date;
 }
 
-export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisWeek" | "provisional" | "hour">): string[] {
-  const { total, thisWeek, provisional, hour } = input;
+export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "last30" | "provisional" | "hour">): string[] {
+  const { total, last30, provisional, hour } = input;
   const totalNb = `${total} ${plural(total, "marché attribué", "marchés attribués")}`;
-  const weekNb = thisWeek === 1 ? "un marché" : `${thisWeek} marchés`;
+  const last30Nb = last30 === 1 ? "un marché" : `${last30} marchés`;
   const provNb = provisional === 1 ? "une attribution provisoire" : `${provisional} attributions provisoires`;
 
   if (total === 0) {
@@ -279,33 +287,33 @@ export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisW
     ];
   }
 
-  if (thisWeek > 0) {
+  if (last30 > 0) {
     return [
-      `${cap(weekNb)} ${plural(thisWeek, "a été attribué", "ont été attribués")} cette semaine, sur ${totalNb} au total.`,
-      `Du mouvement cette semaine : ${weekNb} ${plural(thisWeek, "attribué", "attribués")}.`,
-      `${cap(totalNb)}, dont ${weekNb} cette semaine.`,
-      `Cette semaine : ${weekNb} ${plural(thisWeek, "nouvelle attribution", "nouvelles attributions")}.`,
-      `${cap(weekNb)} ${plural(thisWeek, "vient", "viennent")} d'être attribué${plural(thisWeek, "", "s")} cette semaine.`,
-      `À voir cette semaine : ${weekNb} ${plural(thisWeek, "attribution", "attributions")}.`,
-      `${cap(totalNb)} répertoriés, ${weekNb} tout frais cette semaine.`,
+      `${cap(last30Nb)} ${plural(last30, "a été attribué", "ont été attribués")} ces 30 derniers jours, sur ${totalNb} au total.`,
+      `Du mouvement ces 30 derniers jours : ${last30Nb} ${plural(last30, "attribué", "attribués")}.`,
+      `${cap(totalNb)}, dont ${last30Nb} ces 30 derniers jours.`,
+      `Ces 30 derniers jours : ${last30Nb} ${plural(last30, "nouvelle attribution", "nouvelles attributions")}.`,
+      `${cap(last30Nb)} ${plural(last30, "vient", "viennent")} d'être attribué${plural(last30, "", "s")} ces 30 derniers jours.`,
+      `À voir sur les 30 derniers jours : ${last30Nb} ${plural(last30, "attribution", "attributions")}.`,
+      `${cap(totalNb)} répertoriés, ${last30Nb} tout frais sur les 30 derniers jours.`,
     ];
   }
 
   if (provisional > 0) {
     return [
       `${cap(totalNb)}, dont ${provNb} pas encore définitive${plural(provisional, "", "s")}.`,
-      `Rien de nouveau cette semaine, mais ${provNb} ${plural(provisional, "reste", "restent")} à suivre.`,
+      `Rien de nouveau ces 30 derniers jours, mais ${provNb} ${plural(provisional, "reste", "restent")} à suivre.`,
       `${cap(totalNb)} au total ; ${provNb} ${plural(provisional, "attend", "attendent")} confirmation.`,
-      `Calme cette semaine. ${cap(provNb)} ${plural(provisional, "est", "sont")} encore en cours.`,
+      `Calme ces 30 derniers jours. ${cap(provNb)} ${plural(provisional, "est", "sont")} encore en cours.`,
       `${cap(totalNb)}, avec ${provNb} à surveiller.`,
     ];
   }
 
   return [
     `${cap(totalNb)} répertoriés sur AOMakity.`,
-    `Rien de nouveau cette semaine. ${cap(totalNb)} au total.`,
+    `Rien de nouveau ces 30 derniers jours. ${cap(totalNb)} au total.`,
     `${cap(totalNb)} à parcourir, pour connaître les prix pratiqués.`,
-    `Calme cette semaine, mais ${totalNb} déjà répertoriés.`,
+    `Calme ces 30 derniers jours, mais ${totalNb} déjà répertoriés.`,
     `${cap(totalNb)} : de quoi comparer les prix de la concurrence.`,
     ...CALM_AWARDS[daySlot(hour)],
   ];
@@ -313,4 +321,149 @@ export function awardsVariants(input: Pick<AwardsSentenceInput, "total" | "thisW
 
 export function buildAwardsSentence(input: AwardsSentenceInput): string {
   return pick(awardsVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── AOM Projets ─────────────────────────────────────────────────────────────
+
+export interface ProjectsSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // projets (après filtre éventuel de secteur/organisme/recherche)
+  upcoming: number; // pas encore démarrés
+  ongoing: number; // déjà démarrés (ou date de début inconnue)
+  date?: Date;
+}
+
+export function projectsVariants(input: Pick<ProjectsSentenceInput, "total" | "upcoming" | "ongoing" | "hour">): string[] {
+  const { total, upcoming, ongoing, hour } = input;
+  const totalNb = `${total} ${plural(total, "projet", "projets")}`;
+  const upcomingNb = upcoming === 1 ? "un projet" : `${upcoming} projets`;
+  const ongoingNb = ongoing === 1 ? "un projet" : `${ongoing} projets`;
+
+  if (total === 0) {
+    return [
+      "Aucun projet à afficher pour l'instant.",
+      "Rien à afficher avec ces filtres : essaie d'en retirer un.",
+      "Aucun projet ne correspond à ta recherche.",
+    ];
+  }
+
+  if (upcoming > 0) {
+    return [
+      `${cap(upcomingNb)} ${plural(upcoming, "n'a pas encore démarré", "n'ont pas encore démarré")}, sur ${totalNb} au total.`,
+      `À surveiller : ${upcomingNb} à venir, dont les premiers marchés devraient bientôt sortir.`,
+      `${cap(totalNb)} répertoriés, dont ${upcomingNb} pas encore lancé${plural(upcoming, "", "s")}.`,
+      `${cap(upcomingNb)} ${plural(upcoming, "arrive", "arrivent")} prochainement : prépare-toi.`,
+      `${cap(totalNb)} au total, ${upcomingNb} à venir.`,
+    ];
+  }
+
+  return [
+    `${cap(ongoingNb)} déjà en cours, sur ${totalNb} au total.`,
+    `${cap(totalNb)} répertoriés sur AOMakity.`,
+    `${cap(totalNb)} à parcourir, pour anticiper les prochains marchés.`,
+    `Rien de nouveau à venir pour l'instant, mais ${totalNb} déjà en cours.`,
+    `${cap(totalNb)} : de quoi savoir qui finance quoi en Guinée.`,
+    ...CALM_PROJECTS[daySlot(hour)],
+  ];
+}
+
+export function buildProjectsSentence(input: ProjectsSentenceInput): string {
+  return pick(projectsVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── AOM Radar ───────────────────────────────────────────────────────────────
+
+const CALM_RADAR: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un tour de ce que les organismes prévoient de lancer ?", "Commence la journée en repérant les marchés à venir."],
+  matinee: ["Bon moment pour voir ce qui se prépare côté marchés publics.", "Prends quelques minutes pour repérer les prochains appels d'offres."],
+  midi: ["Une pause, et un coup d'œil aux marchés prévus ?", "Profite de ta pause pour anticiper les prochains marchés."],
+  "fin-apres-midi": ["Avant de finir la journée, repère les marchés qui vont sortir bientôt.", "Un dernier tour des marchés prévus avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour anticiper les prochains marchés.", "Un dernier coup d'œil aux marchés prévus avant de te reposer ?"],
+};
+
+export interface RadarSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number; // marchés prévus crédibles : avec une date de dépôt connue (09/10/2026), ni dépassée ni trop proche par défaut
+  date?: Date;
+}
+
+// « dated » retiré (09/10/2026, décision de Kevin : les marchés sans date de dépôt connue ne sont plus affichés du
+// tout) — total ne compte plus que des marchés déjà datés, donc plus de distinction « dont X sont datés » à faire.
+export function radarVariants(input: Pick<RadarSentenceInput, "total" | "hour">): string[] {
+  const { total, hour } = input;
+  const totalNb = `${total} ${plural(total, "marché prévu", "marchés prévus")}`;
+
+  if (total === 0) {
+    return [
+      "Aucun marché prévu à afficher pour l'instant.",
+      "Rien à afficher avec ces filtres : essaie d'en retirer un.",
+      "Aucun marché prévu ne correspond à ta recherche.",
+    ];
+  }
+
+  return [
+    `${cap(totalNb)} avec une date de dépôt déjà connue, à surveiller.`,
+    `${cap(totalNb)} répertoriés sur AOMakity, prêts à anticiper.`,
+    `${cap(totalNb)} à parcourir, pour anticiper les prochains appels d'offres.`,
+    `${cap(totalNb)} : de quoi te préparer avant que les AO ne sortent.`,
+    ...CALM_RADAR[daySlot(hour)],
+  ];
+}
+
+export function buildRadarSentence(input: RadarSentenceInput): string {
+  return pick(radarVariants(input), input.firstName, input.hour, input.date ?? new Date());
+}
+
+// ─── Admin : Utilisateurs (10/10/2026, demande de Kevin : « applique cette architecture » aux onglets admin,
+// en commençant par celui-là) ──────────────────────────────────────────────────────────────────────────────
+
+const CALM_USERS: Record<DaySlot, string[]> = {
+  "tot-matin": ["Un café, et un coup d'œil sur les comptes ?", "Commence la journée en voyant qui s'est inscrit."],
+  matinee: ["Bon moment pour voir où en sont les comptes.", "Prends quelques minutes pour parcourir les utilisateurs."],
+  midi: ["Une pause, et un tour des comptes ?", "Profite de ta pause pour voir qui s'est abonné."],
+  "fin-apres-midi": ["Avant de finir la journée, un œil sur les comptes ?", "Un dernier tour des utilisateurs avant de partir ?"],
+  soiree: ["Le calme du soir est idéal pour relire les comptes.", "Un dernier coup d'œil aux utilisateurs avant de te reposer ?"],
+};
+
+export interface AdminUsersSentenceInput {
+  firstName: string | null;
+  hour: number;
+  total: number;
+  payants: number; // plan Pro ou Entreprise
+  nonVerifies: number; // email_verified = 0
+  date?: Date;
+}
+
+export function adminUsersVariants(input: Pick<AdminUsersSentenceInput, "total" | "payants" | "nonVerifies" | "hour">): string[] {
+  const { total, payants, nonVerifies, hour } = input;
+  const totalNb = `${total} ${plural(total, "utilisateur", "utilisateurs")}`;
+  const payantsNb = payants === 1 ? "un compte payant" : `${payants} comptes payants`;
+  const nonVerifiesNb = nonVerifies === 1 ? "un compte" : `${nonVerifies} comptes`;
+
+  if (total === 0) {
+    return ["Aucun utilisateur pour l'instant."];
+  }
+
+  if (payants > 0) {
+    return [
+      `${cap(totalNb)} au total, dont ${payantsNb}.`,
+      `${cap(payantsNb)} sur ${totalNb} en tout.`,
+      `${cap(totalNb)} inscrits, ${payantsNb} parmi eux.`,
+    ];
+  }
+
+  if (nonVerifies > 0) {
+    return [
+      `${cap(totalNb)} au total, dont ${nonVerifiesNb} sans email vérifié.`,
+      `${cap(totalNb)} inscrits ; ${nonVerifiesNb} n'${plural(nonVerifies, "a", "ont")} pas encore confirmé son email.`,
+    ];
+  }
+
+  return [`${cap(totalNb)} au total sur AOMakity.`, ...CALM_USERS[daySlot(hour)]];
+}
+
+export function buildAdminUsersSentence(input: AdminUsersSentenceInput): string {
+  return pick(adminUsersVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }

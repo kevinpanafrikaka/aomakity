@@ -6,8 +6,10 @@ import { logUsage } from "./usage";
 import { DEEPSEEK_DAILY_NEURONS, deepseekNeuronsToday } from "./neuron-budget";
 import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
+import { isPlausibleExtractedText } from "./text-sanity";
 import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
+import { listAdminUsage } from "./admin";
 
 interface GenerateRequest {
   prompt: string;
@@ -162,7 +164,8 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   if (body.imageBase64.length <= LOCAL_OCR_MAX_BASE64) {
     try {
       const text = await ocrImage(env, body.imageBase64);
-      return Response.json({ text });
+      if (isPlausibleExtractedText(text)) return Response.json({ text });
+      errors.push("Workers AI: réponse rejetée (lien markdown seul, probable hallucination)");
     } catch (err) {
       errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
     }
@@ -171,7 +174,8 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
   if (remoteConfigured(env)) {
     try {
       const text = await callRemoteOcr(env, body.imageBase64);
-      return Response.json({ text, fallback: true });
+      if (isPlausibleExtractedText(text)) return Response.json({ text, fallback: true });
+      errors.push("Renfort EF: réponse rejetée (lien markdown seul, probable hallucination)");
     } catch (err) {
       errors.push(`Renfort EF: ${String(err).slice(0, 200)}`);
     }
@@ -179,8 +183,11 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
 
   try {
     const result = await callDeepseekOcr(env, body.imageBase64, (["image/jpeg", "image/webp", "image/gif"].includes(body.mime ?? "") ? body.mime : "image/png") as "image/png" | "image/jpeg" | "image/webp" | "image/gif");
-    await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
-    return Response.json({ text: result.text, fallback: true });
+    if (isPlausibleExtractedText(result.text)) {
+      await logUsage(env, "ocr", `${result.model}@ocr`, false, result.promptTokens, result.completionTokens);
+      return Response.json({ text: result.text, fallback: true });
+    }
+    errors.push("DeepSeek: réponse rejetée (lien markdown seul, probable hallucination)");
   } catch (err) {
     errors.push(`DeepSeek: ${String(err).slice(0, 200)}`);
   }
@@ -194,6 +201,12 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Onglet admin « Coût IA » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme pour
+    // /sources de collector : pas de contrôle supplémentaire ici.
+    if (request.method === "GET" && url.pathname === "/admin/usage") {
+      return listAdminUsage(env);
+    }
 
     // ai-gateway est le seul détenteur des accès IA — un accès non protégé exposerait
     // le crédit/quota IA à n'importe qui trouvant l'URL publique du worker.

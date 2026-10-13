@@ -36,11 +36,11 @@ const REGISTRY_KIND = `CASE
 // migration ni nouvelle colonne. getFirmProfile sait résoudre ce slug en repli quand il n'existe pas dans firms.
 const BASE = `WITH base AS (
   SELECT f.id AS id, f.slug AS slug, f.name AS name, f.kind AS kind, f.origin AS origin, f.logo_url AS logo_url, f.accent_color AS accent_color, f.initials AS initials,
-         f.verified AS verified, (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
+         f.verified AS verified, f.managed_by AS managed_by, (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
          r.reg_number AS reg_number, r.city AS city, r.address AS address, r.phone AS phone, r.registered_year AS registered_year
     FROM firms f LEFT JOIN company_registry r ON r.firm_id = f.id WHERE f.profile_public = 1 AND f.origin = ?
   UNION ALL
-  SELECT r.id, lower(r.reg_key), r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
+  SELECT r.id, lower(r.reg_key), r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 'makony', 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
     FROM company_registry r WHERE r.firm_id IS NULL AND ? = 'nationale'
 )`;
 

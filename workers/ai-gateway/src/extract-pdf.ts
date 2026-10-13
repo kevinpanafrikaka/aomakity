@@ -1,4 +1,5 @@
 import type { Env } from "./types";
+import { isPlausibleExtractedText } from "./text-sanity";
 
 // env.AI.toMarkdown renvoie toujours un en-tête "## Metadata" (propriétés du fichier PDF —
 // Creator, CreationDate...) même quand le PDF est un scan pur sans aucun texte réel dans
@@ -36,5 +37,10 @@ export async function extractPdfText(env: Env, pdfKey: string): Promise<string> 
   ]);
 
   const first = result[0];
-  return first?.format === "markdown" ? extractContentOnly(first.data) : "";
+  const text = first?.format === "markdown" ? extractContentOnly(first.data) : "";
+  // Garde-fou anti-hallucination (07/10/2026, cas réel src_armp_30306/30307) : toMarkdown peut renvoyer un
+  // lien markdown vers une image publiée ailleurs sur le web au lieu du texte du document (voir text-sanity.ts).
+  // Traité comme une absence de texte natif : l'appelant (enrich.ts) bascule alors vers l'OCR, qui lit le
+  // vrai contenu de l'image plutôt que ce lien halluciné.
+  return isPlausibleExtractedText(text) ? text : "";
 }

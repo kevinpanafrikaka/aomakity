@@ -7,7 +7,7 @@ import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
 import Countdown from "./Countdown";
 import ImageGallery from "./ImageGallery";
-import { isRecent, timeAgo } from "../lib/dates";
+import { isRecent, shortDate, timeAgo } from "../lib/dates";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -17,14 +17,8 @@ export function formatDate(value: string | null): string | null {
   return Number.isNaN(date.getTime()) ? null : DATE_FORMAT.format(date);
 }
 
-const SHORT_DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
-function shortDate(value: string | null): string {
-  if (!value) return "";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? "" : SHORT_DATE.format(d);
-}
-
-function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
+// Pastille d'un repère (région, secteur, type…) — réutilisée par AOM Awards pour les cartes d'attribution (08/10/2026).
+export function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-soft">
       <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
@@ -78,7 +72,8 @@ function DetailSections({ summary }: { summary: SummaryDetails }) {
 }
 
 // Résumé sur 3 lignes ; « Voir plus » se pose au bout de la 3e ligne et déplie la carte sur place (pas d'écran de détail).
-function Summary({ text, more }: { text: string; more?: ReactNode }) {
+// Réutilisé par AOM Awards pour les cartes d'attribution (08/10/2026, demande de Kevin : même style que les cartes AO).
+export function Summary({ text, more }: { text: string; more?: ReactNode }) {
   const [expanded, setExpanded] = useState(false);
   const [overflowing, setOverflowing] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);

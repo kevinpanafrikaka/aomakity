@@ -33,6 +33,47 @@ export function verificationEmailMessage(code: string): { subject: string; email
   return { subject, emailBody };
 }
 
+// Code envoyé à l'email enregistré chez Telemo pour une entreprise : celui qui le saisit prouve qu'il y a accès.
+export function pageClaimEmailMessage(code: string, companyName: string): { subject: string; emailBody: string } {
+  const subject = "Ton code pour vérifier ta Page sur AOMakity";
+
+  const emailBody = `<h2>Vérifier la Page de ${escapeHtml(companyName)}</h2>
+<p>Quelqu'un a demandé à vérifier la Page de <strong>${escapeHtml(companyName)}</strong> sur AOMakity. Cette adresse est celle enregistrée pour l'entreprise sur la plateforme Telemo. Si c'est bien toi, saisis ce code :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne sera modifié sans ce code.</p>`;
+
+  return { subject, emailBody };
+}
+
+// Invitation à rejoindre l'équipe d'un abonné Pro ou Entreprise (13/10/2026). Le lien est personnel : il ne marche
+// qu'avec le compte qui porte cette adresse email.
+export function teamInviteEmailMessage(
+  adminName: string,
+  companyName: string,
+  planLabel: string,
+  link: string,
+  expiresAt: string
+): { subject: string; emailBody: string } {
+  const subject = `${adminName} t'invite à rejoindre son équipe sur AOMakity`;
+  const until = new Date(expiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+  const emailBody = `<h2>Tu es invité(e) à rejoindre une équipe</h2>
+<p><strong>${escapeHtml(adminName)}</strong> t'invite à rejoindre l'équipe de <strong>${escapeHtml(companyName)}</strong> sur AOMakity. Tu bénéficieras de son forfait <strong>${escapeHtml(planLabel)}</strong> tant que son abonnement est actif.</p>
+<p style="margin:28px 0;"><a href="${link}" style="display:inline-block;padding:14px 28px;background:#7CB342;color:#16211A;font-weight:700;text-decoration:none;border-radius:8px;">Voir l'invitation</a></p>
+<p>Connecte-toi (ou crée ton compte) avec <strong>cette adresse email</strong> pour accepter. L'invitation est valable jusqu'au ${until}.</p>
+<p style="color:#5b6b60;font-size:13px;">Si tu ne connais pas cette personne, ignore simplement cet email : rien ne change sans ton accord.</p>`;
+
+  return { subject, emailBody };
+}
+
+// Email d'information sur l'équipe (retrait, forfait d'équipe perdu...). Texte court, un bouton vers l'espace.
+export function teamNoticeEmailMessage(title: string, body: string, link: string): { subject: string; emailBody: string } {
+  const emailBody = `<h2>${escapeHtml(title)}</h2>
+<p>${escapeHtml(body)}</p>
+<p style="margin:28px 0;"><a href="${link}" style="display:inline-block;padding:14px 28px;background:#7CB342;color:#16211A;font-weight:700;text-decoration:none;border-radius:8px;">Ouvrir mon espace</a></p>`;
+  return { subject: title, emailBody };
+}
+
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
   const subject = "Ton code de réinitialisation AOMakity";
 

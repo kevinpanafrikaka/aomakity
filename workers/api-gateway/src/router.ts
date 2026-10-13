@@ -15,9 +15,26 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/events") return { service: env.MONITORING, path: "/events", requireAdmin: true };
   if (pathname === "/api/admin/stats") return { service: env.MONITORING, path: "/stats", requireAdmin: true };
   if (pathname === "/api/admin/sources") return { service: env.COLLECTOR, path: "/sources", requireAdmin: true };
+  if (pathname === "/api/admin/overview") return { service: env.TENDERS, path: "/admin/overview", requireAdmin: true };
+  if (pathname === "/api/admin/firms") return { service: env.TENDERS, path: "/admin/firms", requireAdmin: true };
+  if (pathname === "/api/admin/buyers") return { service: env.TENDERS, path: "/admin/buyers", requireAdmin: true };
+  if (pathname === "/api/admin/reports") return { service: env.TENDERS, path: "/admin/reports", requireAdmin: true };
+  if (pathname === "/api/admin/users") return { service: env.USER, path: "/admin/users", requireAdmin: true };
+  if (pathname === "/api/admin/subscriptions") return { service: env.PAYMENT, path: "/admin/subscriptions", requireAdmin: true };
+  if (pathname === "/api/admin/usage") return { service: env.AI_GATEWAY, path: "/admin/usage", requireAdmin: true };
+  if (pathname === "/api/admin/promo") return { service: env.PAYMENT, path: "/admin/promo", requireAdmin: true };
+  if (pathname === "/api/admin/claims") return { service: env.TENDERS, path: "/admin/claims", requireAdmin: true };
+  const claimMatch = /^\/api\/admin\/claims\/([0-9a-f-]{36})\/(document|decision)$/.exec(pathname);
+  if (claimMatch) return { service: env.TENDERS, path: `/admin/claims/${claimMatch[1]}/${claimMatch[2]}`, requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };
+
+  // Lien promotionnel (12/10/2026) : public (vérification du code avant inscription), redeem authentifié par
+  // payment lui-même (cookie de session, pas requireAdmin — n'importe quel utilisateur connecté peut utiliser
+  // SON propre code, comme pour /initiate).
+  const promoMatch = /^\/api\/promo\/([A-Za-z0-9]{4,16})(\/redeem)?$/.exec(pathname);
+  if (promoMatch) return { service: env.PAYMENT, path: `/promo/${promoMatch[1]}${promoMatch[2] ?? ""}`, requireAdmin: false };
 
   if (pathname.startsWith("/api/auth/")) {
     return { service: env.AUTH, path: pathname.slice("/api/auth".length), requireAdmin: false };
@@ -30,6 +47,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/company/logo") return { service: env.USER, path: "/company/logo", requireAdmin: false };
   if (pathname.startsWith("/api/media/")) return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/users/me/profile") return { service: env.USER, path: "/users/me/profile", requireAdmin: false };
+  if (pathname === "/api/team" || pathname.startsWith("/api/team/")) return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/organisation") return { service: env.USER, path: "/organisation", requireAdmin: false };
   if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
   if (pathname === "/api/alerts/test") return { service: env.USER, path: "/alerts/test", requireAdmin: false };

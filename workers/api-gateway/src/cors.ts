@@ -8,6 +8,16 @@ function allowedOrigins(env: Env): string[] {
   return env.ALLOWED_ORIGINS.split(",").map((o) => o.trim());
 }
 
+// Une requête qui modifie des données et vient d'une page d'un AUTRE site est refusée : les cookies de session sont envoyés
+// en cross-site (SameSite=None) et les workers lisent le corps JSON sans regarder le Content-Type, donc un formulaire
+// « text/plain » hébergé ailleurs pourrait agir au nom d'une personne connectée. Les navigateurs envoient toujours Origin sur
+// ces requêtes ; les appels de serveur à serveur (webhook de paiement) n'en envoient pas et passent.
+export function isForbiddenOrigin(request: Request, env: Env): boolean {
+  if (request.method === "GET" || request.method === "HEAD" || request.method === "OPTIONS") return false;
+  const origin = request.headers.get("Origin");
+  return origin !== null && !allowedOrigins(env).includes(origin);
+}
+
 function resolveOrigin(request: Request, env: Env): string {
   const origin = request.headers.get("Origin");
   const allowed = allowedOrigins(env);

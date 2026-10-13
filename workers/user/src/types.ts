@@ -16,6 +16,7 @@ export interface AuthedUser {
   userId: string;
   companyId: string;
   plan: "free" | "pro" | "entreprise";
+  isAdmin: boolean;
 }
 
 export interface UserProfileRow {
@@ -102,6 +103,9 @@ export interface UpdateOrganisationRequest {
   city?: string;
   companySize?: string;
   registrationNumber?: string | null;
+  nif?: string | null;
+  proEmail?: string | null;
   website?: string | null;
-  billingName?: string;
+  billingName?: string | null;
+  forEntreprise?: boolean;
 }

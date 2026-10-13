@@ -34,6 +34,12 @@ export function daysUntil(value: string | null): number | null {
   return date ? Math.round((startOfDay(date) - startOfDay(new Date())) / DAY) : null;
 }
 
+const SHORT_DATE = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+export function shortDate(value: string | null): string {
+  const date = parse(value);
+  return date ? SHORT_DATE.format(date) : "";
+}
+
 export function deadlineLabel(days: number): string {
   if (days < 0) return "Clôturé";
   if (days === 0) return "Se termine aujourd'hui";

@@ -10,10 +10,14 @@ interface OrganisationRow {
   city: string | null;
   company_size: string | null;
   registration_number: string | null;
+  nif: string | null;
+  pro_email: string | null;
   website: string | null;
   billing_name: string | null;
   profile_completed_at: string | null;
 }
+
+const COLUMNS = `id, name, org_type, sector, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -25,59 +29,129 @@ function text(value: unknown, max: number): string | null {
   return t.length > 0 && t.length <= max ? t : null;
 }
 
+// Forfait Entreprise (13/10/2026, décision de Kevin) : en plus du reste du formulaire, RCCM, NIF, email professionnel
+// et site web (page Facebook ou LinkedIn acceptée) sont obligatoires. Le nom de l'entreprise au moment de l'inscription
+// est un nom provisoire (nom Google ou préfixe d'email) : le formulaire doit avoir été enregistré au moins une fois.
+export function missingForEntreprise(o: OrganisationRow | null): string[] {
+  if (!o) return ["organisation"];
+  const missing: string[] = [];
+  if (!o.profile_completed_at) missing.push("name");
+  if (!o.org_type) missing.push("orgType");
+  if (!o.sector) missing.push("sector");
+  if (!o.city_region || !o.city) missing.push("city");
+  if (!o.company_size) missing.push("companySize");
+  if (!o.billing_name) missing.push("billingName");
+  if (!o.registration_number) missing.push("registrationNumber");
+  if (!o.nif) missing.push("nif");
+  if (!o.pro_email) missing.push("proEmail");
+  if (!o.website) missing.push("website");
+  return missing;
+}
+
+export async function readOrganisation(env: Env, companyId: string): Promise<OrganisationRow | null> {
+  return env.DB.prepare(`SELECT ${COLUMNS} FROM companies WHERE id = ?`).bind(companyId).first<OrganisationRow>();
+}
+
 export async function getOrganisation(env: Env, auth: AuthedUser): Promise<Response> {
-  const organisation = await env.DB.prepare(
-    `SELECT id, name, org_type, sector, city_region, city, company_size, registration_number, website, billing_name,
-       profile_completed_at FROM companies WHERE id = ?`
-  )
-    .bind(auth.companyId)
-    .first<OrganisationRow>();
+  const organisation = await readOrganisation(env, auth.companyId);
   if (!organisation) {
     return Response.json({ ok: false, error: { code: "not_found", message: "Organisation introuvable" } }, { status: 404 });
   }
-  return Response.json({ ok: true, organisation, complete: organisation.profile_completed_at !== null });
+  return Response.json({
+    ok: true,
+    organisation,
+    complete: organisation.profile_completed_at !== null,
+    entrepriseReady: missingForEntreprise(organisation).length === 0,
+  });
 }
 
-// Profil Organisation (docs/formulaire-profil.md) : rempli au moment de choisir le forfait Entreprise, donc par
-// un compte encore Free — pas de contrôle de forfait ici. C'est payment qui refuse d'initier un abonnement
-// Entreprise tant que ce profil n'est pas complet (voir internal.ts, /internal/organisation-complete).
-// Le formulaire envoie tous les champs à chaque enregistrement.
+// RCCM guinéens réels (annuaire Telemo) : GN.TCC.2025.B.04396, GC-KAL/010.642B/2006, GN.KAL.2018.A.086 681… — formats
+// trop variés pour un modèle strict : on écarte seulement ce qui ne peut pas être un numéro (trop court, sans chiffre).
+function normalizeRccm(value: unknown): string | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  const t = text(value, 40)?.toUpperCase() ?? null;
+  if (!t || t.length < 6 || !/\d/.test(t) || !/^[A-Z0-9 ./\-]+$/.test(t)) return "invalid";
+  return t;
+}
+
+// NIF : 9 chiffres pour 94 % des entreprises Telemo, mais les entreprises étrangères ont d'autres formats
+// (FR81999147747, 91110000100001…) : 7 à 20 lettres ou chiffres, espaces retirés.
+function normalizeNif(value: unknown): string | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return "invalid";
+  const t = value.replace(/[\s.\-]/g, "").toUpperCase();
+  return /^[A-Z0-9]{7,20}$/.test(t) ? t : "invalid";
+}
+
+// Email professionnel : n'importe quelle adresse utilisée pour l'activité (Gmail/Yahoo acceptés, décision de Kevin).
+function normalizeEmail(value: unknown): string | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  const t = text(value, 200)?.toLowerCase() ?? null;
+  return t && /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(t) ? t : "invalid";
+}
+
+function normalizeWebsite(value: unknown): string | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  const t = text(value, 200);
+  if (!t) return "invalid";
+  try {
+    const parsed = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
+    if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || !parsed.hostname.includes(".")) return "invalid";
+    return parsed.toString();
+  } catch {
+    return "invalid";
+  }
+}
+
+// Profil Organisation, ouvert à tous les forfaits (13/10/2026). Toujours obligatoires : nom et statut. Le reste
+// est facultatif, sauf pour le forfait Entreprise (forfait actuel, ou demandé au moment de payer : forEntreprise).
+// C'est payment qui refuse d'initier un abonnement Entreprise tant que ces champs manquent (/internal/organisation-complete).
 export async function updateOrganisation(env: Env, auth: AuthedUser, body: UpdateOrganisationRequest): Promise<Response> {
+  const forEntreprise = body.forEntreprise === true || auth.plan === "entreprise";
+
   const name = text(body.name, 120);
-  const billingName = text(body.billingName, 120);
   if (!name) return bad("Nom de l'organisation requis");
-  if (!billingName) return bad("Nom de la personne à facturer requis");
-  if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Type d'organisation invalide");
-  if (!body.sector || !SECTORS.includes(body.sector)) return bad("Secteur invalide");
-  if (!body.companySize || !COMPANY_SIZES.includes(body.companySize)) return bad("Nombre d'employés invalide");
-  if (typeof body.cityRegion !== "string" || !CITIES[body.cityRegion]?.includes(body.city ?? "")) {
-    return bad("Ville invalide pour cette région");
+  if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Statut (forme juridique) invalide");
+
+  const sector = body.sector ? (SECTORS.includes(body.sector) ? body.sector : undefined) : null;
+  if (sector === undefined) return bad("Secteur invalide");
+  const companySize = body.companySize ? (COMPANY_SIZES.includes(body.companySize) ? body.companySize : undefined) : null;
+  if (companySize === undefined) return bad("Nombre d'employés invalide");
+
+  let cityRegion: string | null = null;
+  let city: string | null = null;
+  if (body.cityRegion || body.city) {
+    if (typeof body.cityRegion !== "string" || !CITIES[body.cityRegion]?.includes(body.city ?? "")) return bad("Ville invalide pour cette région");
+    cityRegion = body.cityRegion;
+    city = body.city ?? null;
   }
 
-  let registration: string | null = null;
-  if (body.registrationNumber) {
-    registration = text(body.registrationNumber, 60);
-    if (!registration) return bad("Numéro d'immatriculation invalide");
-  }
+  const rccm = normalizeRccm(body.registrationNumber);
+  if (rccm === "invalid") return bad("Numéro RCCM invalide");
+  const nif = normalizeNif(body.nif);
+  if (nif === "invalid") return bad("NIF invalide (7 à 20 lettres ou chiffres)");
+  const proEmail = normalizeEmail(body.proEmail);
+  if (proEmail === "invalid") return bad("Email professionnel invalide");
+  const website = normalizeWebsite(body.website);
+  if (website === "invalid") return bad("Site web invalide");
+  const billingName = body.billingName ? text(body.billingName, 120) : null;
 
-  let website: string | null = null;
-  if (body.website) {
-    website = text(body.website, 200);
-    if (!website) return bad("Site web invalide");
-    try {
-      const parsed = new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`);
-      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return bad("Site web invalide");
-      website = parsed.toString();
-    } catch {
-      return bad("Site web invalide");
-    }
+  if (forEntreprise) {
+    if (!sector) return bad("Secteur principal requis pour le forfait Entreprise");
+    if (!city) return bad("Ville du siège requise pour le forfait Entreprise");
+    if (!companySize) return bad("Nombre d'employés requis pour le forfait Entreprise");
+    if (!billingName) return bad("Nom de la personne à facturer requis pour le forfait Entreprise");
+    if (!rccm) return bad("Numéro RCCM requis pour le forfait Entreprise");
+    if (!nif) return bad("NIF requis pour le forfait Entreprise");
+    if (!proEmail) return bad("Email professionnel requis pour le forfait Entreprise");
+    if (!website) return bad("Site web, page Facebook ou LinkedIn requis pour le forfait Entreprise");
   }
 
   await env.DB.prepare(
     `UPDATE companies SET name = ?, org_type = ?, sector = ?, region = ?, city_region = ?, city = ?, company_size = ?,
-       registration_number = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
+       registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
   )
-    .bind(name, body.orgType, body.sector, body.cityRegion, body.cityRegion, body.city, body.companySize, registration, website, billingName, auth.companyId)
+    .bind(name, body.orgType, sector, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
     .run();
 
   return getOrganisation(env, auth);

@@ -20,15 +20,21 @@ import {
 import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
+import dirigeantImage from "../assets/entreprise/dirigeant.webp";
+import OrganisationFields from "../components/OrganisationFields";
 import Button from "../components/Button";
 import {
+  EMPTY_ORGANISATION,
   fetchMatchCount,
+  fetchOrganisation,
+  saveOrganisation,
   fetchTenders,
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
   takeNext,
   type MyProfile,
+  type OrganisationForm,
   type Plan,
   type TenderCard,
   type ProfileForm,
@@ -45,9 +51,10 @@ import {
   USAGE_MODES,
   type Option,
 } from "../lib/profileOptions";
+import { organisationProblem } from "../lib/organisation";
 
-// Formulaire de profil en trois écrans, puis annonce de fin selon le forfait (docs/formulaire-profil.md et
-// docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
+// Formulaire de profil en trois écrans, puis « Ton entreprise » (13/10/2026, facultative : bouton Passer), puis
+// annonce de fin selon le forfait (docs/formulaire-profil.md et docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
 
 export const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
@@ -56,15 +63,17 @@ const SUBMIT_CLASS =
 
 // Photo du volet gauche (desktop) et du bandeau (mobile) par étape ; l'écran de fin reprend la vue de nuit.
 // `focus` = point d'intérêt (visages) pour le recadrage du bandeau mobile, qui n'affiche qu'une bande.
-const STEP_IMAGES: Record<1 | 2 | 3 | 4, { src: string; focus: string }> = {
+type Step = 1 | 2 | 3 | 4 | 5;
+const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
   1: { src: step1Image, focus: "50% 30%" },
   2: { src: step2Image, focus: "50% 32%" },
   3: { src: step3Image, focus: "50% 40%" },
-  4: { src: step3Image, focus: "50% 40%" },
+  4: { src: dirigeantImage, focus: "50% 22%" },
+  5: { src: step3Image, focus: "50% 40%" },
 };
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<1 | 2 | 3, { icon: LucideIcon; title: string; text: string }> = {
+const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: string }> = {
   1: {
     icon: UserRound,
     title: "Faisons connaissance",
@@ -80,7 +89,17 @@ const STEP_INFO: Record<1 | 2 | 3, { icon: LucideIcon; title: string; text: stri
     title: "Des recommandations plus justes",
     text: "Plus on te connaît, plus les appels d'offres proposés te correspondent.",
   },
+  4: {
+    icon: Building2,
+    title: "Ton entreprise sur AOMakity",
+    text: "Renseigne ton entreprise : ses identifiants officiels serviront à faire vérifier sa page. Tu peux aussi le faire plus tard.",
+  },
 };
+
+const HAS_ORG_OPTIONS: Option[] = [
+  { value: "oui", label: "Oui, je la renseigne maintenant" },
+  { value: "non", label: "Non, je n'ai pas d'entreprise" },
+];
 
 const EMPTY: ProfileForm = {
   firstName: "",
@@ -192,7 +211,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 }
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
-function StepBadge({ n }: { n: 1 | 2 | 3 }) {
+function StepBadge({ n }: { n: 1 | 2 | 3 | 4 }) {
   const Icon = STEP_INFO[n].icon;
   return (
     <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
@@ -205,13 +224,21 @@ export default function ProfilPage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [ready, setReady] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<Step>(1);
+  const [hasOrg, setHasOrg] = useState("");
+  const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [form, setForm] = useState<ProfileForm>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
   const [preview, setPreview] = useState<TenderCard[]>([]);
+  // Destination mémorisée avant /inscription puis /profil (ex. /abonnement?plan=entreprise&promo=XXXX) — bug
+  // trouvé le 12/10/2026 (lien promotionnel donné à un consultant, perdu en route) : takeNext() était déjà appelé
+  // dans handleNext ci-dessous, mais son résultat jeté ; le bouton de l'écran de fin pointait en dur vers
+  // /abonnement?plan=pro, qui ignorait aussi bien le forfait demandé que le code promo. Gardé ici pour que le
+  // bouton de ProfileDone s'en serve, à la place du lien générique.
+  const [continueHref, setContinueHref] = useState<string | null>(null);
 
   function update<K extends keyof ProfileForm>(key: K, value: ProfileForm[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -250,7 +277,7 @@ export default function ProfilPage() {
         // Prénom et nom déjà connus (compte Google) : le formulaire est prérempli, la personne peut les corriger.
         setForm((f) => ({ ...f, firstName: f.firstName || profile.fullFirstName || "", lastName: f.lastName || profile.lastName || "" }));
         if (profile.profileCompleted) {
-          setStep(4);
+          setStep(5);
           void loadCount(profile.sectors, profile.regions, profile.marketTypes);
         }
         setReady(true);
@@ -304,15 +331,52 @@ export default function ProfilPage() {
     setSaving(true);
     try {
       await submitProfile(form);
-      takeNext(); // la destination mémorisée (ex. /abonnement) est déjà proposée par le bouton de l'annonce de fin
+      // Récupère ET efface la destination mémorisée (le bouton de l'annonce de fin s'en sert) ; un retour en arrière
+      // depuis l'étape entreprise repasse ici, où takeNext() ne renverrait plus rien : on garde la première valeur.
+      const next = takeNext();
+      if (next) setContinueHref(next);
       const regions = form.allRegions ? REGIONS : form.regions;
       await loadCount(form.sectors, regions, form.marketTypes);
       const refreshed = await fetchMyProfile();
       setMe(refreshed ?? me);
+      // Entreprise déjà renseignée (ex. retour en arrière) : on la montre telle quelle.
+      const existing = await fetchOrganisation().catch(() => null);
+      if (existing?.complete) {
+        setOrg(existing.form);
+        setHasOrg("oui");
+      }
       setStep(4);
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function finishOnboarding() {
+    setError(null);
+    setStep(5);
+    window.scrollTo({ top: 0 });
+  }
+
+  async function handleOrganisation(e: FormEvent) {
+    e.preventDefault();
+    if (hasOrg !== "oui") {
+      finishOnboarding();
+      return;
+    }
+    const problem = organisationProblem(org, false);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setSaving(true);
+    try {
+      await saveOrganisation(org);
+      finishOnboarding();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'enregistrer ton entreprise. Réessaie dans un instant.");
     } finally {
       setSaving(false);
     }
@@ -326,19 +390,19 @@ export default function ProfilPage() {
     );
   }
 
-  const info = step === 4 ? null : STEP_INFO[step];
+  const info = step === 5 ? null : STEP_INFO[step];
 
   return (
     <div className="flex min-h-screen bg-white">
       {/* Volet gauche (desktop) : identité + message de l'étape */}
       <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
-        {([1, 2, 3] as const).map((n) => (
+        {([1, 2, 3, 4] as const).map((n) => (
           <img
             key={n}
             src={STEP_IMAGES[n].src}
             alt=""
             fetchPriority={n === 1 ? "high" : undefined}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${(step === 4 ? 3 : step) === n ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${(step === 5 ? 3 : step) === n ? "opacity-100" : "opacity-0"}`}
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
@@ -393,18 +457,18 @@ export default function ProfilPage() {
             <span className="font-head text-xl font-bold text-white">
               AOMakity<span className="text-lime">.</span>
             </span>
-            {step < 4 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 3</span>}
+            {step < 5 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 4</span>}
           </div>
         </div>
 
         <main className="mx-auto w-full max-w-lg flex-1 px-5 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12">
           <div className="min-h-11">
-            {step > 1 && step < 4 && (
+            {step > 1 && step < 5 && (
               <button
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setStep((step - 1) as 1 | 2);
+                  setStep((step - 1) as 1 | 2 | 3);
                 }}
                 className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
               >
@@ -414,18 +478,18 @@ export default function ProfilPage() {
             )}
           </div>
 
-          {step < 4 && (
-            <div className="mt-2" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step} aria-label={`Étape ${step} sur 3`}>
-              <p className="hidden text-xs font-semibold uppercase tracking-wide text-ink-soft lg:block">Étape {step} sur 3</p>
+          {step < 5 && (
+            <div className="mt-2" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label={`Étape ${step} sur 4`}>
+              <p className="hidden text-xs font-semibold uppercase tracking-wide text-ink-soft lg:block">Étape {step} sur 4</p>
               <div className="mt-2 flex gap-1.5">
-                {[1, 2, 3].map((n) => (
+                {[1, 2, 3, 4].map((n) => (
                   <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
                 ))}
               </div>
             </div>
           )}
 
-          <div className={step < 4 ? "mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
+          <div className={step < 5 ? "mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
             <div key={step} className="animate-step-in">
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
@@ -588,15 +652,69 @@ export default function ProfilPage() {
                     Enregistrement
                   </>
                 ) : (
-                  "Terminer"
+                  <>
+                    Continuer
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
                 )}
               </button>
             </div>
           </form>
         )}
-            </div>
 
         {step === 4 && (
+          <form onSubmit={handleOrganisation} className="space-y-6" noValidate>
+            <div>
+              <StepBadge n={4} />
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Ton entreprise</h1>
+              <p className="mt-1.5 text-sm text-ink-soft">
+                Fais-tu partie d'une entreprise ou d'une organisation ? Tu pourras la compléter à tout moment dans « Mon entreprise ».
+              </p>
+            </div>
+            <Choice
+              options={HAS_ORG_OPTIONS}
+              value={hasOrg}
+              onChange={(v) => {
+                setError(null);
+                setHasOrg(v);
+              }}
+            />
+            {hasOrg === "oui" && (
+              <div className="border-t border-line pt-6">
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} />
+              </div>
+            )}
+            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+              <ErrorMessage message={error} />
+              <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
+                {saving ? (
+                  <>
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Enregistrement
+                  </>
+                ) : hasOrg === "oui" ? (
+                  "Enregistrer et terminer"
+                ) : hasOrg === "non" ? (
+                  "Terminer"
+                ) : (
+                  "Passer cette étape"
+                )}
+              </button>
+              {hasOrg === "oui" && (
+                <button
+                  type="button"
+                  onClick={finishOnboarding}
+                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md px-4 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
+                >
+                  Passer cette étape
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+            </div>
+
+        {step === 5 && (
           <ProfileDone
             plan={me?.plan ?? "free"}
             firstName={me?.firstName ?? null}
@@ -605,10 +723,11 @@ export default function ProfilPage() {
             sectors={me?.sectors ?? form.sectors}
             regions={me?.regions ?? []}
             marketTypes={me?.marketTypes ?? form.marketTypes}
+            continueHref={continueHref}
           />
         )}
           </div>
-          {step === 4 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
+          {step === 5 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
         </main>
       </div>
     </div>
@@ -667,6 +786,7 @@ function ProfileDone({
   sectors,
   regions,
   marketTypes,
+  continueHref,
 }: {
   plan: Plan;
   firstName: string | null;
@@ -675,6 +795,8 @@ function ProfileDone({
   sectors: string[];
   regions: string[];
   marketTypes: string[];
+  // Destination mémorisée (ex. /abonnement?plan=entreprise&promo=XXXX) : prioritaire sur le lien générique vers Pro.
+  continueHref: string | null;
 }) {
   const title = `Ton profil est prêt${firstName ? `, ${firstName}` : ""}`;
   const hasMatches = matchCount !== null && matchCount > 0;
@@ -785,7 +907,7 @@ function ProfileDone({
           </div>
 
           <div className="mt-6 flex flex-col items-center gap-3">
-            <Button href="/abonnement?plan=pro" className="w-full gap-2 sm:w-auto sm:min-w-72">
+            <Button href={continueHref ?? "/abonnement?plan=pro"} className="w-full gap-2 sm:w-auto sm:min-w-72">
               <Bell className="h-4 w-4" aria-hidden="true" />
               Activer mes alertes
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />

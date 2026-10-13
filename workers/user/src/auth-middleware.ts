@@ -23,6 +23,7 @@ export async function authenticate(request: Request, env: Env): Promise<AuthedUs
       userId: payload.sub as string,
       companyId: payload.companyId as string,
       plan: payload.plan as AuthedUser["plan"],
+      isAdmin: payload.isAdmin === true,
     };
   } catch {
     return null;

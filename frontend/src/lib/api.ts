@@ -159,6 +159,9 @@ export interface MyProfile {
   freeDescription: string;
   whatsappNumber: string;
   referralSource: string;
+  // Version admin (10/10/2026) : juste pour afficher ou non le bouton « Passer en mode admin » — la vraie
+  // vérification se refait côté serveur sur chaque route /api/admin/* (voir admin-guard.ts côté api-gateway).
+  isAdmin: boolean;
 }
 
 // Adresse publique d'une image envoyée (bucket makony-media, servie par le worker user via l'api-gateway).
@@ -194,6 +197,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarKey?: string | null;
     companyLogoKey?: string | null;
     companyName?: string | null;
+    isAdmin?: boolean;
     error?: { message: string };
   };
   if (!data.ok || !data.user) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -220,6 +224,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     freeDescription: data.user.free_description ?? "",
     whatsappNumber: data.user.whatsapp_number ?? "",
     referralSource: data.user.referral_source ?? "",
+    isAdmin: data.isAdmin === true,
   };
 }
 
@@ -481,6 +486,58 @@ export async function toggleSave(tenderId: string): Promise<boolean | null> {
   return ((await response.json()) as { saved: boolean }).saved;
 }
 
+// Mêmes fonctions pour un projet AOM Projets (08/10/2026, carte dans le style des cartes AO) : pas de « download ».
+export function recordProjectEvent(aid: string, kind: "view" | "share" | "open"): void {
+  void fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/event`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, visitor: visitorId() }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export async function toggleProjectSave(aid: string): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/save`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { saved: boolean }).saved;
+}
+
+// Mêmes fonctions pour un marché prévu AOM Radar (08/10/2026, carte dans le style des cartes AO) : pas de « download ».
+export function recordPlannedEvent(id: number, kind: "view" | "share" | "open"): void {
+  void fetch(`${API_URL}/api/tenders/planned/${id}/event`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, visitor: visitorId() }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
+export async function togglePlannedSave(id: number): Promise<boolean | null> {
+  const response = await fetch(`${API_URL}/api/tenders/planned/${id}/save`, { method: "POST", credentials: "include" });
+  if (response.status === 401) return null;
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { saved: boolean }).saved;
+}
+
+// Transactions datées (Datastore officiel IATI, 08/10/2026) : engagements et décaissements de ce projet, chacun
+// avec sa date — contrairement à budget_eur/spend_eur qui restent un instantané. Chargées au clic, comme fetchSimilar.
+export interface ProjectTransaction {
+  type_code: string; // "2" engagement, "3" décaissement
+  date: string;
+  value: number;
+  currency: string | null;
+  description: string | null;
+}
+
+export async function fetchProjectTransactions(aid: string): Promise<ProjectTransaction[]> {
+  const response = await fetch(`${API_URL}/api/tenders/projects/${encodeURIComponent(aid)}/transactions`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { transactions: ProjectTransaction[] }).transactions;
+}
+
 export async function toggleFollow(slug: string): Promise<boolean | null> {
   const response = await fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/follow`, { method: "POST", credentials: "include" });
   if (response.status === 401) return null;
@@ -612,9 +669,25 @@ export interface OrganisationForm {
   city: string;
   companySize: string;
   registrationNumber: string;
+  nif: string;
+  proEmail: string;
   website: string;
   billingName: string;
 }
+
+export const EMPTY_ORGANISATION: OrganisationForm = {
+  name: "",
+  orgType: "",
+  sector: "",
+  cityRegion: "",
+  city: "",
+  companySize: "",
+  registrationNumber: "",
+  nif: "",
+  proEmail: "",
+  website: "",
+  billingName: "",
+};
 
 async function readJson<T>(response: Response): Promise<T & { ok: boolean; error?: { code: string; message: string } }> {
   return (await response.json()) as T & { ok: boolean; error?: { code: string; message: string } };
@@ -628,19 +701,23 @@ interface OrganisationRow {
   city: string | null;
   company_size: string | null;
   registration_number: string | null;
+  nif: string | null;
+  pro_email: string | null;
   website: string | null;
   billing_name: string | null;
 }
 
 // Renvoie aussi les champs à plat (pas seulement « complete ») pour préremplir le formulaire d'édition,
-// que ce soit dans le tunnel d'abonnement (déjà fait) ou sur la page « Mon entreprise » (05/10/2026).
-export async function fetchOrganisation(): Promise<{ complete: boolean; form: OrganisationForm }> {
+// que ce soit dans le tunnel d'abonnement ou sur la page « Mon entreprise » (05/10/2026).
+// complete = formulaire déjà enregistré ; entrepriseReady = tous les champs exigés pour le forfait Entreprise.
+export async function fetchOrganisation(): Promise<{ complete: boolean; entrepriseReady: boolean; form: OrganisationForm }> {
   const response = await fetch(`${API_URL}/api/organisation`, { credentials: "include" });
-  const data = await readJson<{ complete: boolean; organisation: OrganisationRow }>(response);
+  const data = await readJson<{ complete: boolean; entrepriseReady: boolean; organisation: OrganisationRow }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   const o = data.organisation;
   return {
     complete: data.complete,
+    entrepriseReady: data.entrepriseReady === true,
     form: {
       name: o.name ?? "",
       orgType: o.org_type ?? "",
@@ -649,25 +726,58 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; form: Or
       city: o.city ?? "",
       companySize: o.company_size ?? "",
       registrationNumber: o.registration_number ?? "",
+      nif: o.nif ?? "",
+      proEmail: o.pro_email ?? "",
       website: o.website ?? "",
       billingName: o.billing_name ?? "",
     },
   };
 }
 
-export async function saveOrganisation(form: OrganisationForm): Promise<void> {
+// forEntreprise : enregistrement fait au moment de payer le forfait Entreprise (RCCM, NIF, email pro, site exigés).
+export async function saveOrganisation(form: OrganisationForm, options: { forEntreprise?: boolean } = {}): Promise<void> {
+  const blankToNull = (v: string) => v.trim() || null;
   const response = await fetch(`${API_URL}/api/organisation`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...form,
-      registrationNumber: form.registrationNumber.trim() || null,
-      website: form.website.trim() || null,
+      sector: blankToNull(form.sector),
+      cityRegion: blankToNull(form.cityRegion),
+      city: blankToNull(form.city),
+      companySize: blankToNull(form.companySize),
+      registrationNumber: blankToNull(form.registrationNumber),
+      nif: blankToNull(form.nif),
+      proEmail: blankToNull(form.proEmail),
+      website: blankToNull(form.website),
+      billingName: blankToNull(form.billingName),
+      forEntreprise: options.forEntreprise === true,
     }),
   });
   const data = await readJson<Record<string, never>>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+// Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).
+export interface CompanyMatch {
+  id: string;
+  canEmail: boolean;
+  claimed: boolean;
+  name: string;
+  regNumber: string;
+  nif: string | null;
+  orgType: string | null;
+  city: string | null;
+  website: string | null;
+  exact: boolean;
+}
+
+export async function lookupCompanies(q: string): Promise<CompanyMatch[]> {
+  const response = await fetch(`${API_URL}/api/tenders/companies/lookup?q=${encodeURIComponent(q)}`, { credentials: "include" });
+  if (!response.ok) return [];
+  const data = (await response.json()) as { ok: boolean; companies?: CompanyMatch[] };
+  return data.companies ?? [];
 }
 
 // Crée la transaction chez ChapChapPay et renvoie l'adresse de sa page de paiement.
@@ -711,6 +821,26 @@ export async function fetchSubscription(): Promise<SubscriptionInfo | null> {
   const data = await readJson<{ subscription: SubscriptionInfo | null }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return data.subscription;
+}
+
+// Lien promotionnel (12/10/2026) : vérification publique (pas besoin d'être connecté), pour afficher « 2 mois de
+// forfait Entreprise offerts » avant d'envoyer la personne s'inscrire.
+export type PromoCheck =
+  | { valid: true; plan: PaidPlan; durationDays: number; endsAt: string | null }
+  | { valid: false; reason: "not_found" | "already_used" | "expired" };
+
+export async function checkPromoCode(code: string): Promise<PromoCheck> {
+  const response = await fetch(`${API_URL}/api/promo/${encodeURIComponent(code)}`);
+  const data = await readJson<PromoCheck>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data.valid ? { valid: true, plan: data.plan, durationDays: data.durationDays, endsAt: data.endsAt } : { valid: false, reason: data.reason };
+}
+
+export async function redeemPromoCode(code: string): Promise<{ plan: PaidPlan; currentPeriodEnd: string }> {
+  const response = await fetch(`${API_URL}/api/promo/${encodeURIComponent(code)}/redeem`, { method: "POST", credentials: "include" });
+  const data = await readJson<{ plan: PaidPlan; currentPeriodEnd: string }>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { plan: data.plan, currentPeriodEnd: data.currentPeriodEnd };
 }
 
 // Après connexion : retour vers la page qui avait demandé l'authentification (ex. /abonnement?plan=pro).
@@ -779,12 +909,27 @@ export interface AwardItem {
   notice_id: string;
   object: string;
   buyer: string | null;
+  buyer_slug: string | null; // fiche publique de l'émetteur, si retrouvée via tenders.buyer_id (08/10/2026)
   sector: string | null;
   provisional: number;
   awarded_at: string | null;
   source_url: string | null;
   published_at: string | null;
+  source: string; // id de la source qui a publié l'avis d'attribution (ex. "src_dgcmp")
+  tender_id: string | null; // appel d'offres d'origine retrouvé, si rapprochement réussi (08/10/2026)
   lots: AwardLot[];
+  stats: TenderStats; // mêmes compteurs que les cartes AO (07/10/2026) : notice_id = tenders.id
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
+  pdf_url: string | null;
+  image_count: number;
+}
+
+// Compteurs d'interaction d'une carte AOM Radar (08/10/2026, même principe que les AO et AOM Projets).
+export interface PlannedInteractionStats {
+  views: number;
+  shares: number;
+  saves: number;
+  opens: number; // clics sur « Voir le plan d'origine »
 }
 
 export interface PlannedItem {
@@ -802,7 +947,11 @@ export interface PlannedItem {
   sign_at: string | null;
   start_at: string | null;
   source_id: string | null;
+  source_url: string | null; // page d'origine (Telemo/ARMP) ; renseignée sur une minorité de lignes seulement
+  created_at: string | null;
   buyer_slug: string | null;
+  stats: PlannedInteractionStats;
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
 }
 
 // Erreur portée par l'accès refusé : « login » (pas connecté) ou « plan » (forfait insuffisant).
@@ -817,28 +966,73 @@ export class AccessError extends Error {
 // Compteurs exacts de la carte d'en-tête d'AOM Awards (06/10/2026) : calculés côté serveur sur tout l'ensemble
 // filtré, pas une estimation sur les seuls éléments déjà chargés en page.
 export interface AwardStats {
+  total: number; // total de marchés attribués sur q/secteur seul, indépendant de la tuile active (08/10/2026)
   lots: number;
   firms: number;
-  thisWeek: number;
+  last30: number;
   provisional: number;
 }
 
-async function fetchInsights<T>(path: string, page: number, q: string, sector: string, extra?: { includePast?: boolean; tile?: string }): Promise<{ items: T[]; total: number; stats?: AwardStats }> {
+// Compteur par secteur, sur q seul (pas le secteur ni la tuile) : affiché sur les pastilles de la carte (08/10/2026).
+export interface AwardSectorCount {
+  sector: string;
+  n: number;
+}
+
+// Compteurs de la carte d'en-tête d'AOM Radar (08/10/2026, même mécanique qu'Awards/Projets) : sur q/secteur/type.
+// Les marchés sans date de dépôt connue ne sont plus affichés du tout (09/10/2026, décision de Kevin : « pour ne
+// pas polluer AOMakity » — 180 marchés sur 222 n'avaient jamais de date, surtout des achats directs simplifiés
+// sans période de soumission à planifier). Les prévisions de dépôt à moins de 30 jours restent exclues par défaut
+// (comme les dates dépassées) : un AO réel sort toujours plusieurs semaines avant sa date limite, donc une
+// prévision aussi proche sans AO déjà vu est presque sûrement une date de plan jamais mise à jour (constaté sur un
+// cas réel, demande de Kevin de « corriger les données »).
+export interface PlannedStats {
+  total: number; // marchés prévus crédibles (avec date connue, ni dépassée ni trop proche par défaut, includePast remontre les deux dernières)
+  profileMatch: number; // secteur ET type dans le profil (09/10/2026, tuile « Pour toi »)
+}
+
+async function fetchInsights<T, S = AwardStats>(
+  path: string,
+  page: number,
+  q: string,
+  sector: string,
+  extra?: { includePast?: boolean; tile?: string; sort?: string; prefSectors?: string[]; prefProcurementTypes?: string[]; procurementType?: string }
+): Promise<{ items: T[]; total: number; stats?: S; sectors?: AwardSectorCount[] }> {
   const params = new URLSearchParams({ page: String(page) });
   if (extra?.includePast) params.set("includePast", "1");
   if (extra?.tile) params.set("tile", extra.tile);
+  if (extra?.sort) params.set("sort", extra.sort);
+  if (extra?.procurementType) params.set("procurementType", extra.procurementType);
+  if (extra?.prefSectors && extra.prefSectors.length > 0) params.set("prefSectors", extra.prefSectors.join(","));
+  if (extra?.prefProcurementTypes && extra.prefProcurementTypes.length > 0) params.set("prefProcurementTypes", extra.prefProcurementTypes.join(","));
   if (q.trim()) params.set("q", q.trim());
   if (sector) params.set("sector", sector);
   const response = await fetch(`${API_URL}/api/tenders/${path}?${params}`, { credentials: "include" });
   if (response.status === 401) throw new AccessError("login");
   if (response.status === 403) throw new AccessError("plan");
   if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: AwardStats };
-  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats };
+  const data = (await response.json()) as Record<string, unknown> & { pagination: { total: number }; stats?: S; sectors?: AwardSectorCount[] };
+  return { items: (data[path === "awards" ? "awards" : "planned"] as T[]) ?? [], total: data.pagination.total, stats: data.stats, sectors: data.sectors };
 }
 
-export const fetchAwards = (page: number, q: string, sector: string, tile?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile });
-export const fetchPlanned = (page: number, q: string, sector: string, includePast = false) => fetchInsights<PlannedItem>("planned", page, q, sector, { includePast });
+export const fetchAwards = (page: number, q: string, sector: string, tile?: string, sort?: string) => fetchInsights<AwardItem>("awards", page, q, sector, { tile, sort });
+export const fetchPlanned = (
+  page: number,
+  q: string,
+  sector: string,
+  includePast = false,
+  procurementType = "", // 09/10/2026, menu « Type » : type de marché (Fournitures/Travaux/Services/Consultance)
+  // 09/10/2026 : "relevance" classe les marchés du secteur/type suivi en premier (comme le fil Appels d'offres) ;
+  // les trois autres sont le menu « Trier » explicite, qui prime sur le profil.
+  pref?: { sort?: "relevance" | "deadline" | "recent" | "popular"; prefSectors?: string[]; prefProcurementTypes?: string[] }
+) =>
+  fetchInsights<PlannedItem, PlannedStats>("planned", page, q, sector, {
+    includePast,
+    procurementType: procurementType || undefined,
+    sort: pref?.sort,
+    prefSectors: pref?.prefSectors,
+    prefProcurementTypes: pref?.prefProcurementTypes,
+  });
 
 // ---- Fiches acheteurs (30/09/2026) ----
 export interface BuyerProfile {
@@ -911,6 +1105,7 @@ export interface CompanyRow {
   accent_color: string | null;
   initials: string | null;
   verified: number;
+  managed_by?: "makony" | "owner";
   awards_count: number;
   reg_number: string | null;
   city: string | null;
@@ -1035,7 +1230,7 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
 // Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
 export interface InboxItem {
   id: string;
-  type: "report" | "follow" | "reminder" | "announcement";
+  type: "report" | "follow" | "reminder" | "team" | "announcement";
   title: string;
   body: string | null;
   link: string | null; // chemin interne (annonces)
@@ -1067,6 +1262,15 @@ export function alsoSourceProfiles(tender: Pick<TenderCard, "also_sources">, byI
 }
 
 // ---- Projets de développement (02/10/2026) : ONU et grands bailleurs en Guinée, données ouvertes IATI ----
+// Compteurs d'interaction d'un projet (08/10/2026, carte dans le style des cartes AO) : pas de « downloads »,
+// un projet n'a pas de PDF à télécharger. Nommé à part de ProjectStats (compteurs des tuiles de la carte d'accueil).
+export interface ProjectInteractionStats {
+  views: number;
+  shares: number;
+  saves: number;
+  opens: number; // clics sur « Voir la fiche d'origine »
+}
+
 export interface DevProject {
   aid: string;
   publisher_ref: string;
@@ -1079,8 +1283,25 @@ export interface DevProject {
   start_at: string | null;
   end_at: string | null;
   budget_eur: number | null;
+  spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas une série dans le temps (voir ProjectCard)
   sector: string | null;
   url: string;
+  buyer_slug: string | null; // fiche Émetteur du bailleur dans AOM World, si elle existe (08/10/2026)
+  buyer_logo_url: string | null;
+  stats: ProjectInteractionStats;
+  saved?: boolean; // présent seulement si l'utilisateur est connecté
+}
+
+// Compteurs de la carte d'accueil : respectent les filtres (recherche, secteur, organisme). « Total » et « Pas
+// encore démarré » sont des tuiles non cliquables (info: true, 09/10/2026, demande de Kevin) — ongoing/upcoming
+// avaient d'abord été des boutons-filtre, retirés faute d'utilité (381 contre 2 sur les données réelles), puis
+// remis en pure information sur demande de Kevin : le chiffre reste une vraie donnée, seul le fait de pouvoir
+// cliquer dessus posait problème. Sert aussi à la phrase d'accueil (buildProjectsSentence).
+export interface ProjectStats {
+  total: number;
+  upcoming: number; // start_at dans le futur
+  ongoing: number; // déjà démarré (ou date de début inconnue)
+  profileMatch: number; // secteur dans prefSectors (09/10/2026, tuile « Pour toi »)
 }
 
 export interface ProjectsResult {
@@ -1088,16 +1309,408 @@ export interface ProjectsResult {
   publishers: Array<{ ref: string; name: string; n: number }>;
   sectors: Array<{ name: string; n: number }>;
   pagination: { page: number; pageSize: number; total: number };
+  stats: ProjectStats;
 }
 
-export async function fetchProjects(params: { q?: string; sector?: string; publisher?: string; all?: boolean; page?: number }): Promise<ProjectsResult> {
+export async function fetchProjects(params: {
+  q?: string;
+  sector?: string;
+  publisher?: string;
+  all?: boolean;
+  page?: number;
+  sort?: "relevance" | "budget" | "deadline" | "popular"; // 09/10/2026 : même menu Trier que le fil Appels d'offres
+  prefSectors?: string[];
+}): Promise<ProjectsResult> {
   const search = new URLSearchParams();
   if (params.q) search.set("q", params.q);
   if (params.sector) search.set("sector", params.sector);
   if (params.publisher) search.set("publisher", params.publisher);
   if (params.all) search.set("all", "1");
+  if (params.sort) search.set("sort", params.sort);
+  if (params.prefSectors && params.prefSectors.length > 0) search.set("prefSectors", params.prefSectors.join(","));
   search.set("page", String(params.page ?? 1));
   const response = await fetch(`${API_URL}/api/tenders/projects?${search.toString()}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   return (await response.json()) as ProjectsResult;
+}
+
+// Version admin (10/10/2026) : lecture seule en V1 — fiches à valider, signalements, sources, santé des workers.
+// Les 3 routes /api/admin/health|stats sont celles qui existaient déjà (protégées par le même garde côté serveur,
+// voir admin-guard.ts), seule /api/admin/overview est nouvelle.
+export interface AdminOverview {
+  reports: { companies: number; buyers: number };
+  firms: { total: number; needsReview: number; draft: number };
+  buyers: { total: number; draft: number };
+  sources: { total: number; active: number };
+  claims: { pending: number };
+}
+
+export async function fetchAdminOverview(): Promise<AdminOverview> {
+  const response = await fetch(`${API_URL}/api/admin/overview`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminOverview & { ok: boolean };
+  return data;
+}
+
+export interface AdminWorkerHealth {
+  worker_name: string;
+  status: string;
+  latency_ms: number | null;
+  checked_at: string;
+}
+
+export async function fetchAdminHealth(): Promise<AdminWorkerHealth[]> {
+  const response = await fetch(`${API_URL}/api/admin/health`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; health: AdminWorkerHealth[] };
+  return data.health;
+}
+
+export interface AdminSource {
+  id: string;
+  name: string;
+  url: string;
+  type: string;
+  active: number;
+  last_success_at: string | null;
+  last_error_at: string | null;
+  created_at: string;
+}
+
+export async function fetchAdminSources(): Promise<AdminSource[]> {
+  const response = await fetch(`${API_URL}/api/admin/sources`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; data: AdminSource[] };
+  return data.data;
+}
+
+export async function toggleAdminSource(id: string): Promise<{ id: string; active: number }> {
+  const response = await fetch(`${API_URL}/api/admin/sources/${encodeURIComponent(id)}`, { method: "PUT", credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; data: { id: string; active: number } };
+  return data.data;
+}
+
+export interface AdminFirm {
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  needs_review: number;
+  profile_public: number;
+  verified: number;
+  created_at: string;
+}
+
+export async function fetchAdminFirms(): Promise<AdminFirm[]> {
+  const response = await fetch(`${API_URL}/api/admin/firms`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; firms: AdminFirm[] };
+  return data.firms;
+}
+
+export interface AdminBuyer {
+  id: string;
+  slug: string;
+  name: string;
+  kind: string;
+  profile_public: number;
+  verified: number;
+  created_at: string;
+}
+
+export async function fetchAdminBuyers(): Promise<AdminBuyer[]> {
+  const response = await fetch(`${API_URL}/api/admin/buyers`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; buyers: AdminBuyer[] };
+  return data.buyers;
+}
+
+export interface AdminReports {
+  companies: { id: number; company_id: string; message: string; user_id: string | null; created_at: string; firm_name: string | null }[];
+  buyers: { id: number; buyer_id: string; message: string; user_id: string | null; created_at: string; buyer_name: string | null }[];
+}
+
+export async function fetchAdminReports(): Promise<AdminReports> {
+  const response = await fetch(`${API_URL}/api/admin/reports`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminReports & { ok: boolean };
+  return data;
+}
+
+export interface AdminUser {
+  id: string;
+  email: string;
+  plan: Plan;
+  is_admin: number;
+  email_verified: number;
+  first_name: string | null;
+  last_name: string | null;
+  created_at: string;
+}
+
+export async function fetchAdminUsers(): Promise<AdminUser[]> {
+  const response = await fetch(`${API_URL}/api/admin/users`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; users: AdminUser[] };
+  return data.users;
+}
+
+export interface AdminSubscriptions {
+  subscriptions: { user_id: string; plan: string; status: string; current_period_end: string; cancelled_at: string | null }[];
+  transactions: { id: string; user_id: string; plan: string; period: string; amount: number; currency: string; status: string; created_at: string }[];
+}
+
+export async function fetchAdminSubscriptions(): Promise<AdminSubscriptions> {
+  const response = await fetch(`${API_URL}/api/admin/subscriptions`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as AdminSubscriptions & { ok: boolean };
+  return data;
+}
+
+// Lien promotionnel (12/10/2026) : création et liste des codes, depuis l'onglet admin « Abonnements ».
+export interface AdminPromoCode {
+  code: string;
+  plan: Plan;
+  duration_days: number;
+  note: string | null;
+  created_at: string;
+  max_uses: number;
+  uses: number;
+  ends_at: string | null;
+  last_user_id: string | null;
+  last_redeemed_at: string | null;
+}
+
+export async function fetchAdminPromoCodes(): Promise<AdminPromoCode[]> {
+  const response = await fetch(`${API_URL}/api/admin/promo`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; codes: AdminPromoCode[] };
+  return data.codes;
+}
+
+export async function createAdminPromoCode(input: {
+  plan: PaidPlan;
+  durationDays: number;
+  note: string;
+  code?: string;
+  maxUses?: number;
+  endsOn?: string;
+}): Promise<AdminPromoCode> {
+  const response = await fetch(`${API_URL}/api/admin/promo`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await readJson<AdminPromoCode>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return data;
+}
+
+export interface AdminUsageRow {
+  model: string;
+  caller: string;
+  calls: number;
+  cachedCalls: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export async function fetchAdminUsage(): Promise<AdminUsageRow[]> {
+  const response = await fetch(`${API_URL}/api/admin/usage`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; usage: AdminUsageRow[] };
+  return data.usage;
+}
+
+export interface AdminWorkerStats {
+  worker_name: string;
+  event_count: number;
+  last_event_at: string;
+}
+
+export async function fetchAdminStats(): Promise<AdminWorkerStats[]> {
+  const response = await fetch(`${API_URL}/api/admin/stats`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { ok: boolean; stats: AdminWorkerStats[] };
+  return data.stats;
+}
+
+// ─── Vérification d'une Page entreprise (13/10/2026) ─────────────────────────────────────────────────────────
+
+export interface MyPageState {
+  page: { id: string; slug: string; name: string; kind: string; verified: number; managed_by: string } | null;
+  claim: { id: string; method: "telemo" | "document"; status: "code_sent" | "pending_review" | "verified" | "rejected"; company_name: string; note: string | null; created_at: string; decided_at: string | null } | null;
+}
+
+export async function fetchMyPage(): Promise<MyPageState> {
+  const response = await fetch(`${API_URL}/api/tenders/pages/mine`, { credentials: "include" });
+  const data = await readJson<MyPageState>(response);
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  return { page: data.page, claim: data.claim };
+}
+
+// Erreur portant le code et les détails renvoyés par le serveur (essais restants, blocage…), pour que l'écran réagisse.
+export class ClaimApiError extends Error {
+  code: string;
+  remaining?: number;
+  locked?: boolean;
+  constructor(message: string, code: string, remaining?: number, locked?: boolean) {
+    super(message);
+    this.code = code;
+    this.remaining = remaining;
+    this.locked = locked;
+  }
+}
+
+async function claimCall<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+  const data = (await response.json().catch(() => ({ ok: false }))) as T & { ok: boolean; error?: { code: string; message: string }; remaining?: number; locked?: boolean };
+  if (!data.ok) throw new ClaimApiError(data.error?.message ?? `Erreur API (${response.status})`, data.error?.code ?? "error", data.remaining, data.locked);
+  return data;
+}
+
+export function startEmailClaim(registryId: string, email: string): Promise<{ claimId: string; maskedEmail: string; expiresInSeconds: number }> {
+  return claimCall("/api/tenders/pages/claim/email", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ registryId, email }) });
+}
+
+export function verifyEmailClaim(claimId: string, code: string): Promise<{ page: { slug: string; name: string } }> {
+  return claimCall("/api/tenders/pages/claim/code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ claimId, code }) });
+}
+
+export interface DeclaredCompany {
+  name: string;
+  regNumber: string;
+  nif?: string | null;
+  orgType?: string | null;
+  website?: string | null;
+  city?: string | null;
+}
+
+export function submitDocumentClaim(file: File, declared: DeclaredCompany, firmId?: string | null): Promise<{ claimId: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("payload", JSON.stringify({ firmId: firmId ?? null, declared }));
+  return claimCall("/api/tenders/pages/claim/document", { method: "POST", body: form });
+}
+
+export interface AdminClaim {
+  id: string;
+  user_id: string;
+  status: "pending_review" | "verified" | "rejected";
+  company_name: string;
+  declared: DeclaredCompany | null;
+  target_firm_id: string | null;
+  document_type: string | null;
+  note: string | null;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export async function fetchAdminClaims(status: "pending_review" | "all" = "all"): Promise<AdminClaim[]> {
+  const response = await fetch(`${API_URL}/api/admin/claims?status=${status}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return ((await response.json()) as { claims: AdminClaim[] }).claims;
+}
+
+// Le document est privé : lu avec le cookie de l'admin, affiché dans un nouvel onglet à partir d'une copie locale.
+export async function openAdminClaimDocument(id: string): Promise<void> {
+  const response = await fetch(`${API_URL}/api/admin/claims/${id}/document`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const url = URL.createObjectURL(await response.blob());
+  window.open(url, "_blank", "noopener");
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+export async function decideAdminClaim(id: string, approve: boolean, note?: string): Promise<void> {
+  await claimCall(`/api/admin/claims/${id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, note }) });
+}
+
+// ── Équipes (13/10/2026) : partage du forfait Pro/Entreprise ──────────────────────────────────────────────────────
+export interface TeamMemberInfo {
+  userId: string;
+  name: string;
+  email: string;
+  joinedAt: string;
+}
+export interface TeamInviteInfo {
+  id: string;
+  email: string;
+  createdAt: string;
+  expiresAt: string;
+}
+export interface ReceivedInvitation {
+  id: string;
+  adminName: string;
+  companyName: string | null;
+  planLabel: string;
+  expiresAt: string;
+}
+export interface TeamState {
+  role: "admin" | "member" | "none";
+  received?: ReceivedInvitation[]; // invitations en attente sur mon adresse
+  plan: Plan;
+  ownPlan?: Plan;
+  seats?: { max: number; used: number };
+  suspended?: boolean; // l'admin n'a plus d'abonnement : les membres sont gardés mais sans forfait
+  members?: TeamMemberInfo[];
+  invites?: TeamInviteInfo[];
+  admin?: { name: string; email: string } | null; // pour un membre
+  joinedAt?: string;
+}
+
+export class TeamApiError extends Error {
+  code: string;
+  constructor(message: string, code: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function teamCall<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+  const data = await readJson<T>(response);
+  if (!data.ok) throw new TeamApiError(data.error?.message ?? `Erreur API (${response.status})`, data.error?.code ?? "error");
+  return data;
+}
+
+const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export async function fetchTeam(): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team")).team;
+}
+export async function inviteTeamMember(email: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/invite", json({ email }))).team;
+}
+export async function revokeTeamInvite(id: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/invite/revoke", json({ id }))).team;
+}
+export async function removeTeamMember(userId: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/remove", json({ userId }))).team;
+}
+export async function leaveTeam(): Promise<void> {
+  await teamCall<object>("/api/team/leave", json({}));
+}
+
+export interface InvitationPreview {
+  emailMasked: string;
+  adminName: string;
+  companyName: string | null;
+  plan: Plan;
+  planLabel: string;
+  expiresAt: string;
+}
+export async function fetchInvitation(token: string): Promise<InvitationPreview> {
+  return (await teamCall<{ invitation: InvitationPreview }>(`/api/team/invitation?token=${encodeURIComponent(token)}`)).invitation;
+}
+export async function acceptInvitation(target: { token: string } | { inviteId: string }): Promise<{ plan: Plan }> {
+  const data = await teamCall<{ plan: Plan }>("/api/team/accept", json(target));
+  // Le forfait et l'entreprise sont écrits dans le cookie d'accès (15 min) : on le renouvelle tout de suite pour que
+  // le nouveau membre voie son forfait sans attendre.
+  await fetch(`${API_URL}/api/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => undefined);
+  return { plan: data.plan };
+}
+export async function declineInvitation(inviteId: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/decline", json({ inviteId }))).team;
 }

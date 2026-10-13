@@ -4,7 +4,7 @@ import { useParams } from "react-router-dom";
 import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, SlidersHorizontal, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
-import VerifiedBadge from "../components/icons/VerifiedBadge";
+import FirmBadge from "../components/FirmBadge";
 import { ActiveFilters, type FilterChip } from "../components/app/HeroParts";
 import { fetchCompanies, fetchFirm, reportCompany, type CompaniesResult, type CompanyRow, type FirmDetail } from "../lib/api";
 
@@ -133,7 +133,7 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-1 font-bold leading-snug text-ink">
           <span className="line-clamp-2 break-words">{displayName(c.name)}</span>
-          {c.verified === 1 && <VerifiedBadge />}
+          <FirmBadge firm={c} interactive={false} />
         </span>
       </span>
     </>
@@ -146,6 +146,19 @@ function CompanyItem({ c, rank }: { c: CompanyRow; rank: number }) {
       <a href={`/entreprises/${c.slug}`} className="flex min-w-0 items-center gap-3 rounded-lg p-1">{head}</a>
     </li>
   );
+}
+
+// Identifiant de l'entreprise dans l'annuaire Telemo (company_registry.id = « telemo: » + clé du RCCM, voir le collecteur).
+export function registryIdOf(regNumber: string): string {
+  return `telemo:${regNumber.toUpperCase().replace(/^RCCM[\s/:-]*/, "").replace(/[^A-Z0-9]/g, "")}`;
+}
+
+// Adresse de l'écran de vérification : une entreprise de l'annuaire (voie email Telemo) ou une fiche sans fiche
+// d'annuaire (voie document). Une fiche d'attributaire liée à Telemo passe par l'annuaire, donc par l'email.
+function verifyQuery(firm: { id: string; slug: string }, regNumber: string | null): string {
+  if (firm.id.startsWith("telemo:")) return `registry=${encodeURIComponent(firm.id)}`;
+  const own = `firm=${encodeURIComponent(firm.id)}&slug=${encodeURIComponent(firm.slug)}`;
+  return regNumber ? `registry=${encodeURIComponent(registryIdOf(regNumber))}&${own}` : own;
 }
 
 export function FirmsListPage({
@@ -419,11 +432,11 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               <div className="min-w-0">
                 <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
                   <span className="min-w-0 break-words">{displayName(firm.name)}</span>
-                  {firm.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
+                  <FirmBadge firm={firm} className="h-6 w-6" />
                 </h1>
                 <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-sm">
                   {KIND_LABEL[firm.kind] ?? firm.kind}
-                  {firm.origin && ` · ${ORIGIN_LABEL[firm.origin]}`} · fiche gérée par AOMakity
+                  {firm.origin && ` · ${ORIGIN_LABEL[firm.origin]}`} · {firm.managed_by === "owner" ? "Page gérée par l'entreprise" : "fiche gérée par AOMakity"}
                 </p>
               </div>
               <div className="mt-2 flex shrink-0 items-center gap-2 sm:mt-0">
@@ -432,7 +445,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
                     Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
-                <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette fiche" className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
+                <button type="button" onClick={() => setShareOpen(true)} aria-label={firm.managed_by === "owner" ? "Partager cette Page" : "Partager cette fiche"} className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
                   <Share2 className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
@@ -455,6 +468,19 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               {registry.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{registry.address}</dd></div>}
             </dl>
             <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo. Informations déclarées par l'entreprise.</p>
+          </div>
+        )}
+        {firm.managed_by !== "owner" && firm.kind !== "personne" && (
+          <div className="mx-4 mt-3 flex flex-col gap-3 rounded-xl border border-lime/40 bg-lime/10 p-3 sm:mx-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="min-w-0 flex-1 text-sm text-ink">
+              <strong>C'est ton entreprise ?</strong> Fais vérifier sa Page pour la gérer toi-même et afficher le badge vert.
+            </p>
+            <a
+              href={`/app/organisation/verifier?${verifyQuery(firm, registry?.reg_number ?? null)}`}
+              className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-lime px-4 text-sm font-bold text-darker hover:opacity-90"
+            >
+              Vérifier cette Page
+            </a>
           </div>
         )}
         <div className="px-4 sm:px-5"><ReportBox id={firm.id} /></div>

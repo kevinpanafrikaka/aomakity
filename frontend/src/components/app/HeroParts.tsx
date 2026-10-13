@@ -23,9 +23,12 @@ export interface HeroTile {
 }
 
 // Téléphone : pastilles compactes sur une ligne (défilement sur le côté si besoin). Ordinateur : trois tuiles avec icône.
+// Grille adaptée au nombre de tuiles (09/10/2026, AOM Projets n'en a plus qu'une) plutôt que figée à 3, pour qu'une
+// liste plus courte s'étale sur toute la largeur au lieu de laisser des cases vides.
 export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
+  const cols = Math.min(3, Math.max(1, tiles.length));
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className={`grid gap-2 ${cols === 1 ? "grid-cols-1" : cols === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
       {tiles.map((tile) => {
         const Icon = tile.icon;
         const base = "inline-flex min-h-10 min-w-0 items-center justify-center gap-1.5 rounded-full border px-2 py-1 text-left max-[380px]:flex-col max-[380px]:gap-0 max-[380px]:rounded-xl sm:justify-start sm:gap-2 sm:rounded-lg sm:px-2.5 sm:py-2";

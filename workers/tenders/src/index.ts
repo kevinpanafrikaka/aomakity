@@ -1,5 +1,8 @@
 import type { Env } from "./types";
 import { authenticate } from "./auth-middleware";
+import { lookupCompanies } from "./company-lookup";
+import { parseJsonBody } from "./parse-json";
+import { decideClaim, getClaimDocument, getMyPage, listClaims, startEmailClaim, submitDocumentClaim, verifyEmailClaim } from "./page-claims";
 import { listTenders } from "./list";
 import { getTenderDetail } from "./detail";
 import { getTenderImage, getTenderImagesPdf, getTenderPdf } from "./pdf";
@@ -10,9 +13,12 @@ import { countMatching } from "./count";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen, listMyFollows, setFollowNotify } from "./sources";
 import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
-import { listAwards, listPlanned, listProjects } from "./insights";
+import { listAwards, listPlanned, listProjects, getProjectTransactions } from "./insights";
+import { recordPlannedEvent, togglePlannedSave } from "./planned-stats";
+import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
+import { getAdminOverview, listAdminFirms, listAdminBuyers, listAdminReports } from "./admin";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -22,6 +28,32 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     const segments = url.pathname.split("/").filter(Boolean); // ["tenders", ...]
+
+    // Protégée en amont par api-gateway (requireAdmin, voir router.ts/admin-guard.ts) — aucune vérification
+    // supplémentaire ici, comme les autres routes /admin/* déjà en place côté collector/monitoring.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "overview") {
+      return getAdminOverview(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "firms") {
+      return listAdminFirms(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "buyers") {
+      return listAdminBuyers(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "reports") {
+      return listAdminReports(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "claims") {
+      return listClaims(env, url);
+    }
+    if (request.method === "GET" && segments.length === 4 && segments[0] === "admin" && segments[1] === "claims" && segments[3] === "document") {
+      return getClaimDocument(env, segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "admin" && segments[1] === "claims" && segments[3] === "decision") {
+      const parsed = await parseJsonBody<{ approve?: boolean; note?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return decideClaim(env, segments[2] as string, parsed.data);
+    }
 
     if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {
       return listTenders(env, url, await authenticate(request, env));
@@ -90,13 +122,32 @@ export default {
           { status: 403 }
         );
       }
-      return listAwards(env, url);
+      return listAwards(env, url, auth);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "planned") {
-      return listPlanned(env, url);
+      return listPlanned(env, url, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "planned" && segments[3] === "event") {
+      return recordPlannedEvent(env, request, await authenticate(request, env), segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "planned" && segments[3] === "save") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return togglePlannedSave(env, auth, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "projects") {
-      return listProjects(env, url);
+      return listProjects(env, url, await authenticate(request, env));
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "projects" && segments[3] === "event") {
+      return recordProjectEvent(env, request, await authenticate(request, env), segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "projects" && segments[3] === "save") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      return toggleProjectSave(env, auth, segments[2] as string);
+    }
+    if (request.method === "GET" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "projects" && segments[3] === "transactions") {
+      return getProjectTransactions(env, segments[2] as string);
     }
     // Fiches acheteurs — avant la route de détail d'un AO (/tenders/:id), qui accepterait « buyers » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "buyers") {
@@ -120,6 +171,24 @@ export default {
     }
     if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "companies" && segments[3] === "report") {
       return reportCompany(env, request, (await authenticate(request, env))?.userId ?? null, segments[2] as string);
+    }
+    // Réclamation / vérification d'une Page entreprise (13/10/2026) : comptes connectés seulement.
+    if (segments[0] === "tenders" && segments[1] === "pages") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      if (request.method === "GET" && segments.length === 3 && segments[2] === "mine") return getMyPage(env, auth);
+      if (request.method === "POST" && segments.length === 4 && segments[2] === "claim") {
+        if (segments[3] === "document") return submitDocumentClaim(env, auth, request);
+        const parsed = await parseJsonBody<Record<string, string>>(request);
+        if (!parsed.ok) return parsed.response;
+        if (segments[3] === "email") return startEmailClaim(env, auth, parsed.data);
+        if (segments[3] === "code") return verifyEmailClaim(env, auth, parsed.data);
+      }
+    }
+    // Rapprochement du formulaire entreprise avec l'annuaire Telemo : comptes connectés seulement.
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "companies" && segments[2] === "lookup") {
+      if (!(await authenticate(request, env))) return unauthorized();
+      return lookupCompanies(env, url);
     }
     // Fiches entreprises — avant la route de détail d'un AO (/tenders/:id), qui accepterait « firms » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "companies") {

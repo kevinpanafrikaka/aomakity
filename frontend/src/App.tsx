@@ -5,11 +5,13 @@ import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
 import ProfilPage from "./pages/ProfilPage";
 import AppPage from "./pages/AppPage";
+import AdminPage from "./pages/AdminPage";
 import AbonnementPage from "./pages/AbonnementPage";
 import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import DesabonnementPage from "./pages/DesabonnementPage";
+import InvitationPage from "./pages/InvitationPage";
 import { BuyerDetailPage, BuyersListPage } from "./pages/AcheteursPage";
 import { FirmDetailPage, FirmsListPage } from "./pages/EntreprisesPage";
 import TenderPage from "./pages/TenderPage";
@@ -36,10 +38,11 @@ function App() {
         <Route path="/inscription" element={<InscriptionPage />} />
         <Route path="/profil" element={<ProfilPage />} />
         <Route path="/app/*" element={<AppPage />} />
+        <Route path="/admin/*" element={<AdminPage />} />
         <Route path="/sources" element={<InApp to="/app/sources"><SourcesListPage /></InApp>} />
         <Route path="/sources/:slug" element={<InApp to="/app/sources"><SourceDetailPage /></InApp>} />
         <Route path="/resultats" element={<InApp to="/app/resultats"><ResultatsPage /></InApp>} />
-        <Route path="/a-venir" element={<AVenirPage />} />
+        <Route path="/a-venir" element={<InApp to="/app/radar"><AVenirPage /></InApp>} />
         <Route path="/acheteurs" element={<InApp to="/app/acheteurs"><BuyersListPage /></InApp>} />
         <Route path="/acheteurs/:slug" element={<InApp to="/app/acheteurs"><BuyerDetailPage /></InApp>} />
         <Route path="/entreprises" element={<InApp to="/app/monde/entreprises"><FirmsListPage /></InApp>} />
@@ -49,6 +52,8 @@ function App() {
         <Route path="/photos" element={<Navigate to="/app/profil" replace />} />
         <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
+        <Route path="/equipe/invitation" element={<InvitationPage />} />
+        <Route path="/equipe" element={<Navigate to="/app/equipe" replace />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
         <Route path="/compte" element={<Navigate to="/app/compte" replace />} />

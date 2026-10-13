@@ -33,16 +33,51 @@ const PUBLISHERS: Record<string, string> = {
   "XM-DAC-41317": "Fonds vert pour le climat",
   "XI-BRIDGE-6385676864": "Fonds pour l'environnement mondial",
   // Ajoutés le 03/10/2026 (demande de Kevin) : Union européenne, USAID, Allemagne (BMZ, qui finance la GIZ) et AFD.
+  // USAID retirée le 09/10/2026 (demande de Kevin) : l'agence a été dissoute en 2025, ses prévisions IATI n'étaient
+  // plus fiables (ex. src US-GOV-1-72067422CA00003, date de dépôt « aujourd'hui » sans aucun AO réel correspondant).
   "XI-IATI-EC_INTPA": "Union européenne (DG INTPA)",
   "XI-IATI-EC_FPI": "Union européenne (FPI)",
-  "US-GOV-1": "USAID (États-Unis)",
-  "US-GOV-11": "USAID (États-Unis)",
   "DE-1": "Allemagne (BMZ / GIZ)",
   "FR-3": "Agence française de développement",
 };
 
 // Deux identifiants IATI d'un même organisme : un seul filtre dans la page.
-const REF_ALIAS: Record<string, string> = { "US-GOV-11": "US-GOV-1" };
+const REF_ALIAS: Record<string, string> = {};
+
+// Fiche Émetteur (buyers.id) de chaque bailleur, pour que la carte du projet affiche son logo/sa fiche quand elle
+// existe (08/10/2026, demande de Kevin : « ajoute ces entités dans AOM World »). 7 bailleurs avaient déjà une
+// fiche créée pour d'autres raisons (ex. PNUD apparaît aussi comme acheteur direct d'un AO) — réutilisées telles
+// quelles, vérifié par recherche de nom avant migration 069 plutôt que deviné. Banque mondiale (comptes 44000 et
+// fonds fiduciaires XI-IATI-WBTF) et Union européenne (DG INTPA et FPI) partagent une seule fiche chacune.
+const PUBLISHER_BUYER: Record<string, string> = {
+  "XM-DAC-41114": "buyer_pnud",
+  "XM-DAC-41122": "buyer_unicef",
+  "XI-IATI-UNPF": "buyer_fonds-communs-de-l-onu",
+  "XM-DAC-928": "buyer_oms",
+  "XM-DAC-41301": "buyer_fao",
+  "XM-DAC-41140": "buyer_pam",
+  "XM-DAC-41304": "buyer_unesco",
+  "XM-DAC-41123": "buyer_onudi",
+  "XM-DAC-41302": "buyer_oit",
+  "XM-DAC-41108": "buyer_fida",
+  "XM-DAC-47066": "buyer_oim",
+  "XM-DAC-45001": "buyer_centre-du-commerce-international",
+  "XM-DAC-41111": "buyer_fenu",
+  "XM-DAC-41116": "buyer_pnue",
+  "XM-DAC-41149": "buyer_bureau-de-coordination-du-developpement-de-l-onu",
+  "44000": "buyer_banque-mondiale",
+  "XI-IATI-WBTF": "buyer_banque-mondiale",
+  "XM-DAC-46002": "buyer_banque-africaine-de-developpement",
+  "XM-DAC-46025": "buyer_banque-islamique-de-developpement",
+  "47122": "buyer_gavi",
+  "47045": "buyer_fonds-mondial",
+  "XM-DAC-41317": "buyer_fonds-vert-pour-le-climat",
+  "XI-BRIDGE-6385676864": "buyer_fem-gef-fonds-pour-l-environnement-mondial",
+  "XI-IATI-EC_INTPA": "buyer_union-europeenne",
+  "XI-IATI-EC_FPI": "buyer_union-europeenne",
+  "DE-1": "buyer_giz",
+  "FR-3": "buyer_agence-francaise-de-developpement",
+};
 
 // USAID publie aussi ses lignes de budget interne (salaires, voyages, frais généraux) et des champs masqués : ce ne sont pas des projets.
 const NOT_A_PROJECT = /redacted|pay and benefits|travel and transportation|administration and oversight|miscellaneous goods|communications, utilities|working capital fund/i;
@@ -59,24 +94,82 @@ export function repairAccents(text: string): string {
     .replace(/¿/g, "");
 }
 
-// Secteur CAD (3 premiers chiffres du code) -> secteur affiché.
+// Secteur CAD (3 premiers chiffres du code) -> secteur AOMakity (09/10/2026, demande de Kevin : une seule liste de
+// secteurs dans toute l'app, au lieu de deux vocabulaires qui ne se recoupaient que sur « Santé »/« Autre » — ce
+// qui cassait silencieusement la tuile « Pour toi » et le tri par pertinence d'AOM Projets pour tout profil suivant
+// un secteur autre que Santé). Correspondance vérifiée sur les vrais titres de projets le 09/10/2026 (pas seulement
+// sur le libellé du code CAD) : Eau et assainissement → BTP & Construction (réseaux d'eau, usines de traitement,
+// centres d'enfouissement) ; Gouvernance et société civile (152/430, le plus gros bloc) → Administration publique
+// & Gouvernance (quasi tout le portefeuille Fonds de consolidation de la paix ONU) ; Économie et emploi → Services
+// & Conseil (commerce, PME, entrepreneuriat, études — pas de la banque, malgré le nom du code CAD). Maillon le
+// plus faible, assumé faute de mieux : Protection sociale et humanitaire → ONG & Coopération internationale (ce
+// bloc mélange en réalité nutrition, repas scolaires, veille sanitaire OMS et politique de l'emploi — aucune case
+// AOMakity ne lui va vraiment). Agriculture et Environnement sont fusionnés (AOMakity n'a qu'une case pour les
+// deux). « Fournitures & Équipements » et « Services & Conseil » (sauf la case Économie et emploi ci-dessus) ne
+// recevront jamais de projet IATI : ce sont des catégories de CE QU'ON ACHÈTE, qui n'existent pas dans une
+// taxonomie de financement par thème.
 function sectorLabel(group: string): string {
   const g = group.slice(0, 2);
-  if (g === "11") return "Éducation";
+  if (g === "11") return "Éducation & Formation";
   if (g === "12" || g === "13") return "Santé";
-  if (g === "14") return "Eau et assainissement";
-  if (g === "15") return "Gouvernance et société civile";
-  if (g === "16" || g === "72" || g === "73" || g === "74") return "Protection sociale et humanitaire";
-  if (g === "21") return "Transport et infrastructures";
-  if (g === "22") return "Numérique et télécoms";
-  if (g === "23") return "Énergie";
-  if (g === "24" || g === "25" || g === "32" || g === "33") return "Économie et emploi";
-  if (g === "31") return "Agriculture et sécurité alimentaire";
-  if (g === "41") return "Environnement et climat";
+  if (g === "14") return "BTP & Construction";
+  if (g === "15") return "Administration publique & Gouvernance";
+  if (g === "16" || g === "72" || g === "73" || g === "74") return "ONG & Coopération internationale";
+  if (g === "21") return "Transport & Logistique";
+  if (g === "22") return "Télécoms & Numérique";
+  if (g === "23") return "Énergie & Mines";
+  if (g === "24" || g === "25" || g === "32" || g === "33") return "Services & Conseil";
+  if (g === "31" || g === "41") return "Agriculture & Environnement";
   return "Autre";
 }
 
 const STATUS: Record<number, string> = { 1: "planned", 2: "implementation", 3: "completed", 4: "completed", 5: "other" };
+
+// Transactions datées (engagements/décaissements), 08/10/2026 : le Datastore officiel IATI (api.iatistandard.org,
+// clé gratuite de Kevin) expose chaque transaction individuellement, contrairement à d-portal qui ne donne qu'un
+// instantané (commitment_eur/spend_eur ci-dessus). Sert à construire une vraie courbe d'évolution par projet.
+// Code transaction IATI : 2 = engagement (commitment), 3 = décaissement (disbursement).
+const DATASTORE_API = "https://api.iatistandard.org/datastore/transaction/select";
+const TRANSACTION_ROWS = 1000; // maximum accepté par page, constaté le 08/10/2026 (rows=5000 demandé, 1000 rendus)
+const MAX_TRANSACTION_PAGES = 25; // 25 000 au pire ; ~15 000 transactions constatées sur nos bailleurs le 08/10/2026
+
+interface TransactionDoc {
+  iati_identifier: string;
+  default_currency?: string;
+  transaction_value?: number[];
+  transaction_description_narrative?: string[];
+  transaction_transaction_type_code?: string[];
+  transaction_transaction_date_iso_date?: string[];
+}
+
+// Abonnement gratuit « Exploratoire » : 500 requêtes/jour, 1/seconde (vérifié le 08/10/2026 sur le tableau de bord
+// de Kevin) — largement assez pour une pagination de ~15-25 pages une fois par jour (collectIati() ne tourne déjà
+// qu'une fois toutes les ~20h, voir MIN_HOURS_BETWEEN_RUNS). Si la clé manque (pas encore posée), on continue sans
+// transactions plutôt que de faire échouer toute la collecte IATI.
+async function fetchTransactions(env: Env, refs: string[]): Promise<TransactionDoc[]> {
+  if (!env.IATI_DATASTORE_KEY) return [];
+  const q = `recipient_country_code:GN AND transaction_transaction_type_code:(2 OR 3) AND reporting_org_ref:(${refs
+    .map((r) => JSON.stringify(r))
+    .join(" OR ")})`;
+  const docs: TransactionDoc[] = [];
+  for (let page = 0; page < MAX_TRANSACTION_PAGES; page++) {
+    const url = new URL(DATASTORE_API);
+    url.searchParams.set("q", q);
+    url.searchParams.set("rows", String(TRANSACTION_ROWS));
+    url.searchParams.set("start", String(page * TRANSACTION_ROWS));
+    url.searchParams.set("wt", "json");
+    url.searchParams.set(
+      "fl",
+      "iati_identifier,default_currency,transaction_value,transaction_description_narrative,transaction_transaction_type_code,transaction_transaction_date_iso_date"
+    );
+    const response = await fetch(url, { headers: { "Ocp-Apim-Subscription-Key": env.IATI_DATASTORE_KEY } });
+    if (!response.ok) throw new Error(`IATI Datastore HTTP ${response.status}`);
+    const data = (await response.json()) as { response: { numFound: number; docs: TransactionDoc[] } };
+    docs.push(...data.response.docs);
+    if (data.response.docs.length === 0 || docs.length >= data.response.numFound) break;
+  }
+  return docs;
+}
 
 const isoDay = (days: number | null | undefined): string | null =>
   typeof days === "number" && days > 0 ? new Date(days * DAY_MS).toISOString().slice(0, 10) : null;
@@ -90,6 +183,7 @@ interface Activity {
   day_start: number | null;
   day_end: number | null;
   commitment_eur: number | null;
+  spend_eur: number | null; // déjà décaissé à ce jour (08/10/2026) : instantané, pas de série datée disponible côté d-portal
 }
 
 async function query<T>(params: Record<string, string>): Promise<T[]> {
@@ -108,7 +202,7 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   const minEnd = Math.floor(Date.now() / DAY_MS) - 180; // pas de projet terminé depuis plus de 6 mois
   const activities = (
     await query<Activity>({
-      select: "aid,reporting_ref,title,description,status_code,day_start,day_end,commitment_eur",
+      select: "aid,reporting_ref,title,description,status_code,day_start,day_end,commitment_eur,spend_eur",
       from: "act",
       country_code: "GN",
       day_end_gt: String(minEnd),
@@ -151,11 +245,11 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   };
 
   const stmt = env.DB.prepare(
-    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, sector, url, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+    `INSERT INTO dev_projects (aid, publisher_ref, publisher, title, description, status, start_at, end_at, budget_eur, spend_eur, sector, url, buyer_id, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
      ON CONFLICT(aid) DO UPDATE SET publisher = excluded.publisher, title = excluded.title, description = excluded.description,
        status = excluded.status, start_at = excluded.start_at, end_at = excluded.end_at, budget_eur = excluded.budget_eur,
-       sector = excluded.sector, url = excluded.url, updated_at = datetime('now')`
+       spend_eur = excluded.spend_eur, sector = excluded.sector, url = excluded.url, buyer_id = excluded.buyer_id, updated_at = datetime('now')`
   );
   const BATCH = 50;
   for (let i = 0; i < activities.length; i += BATCH) {
@@ -171,8 +265,12 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
           isoDay(a.day_start),
           isoDay(a.day_end),
           a.commitment_eur && a.commitment_eur > 0 ? Math.round(a.commitment_eur) : null,
+          // Négatif ou nul = rien dépensé ou donnée absente ; jamais plus que l'engagé (certains publishers déclarent un dépensé
+          // légèrement supérieur par écart de change, écrêté pour que la barre reste lisible).
+          a.spend_eur && a.spend_eur > 0 ? Math.round(Math.min(a.spend_eur, a.commitment_eur ?? a.spend_eur)) : null,
           mainSector(a.aid),
-          `https://d-portal.org/ctrack.html?aid=${encodeURIComponent(a.aid)}#view=act`
+          `https://d-portal.org/ctrack.html?aid=${encodeURIComponent(a.aid)}#view=act`,
+          PUBLISHER_BUYER[a.reporting_ref] ?? null
         )
       )
     );
@@ -189,5 +287,43 @@ export async function collectIati(env: Env, source: Source): Promise<void> {
   for (let i = 0; i < toTranslate.length; i += 50) {
     await env.ENRICHMENT_QUEUE.sendBatch(toTranslate.slice(i, i + 50).map((aid) => ({ body: { tenderId: aid, pdfKey: "", translateProject: aid } })));
   }
-  console.log(JSON.stringify({ level: "info", worker: "collector", source: source.id, message: `IATI : ${activities.length} projets enregistrés, ${toTranslate.length} à traduire` }));
+
+  // Transactions datées (08/10/2026) : seulement pour les projets qu'on garde réellement (pending couvre tous les
+  // projets en base, pas que ceux touchés ce passage-ci — un projet sorti de notre fenêtre de 6 mois n'y est plus).
+  const knownAids = new Set(pending.map((p) => p.aid));
+  const transactions = await fetchTransactions(env, Object.keys(PUBLISHERS));
+  const txRows: Array<{ id: string; project_aid: string; type_code: string; date: string; value: number; currency: string | null; description: string | null }> = [];
+  for (const doc of transactions) {
+    if (!knownAids.has(doc.iati_identifier)) continue;
+    const type = doc.transaction_transaction_type_code?.[0];
+    const date = doc.transaction_transaction_date_iso_date?.[0]?.slice(0, 10);
+    const value = doc.transaction_value?.[0];
+    if (!type || !date || typeof value !== "number") continue;
+    txRows.push({
+      id: `${doc.iati_identifier}|${type}|${date}`,
+      project_aid: doc.iati_identifier,
+      type_code: type,
+      date,
+      value,
+      currency: doc.default_currency ?? null,
+      description: doc.transaction_description_narrative?.[0] ? repairAccents(doc.transaction_description_narrative[0]).slice(0, 200) : null,
+    });
+  }
+  const txStmt = env.DB.prepare(
+    `INSERT INTO project_transactions (id, project_aid, type_code, date, value, currency, description)
+     VALUES (?, ?, ?, ?, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET value = excluded.value, currency = excluded.currency, description = excluded.description`
+  );
+  for (let i = 0; i < txRows.length; i += 50) {
+    await env.DB.batch(txRows.slice(i, i + 50).map((t) => txStmt.bind(t.id, t.project_aid, t.type_code, t.date, t.value, t.currency, t.description)));
+  }
+
+  console.log(
+    JSON.stringify({
+      level: "info",
+      worker: "collector",
+      source: source.id,
+      message: `IATI : ${activities.length} projets enregistrés, ${toTranslate.length} à traduire, ${txRows.length} transactions (${transactions.length} lues)`,
+    })
+  );
 }
