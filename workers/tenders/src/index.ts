@@ -1,6 +1,8 @@
 import type { Env } from "./types";
 import { authenticate } from "./auth-middleware";
 import { lookupCompanies } from "./company-lookup";
+import { parseJsonBody } from "./parse-json";
+import { decideClaim, getClaimDocument, getMyPage, listClaims, startEmailClaim, submitDocumentClaim, verifyEmailClaim } from "./page-claims";
 import { listTenders } from "./list";
 import { getTenderDetail } from "./detail";
 import { getTenderImage, getTenderImagesPdf, getTenderPdf } from "./pdf";
@@ -40,6 +42,17 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "reports") {
       return listAdminReports(env);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "claims") {
+      return listClaims(env, url);
+    }
+    if (request.method === "GET" && segments.length === 4 && segments[0] === "admin" && segments[1] === "claims" && segments[3] === "document") {
+      return getClaimDocument(env, segments[2] as string);
+    }
+    if (request.method === "POST" && segments.length === 4 && segments[0] === "admin" && segments[1] === "claims" && segments[3] === "decision") {
+      const parsed = await parseJsonBody<{ approve?: boolean; note?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return decideClaim(env, segments[2] as string, parsed.data);
     }
 
     if (request.method === "GET" && segments.length === 1 && segments[0] === "tenders") {
@@ -158,6 +171,19 @@ export default {
     }
     if (request.method === "POST" && segments.length === 4 && segments[0] === "tenders" && segments[1] === "companies" && segments[3] === "report") {
       return reportCompany(env, request, (await authenticate(request, env))?.userId ?? null, segments[2] as string);
+    }
+    // Réclamation / vérification d'une Page entreprise (13/10/2026) : comptes connectés seulement.
+    if (segments[0] === "tenders" && segments[1] === "pages") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      if (request.method === "GET" && segments.length === 3 && segments[2] === "mine") return getMyPage(env, auth);
+      if (request.method === "POST" && segments.length === 4 && segments[2] === "claim") {
+        if (segments[3] === "document") return submitDocumentClaim(env, auth, request);
+        const parsed = await parseJsonBody<Record<string, string>>(request);
+        if (!parsed.ok) return parsed.response;
+        if (segments[3] === "email") return startEmailClaim(env, auth, parsed.data);
+        if (segments[3] === "code") return verifyEmailClaim(env, auth, parsed.data);
+      }
     }
     // Rapprochement du formulaire entreprise avec l'annuaire Telemo : comptes connectés seulement.
     if (request.method === "GET" && segments.length === 3 && segments[0] === "tenders" && segments[1] === "companies" && segments[2] === "lookup") {

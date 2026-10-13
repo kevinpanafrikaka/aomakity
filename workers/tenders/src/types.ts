@@ -3,6 +3,8 @@ export interface Env {
   PDFS: R2Bucket;
   IMAGES: ImagesBinding;
   JWT_SECRET: string;
+  NOTIFICATION: Fetcher; // envoi du code de vérification d'une Page (voir page-claims.ts)
+  PAGE_CLAIM_SECRET: string; // secret dédié partagé avec notification (route /send-page-claim-code)
 }
 
 export interface AuthedUser {

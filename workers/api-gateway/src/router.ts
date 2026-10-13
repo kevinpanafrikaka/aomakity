@@ -23,6 +23,9 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/subscriptions") return { service: env.PAYMENT, path: "/admin/subscriptions", requireAdmin: true };
   if (pathname === "/api/admin/usage") return { service: env.AI_GATEWAY, path: "/admin/usage", requireAdmin: true };
   if (pathname === "/api/admin/promo") return { service: env.PAYMENT, path: "/admin/promo", requireAdmin: true };
+  if (pathname === "/api/admin/claims") return { service: env.TENDERS, path: "/admin/claims", requireAdmin: true };
+  const claimMatch = /^\/api\/admin\/claims\/([0-9a-f-]{36})\/(document|decision)$/.exec(pathname);
+  if (claimMatch) return { service: env.TENDERS, path: `/admin/claims/${claimMatch[1]}/${claimMatch[2]}`, requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };

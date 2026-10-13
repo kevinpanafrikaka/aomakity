@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import type { PaymentReceipt } from "./templates";
+import { pageClaimEmailMessage, type PaymentReceipt } from "./templates";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
 import { sendEmail } from "./channels/email";
@@ -48,6 +48,21 @@ export default {
       }
       const escaped = parsed.data.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
       await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
+      return Response.json({ ok: true });
+    }
+    // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
+    if (url.pathname === "/send-page-claim-code") {
+      if (!env.PAGE_CLAIM_SECRET || request.headers.get("Authorization") !== `Bearer ${env.PAGE_CLAIM_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ email?: string; code?: string; companyName?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, code, companyName } = parsed.data;
+      if (!email || !code || !/^\d{6}$/.test(code) || !companyName) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, code et companyName requis" } }, { status: 400 });
+      }
+      const { subject, emailBody } = pageClaimEmailMessage(code, companyName.slice(0, 120));
+      await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }
     // Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined)

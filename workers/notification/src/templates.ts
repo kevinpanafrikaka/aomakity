@@ -33,6 +33,18 @@ export function verificationEmailMessage(code: string): { subject: string; email
   return { subject, emailBody };
 }
 
+// Code envoyé à l'email enregistré chez Telemo pour une entreprise : celui qui le saisit prouve qu'il y a accès.
+export function pageClaimEmailMessage(code: string, companyName: string): { subject: string; emailBody: string } {
+  const subject = "Ton code pour vérifier ta Page sur AOMakity";
+
+  const emailBody = `<h2>Vérifier la Page de ${escapeHtml(companyName)}</h2>
+<p>Quelqu'un a demandé à vérifier la Page de <strong>${escapeHtml(companyName)}</strong> sur AOMakity. Cette adresse est celle enregistrée pour l'entreprise sur la plateforme Telemo. Si c'est bien toi, saisis ce code :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne sera modifié sans ce code.</p>`;
+
+  return { subject, emailBody };
+}
+
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
   const subject = "Ton code de réinitialisation AOMakity";
 

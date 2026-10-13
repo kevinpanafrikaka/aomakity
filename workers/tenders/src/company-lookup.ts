@@ -33,6 +33,9 @@ function regKey(value: string): string {
 }
 
 interface Row {
+  id: string;
+  has_email: number;
+  claimed: number;
   name: string;
   reg_number: string;
   reg_key: string;
@@ -49,9 +52,12 @@ export async function lookupCompanies(env: Env, url: URL): Promise<Response> {
   const key = regKey(q);
   const like = `%${q.replace(/[\\%_]/g, "")}%`;
   const { results } = await env.DB.prepare(
-    `SELECT name, reg_number, reg_key, nif, legal_form, city, website FROM company_registry
-     WHERE source = 'telemo' AND (name LIKE ? OR (length(?) >= 6 AND (reg_key = ? OR nif = ?)))
-     ORDER BY (reg_key = ? OR nif = ?) DESC, length(name) LIMIT 5`
+    `SELECT r.id, (r.email IS NOT NULL AND r.email <> '') AS has_email,
+            COALESCE((SELECT f.claimed_by IS NOT NULL FROM firms f WHERE f.id = r.firm_id), 0) AS claimed,
+            r.name, r.reg_number, r.reg_key, r.nif, r.legal_form, r.city, r.website
+     FROM company_registry r
+     WHERE r.source = 'telemo' AND (r.name LIKE ? OR (length(?) >= 6 AND (r.reg_key = ? OR r.nif = ?)))
+     ORDER BY (r.reg_key = ? OR r.nif = ?) DESC, length(r.name) LIMIT 5`
   )
     .bind(like, key, key, key, key, key)
     .all<Row>();
@@ -59,6 +65,9 @@ export async function lookupCompanies(env: Env, url: URL): Promise<Response> {
   return Response.json({
     ok: true,
     companies: results.map((r) => ({
+      id: r.id,
+      canEmail: r.has_email === 1,
+      claimed: r.claimed === 1,
       name: r.name,
       regNumber: r.reg_number,
       nif: r.nif,
