@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { pageClaimEmailMessage, type PaymentReceipt } from "./templates";
+import { pageClaimEmailMessage, teamInviteEmailMessage, type PaymentReceipt } from "./templates";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
 import { sendEmail } from "./channels/email";
@@ -51,6 +51,23 @@ export default {
       return Response.json({ ok: true });
     }
     // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
+    // Invitation d'équipe (13/10/2026) : appelée par le worker user, authentifiée par le secret interne partagé.
+    if (url.pathname === "/send-team-invite") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ email?: string; token?: string; adminName?: string; companyName?: string; planLabel?: string; expiresAt?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, token, adminName, companyName, planLabel, expiresAt } = parsed.data;
+      if (!email || !token || !/^[0-9a-f]{64}$/.test(token) || !adminName || !planLabel || !expiresAt) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, token, adminName, planLabel et expiresAt requis" } }, { status: 400 });
+      }
+      const link = `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}/equipe/invitation?token=${token}`;
+      const { subject, emailBody } = teamInviteEmailMessage(adminName.slice(0, 120), (companyName ?? "son entreprise").slice(0, 120), planLabel, link, expiresAt);
+      await sendEmail(env, email, subject, emailBody);
+      return Response.json({ ok: true });
+    }
+
     if (url.pathname === "/send-page-claim-code") {
       if (!env.PAGE_CLAIM_SECRET || request.headers.get("Authorization") !== `Bearer ${env.PAGE_CLAIM_SECRET}`) {
         return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });

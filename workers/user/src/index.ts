@@ -10,6 +10,7 @@ import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
 import { pushKey, subscribePush, unsubscribePush } from "./push";
 import { deleteImage, serveMedia, uploadImage } from "./media";
+import { acceptInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -70,10 +71,30 @@ export default {
       return serveMedia(env, decodeURIComponent(url.pathname.slice("/media/".length)));
     }
 
-    const auth = await authenticate(request, env);
+    // Aperçu d'une invitation d'équipe (page du lien, avant la connexion) : le jeton du lien fait office de preuve.
+    if (request.method === "GET" && url.pathname === "/team/invitation") {
+      return previewInvitation(env, url.searchParams.get("token") ?? "");
+    }
 
-    if (!auth) {
+    const sessionAuth = await authenticate(request, env);
+
+    if (!sessionAuth) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
+    }
+
+    let auth = sessionAuth;
+
+    // Entreprise : l'identifiant vient de la base et non du jeton de connexion (15 min), et un membre d'équipe ne la
+    // modifie pas (seul l'admin le peut). Voir team.ts / liveCompany.
+    if (url.pathname === "/organisation" || url.pathname === "/company" || url.pathname === "/company/logo") {
+      const live = await liveCompany(env, sessionAuth);
+      auth = live.auth;
+      if (request.method !== "GET" && live.isMember) {
+        return Response.json(
+          { ok: false, error: { code: "team_member", message: "Seul l'administrateur de l'équipe peut modifier l'entreprise." } },
+          { status: 403 }
+        );
+      }
     }
 
     if (request.method === "GET" && url.pathname === "/push/key") return pushKey(env);
@@ -136,6 +157,29 @@ export default {
       const parsed = await parseJsonBody<UpdateCompanyRequest>(request);
       if (!parsed.ok) return parsed.response;
       return updateCompany(env, auth, parsed.data);
+    }
+
+    if (request.method === "GET" && url.pathname === "/team") return getTeam(env, auth);
+    if (request.method === "POST" && url.pathname === "/team/invite") {
+      const parsed = await parseJsonBody<{ email?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return inviteMember(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/invite/revoke") {
+      const parsed = await parseJsonBody<{ id?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return revokeInvite(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/remove") {
+      const parsed = await parseJsonBody<{ userId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return removeTeamMember(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/leave") return leaveTeam(env, auth);
+    if (request.method === "POST" && url.pathname === "/team/accept") {
+      const parsed = await parseJsonBody<{ token?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return acceptInvitation(env, auth, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/alerts/test") {

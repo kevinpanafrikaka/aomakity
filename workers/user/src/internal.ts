@@ -1,28 +1,18 @@
 import { missingForEntreprise, readOrganisation } from "./organisation";
+import { recomputePlan, syncTeam } from "./team";
 import type { Env, SetPlanRequest } from "./types";
 
 // Appelé par payment via Service Binding après confirmation d'un paiement — seule route
 // qui modifie users.plan, pour garder une source de vérité unique sur qui peut le faire.
 export async function setPlan(env: Env, body: SetPlanRequest): Promise<Response> {
-  await env.DB.prepare(`UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?`)
+  // payment décrit l'abonnement PERSONNEL de l'utilisateur (own_plan). users.plan est ensuite recalculé : le meilleur
+  // entre cet abonnement et le forfait reçu d'une équipe éventuelle (voir team.ts). Si c'est un admin d'équipe, ses
+  // membres sont remis en cohérence (expiration -> ils perdent le forfait, Entreprise -> Pro -> places en trop retirées).
+  await env.DB.prepare(`UPDATE users SET own_plan = ?, updated_at = datetime('now') WHERE id = ?`)
     .bind(body.plan, body.userId)
     .run();
-
-  // Le formulaire de profil enregistre tous les choix d'un compte Free dans alert_sectors / alert_regions (sans
-  // limite, aucune alerte n'est envoyée en Free). Au passage à Pro, on n'active que 3 secteurs et 2 régions —
-  // les premiers choisis ; le profil (profile_sectors / profile_regions) garde tout.
-  if (body.plan === "pro") {
-    await env.DB.batch([
-      env.DB.prepare(
-        `DELETE FROM alert_sectors WHERE user_id = ? AND rowid NOT IN
-           (SELECT rowid FROM alert_sectors WHERE user_id = ? ORDER BY rowid LIMIT 3)`
-      ).bind(body.userId, body.userId),
-      env.DB.prepare(
-        `DELETE FROM alert_regions WHERE user_id = ? AND rowid NOT IN
-           (SELECT rowid FROM alert_regions WHERE user_id = ? ORDER BY rowid LIMIT 2)`
-      ).bind(body.userId, body.userId),
-    ]);
-  }
+  await recomputePlan(env, body.userId);
+  await syncTeam(env, body.userId);
   return Response.json({ ok: true });
 }
 

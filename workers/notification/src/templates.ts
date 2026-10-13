@@ -45,6 +45,27 @@ export function pageClaimEmailMessage(code: string, companyName: string): { subj
   return { subject, emailBody };
 }
 
+// Invitation à rejoindre l'équipe d'un abonné Pro ou Entreprise (13/10/2026). Le lien est personnel : il ne marche
+// qu'avec le compte qui porte cette adresse email.
+export function teamInviteEmailMessage(
+  adminName: string,
+  companyName: string,
+  planLabel: string,
+  link: string,
+  expiresAt: string
+): { subject: string; emailBody: string } {
+  const subject = `${adminName} t'invite à rejoindre son équipe sur AOMakity`;
+  const until = new Date(expiresAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+
+  const emailBody = `<h2>Tu es invité(e) à rejoindre une équipe</h2>
+<p><strong>${escapeHtml(adminName)}</strong> t'invite à rejoindre l'équipe de <strong>${escapeHtml(companyName)}</strong> sur AOMakity. Tu bénéficieras de son forfait <strong>${escapeHtml(planLabel)}</strong> tant que son abonnement est actif.</p>
+<p style="margin:28px 0;"><a href="${link}" style="display:inline-block;padding:14px 28px;background:#7CB342;color:#16211A;font-weight:700;text-decoration:none;border-radius:8px;">Voir l'invitation</a></p>
+<p>Connecte-toi (ou crée ton compte) avec <strong>cette adresse email</strong> pour accepter. L'invitation est valable jusqu'au ${until}.</p>
+<p style="color:#5b6b60;font-size:13px;">Si tu ne connais pas cette personne, ignore simplement cet email : rien ne change sans ton accord.</p>`;
+
+  return { subject, emailBody };
+}
+
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
   const subject = "Ton code de réinitialisation AOMakity";
 
