@@ -46,7 +46,7 @@ export default function InvitationPage() {
     setStep("accepting");
     setMessage(null);
     try {
-      await acceptInvitation(token);
+      await acceptInvitation({ token });
       setStep("done");
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Impossible d'accepter l'invitation.");

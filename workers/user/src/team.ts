@@ -50,6 +50,20 @@ function maskEmail(email: string): string {
   return `${local.slice(0, 1)}${"•".repeat(Math.max(local.length - 1, 1))}@${domain}`;
 }
 
+// Notification d'équipe : cloche + appareil (+ email si demandé), via le worker notification. Jamais bloquante : un échec
+// d'envoi ne doit pas annuler l'action d'équipe qui l'a déclenchée.
+async function notifyUser(env: Env, userId: string, title: string, body: string, email = false): Promise<void> {
+  try {
+    await env.NOTIFICATION.fetch("https://notification/notify-user", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, title, body, url: "/app/equipe", email }),
+    });
+  } catch (err) {
+    console.log(JSON.stringify({ level: "warn", worker: "user", message: `notify-user : ${String(err)}` }));
+  }
+}
+
 // Recalcule users.plan à partir de own_plan et seat_plan. Seule fonction qui écrit users.plan.
 // Au passage à Pro, le formulaire de profil a pu enregistrer tous les choix dans alert_sectors / alert_regions (sans
 // limite en Free) : on n'active que 3 secteurs et 2 régions — les premiers choisis ; le profil garde tout.
@@ -101,24 +115,50 @@ async function removeMember(env: Env, userId: string): Promise<void> {
 //    réabonne, ils le retrouvent ;
 //  - admin Pro/Entreprise : les membres reçoivent son forfait ; au-delà des places du forfait, les derniers arrivés
 //    sont retirés (cas Entreprise -> Pro avec trop de membres, ou deux acceptations simultanées).
-export async function syncTeam(env: Env, adminId: string): Promise<void> {
-  const admin = await env.DB.prepare(`SELECT own_plan FROM users WHERE id = ?`).bind(adminId).first<{ own_plan: string }>();
+export async function syncTeam(env: Env, adminId: string, notify = false): Promise<void> {
+  const admin = await env.DB.prepare(`SELECT own_plan, first_name, last_name, full_name, email FROM users WHERE id = ?`)
+    .bind(adminId)
+    .first<{ own_plan: string; first_name: string | null; last_name: string | null; full_name: string | null; email: string }>();
   if (!admin) return;
   const plan = asPlan(admin.own_plan);
+  const adminName = displayName(admin);
 
-  const { results: members } = await env.DB.prepare(`SELECT user_id FROM team_members WHERE admin_id = ? ORDER BY joined_at, user_id`)
+  const { results: members } = await env.DB.prepare(
+    `SELECT t.user_id, u.seat_plan, u.first_name, u.last_name, u.full_name, u.email
+     FROM team_members t JOIN users u ON u.id = t.user_id WHERE t.admin_id = ? ORDER BY t.joined_at, t.user_id`
+  )
     .bind(adminId)
-    .all<{ user_id: string }>();
+    .all<{ user_id: string; seat_plan: string | null; first_name: string | null; last_name: string | null; full_name: string | null; email: string }>();
   if (members.length === 0) return;
 
   const capacity = Math.max(SEATS[plan] - 1, 0);
   const kept = plan === "free" ? members : members.slice(0, capacity);
   const excess = plan === "free" ? [] : members.slice(capacity);
 
-  for (const m of excess) await removeMember(env, m.user_id);
+  for (const m of excess) {
+    await removeMember(env, m.user_id);
+    if (notify) {
+      await notifyUser(env, m.user_id, `Tu as été retiré de l'équipe de ${adminName}`, `Le forfait de ${adminName} ne compte plus assez de places pour toute l'équipe. Tu repars avec ton propre forfait.`, true);
+      await notifyUser(env, adminId, `${displayName(m)} a été retiré de ton équipe`, `Ton forfait ${PLAN_LABEL[plan]} compte ${SEATS[plan]} places : les derniers arrivés ont été retirés.`);
+    }
+  }
   for (const m of kept) {
-    await env.DB.prepare(`UPDATE users SET seat_plan = ? WHERE id = ?`).bind(plan === "free" ? null : plan, m.user_id).run();
-    await recomputePlan(env, m.user_id);
+    const next = plan === "free" ? null : plan;
+    const before = m.seat_plan ? asPlan(m.seat_plan) : null;
+    await env.DB.prepare(`UPDATE users SET seat_plan = ? WHERE id = ?`).bind(next, m.user_id).run();
+    const effective = await recomputePlan(env, m.user_id);
+    if (!notify || before === next) continue;
+    if (before && !next) {
+      await notifyUser(
+        env,
+        m.user_id,
+        "Le forfait de ton équipe n'est plus actif",
+        `L'abonnement de ${adminName} s'est arrêté : tu es maintenant au forfait ${PLAN_LABEL[effective ?? "free"]}. Tu restes dans l'équipe et tu retrouveras le forfait dès que ${adminName} se réabonne.`,
+        true
+      );
+    } else if (next) {
+      await notifyUser(env, m.user_id, `Ton forfait ${PLAN_LABEL[next]} d'équipe est actif`, `Grâce à l'équipe de ${adminName}, tu bénéficies du forfait ${PLAN_LABEL[next]}.`);
+    }
   }
 }
 
@@ -173,6 +213,20 @@ export async function getTeam(env: Env, auth: AuthedUser): Promise<Response> {
   const now = new Date().toISOString();
 
   const membership = await membershipOf(env, me.id);
+  // Invitations reçues sur mon adresse (acceptables sans le lien de l'email, puisque je suis connecté avec cette adresse).
+  const { results: received } = membership
+    ? { results: [] as Array<{ id: string; admin_id: string; expires_at: string }> }
+    : await env.DB.prepare(`SELECT id, admin_id, expires_at FROM team_invites WHERE email = ? AND status = 'pending' AND expires_at > ? ORDER BY created_at DESC LIMIT 5`)
+        .bind(me.email, now)
+        .all<{ id: string; admin_id: string; expires_at: string }>();
+  const receivedView = [];
+  for (const r of received) {
+    const inviter = await loadUser(env, r.admin_id);
+    if (!inviter || asPlan(inviter.own_plan) === "free") continue;
+    const company = await env.DB.prepare(`SELECT name FROM companies WHERE id = ?`).bind(inviter.company_id).first<{ name: string }>();
+    receivedView.push({ id: r.id, adminName: displayName(inviter), companyName: company?.name ?? null, planLabel: PLAN_LABEL[asPlan(inviter.own_plan)], expiresAt: r.expires_at });
+  }
+
   if (membership) {
     const admin = await loadUser(env, membership.admin_id);
     return Response.json({
@@ -206,6 +260,7 @@ export async function getTeam(env: Env, auth: AuthedUser): Promise<Response> {
     ok: true,
     team: {
       role: ownPlan === "free" && members.length === 0 ? "none" : "admin",
+      received: receivedView,
       plan: me.plan,
       ownPlan,
       seats: { max: seats, used: (seats > 0 ? 1 : 0) + members.length + invites.length },
@@ -289,6 +344,8 @@ export async function inviteMember(env: Env, auth: AuthedUser, body: { email?: s
     await env.DB.prepare(`UPDATE team_invites SET status = 'revoked' WHERE id = ?`).bind(inviteId).run();
     return fail(502, "email_failed", "L'email d'invitation n'a pas pu partir. Réessaie dans un instant.");
   }
+  // Déjà inscrit : l'invitation apparaît aussi dans sa cloche (et sur son appareil), il peut l'accepter depuis « Mon équipe ».
+  if (target) await notifyUser(env, target.id, `${displayName(me)} t'invite dans son équipe`, `Tu bénéficierais de son forfait ${PLAN_LABEL[plan]}. Ouvre « Mon équipe » pour accepter ou refuser.`);
   return getTeam(env, auth);
 }
 
@@ -304,14 +361,19 @@ export async function removeTeamMember(env: Env, auth: AuthedUser, body: { userI
   if (!body.userId) return fail(400, "bad_request", "userId requis");
   const row = await env.DB.prepare(`SELECT 1 AS ok FROM team_members WHERE user_id = ? AND admin_id = ?`).bind(body.userId, auth.userId).first();
   if (!row) return fail(404, "not_found", "Cette personne n'est pas dans ton équipe");
+  const adminUser = await loadUser(env, auth.userId);
   await removeMember(env, body.userId);
+  await notifyUser(env, body.userId, `Tu as été retiré de l'équipe de ${adminUser ? displayName(adminUser) : "ton administrateur"}`, "Tu n'as plus accès au forfait de l'équipe. Tu repars avec ton propre forfait et une fiche entreprise vide.", true);
   return getTeam(env, auth);
 }
 
 // POST /team/leave : un membre quitte l'équipe.
 export async function leaveTeam(env: Env, auth: AuthedUser): Promise<Response> {
-  if (!(await membershipOf(env, auth.userId))) return fail(404, "not_found", "Tu n'es membre d'aucune équipe");
+  const membership = await membershipOf(env, auth.userId);
+  if (!membership) return fail(404, "not_found", "Tu n'es membre d'aucune équipe");
+  const me = await loadUser(env, auth.userId);
   await removeMember(env, auth.userId);
+  await notifyUser(env, membership.admin_id, `${me ? displayName(me) : "Un membre"} a quitté ton équipe`, "Une place est de nouveau libre.");
   return Response.json({ ok: true });
 }
 
@@ -328,6 +390,10 @@ async function findInvite(env: Env, token: string): Promise<InviteRow | null> {
   return env.DB.prepare(`SELECT id, admin_id, email, status, expires_at FROM team_invites WHERE token_hash = ?`)
     .bind(await sha256Hex(token))
     .first<InviteRow>();
+}
+
+async function findInviteById(env: Env, id: string): Promise<InviteRow | null> {
+  return env.DB.prepare(`SELECT id, admin_id, email, status, expires_at FROM team_invites WHERE id = ?`).bind(id).first<InviteRow>();
 }
 
 // GET /team/invitation?token= : aperçu public pour la page du lien (avant même la connexion). Le jeton du lien fait
@@ -356,8 +422,9 @@ export async function previewInvitation(env: Env, token: string): Promise<Respon
 }
 
 // POST /team/accept : la personne connectée accepte l'invitation. Elle doit porter l'adresse invitée.
-export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token?: string }): Promise<Response> {
-  const invite = body.token ? await findInvite(env, body.token) : null;
+// Par le lien de l'email (token) ou depuis « Mon équipe » (inviteId) : dans les deux cas, il faut être connecté avec l'adresse invitée.
+export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token?: string; inviteId?: string }): Promise<Response> {
+  const invite = body.token ? await findInvite(env, body.token) : body.inviteId ? await findInviteById(env, body.inviteId) : null;
   if (!invite) return fail(404, "invalid_invitation", "Cette invitation n'existe pas ou n'est plus valable.");
   if (invite.status !== "pending") return fail(410, "invitation_closed", "Cette invitation n'est plus valable.");
   if (invite.expires_at <= new Date().toISOString()) return fail(410, "invitation_expired", "Cette invitation a expiré.");
@@ -394,6 +461,17 @@ export async function acceptInvitation(env: Env, auth: AuthedUser, body: { token
 
   const stillMember = await membershipOf(env, me.id);
   if (!stillMember) return fail(409, "team_full", "L'équipe est complète.");
+  await notifyUser(env, admin.id, `${displayName(me)} a rejoint ton équipe`, "Il ou elle bénéficie maintenant de ton forfait.");
   const after = await loadUser(env, me.id);
   return Response.json({ ok: true, plan: after?.plan ?? "free", companyId: after?.company_id ?? admin.company_id });
+}
+
+// POST /team/decline : la personne invitée refuse depuis « Mon équipe ». La place de l'admin se libère.
+export async function declineInvitation(env: Env, auth: AuthedUser, body: { inviteId?: string }): Promise<Response> {
+  const invite = body.inviteId ? await findInviteById(env, body.inviteId) : null;
+  const me = await loadUser(env, auth.userId);
+  if (!invite || !me || invite.email !== me.email || invite.status !== "pending") return fail(404, "invalid_invitation", "Cette invitation n'existe plus.");
+  await env.DB.prepare(`UPDATE team_invites SET status = 'revoked' WHERE id = ?`).bind(invite.id).run();
+  await notifyUser(env, invite.admin_id, `${displayName(me)} a refusé ton invitation`, "La place est de nouveau libre.");
+  return getTeam(env, auth);
 }

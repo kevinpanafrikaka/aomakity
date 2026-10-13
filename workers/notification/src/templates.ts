@@ -66,6 +66,14 @@ export function teamInviteEmailMessage(
   return { subject, emailBody };
 }
 
+// Email d'information sur l'équipe (retrait, forfait d'équipe perdu...). Texte court, un bouton vers l'espace.
+export function teamNoticeEmailMessage(title: string, body: string, link: string): { subject: string; emailBody: string } {
+  const emailBody = `<h2>${escapeHtml(title)}</h2>
+<p>${escapeHtml(body)}</p>
+<p style="margin:28px 0;"><a href="${link}" style="display:inline-block;padding:14px 28px;background:#7CB342;color:#16211A;font-weight:700;text-decoration:none;border-radius:8px;">Ouvrir mon espace</a></p>`;
+  return { subject: title, emailBody };
+}
+
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
   const subject = "Ton code de réinitialisation AOMakity";
 

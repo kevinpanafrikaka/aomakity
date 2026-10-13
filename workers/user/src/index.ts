@@ -10,7 +10,7 @@ import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
 import { pushKey, subscribePush, unsubscribePush } from "./push";
 import { deleteImage, serveMedia, uploadImage } from "./media";
-import { acceptInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
+import { acceptInvitation, declineInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -177,9 +177,14 @@ export default {
     }
     if (request.method === "POST" && url.pathname === "/team/leave") return leaveTeam(env, auth);
     if (request.method === "POST" && url.pathname === "/team/accept") {
-      const parsed = await parseJsonBody<{ token?: string }>(request);
+      const parsed = await parseJsonBody<{ token?: string; inviteId?: string }>(request);
       if (!parsed.ok) return parsed.response;
       return acceptInvitation(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/team/decline") {
+      const parsed = await parseJsonBody<{ inviteId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      return declineInvitation(env, auth, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/alerts/test") {

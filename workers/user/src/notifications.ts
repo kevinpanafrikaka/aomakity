@@ -26,14 +26,14 @@ interface AnnouncementRow {
 export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
   const paid = auth.plan === "pro" || auth.plan === "entreprise";
   const [reports, announcements] = await Promise.all([
-    paid
-      ? env.DB.prepare(
-          `SELECT id, kind, title, body, data, created_at, read_at FROM notifications
-           WHERE user_id = ? AND created_at >= datetime('now', ?) ORDER BY created_at DESC LIMIT 60`
-        )
-          .bind(auth.userId, WINDOW)
-          .all<ReportRow>()
-      : Promise.resolve({ results: [] as ReportRow[] }),
+    // Rapports, suivis et rappels : Pro et Entreprise. Les notifications d'équipe (invitation, retrait…) concernent aussi un
+    // compte Free : on ne lui retire pas l'invitation qu'on lui a envoyée.
+    env.DB.prepare(
+      `SELECT id, kind, title, body, data, created_at, read_at FROM notifications
+       WHERE user_id = ? AND created_at >= datetime('now', ?) AND (kind = 'team' OR ? = 1) ORDER BY created_at DESC LIMIT 60`
+    )
+      .bind(auth.userId, WINDOW, paid ? 1 : 0)
+      .all<ReportRow>(),
     env.DB.prepare(
       `SELECT a.id, a.title, a.body, a.link, a.created_at,
               (SELECT COUNT(*) FROM announcement_reads r WHERE r.announcement_id = a.id AND r.user_id = ?) AS is_read
@@ -54,7 +54,7 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
       } catch {
         tenderIds = [];
       }
-      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : "report") as "report" | "follow" | "reminder", title: r.title, body: r.body, link: null, tenderIds, meta, createdAt: r.created_at, read: r.read_at !== null };
+      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : r.kind === "team" ? "team" : "report") as "report" | "follow" | "reminder" | "team", title: r.title, body: r.body, link: r.kind === "team" ? "/app/equipe" : null, tenderIds, meta, createdAt: r.created_at, read: r.read_at !== null };
     }),
     ...announcements.results.map((a) => ({
       id: a.id,
@@ -73,10 +73,10 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
 }
 
 export async function markRead(env: Env, auth: AuthedUser, body: { type?: string; id?: string }): Promise<Response> {
-  if (!body.id || (body.type !== "report" && body.type !== "follow" && body.type !== "reminder" && body.type !== "announcement")) {
+  if (!body.id || (body.type !== "report" && body.type !== "follow" && body.type !== "reminder" && body.type !== "team" && body.type !== "announcement")) {
     return Response.json({ ok: false, error: { code: "bad_request", message: "Notification inconnue" } }, { status: 400 });
   }
-  if (body.type === "report" || body.type === "follow" || body.type === "reminder") {
+  if (body.type === "report" || body.type === "follow" || body.type === "reminder" || body.type === "team") {
     await env.DB.prepare(`UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ? AND read_at IS NULL`).bind(body.id, auth.userId).run();
   } else {
     await env.DB.prepare(`INSERT OR IGNORE INTO announcement_reads (user_id, announcement_id) SELECT ?, id FROM announcements WHERE id = ?`).bind(auth.userId, body.id).run();

@@ -8,7 +8,8 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { pageClaimEmailMessage, teamInviteEmailMessage, type PaymentReceipt } from "./templates";
+import { pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type PaymentReceipt } from "./templates";
+import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
 import { sendEmail } from "./channels/email";
@@ -65,6 +66,33 @@ export default {
       const link = `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}/equipe/invitation?token=${token}`;
       const { subject, emailBody } = teamInviteEmailMessage(adminName.slice(0, 120), (companyName ?? "son entreprise").slice(0, 120), planLabel, link, expiresAt);
       await sendEmail(env, email, subject, emailBody);
+      return Response.json({ ok: true });
+    }
+
+    // Notification d'équipe à un utilisateur (13/10/2026) : cloche + appareil, et email si demandé. Appelée par le worker user.
+    if (url.pathname === "/notify-user") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ userId?: string; title?: string; body?: string; url?: string; email?: boolean }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { userId, title, body, email } = parsed.data;
+      const path = parsed.data.url && parsed.data.url.startsWith("/") && !parsed.data.url.startsWith("//") ? parsed.data.url : "/app/equipe";
+      if (!userId || !title || !body) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId, title et body requis" } }, { status: 400 });
+      }
+      const user = await env.DB_USERS.prepare(`SELECT email FROM users WHERE id = ?`).bind(userId).first<{ email: string }>();
+      if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
+
+      const notificationId = crypto.randomUUID();
+      await env.DB_USERS.prepare(`INSERT INTO notifications (id, user_id, kind, title, body, data) VALUES (?, ?, 'team', ?, ?, ?)`)
+        .bind(notificationId, userId, title.slice(0, 200), body.slice(0, 500), JSON.stringify({ link: path }))
+        .run();
+      await pushToUser(env, userId, { title: title.slice(0, 200), body: body.slice(0, 500), url: `${path}`, tag: `team-${notificationId}` });
+      if (email) {
+        const message = teamNoticeEmailMessage(title.slice(0, 200), body.slice(0, 500), `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}${path}`);
+        await sendEmail(env, user.email, message.subject, message.emailBody);
+      }
       return Response.json({ ok: true });
     }
 

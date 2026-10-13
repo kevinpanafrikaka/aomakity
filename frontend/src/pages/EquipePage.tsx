@@ -4,6 +4,8 @@ import { ArrowLeft, Clock, LoaderCircle, Mail, UserMinus, Users, X } from "lucid
 import { Frame } from "../lib/embedded";
 import {
   TeamApiError,
+  acceptInvitation,
+  declineInvitation,
   fetchMyProfile,
   fetchTeam,
   inviteTeamMember,
@@ -11,6 +13,7 @@ import {
   rememberNext,
   removeTeamMember,
   revokeTeamInvite,
+  type ReceivedInvitation,
   type TeamInviteInfo,
   type TeamMemberInfo,
   type TeamState,
@@ -243,6 +246,68 @@ function MemberView({ team, onLeft }: { team: TeamState; onLeft: () => void }) {
   );
 }
 
+// Invitations reçues sur mon adresse : on peut les accepter ou les refuser ici, sans repasser par le lien de l'email.
+function ReceivedInvitations({ list, onAccepted, onChange }: { list: ReceivedInvitation[]; onAccepted: () => void; onChange: (t: TeamState) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (list.length === 0) return null;
+  return (
+    <section className={`${card} border-lime/60`}>
+      <h2 className="font-head text-xl font-bold text-ink">{list.length > 1 ? "Invitations reçues" : "Invitation reçue"}</h2>
+      <ul className="mt-3 divide-y divide-line">
+        {list.map((i) => (
+          <li key={i.id} className="flex flex-wrap items-center gap-3 py-3">
+            <Avatar name={i.adminName} />
+            <div className="min-w-[12rem] flex-1">
+              <p className="font-semibold text-ink">{i.adminName} t'invite dans son équipe</p>
+              <p className="text-sm text-ink-soft">{i.companyName ? `${i.companyName} · ` : ""}forfait {i.planLabel} · valable jusqu'au {dateFr(i.expiresAt)}</p>
+            </div>
+            <div className="flex gap-2 pl-[52px] sm:pl-0">
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={async () => {
+                  setBusy(i.id);
+                  setError(null);
+                  try {
+                    await acceptInvitation({ inviteId: i.id });
+                    onAccepted();
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Une erreur est survenue");
+                    setBusy(null);
+                  }
+                }}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:opacity-60"
+              >
+                {busy === i.id ? <LoaderCircle className="h-4 w-4 animate-spin" aria-label="Chargement" /> : "Accepter"}
+              </button>
+              <button
+                type="button"
+                disabled={busy !== null}
+                onClick={async () => {
+                  setBusy(i.id);
+                  setError(null);
+                  try {
+                    onChange(await declineInvitation(i.id));
+                  } catch (e) {
+                    setError(e instanceof Error ? e.message : "Une erreur est survenue");
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+                className={ghostBtn}
+              >
+                Refuser
+              </button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error && <p role="alert" className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+    </section>
+  );
+}
+
 export default function EquipePage() {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamState | null>(null);
@@ -302,6 +367,8 @@ export default function EquipePage() {
           </div>
         )}
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+        {team && team.role !== "member" && <ReceivedInvitations list={team.received ?? []} onAccepted={() => void load()} onChange={setTeam} />}
 
         {team?.role === "none" && (
           <section className={card}>

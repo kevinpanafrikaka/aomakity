@@ -12,7 +12,7 @@ export async function setPlan(env: Env, body: SetPlanRequest): Promise<Response>
     .bind(body.plan, body.userId)
     .run();
   await recomputePlan(env, body.userId);
-  await syncTeam(env, body.userId);
+  await syncTeam(env, body.userId, true);
   return Response.json({ ok: true });
 }
 

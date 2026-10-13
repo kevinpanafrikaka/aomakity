@@ -1230,7 +1230,7 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
 // Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
 export interface InboxItem {
   id: string;
-  type: "report" | "follow" | "reminder" | "announcement";
+  type: "report" | "follow" | "reminder" | "team" | "announcement";
   title: string;
   body: string | null;
   link: string | null; // chemin interne (annonces)
@@ -1640,8 +1640,16 @@ export interface TeamInviteInfo {
   createdAt: string;
   expiresAt: string;
 }
+export interface ReceivedInvitation {
+  id: string;
+  adminName: string;
+  companyName: string | null;
+  planLabel: string;
+  expiresAt: string;
+}
 export interface TeamState {
   role: "admin" | "member" | "none";
+  received?: ReceivedInvitation[]; // invitations en attente sur mon adresse
   plan: Plan;
   ownPlan?: Plan;
   seats?: { max: number; used: number };
@@ -1697,10 +1705,13 @@ export interface InvitationPreview {
 export async function fetchInvitation(token: string): Promise<InvitationPreview> {
   return (await teamCall<{ invitation: InvitationPreview }>(`/api/team/invitation?token=${encodeURIComponent(token)}`)).invitation;
 }
-export async function acceptInvitation(token: string): Promise<{ plan: Plan }> {
-  const data = await teamCall<{ plan: Plan }>("/api/team/accept", json({ token }));
+export async function acceptInvitation(target: { token: string } | { inviteId: string }): Promise<{ plan: Plan }> {
+  const data = await teamCall<{ plan: Plan }>("/api/team/accept", json(target));
   // Le forfait et l'entreprise sont écrits dans le cookie d'accès (15 min) : on le renouvelle tout de suite pour que
   // le nouveau membre voie son forfait sans attendre.
   await fetch(`${API_URL}/api/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => undefined);
   return { plan: data.plan };
+}
+export async function declineInvitation(inviteId: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/decline", json({ inviteId }))).team;
 }
