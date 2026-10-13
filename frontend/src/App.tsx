@@ -11,6 +11,7 @@ import PaiementRetourPage from "./pages/PaiementRetourPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
 import DesabonnementPage from "./pages/DesabonnementPage";
+import InvitationPage from "./pages/InvitationPage";
 import { BuyerDetailPage, BuyersListPage } from "./pages/AcheteursPage";
 import { FirmDetailPage, FirmsListPage } from "./pages/EntreprisesPage";
 import TenderPage from "./pages/TenderPage";
@@ -51,6 +52,8 @@ function App() {
         <Route path="/photos" element={<Navigate to="/app/profil" replace />} />
         <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
+        <Route path="/equipe/invitation" element={<InvitationPage />} />
+        <Route path="/equipe" element={<Navigate to="/app/equipe" replace />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
         <Route path="/compte" element={<Navigate to="/app/compte" replace />} />

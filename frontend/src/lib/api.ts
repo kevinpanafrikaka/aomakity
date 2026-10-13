@@ -1626,3 +1626,81 @@ export async function openAdminClaimDocument(id: string): Promise<void> {
 export async function decideAdminClaim(id: string, approve: boolean, note?: string): Promise<void> {
   await claimCall(`/api/admin/claims/${id}/decision`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, note }) });
 }
+
+// ── Équipes (13/10/2026) : partage du forfait Pro/Entreprise ──────────────────────────────────────────────────────
+export interface TeamMemberInfo {
+  userId: string;
+  name: string;
+  email: string;
+  joinedAt: string;
+}
+export interface TeamInviteInfo {
+  id: string;
+  email: string;
+  createdAt: string;
+  expiresAt: string;
+}
+export interface TeamState {
+  role: "admin" | "member" | "none";
+  plan: Plan;
+  ownPlan?: Plan;
+  seats?: { max: number; used: number };
+  suspended?: boolean; // l'admin n'a plus d'abonnement : les membres sont gardés mais sans forfait
+  members?: TeamMemberInfo[];
+  invites?: TeamInviteInfo[];
+  admin?: { name: string; email: string } | null; // pour un membre
+  joinedAt?: string;
+}
+
+export class TeamApiError extends Error {
+  code: string;
+  constructor(message: string, code: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function teamCall<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { credentials: "include", ...init });
+  const data = await readJson<T>(response);
+  if (!data.ok) throw new TeamApiError(data.error?.message ?? `Erreur API (${response.status})`, data.error?.code ?? "error");
+  return data;
+}
+
+const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+export async function fetchTeam(): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team")).team;
+}
+export async function inviteTeamMember(email: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/invite", json({ email }))).team;
+}
+export async function revokeTeamInvite(id: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/invite/revoke", json({ id }))).team;
+}
+export async function removeTeamMember(userId: string): Promise<TeamState> {
+  return (await teamCall<{ team: TeamState }>("/api/team/remove", json({ userId }))).team;
+}
+export async function leaveTeam(): Promise<void> {
+  await teamCall<object>("/api/team/leave", json({}));
+}
+
+export interface InvitationPreview {
+  email: string;
+  emailMasked: string;
+  adminName: string;
+  companyName: string | null;
+  plan: Plan;
+  planLabel: string;
+  expiresAt: string;
+}
+export async function fetchInvitation(token: string): Promise<InvitationPreview> {
+  return (await teamCall<{ invitation: InvitationPreview }>(`/api/team/invitation?token=${encodeURIComponent(token)}`)).invitation;
+}
+export async function acceptInvitation(token: string): Promise<{ plan: Plan }> {
+  const data = await teamCall<{ plan: Plan }>("/api/team/accept", json({ token }));
+  // Le forfait et l'entreprise sont écrits dans le cookie d'accès (15 min) : on le renouvelle tout de suite pour que
+  // le nouveau membre voie son forfait sans attendre.
+  await fetch(`${API_URL}/api/auth/refresh`, { method: "POST", credentials: "include" }).catch(() => undefined);
+  return { plan: data.plan };
+}
