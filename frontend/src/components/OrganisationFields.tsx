@@ -13,7 +13,7 @@ export const INPUT_CLASS =
 
 function Field({ id, label, optional, hint, children }: { id: string; label: string; optional?: boolean; hint?: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={id} className="text-sm font-semibold text-ink">
         {label}
         {optional && <span className="font-normal text-ink-soft"> (facultatif)</span>}
@@ -147,13 +147,14 @@ export default function OrganisationFields({
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier que tu choisis est le principal.">
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier de la liste est le principal ; si tu le décoches, le suivant le devient.">
         <MultiDropdown
           id="orgSector"
           label="Secteurs d'activité de l'organisation"
           placeholder="Choisir mes secteurs"
           noun="secteurs"
           firstBadge="principal"
+          compact
           values={org.sectors}
           options={SECTORS.map((s) => ({ value: s, label: s }))}
           onChange={(values) => set("sectors", values)}
