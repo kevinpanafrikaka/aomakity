@@ -5,7 +5,7 @@ import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import { Choice, Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
 import { fetchMyProfile, rememberNext, submitProfile, type MyProfile, type ProfileForm } from "../lib/api";
-import { CITIES, EXPERIENCES, JOB_ROLES, MARKET_SIZES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
+import { JOB_ROLES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
 
 // « Mon profil » éditable (05/10/2026, demande de Kevin) : la page /profil (ProfilPage.tsx) reste l'écran
 // d'inscription en 3 étapes avec son volet plein écran, pas adapté à la 2e colonne de l'accueil. Une fois le
@@ -20,10 +20,6 @@ const EMPTY: ProfileForm = {
   regions: [],
   allRegions: false,
   marketTypes: [],
-  marketSize: "",
-  experience: "",
-  cityRegion: "",
-  city: "",
   freeDescription: "",
   whatsappNumber: "",
   referralSource: "",
@@ -71,10 +67,6 @@ export default function MonProfilPage() {
           regions: profile.regions,
           allRegions: profile.regions.length >= REGIONS.length,
           marketTypes: profile.marketTypes,
-          marketSize: profile.marketSize,
-          experience: profile.experience,
-          cityRegion: profile.cityRegion,
-          city: profile.city,
           freeDescription: profile.freeDescription,
           whatsappNumber: profile.whatsappNumber,
           referralSource: profile.referralSource,
@@ -92,8 +84,6 @@ export default function MonProfilPage() {
     };
   }, [navigate]);
 
-  const cities = form.cityRegion ? (CITIES[form.cityRegion] ?? []) : [];
-
   function problem(): string | null {
     if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires.";
     if (!form.jobRole) return "Choisis ta fonction.";
@@ -101,9 +91,6 @@ export default function MonProfilPage() {
     if (form.sectors.length === 0) return "Choisis au moins un secteur.";
     if (!form.allRegions && form.regions.length === 0) return "Choisis au moins une région ou « Toute la Guinée ».";
     if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
-    if (!form.marketSize) return "Choisis la taille de marché qui te convient.";
-    if (!form.experience) return "Indique ton expérience des marchés publics.";
-    if (!form.cityRegion || !form.city) return "Choisis ta région, puis ta ville.";
     return null;
   }
 
@@ -226,35 +213,6 @@ export default function MonProfilPage() {
                 })}
               </div>
             </Fieldset>
-
-            <Fieldset legend="Quelle taille de marché te convient ?">
-              <Choice options={MARKET_SIZES} value={form.marketSize} onChange={(v) => update("marketSize", v)} />
-            </Fieldset>
-
-            <Fieldset legend="Ton expérience des marchés publics ?">
-              <Choice options={EXPERIENCES} value={form.experience} onChange={(v) => update("experience", v)} />
-            </Fieldset>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cityRegion" className="text-sm font-semibold text-ink">Ta région</label>
-                <select id="cityRegion" value={form.cityRegion} onChange={(e) => setForm((f) => ({ ...f, cityRegion: e.target.value, city: "" }))} className={`${INPUT_CLASS} mt-1.5`}>
-                  <option value="">Choisir</option>
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="city" className="text-sm font-semibold text-ink">{form.cityRegion === "Conakry" ? "Ta commune" : "Ta ville"}</label>
-                <select id="city" value={form.city} disabled={!form.cityRegion} onChange={(e) => update("city", e.target.value)} className={`${INPUT_CLASS} mt-1.5 disabled:opacity-50`}>
-                  <option value="">Choisir</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
 
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">

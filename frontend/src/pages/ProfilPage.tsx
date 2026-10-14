@@ -40,10 +40,7 @@ import {
   type ProfileForm,
 } from "../lib/api";
 import {
-  CITIES,
-  EXPERIENCES,
   JOB_ROLES,
-  MARKET_SIZES,
   MARKET_TYPES,
   REFERRAL_SOURCES,
   REGIONS,
@@ -86,8 +83,8 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
   },
   3: {
     icon: SlidersHorizontal,
-    title: "Des recommandations plus justes",
-    text: "Plus on te connaît, plus les appels d'offres proposés te correspondent.",
+    title: "Presque terminé",
+    text: "Quelques précisions pour que AOMakity te connaisse un peu mieux.",
   },
   4: {
     icon: Building2,
@@ -110,10 +107,6 @@ const EMPTY: ProfileForm = {
   regions: [],
   allRegions: false,
   marketTypes: [],
-  marketSize: "",
-  experience: "",
-  cityRegion: "",
-  city: "",
   freeDescription: "",
   whatsappNumber: "",
   referralSource: "",
@@ -293,8 +286,6 @@ export default function ProfilPage() {
     };
   }, [navigate]);
 
-  const cities = form.cityRegion ? (CITIES[form.cityRegion] ?? []) : [];
-
   function validate(current: number): string | null {
     if (current === 1) {
       if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires pour continuer.";
@@ -307,9 +298,6 @@ export default function ProfilPage() {
       if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
     }
     if (current === 3) {
-      if (!form.marketSize) return "Choisis la taille de marché qui te convient.";
-      if (!form.experience) return "Indique ton expérience des marchés publics.";
-      if (!form.cityRegion || !form.city) return "Choisis ta région, puis ta ville.";
       if (!form.referralSource) return "Dis-nous comment tu as connu AOMakity.";
     }
     return null;
@@ -586,39 +574,8 @@ export default function ProfilPage() {
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
               <StepBadge n={3} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour affiner</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : elle rend tes recommandations plus précises.</p>
-            </div>
-            <Fieldset legend="Quelle taille de marché te convient ?">
-              <Choice options={MARKET_SIZES} value={form.marketSize} onChange={(v) => update("marketSize", v)} />
-            </Fieldset>
-            <Fieldset legend="Ton expérience des marchés publics ?">
-              <Choice options={EXPERIENCES} value={form.experience} onChange={(v) => update("experience", v)} />
-            </Fieldset>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cityRegion" className="text-sm font-semibold text-ink">Ta région</label>
-                <select
-                  id="cityRegion"
-                  value={form.cityRegion}
-                  onChange={(e) => setForm((f) => ({ ...f, cityRegion: e.target.value, city: "" }))}
-                  className={`${INPUT_CLASS} mt-1.5`}
-                >
-                  <option value="">Choisir</option>
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="city" className="text-sm font-semibold text-ink">{form.cityRegion === "Conakry" ? "Ta commune" : "Ta ville"}</label>
-                <select id="city" value={form.city} disabled={!form.cityRegion} onChange={(e) => update("city", e.target.value)} className={`${INPUT_CLASS} mt-1.5 disabled:opacity-50`}>
-                  <option value="">Choisir</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour finir</h1>
+              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : une phrase sur ton activité, ton WhatsApp si tu veux, et comment tu nous as connus.</p>
             </div>
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">

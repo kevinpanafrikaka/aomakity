@@ -17,10 +17,8 @@ pas de mots-clés libres ; « ville » = préfecture (Conakry détaillé par com
 - Régions (cases) : les 8 régions + « Toute la Guinée » (les AO nationaux sont toujours inclus)
 - Types de marché (cases) : Fournitures · Travaux · Services · Consultance (`tenders.procurement_type`)
 
-### Écran 3 — Pour affiner (obligatoire ; deux champs facultatifs)
-- Taille de marché visée : Petits · Moyens · Grands · Tous
-- Expérience des marchés publics : Aucune · Quelques marchés · Régulièrement
-- Ville (voir liste ci-dessous) : région, puis préfecture (ou commune pour Conakry)
+### Écran 3 — Pour finir (origine obligatoire ; phrase et WhatsApp facultatifs)
+- **Retirés le 14/10/2026 (décision de Kevin)** : taille de marché visée, expérience des marchés publics, région et ville de résidence. Ils étaient enregistrés mais ne servaient à rien (ni classement, ni alertes) ; la taille n'était pas définie et les AO n'ont pas de montant fiable. Les valeurs déjà saisies restent en base (`users.market_size`, `experience`, `city_region`, `city`), elles ne sont plus lues ni écrites. À redemander le jour où une fonction les utilise.
 - En une phrase, que fais-tu ou vends-tu ? (facultatif, 150 caractères ; l'IA en tirera des mots-clés propres)
 - Numéro WhatsApp (facultatif)
 - Comment as-tu connu AOMakity ? : Réseaux sociaux · Bouche à oreille · Recherche internet · Autre
