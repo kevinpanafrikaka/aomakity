@@ -37,6 +37,7 @@ export default function ProfilePrefsFields({
     <>
       <Question legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
         <MultiDropdown
+          compact
           label="Tes secteurs"
           placeholder="Choisir mes secteurs"
           noun="secteurs"
@@ -47,6 +48,7 @@ export default function ProfilePrefsFields({
       </Question>
       <Question legend="Dans quelles régions peux-tu travailler ?" hint="Les appels d'offres nationaux sont toujours inclus.">
         <MultiDropdown
+          compact
           label="Tes régions"
           placeholder="Choisir mes régions"
           noun="régions"
@@ -59,6 +61,7 @@ export default function ProfilePrefsFields({
       </Question>
       <Question legend="Quels types de marché vises-tu ?">
         <MultiDropdown
+          compact
           label="Tes types de marché"
           placeholder="Choisir mes types de marché"
           noun="types"

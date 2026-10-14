@@ -9,7 +9,8 @@ export interface MultiOption {
 
 // Menu déroulant à choix multiples des formulaires de profil (14/10/2026) : un champ d'une ligne, une liste à cocher
 // (feuille du bas sur téléphone, liste flottante sur ordinateur) et, sous le champ, les choix faits en petites
-// pastilles qu'on retire d'un tap, pour que la sélection ne soit jamais cachée. `allValue` = choix exclusif de type
+// pastilles qu'on retire d'un tap. Variante `compact` (profil, 14/10/2026) : pas de pastilles, les noms sont dans le
+// champ sur une ligne tronquée avec leur nombre ; on retire un choix en rouvrant la liste. `allValue` = choix exclusif de type
 // « Toute la Guinée » : le cocher efface les autres, qui sont alors grisés.
 export default function MultiDropdown({
   label,
@@ -23,6 +24,7 @@ export default function MultiDropdown({
   max,
   firstBadge,
   id: fieldId,
+  compact = false,
 }: {
   label: string;
   placeholder: string;
@@ -35,6 +37,7 @@ export default function MultiDropdown({
   max?: number; // nombre de choix maximum : au-delà, les choix non cochés sont grisés
   firstBadge?: string; // mention ajoutée au premier choix (« principal »)
   id?: string; // identifiant du champ, pour le <label htmlFor> du formulaire
+  compact?: boolean; // pas de pastilles sous le champ : les choix sont listés dans le champ, sur une ligne, avec leur nombre
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -47,7 +50,9 @@ export default function MultiDropdown({
   const chosen = allOn ? [] : values;
   const full = max !== undefined && values.length >= max;
   const summary =
-    values.length === 0 ? placeholder : allOn || values.length === 1 ? labelOf(values[0] as string) : `${values.length} ${noun} ${chosenWord}`;
+    compact && !allOn && values.length > 0
+      ? values.map(labelOf).join(", ")
+      : values.length === 0 ? placeholder : allOn || values.length === 1 ? labelOf(values[0] as string) : `${values.length} ${noun} ${chosenWord}`;
 
   function toggle(value: string) {
     if (allValue !== undefined && value === allValue) return onChange(allOn ? [] : [allValue]);
@@ -126,11 +131,16 @@ export default function MultiDropdown({
           values.length > 0 ? "border-lime bg-lime/10 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
         }`}
       >
-        <span className="min-w-0 flex-1">{summary}</span>
+        <span className={`min-w-0 flex-1 ${compact ? "truncate" : ""}`}>{summary}</span>
+        {compact && !allOn && values.length > 1 && (
+          <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold text-ink" aria-label={`${values.length} ${noun} ${chosenWord}`}>
+            {values.length}
+          </span>
+        )}
         <ChevronDown className={`h-4 w-4 shrink-0 text-ink-soft transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
 
-      {chosen.length > 0 && (
+      {!compact && chosen.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`${noun} ${chosenWord}`}>
           {chosen.map((value, i) => (
             <li key={value}>
