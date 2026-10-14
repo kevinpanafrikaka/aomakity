@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu, X } from "lucide-react";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -18,20 +18,40 @@ export default function Nav() {
   const signedIn = useSignedIn();
   const [open, setOpen] = useState(false);
   const active = useActiveSection(SECTION_IDS);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      window.removeEventListener("keydown", closeOnEscape);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
+  }, [open]);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-line bg-white">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-        <span className="font-head text-2xl font-bold tracking-tight text-ink">
+    <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6 lg:h-20">
+        <a href="/" aria-label="AOMakity, accueil" className="shrink-0 font-head text-2xl font-bold tracking-tight text-ink">
           AOMakity<span className="text-lime">.</span>
-        </span>
+        </a>
 
-        <div className="hidden items-center gap-8 md:flex">
-          <nav className="flex items-center gap-8 text-[15px] font-semibold text-ink-soft">
+        <div className="hidden items-center gap-6 lg:flex">
+          <nav aria-label="Navigation principale" className="flex items-center gap-5 text-sm font-semibold text-ink-soft">
             {LINKS.map((link) => (
               <a
                 key={link.href}
                 href={link.href}
+                aria-current={active === link.href.slice(1) ? "location" : undefined}
                 className={`border-b-2 pb-1 transition-colors hover:text-ink ${
                   active === link.href.slice(1) ? "border-lime text-ink" : "border-transparent"
                 }`}
@@ -40,29 +60,34 @@ export default function Nav() {
               </a>
             ))}
           </nav>
+          {!signedIn && <a href="/inscription" className="border-l border-line py-2 pl-6 text-sm font-semibold text-ink hover:text-lime-deep">Se connecter</a>}
           <Button href={signedIn ? "/app" : "/inscription"}>{signedIn ? "Ouvrir mon espace" : "Essayer gratuitement"}</Button>
         </div>
 
         <button
           type="button"
+          ref={menuButton}
           onClick={() => setOpen((v) => !v)}
-          className="cursor-pointer text-ink md:hidden"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded border border-line text-ink hover:bg-surface lg:hidden"
           aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
+          aria-expanded={open}
+          aria-controls="landing-mobile-menu"
         >
           {open ? <X size={26} /> : <Menu size={26} />}
         </button>
       </div>
 
       {open && (
-        <div className="border-t border-line bg-white px-6 py-6 md:hidden">
-          <nav className="flex flex-col gap-5 text-[15px] font-semibold text-ink-soft">
+        <div id="landing-mobile-menu" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-white px-5 py-5 shadow-lg lg:hidden">
+          <nav aria-label="Navigation mobile" className="mx-auto flex max-w-6xl flex-col text-base font-semibold text-ink-soft">
             {LINKS.map((link) => (
-              <a key={link.href} href={link.href} onClick={() => setOpen(false)} className="hover:text-ink">
+              <a key={link.href} href={link.href} onClick={() => setOpen(false)} aria-current={active === link.href.slice(1) ? "location" : undefined} className="rounded px-3 py-3.5 hover:bg-surface hover:text-ink">
                 {link.label}
               </a>
             ))}
           </nav>
-          <Button href={signedIn ? "/app" : "/inscription"} className="mt-6 w-full">
+          {!signedIn && <a href="/inscription" onClick={() => setOpen(false)} className="mt-2 block px-3 py-3.5 font-semibold text-ink">Se connecter</a>}
+          <Button href={signedIn ? "/app" : "/inscription"} onClick={() => setOpen(false)} className="mt-4 w-full">
             {signedIn ? "Ouvrir mon espace" : "Essayer gratuitement"}
           </Button>
         </div>

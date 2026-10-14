@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
 import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -31,47 +32,57 @@ export default function Hero() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden">
+    <section aria-labelledby="landing-title" className="relative overflow-hidden bg-dark">
       <img
         src={heroConakry}
         alt=""
         fetchPriority="high"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[65%_center] md:object-center"
       />
       <div
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(90deg, rgba(13,19,14,0.65) 0%, rgba(13,19,14,0.3) 42%, rgba(13,19,14,0.1) 100%), linear-gradient(180deg, rgba(13,19,14,0.05) 0%, rgba(13,19,14,0.1) 55%, rgba(10,15,11,0.85) 100%)",
+            "linear-gradient(90deg, rgba(13,19,14,0.9) 0%, rgba(13,19,14,0.65) 48%, rgba(13,19,14,0.2) 100%), linear-gradient(0deg, rgba(13,19,14,0.9) 0%, transparent 55%)",
         }}
       />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/20 md:hidden" />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col px-6 pb-12 pt-24 md:pb-16 md:pt-32">
-        <div className="max-w-xl">
-          <h1 className="font-head text-4xl font-bold leading-tight text-white md:text-5xl">
-            Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
+      <div className="relative mx-auto flex max-w-6xl flex-col px-5 pb-8 pt-14 sm:px-6 md:pb-10 md:pt-24">
+        <div className="max-w-2xl">
+          <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/85">
+            <span aria-hidden="true" className="h-px w-8 bg-lime-2" />
+            La veille des marchés en Guinée
+          </p>
+          <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,4.5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
+            Ton prochain <span className="italic text-lime-2">appel d'offres</span> commence ici.
           </h1>
-          <p className="mt-5 text-lg text-white/80">
-            AOMakity centralise les appels d'offres publics de plusieurs sources et t'alerte
-            dès qu'une opportunité correspond à ton activité.
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 md:text-xl">
+            Les appels d'offres en Guinée, réunis au même endroit.
+            Repère les opportunités pour ton activité et garde une longueur d'avance.
           </p>
 
           {/* Mobile : empilés, même largeur et même hauteur (avant, le texte plus long du 2e bouton
               les rendait inégaux). À partir de sm : côte à côte, largeur naturelle. */}
-          <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Button href={signedIn ? "/app" : "/inscription"} className="w-full text-center sm:w-auto">
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <Button href={signedIn ? "/app" : "/inscription"} className="w-full gap-3 text-center sm:w-auto">
               {signedIn ? "Ouvrir mon espace" : "Commencer gratuitement"}
+              <ArrowRight size={18} aria-hidden="true" />
             </Button>
             <Button href="#comment-ca-marche" variant="secondary" className="w-full text-center sm:w-auto">
-              Voir comment ça marche →
+              Comment ça marche
             </Button>
           </div>
+          <p className="mt-5 flex items-center gap-2 text-sm text-white/80">
+            <Check size={16} className="shrink-0 text-lime-2" aria-hidden="true" />
+            Inscription gratuite · Aucune carte bancaire requise
+          </p>
         </div>
 
-        <div className="mt-16 grid grid-cols-2 gap-8 border-t border-white/20 pt-8 md:grid-cols-4">
+        <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-white/25 pt-7 md:mt-16 md:grid-cols-4 md:gap-8">
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              {tenderCount !== null ? <AnimatedStat value={`${tenderCount}+`} /> : "—"}
+              {tenderCount !== null ? <AnimatedStat value={`${tenderCount}`} /> : "—"}
             </div>
             <div className="mt-1 text-sm text-white/70">appels d'offres suivis</div>
           </div>
@@ -85,7 +96,7 @@ export default function Hero() {
 
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              {sectorCount !== null ? <AnimatedStat value={`${sectorCount}`} /> : "13"}
+              {sectorCount !== null ? <AnimatedStat value={`${sectorCount}`} /> : "—"}
             </div>
             <div className="mt-1 text-sm text-white/70">secteurs d'activité couverts</div>
           </div>

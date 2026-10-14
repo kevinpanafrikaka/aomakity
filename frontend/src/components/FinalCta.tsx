@@ -1,18 +1,25 @@
 import Button from "./Button";
+import { ArrowRight } from "lucide-react";
 import { useSignedIn } from "../hooks/useSignedIn";
 
 export default function FinalCta() {
   const signedIn = useSignedIn();
   return (
-    <section className="bg-[#f7f9f5] px-6 py-24 text-center">
-      <div className="mx-auto max-w-4xl">
-        <h2 className="font-head text-3xl font-bold text-ink md:text-4xl">
-          Prêt à ne plus rater un appel d'offres ?
-        </h2>
-        <p className="mt-4 text-ink-soft">Inscription gratuite, aucune carte bancaire requise.</p>
+    <section className="bg-surface px-5 py-16 sm:px-6 md:py-24">
+      <div className="mx-auto grid max-w-6xl gap-8 border-l-4 border-lime pl-6 md:grid-cols-[1fr_auto] md:items-center md:gap-12 md:pl-10">
+        <div>
+          <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-lime-deep">À toi de saisir les opportunités</p>
+          <h2 className="max-w-2xl font-head text-3xl font-bold leading-tight text-ink [text-wrap:balance] md:text-4xl">
+            Fais de la veille un avantage pour ton entreprise.
+          </h2>
+          <p className="mt-4 text-lg text-ink-soft">Inscription gratuite, aucune carte bancaire requise.</p>
+        </div>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-6">
-          <Button href={signedIn ? "/app" : "/inscription"}>{signedIn ? "Ouvrir mon espace" : "Commencer gratuitement"}</Button>
+        <div className="flex flex-col items-start gap-5 md:items-center">
+          <Button href={signedIn ? "/app" : "/inscription"} className="w-full gap-3 sm:w-auto">
+            {signedIn ? "Ouvrir mon espace" : "Commencer gratuitement"}
+            <ArrowRight size={18} aria-hidden="true" />
+          </Button>
           <a href="#tarifs" className="text-[15px] font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
             Voir les tarifs
           </a>
