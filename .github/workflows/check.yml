@@ -3,6 +3,7 @@ name: Vérifier le code
 # Vérifie chaque push (toutes les branches, master comprise) AVANT qu'il ne parte en production :
 # le site doit se construire et les workers doivent passer le contrôle de types. Ce workflow ne déploie rien
 # (le déploiement est dans deploy.yml, sur master seulement) et n'a besoin d'aucun secret.
+# Tous les workers et le site sont bloquants depuis la correction de collector (14/10/2026).
 # Ajouté le 14/10/2026 : un commit poussé directement sur master pouvait casser le déploiement sans qu'on le voie.
 on:
   push:
@@ -37,29 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [ai-gateway, ai-gateway-ef, api-gateway, auth, enrichment, extractor, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Contrôle de types
-        working-directory: workers/${{ matrix.worker }}
-        run: pnpm exec tsc --noEmit
-
-  # `collector` a 2 erreurs de types préexistantes (crawler.ts : `document` sans la bibliothèque DOM) : contrôlé sans
-  # bloquer, pour le voir sans rendre la vérification rouge. Une fois corrigé, le déplacer dans la liste ci-dessus.
-  workers-known-errors:
-    name: Worker ${{ matrix.worker }} (types, informatif)
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        worker: [collector]
+        worker: [ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
