@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -66,10 +66,6 @@ export default function Hero() {
               Comment ça marche
             </Button>
           </div>
-          <p className="mt-5 flex items-center gap-2 text-sm text-white/80">
-            <Check size={16} className="shrink-0 text-lime-2" aria-hidden="true" />
-            Inscription gratuite · Aucune carte bancaire requise
-          </p>
         </div>
 
         <div className="mt-12 grid grid-cols-2 gap-x-6 gap-y-7 border-t border-white/25 pt-7 md:mt-16 md:grid-cols-4 md:gap-8">
