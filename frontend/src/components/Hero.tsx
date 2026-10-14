@@ -47,10 +47,6 @@ export default function Hero() {
 
       <div className="relative mx-auto flex max-w-6xl flex-col px-5 pb-8 pt-14 sm:px-6 md:pb-10 md:pt-24">
         <div className="max-w-2xl">
-          <p className="mb-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.16em] text-white/85">
-            <span aria-hidden="true" className="h-px w-8 bg-lime-2" />
-            La veille des marchés en Guinée
-          </p>
           <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,4.5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
             Ton prochain <span className="italic text-lime-2">appel d'offres</span> commence ici.
           </h1>
