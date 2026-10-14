@@ -4,8 +4,9 @@ import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import PhoneField from "../components/PhoneField";
+import Dropdown from "../components/app/Dropdown";
 import { phoneProblem } from "../lib/phone";
-import { Choice, Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
+import { Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
 import { fetchMyProfile, rememberNext, submitProfile, type MyProfile, type ProfileForm } from "../lib/api";
 import { JOB_ROLES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
 
@@ -169,11 +170,11 @@ export default function MonProfilPage() {
             </div>
 
             <Fieldset legend="Quelle est ta fonction ?">
-              <Choice options={JOB_ROLES} value={form.jobRole} onChange={(v) => update("jobRole", v)} />
+              <Dropdown variant="form" label="Ta fonction" placeholder="Choisir ma fonction" value={form.jobRole} options={JOB_ROLES} onChange={(v) => update("jobRole", v)} />
             </Fieldset>
 
             <Fieldset legend="Tu utilises AOMakity pour…">
-              <Choice options={USAGE_MODES} value={form.usageMode} onChange={(v) => update("usageMode", v)} />
+              <Dropdown variant="form" label="Ton usage d'AOMakity" placeholder="Choisir ce que je cherche" value={form.usageMode} options={USAGE_MODES} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
 
             <Fieldset legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
@@ -236,7 +237,7 @@ export default function MonProfilPage() {
             <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
 
             <Fieldset legend="Comment as-tu connu AOMakity ?">
-              <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
+              <Dropdown variant="form" label="Comment as-tu connu AOMakity ?" placeholder="Choisir" value={form.referralSource} options={REFERRAL_SOURCES} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
 
             {error && (
