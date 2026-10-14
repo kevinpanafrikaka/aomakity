@@ -26,6 +26,12 @@ export async function fetchTenderCount(): Promise<number> {
   return data.pagination.total;
 }
 
+// Nombre de sources collectées = fiches de sources publiques (même liste que AOM World), pour que les chiffres des
+// pages d'accueil et d'inscription suivent la base au lieu d'un nombre écrit en dur (14/10/2026).
+export async function fetchSourceCount(): Promise<number> {
+  return (await fetchSources()).length;
+}
+
 export async function fetchSectorCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/tenders/sectors`);
   if (!response.ok) throw new Error(`API ${response.status}`);

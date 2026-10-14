@@ -29,6 +29,7 @@ import {
   fetchOrganisation,
   saveOrganisation,
   fetchTenders,
+  fetchSourceCount,
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
@@ -234,6 +235,7 @@ export default function ProfilPage() {
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
+  const [totalSources, setTotalSources] = useState<number | null>(null);
   const [preview, setPreview] = useState<TenderCard[]>([]);
   // Destination mémorisée avant /inscription puis /profil (ex. /abonnement?plan=entreprise&promo=XXXX) — bug
   // trouvé le 12/10/2026 (lien promotionnel donné à un consultant, perdu en route) : takeNext() était déjà appelé
@@ -264,6 +266,7 @@ export default function ProfilPage() {
 
   useEffect(() => {
     fetchTenderCount().then(setTotalTenders).catch(() => undefined);
+    fetchSourceCount().then(setTotalSources).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -428,7 +431,7 @@ export default function ProfilPage() {
             <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
               {[
                 [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
-                ["4", "sources collectées"],
+                [totalSources !== null ? String(totalSources) : "—", "sources collectées"],
                 ["8", "régions couvertes"],
               ].map(([value, label]) => (
                 <div key={label}>

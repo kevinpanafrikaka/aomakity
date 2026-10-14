@@ -3,11 +3,10 @@ import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
 import AnimatedStat from "./AnimatedStat";
-import { fetchTenderCount, fetchSectorCount } from "../lib/api";
+import { fetchTenderCount, fetchSectorCount, fetchSourceCount } from "../lib/api";
 
-// "4 sources" et "1h" sont des faits de configuration (nombre de sources actives dans
-// collector, fréquence du cron) — pas des données interrogeables en base, restent en dur.
-const SOURCES_STAT = { value: "4", label: "sources officielles centralisées" };
+// "1h" est un fait de configuration (fréquence du cron du collecteur), pas une donnée en base : reste en dur.
+// Le nombre de sources vient de l'API (avant : « 4 » écrit en dur, alors qu'il y en a plus de 20).
 const FREQUENCY_STAT = { value: "1h", label: "fréquence de mise à jour" };
 
 export default function Hero() {
@@ -17,6 +16,7 @@ export default function Hero() {
   // qui repart de zéro une fois la vraie valeur arrivée.
   const [tenderCount, setTenderCount] = useState<number | null>(null);
   const [sectorCount, setSectorCount] = useState<number | null>(null);
+  const [sourceCount, setSourceCount] = useState<number | null>(null);
 
   useEffect(() => {
     fetchTenderCount()
@@ -24,6 +24,9 @@ export default function Hero() {
       .catch(() => {});
     fetchSectorCount()
       .then(setSectorCount)
+      .catch(() => {});
+    fetchSourceCount()
+      .then(setSourceCount)
       .catch(() => {});
   }, []);
 
@@ -68,16 +71,16 @@ export default function Hero() {
         <div className="mt-16 grid grid-cols-2 gap-8 border-t border-white/20 pt-8 md:grid-cols-4">
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              {tenderCount !== null ? <AnimatedStat value={`${tenderCount}+`} /> : "300+"}
+              {tenderCount !== null ? <AnimatedStat value={`${tenderCount}+`} /> : "—"}
             </div>
             <div className="mt-1 text-sm text-white/70">appels d'offres suivis</div>
           </div>
 
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              <AnimatedStat value={SOURCES_STAT.value} />
+              {sourceCount !== null ? <AnimatedStat value={`${sourceCount}`} /> : "—"}
             </div>
-            <div className="mt-1 text-sm text-white/70">{SOURCES_STAT.label}</div>
+            <div className="mt-1 text-sm text-white/70">sources centralisées</div>
           </div>
 
           <div>
