@@ -8,6 +8,7 @@ import {
   USAGE_MODES,
 } from "./profile-options";
 import { getProfile } from "./profile";
+import { normalizeWhatsapp } from "./phone";
 
 // Mêmes limites que alerts.ts pour Pro : le formulaire est rempli juste après l'inscription (forfait Free, donc
 // sans limite), mais un utilisateur Pro qui le refait ne peut pas dépasser ce que son forfait active.
@@ -58,9 +59,8 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
 
   let whatsapp: string | null = null;
   if (body.whatsappNumber !== undefined && body.whatsappNumber !== null && body.whatsappNumber !== "") {
-    const digits = String(body.whatsappNumber).replace(/[\s.-]/g, "");
-    if (!/^\+?[0-9]{8,15}$/.test(digits)) return bad("Numéro de téléphone invalide");
-    whatsapp = digits;
+    whatsapp = normalizeWhatsapp(body.whatsappNumber);
+    if (!whatsapp) return bad("Numéro WhatsApp invalide : en Guinée, un mobile compte 9 chiffres et commence par 6");
   }
 
   if (auth.plan === "pro" && (sectors.length > PRO_MAX_SECTORS || regions.length > PRO_MAX_REGIONS)) {

@@ -22,10 +22,9 @@ export const REGIONS = ["Conakry", "Boké", "Kindia", "Mamou", "Labé", "Faranah
 
 export const MARKET_TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
-export const JOB_ROLES = ["dirigeant", "commercial", "marches_publics", "consultant", "autre"];
-export const USAGE_MODES = ["entreprise", "independant", "ong_cabinet", "veille"];
-export const MARKET_SIZES = ["petits", "moyens", "grands", "tous"];
-export const EXPERIENCES = ["aucune", "quelques", "regulier"];
+// Élargies le 14/10/2026 (décision de Kevin) : les anciennes valeurs restent valides (comptes existants).
+export const JOB_ROLES = ["dirigeant", "commercial", "marches_publics", "consultant", "administratif", "ong_institution", "etudiant", "autre"];
+export const USAGE_MODES = ["entreprise", "independant", "ong_cabinet", "achat", "veille"];
 export const REFERRAL_SOURCES = ["reseaux_sociaux", "bouche_a_oreille", "recherche", "autre"];
 
 // « Statut » = forme juridique OHADA (13/10/2026, liste validée par Kevin, complétée par les formes réellement

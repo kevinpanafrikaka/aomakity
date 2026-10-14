@@ -1,4 +1,5 @@
 import type { AuthedUser, Env, UpdateProfileRequest, UserProfileRow } from "./types";
+import { normalizeWhatsapp } from "./phone";
 
 export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> {
   const user = await env.DB.prepare(
@@ -50,6 +51,17 @@ const UPDATABLE_FIELDS: Record<string, keyof UpdateProfileRequest> = {
 
 export async function updateProfile(env: Env, auth: AuthedUser, body: UpdateProfileRequest): Promise<Response> {
   const columns = Object.keys(UPDATABLE_FIELDS).filter((column) => body[UPDATABLE_FIELDS[column] as keyof UpdateProfileRequest] !== undefined);
+
+  if (body.whatsappNumber) {
+    const normalized = normalizeWhatsapp(body.whatsappNumber);
+    if (!normalized) {
+      return Response.json(
+        { ok: false, error: { code: "invalid_request", message: "Numéro WhatsApp invalide" } },
+        { status: 400 }
+      );
+    }
+    body = { ...body, whatsappNumber: normalized };
+  }
 
   if (columns.length > 0) {
     const setClause = columns.map((column) => `${column} = ?`).join(", ");

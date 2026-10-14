@@ -9,8 +9,8 @@ pas de mots-clés libres ; « ville » = préfecture (Conakry détaillé par com
 
 ### Écran 1 — Qui es-tu ? (obligatoire)
 - Prénom, nom (texte)
-- Fonction (choix unique) : Dirigeant ou gérant · Responsable commercial · Responsable des marchés publics · Consultant indépendant · Autre
-- Tu utilises AOMakity pour… (choix unique) : Répondre aux AO au nom d'une entreprise · en indépendant · pour une ONG ou un cabinet · Surveiller le marché seulement
+- Fonction (choix unique, liste élargie le 14/10/2026) : Dirigeant, gérant ou associé · Commercial ou développement des affaires · Responsable des marchés publics ou de la passation · Consultant ou expert indépendant · Comptable, juriste ou administratif · Représentant d'une ONG ou d'une institution · Étudiant ou en recherche d'opportunités · Autre
+- Tu utilises AOMakity pour… (choix unique, avec une phrase d'aide sous chaque choix) : Répondre à des AO pour mon entreprise · en indépendant ou comme consultant · pour une ONG ou un cabinet · **Trouver des fournisseurs ou des prestataires** (nouveau ; l'app n'a pas encore de fonction dédiée aux acheteurs) · Surveiller le marché
 
 ### Écran 2 — Que cherches-tu ? (obligatoire)
 - Secteurs (cases) : les 13 secteurs de `workers/tenders/src/taxonomy.ts`
@@ -20,7 +20,7 @@ pas de mots-clés libres ; « ville » = préfecture (Conakry détaillé par com
 ### Écran 3 — Pour finir (origine obligatoire ; phrase et WhatsApp facultatifs)
 - **Retirés le 14/10/2026 (décision de Kevin)** : taille de marché visée, expérience des marchés publics, région et ville de résidence. Ils étaient enregistrés mais ne servaient à rien (ni classement, ni alertes) ; la taille n'était pas définie et les AO n'ont pas de montant fiable. Les valeurs déjà saisies restent en base (`users.market_size`, `experience`, `city_region`, `city`), elles ne sont plus lues ni écrites. À redemander le jour où une fonction les utilise.
 - En une phrase, que fais-tu ou vends-tu ? (facultatif, 150 caractères ; l'IA en tirera des mots-clés propres)
-- Numéro WhatsApp (facultatif)
+- Numéro WhatsApp (facultatif) : préfixe +224 fixe + 9 chiffres formatés (mobile guinéen commençant par 6) ; lien « Numéro d'un autre pays ? » pour la diaspora (indicatif + numéro). Enregistré en `+224622123456` / `+33612345678` (`user/src/phone.ts`, `frontend/src/lib/phone.ts`, `components/PhoneField.tsx`)
 - Comment as-tu connu AOMakity ? : Réseaux sociaux · Bouche à oreille · Recherche internet · Autre
 
 ## Profil Organisation (forfait Entreprise, avant le paiement)

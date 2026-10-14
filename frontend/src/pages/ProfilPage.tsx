@@ -49,6 +49,8 @@ import {
   type Option,
 } from "../lib/profileOptions";
 import { organisationProblem } from "../lib/organisation";
+import { phoneProblem } from "../lib/phone";
+import PhoneField from "../components/PhoneField";
 
 // Formulaire de profil en trois écrans, puis « Ton entreprise » (13/10/2026, facultative : bouton Passer), puis
 // annonce de fin selon le forfait (docs/formulaire-profil.md et docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
@@ -186,7 +188,14 @@ export function Choice({ options, value, onChange }: { options: Option[]; value:
             >
               {on && <span className="h-2 w-2 rounded-full bg-white" />}
             </span>
-            {option.label}
+            {option.hint ? (
+              <span className="block">
+                {option.label}
+                <span className="mt-0.5 block text-xs font-normal text-ink-soft">{option.hint}</span>
+              </span>
+            ) : (
+              option.label
+            )}
           </button>
         );
       })}
@@ -298,6 +307,8 @@ export default function ProfilPage() {
       if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
     }
     if (current === 3) {
+      const phone = phoneProblem(form.whatsappNumber);
+      if (phone) return `Numéro WhatsApp : ${phone}`;
       if (!form.referralSource) return "Dis-nous comment tu as connu AOMakity.";
     }
     return null;
@@ -591,12 +602,7 @@ export default function ProfilPage() {
               />
               <p className="mt-1 text-right text-xs text-ink-soft">{form.freeDescription.length}/{FREE_DESCRIPTION_MAX}</p>
             </div>
-            <div>
-              <label htmlFor="whatsapp" className="text-sm font-semibold text-ink">
-                Ton numéro WhatsApp <span className="font-normal text-ink-soft">(facultatif)</span>
-              </label>
-              <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappNumber} onChange={(e) => update("whatsappNumber", e.target.value)} placeholder="+224 6XX XX XX XX" className={`${INPUT_CLASS} mt-1.5`} />
-            </div>
+            <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
             <Fieldset legend="Comment as-tu connu AOMakity ?">
               <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
             </Fieldset>

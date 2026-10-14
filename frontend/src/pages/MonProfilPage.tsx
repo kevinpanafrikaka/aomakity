@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
+import PhoneField from "../components/PhoneField";
+import { phoneProblem } from "../lib/phone";
 import { Choice, Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
 import { fetchMyProfile, rememberNext, submitProfile, type MyProfile, type ProfileForm } from "../lib/api";
 import { JOB_ROLES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
@@ -91,6 +93,8 @@ export default function MonProfilPage() {
     if (form.sectors.length === 0) return "Choisis au moins un secteur.";
     if (!form.allRegions && form.regions.length === 0) return "Choisis au moins une région ou « Toute la Guinée ».";
     if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
+    const phone = phoneProblem(form.whatsappNumber);
+    if (phone) return `Numéro WhatsApp : ${phone}`;
     return null;
   }
 
@@ -229,12 +233,7 @@ export default function MonProfilPage() {
               <p className="mt-1 text-right text-xs text-ink-soft">{form.freeDescription.length}/{FREE_DESCRIPTION_MAX}</p>
             </div>
 
-            <div>
-              <label htmlFor="whatsapp" className="text-sm font-semibold text-ink">
-                Ton numéro WhatsApp <span className="font-normal text-ink-soft">(facultatif)</span>
-              </label>
-              <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappNumber} onChange={(e) => update("whatsappNumber", e.target.value)} placeholder="+224 6XX XX XX XX" className={`${INPUT_CLASS} mt-1.5`} />
-            </div>
+            <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
 
             <Fieldset legend="Comment as-tu connu AOMakity ?">
               <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
