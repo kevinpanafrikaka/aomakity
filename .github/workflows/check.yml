@@ -1,0 +1,74 @@
+name: Vérifier le code
+
+# Vérifie chaque push (toutes les branches, master comprise) AVANT qu'il ne parte en production :
+# le site doit se construire et les workers doivent passer le contrôle de types. Ce workflow ne déploie rien
+# (le déploiement est dans deploy.yml, sur master seulement) et n'a besoin d'aucun secret.
+# Ajouté le 14/10/2026 : un commit poussé directement sur master pouvait casser le déploiement sans qu'on le voie.
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Site (types + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contrôle de types et build
+        working-directory: frontend
+        run: pnpm run build
+
+  workers:
+    name: Worker ${{ matrix.worker }} (types)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [ai-gateway, api-gateway, auth, enrichment, extractor, monitoring, notification, payment, tenders, user]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contrôle de types
+        working-directory: workers/${{ matrix.worker }}
+        run: pnpm exec tsc --noEmit
+
+  # Ces 4 workers avaient déjà des erreurs de types avant le 14/10/2026 (collector 2, ocr 10, ai-gateway-ef 1,
+  # ocr-render-ef 1) : on les contrôle sans bloquer, pour les voir sans rendre la vérification rouge.
+  # Quand un worker est corrigé, le déplacer dans la liste ci-dessus.
+  workers-known-errors:
+    name: Worker ${{ matrix.worker }} (types, informatif)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        worker: [collector, ocr, ai-gateway-ef, ocr-render-ef]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contrôle de types
+        working-directory: workers/${{ matrix.worker }}
+        run: pnpm exec tsc --noEmit
