@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [ai-gateway, api-gateway, auth, enrichment, extractor, monitoring, notification, payment, tenders, user]
+        worker: [ai-gateway, ai-gateway-ef, api-gateway, auth, enrichment, extractor, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -50,9 +50,8 @@ jobs:
         working-directory: workers/${{ matrix.worker }}
         run: pnpm exec tsc --noEmit
 
-  # Ces 4 workers avaient déjà des erreurs de types avant le 14/10/2026 (collector 2, ocr 10, ai-gateway-ef 1,
-  # ocr-render-ef 1) : on les contrôle sans bloquer, pour les voir sans rendre la vérification rouge.
-  # Quand un worker est corrigé, le déplacer dans la liste ci-dessus.
+  # `collector` a 2 erreurs de types préexistantes (crawler.ts : `document` sans la bibliothèque DOM) : contrôlé sans
+  # bloquer, pour le voir sans rendre la vérification rouge. Une fois corrigé, le déplacer dans la liste ci-dessus.
   workers-known-errors:
     name: Worker ${{ matrix.worker }} (types, informatif)
     runs-on: ubuntu-latest
@@ -60,7 +59,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [collector, ocr, ai-gateway-ef, ocr-render-ef]
+        worker: [collector]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
