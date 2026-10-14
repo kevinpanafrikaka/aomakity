@@ -28,22 +28,22 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section id="comment-ca-marche" className="bg-darker px-6 py-24">
+    <section id="comment-ca-marche" className="bg-darker px-5 py-16 sm:px-6 md:py-24">
       <div className="mx-auto max-w-6xl">
         <SectionHeading badge="Le processus" pre="Comment ça" highlight="marche" dark tone="lime" align="left" />
 
         <div className="mt-14 grid gap-8 md:grid-cols-3">
           {STEPS.map((step, i) => (
-            <Reveal key={step.number} delayMs={i * 100}>
-              <div className="h-[180px] w-full overflow-hidden rounded">
+            <Reveal key={step.number} delayMs={i * 100} className="overflow-hidden rounded-lg border border-white/15 bg-white/5 p-4 md:p-5">
+              <div className="aspect-[16/10] w-full overflow-hidden rounded">
                 <img src={step.img} alt="" loading="lazy" className="h-full w-full object-cover" />
               </div>
 
-              <div className="mt-5 flex h-10 w-10 items-center justify-center rounded-full bg-lime text-sm font-bold text-white">
+              <div className="mt-5 flex h-10 w-10 items-center justify-center rounded bg-lime text-sm font-bold text-ink">
                 {step.number}
               </div>
               <h3 className="font-head mt-4 text-xl font-bold text-white">{step.title}</h3>
-              <p className="mt-2 text-white/70">{step.description}</p>
+              <p className="mt-2 leading-relaxed text-white/80">{step.description}</p>
             </Reveal>
           ))}
         </div>

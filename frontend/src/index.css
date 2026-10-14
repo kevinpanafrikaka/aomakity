@@ -55,6 +55,16 @@ h3 {
   font-family: var(--font-head);
 }
 
+/* Accueil public : repères clavier et ancres visibles sous la navigation fixe. */
+.landing-page :is(a, button):focus-visible {
+  outline: 3px solid var(--color-lime);
+  outline-offset: 5px;
+}
+
+.landing-page section[id] {
+  scroll-margin-top: 6rem;
+}
+
 /* Défilement continu (secteurs) — contenu dupliqué dans le DOM, on translate de -50% pour
    boucler sans coupure visible. Pause au survol/focus (navigation clavier) et désactivée
    sous prefers-reduced-motion, conformément aux règles d'accessibilité sur les carrousels. */

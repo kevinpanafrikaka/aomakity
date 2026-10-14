@@ -16,7 +16,7 @@ import Reveal from "../components/Reveal";
 // reste clair — remplace l'alternance stricte précédente.
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-white">
+    <div className="landing-page min-h-screen bg-white">
       <Nav />
       <Hero />
       <Reveal>
