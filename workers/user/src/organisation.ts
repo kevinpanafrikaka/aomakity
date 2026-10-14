@@ -18,8 +18,6 @@ interface OrganisationRow {
   profile_completed_at: string | null;
 }
 
-export const MAX_SECTORS = 3;
-
 const COLUMNS = `id, name, org_type, sector, sectors, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
 
 function bad(message: string): Response {
@@ -55,7 +53,7 @@ export function missingForEntreprise(o: OrganisationRow | null): string[] {
 export function sectorsOf(o: { sector: string | null; sectors: string | null }): string[] {
   try {
     const parsed = o.sectors ? (JSON.parse(o.sectors) as unknown) : null;
-    if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === "string" && SECTORS.includes(v)).slice(0, MAX_SECTORS);
+    if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === "string" && SECTORS.includes(v));
   } catch {
     // JSON illisible : on retombe sur le secteur principal
   }
@@ -127,11 +125,10 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   if (!name) return bad("Nom de l'organisation requis");
   if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Statut (forme juridique) invalide");
 
-  // Plusieurs secteurs (3 au plus, le premier est le principal) ; l'ancien champ `sector` seul reste accepté.
+  // Plusieurs secteurs (sans limite : les doublons sont écartés, donc 13 au plus ; le premier est le principal) ; l'ancien champ `sector` seul reste accepté.
   const rawSectors: unknown = body.sectors !== undefined ? body.sectors : body.sector ? [body.sector] : [];
   if (!Array.isArray(rawSectors) || !rawSectors.every((v) => typeof v === "string" && SECTORS.includes(v))) return bad("Secteur invalide");
   const sectors = [...new Set(rawSectors as string[])];
-  if (sectors.length > MAX_SECTORS) return bad(`Choisis ${MAX_SECTORS} secteurs au maximum`);
   const sector = sectors[0] ?? null;
   const companySize = body.companySize ? (COMPANY_SIZES.includes(body.companySize) ? body.companySize : undefined) : null;
   if (companySize === undefined) return bad("Nombre d'employés invalide");

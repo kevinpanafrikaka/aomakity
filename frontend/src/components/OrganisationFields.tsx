@@ -147,13 +147,12 @@ export default function OrganisationFields({
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="3 au plus. Le premier que tu choisis est le principal.">
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier que tu choisis est le principal.">
         <MultiDropdown
           id="orgSector"
           label="Secteurs d'activité de l'organisation"
           placeholder="Choisir mes secteurs"
           noun="secteurs"
-          max={3}
           firstBadge="principal"
           values={org.sectors}
           options={SECTORS.map((s) => ({ value: s, label: s }))}
