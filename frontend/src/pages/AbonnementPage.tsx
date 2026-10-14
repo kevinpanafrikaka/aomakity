@@ -189,10 +189,6 @@ export default function AbonnementPage() {
         // Nom provisoire créé à l'inscription (nom Google, début de l'email) : on ne préremplit qu'un formulaire déjà enregistré.
         if (organisation?.complete) setOrg(organisation.form);
         setReady(true);
-        // À l'arrivée sur la page, la carte « As-tu un code promo ? » s'ouvre aussi (décision de Kevin, 13/10/2026) — sauf si la
-        // personne arrive avec un code dans l'adresse, avec un abonnement déjà actif (un code ne peut pas s'y ajouter), ou
-        // si elle revient d'un paiement annulé (elle a déjà choisi de payer).
-        if (!promoCode && sub?.status !== "active" && params.get("annule") !== "1") setCardOpen(true);
       } catch {
         if (!cancelledLoad) {
           setError("Impossible de charger la page. Vérifie ta connexion et réessaie.");
