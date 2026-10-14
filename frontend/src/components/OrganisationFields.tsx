@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, Check, X } from "lucide-react";
 import { lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
+import MultiDropdown from "./MultiDropdown";
 import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
 
 // Formulaire entreprise commun (13/10/2026) : « Mon entreprise », tunnel d'abonnement et étape d'inscription.
@@ -146,15 +147,18 @@ export default function OrganisationFields({
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteur principal" optional={optional}>
-        <select id="orgSector" value={org.sector} onChange={(e) => set("sector", e.target.value)} className={INPUT_CLASS}>
-          <option value="">Choisir</option>
-          {SECTORS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="3 au plus. Le premier que tu choisis est le principal.">
+        <MultiDropdown
+          id="orgSector"
+          label="Secteurs d'activité de l'organisation"
+          placeholder="Choisir mes secteurs"
+          noun="secteurs"
+          max={3}
+          firstBadge="principal"
+          values={org.sectors}
+          options={SECTORS.map((s) => ({ value: s, label: s }))}
+          onChange={(values) => set("sectors", values)}
+        />
       </Field>
       <Field id="orgSize" label="Nombre d'employés" optional={optional}>
         <select id="orgSize" value={org.companySize} onChange={(e) => set("companySize", e.target.value)} className={INPUT_CLASS}>

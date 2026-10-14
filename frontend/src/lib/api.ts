@@ -654,7 +654,7 @@ export type Period = "monthly" | "annual";
 export interface OrganisationForm {
   name: string;
   orgType: string;
-  sector: string;
+  sectors: string[]; // 3 au plus, le premier est le principal
   cityRegion: string;
   city: string;
   companySize: string;
@@ -668,7 +668,7 @@ export interface OrganisationForm {
 export const EMPTY_ORGANISATION: OrganisationForm = {
   name: "",
   orgType: "",
-  sector: "",
+  sectors: [],
   cityRegion: "",
   city: "",
   companySize: "",
@@ -687,6 +687,7 @@ interface OrganisationRow {
   name: string;
   org_type: string | null;
   sector: string | null;
+  sectors?: string[] | null;
   city_region: string | null;
   city: string | null;
   company_size: string | null;
@@ -711,7 +712,7 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; entrepri
     form: {
       name: o.name ?? "",
       orgType: o.org_type ?? "",
-      sector: o.sector ?? "",
+      sectors: o.sectors?.length ? o.sectors : o.sector ? [o.sector] : [],
       cityRegion: o.city_region ?? "",
       city: o.city ?? "",
       companySize: o.company_size ?? "",
@@ -733,7 +734,8 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...form,
-      sector: blankToNull(form.sector),
+      sectors: form.sectors,
+      sector: form.sectors[0] ?? null, // ancien champ, gardé pour la compatibilité
       cityRegion: blankToNull(form.cityRegion),
       city: blankToNull(form.city),
       companySize: blankToNull(form.companySize),

@@ -12,7 +12,7 @@ export function organisationProblem(org: OrganisationForm, forEntreprise: boolea
   if (nif && !/^[A-Za-z0-9]{7,20}$/.test(nif)) return "Le NIF doit faire 7 à 20 lettres ou chiffres.";
   if (org.proEmail.trim() && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(org.proEmail.trim())) return "Vérifie l'email professionnel.";
   if (forEntreprise) {
-    if (!org.sector) return "Choisis le secteur principal.";
+    if (org.sectors.length === 0) return "Choisis au moins un secteur d'activité.";
     if (!org.cityRegion || !org.city) return "Choisis la région, puis la ville du siège.";
     if (!org.companySize) return "Indique le nombre d'employés.";
     if (!rccm) return "Le numéro RCCM est obligatoire pour le forfait Entreprise.";

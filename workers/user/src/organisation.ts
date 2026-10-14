@@ -5,7 +5,8 @@ interface OrganisationRow {
   id: string;
   name: string;
   org_type: string | null;
-  sector: string | null;
+  sector: string | null; // secteur principal = premier de `sectors`
+  sectors: string | null; // tableau JSON ordonné (3 au plus), migration 081
   city_region: string | null;
   city: string | null;
   company_size: string | null;
@@ -17,7 +18,9 @@ interface OrganisationRow {
   profile_completed_at: string | null;
 }
 
-const COLUMNS = `id, name, org_type, sector, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
+export const MAX_SECTORS = 3;
+
+const COLUMNS = `id, name, org_type, sector, sectors, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -48,6 +51,17 @@ export function missingForEntreprise(o: OrganisationRow | null): string[] {
   return missing;
 }
 
+// Secteurs d'une organisation en tableau : `sectors` (JSON) si présent, sinon l'ancien secteur unique.
+export function sectorsOf(o: { sector: string | null; sectors: string | null }): string[] {
+  try {
+    const parsed = o.sectors ? (JSON.parse(o.sectors) as unknown) : null;
+    if (Array.isArray(parsed)) return parsed.filter((v): v is string => typeof v === "string" && SECTORS.includes(v)).slice(0, MAX_SECTORS);
+  } catch {
+    // JSON illisible : on retombe sur le secteur principal
+  }
+  return o.sector ? [o.sector] : [];
+}
+
 export async function readOrganisation(env: Env, companyId: string): Promise<OrganisationRow | null> {
   return env.DB.prepare(`SELECT ${COLUMNS} FROM companies WHERE id = ?`).bind(companyId).first<OrganisationRow>();
 }
@@ -59,7 +73,7 @@ export async function getOrganisation(env: Env, auth: AuthedUser): Promise<Respo
   }
   return Response.json({
     ok: true,
-    organisation,
+    organisation: { ...organisation, sectors: sectorsOf(organisation) },
     complete: organisation.profile_completed_at !== null,
     entrepriseReady: missingForEntreprise(organisation).length === 0,
   });
@@ -113,8 +127,12 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   if (!name) return bad("Nom de l'organisation requis");
   if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Statut (forme juridique) invalide");
 
-  const sector = body.sector ? (SECTORS.includes(body.sector) ? body.sector : undefined) : null;
-  if (sector === undefined) return bad("Secteur invalide");
+  // Plusieurs secteurs (3 au plus, le premier est le principal) ; l'ancien champ `sector` seul reste accepté.
+  const rawSectors: unknown = body.sectors !== undefined ? body.sectors : body.sector ? [body.sector] : [];
+  if (!Array.isArray(rawSectors) || !rawSectors.every((v) => typeof v === "string" && SECTORS.includes(v))) return bad("Secteur invalide");
+  const sectors = [...new Set(rawSectors as string[])];
+  if (sectors.length > MAX_SECTORS) return bad(`Choisis ${MAX_SECTORS} secteurs au maximum`);
+  const sector = sectors[0] ?? null;
   const companySize = body.companySize ? (COMPANY_SIZES.includes(body.companySize) ? body.companySize : undefined) : null;
   if (companySize === undefined) return bad("Nombre d'employés invalide");
 
@@ -137,7 +155,7 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   const billingName = body.billingName ? text(body.billingName, 120) : null;
 
   if (forEntreprise) {
-    if (!sector) return bad("Secteur principal requis pour le forfait Entreprise");
+    if (!sector) return bad("Au moins un secteur est requis pour le forfait Entreprise");
     if (!city) return bad("Ville du siège requise pour le forfait Entreprise");
     if (!companySize) return bad("Nombre d'employés requis pour le forfait Entreprise");
     if (!billingName) return bad("Nom de la personne à facturer requis pour le forfait Entreprise");
@@ -148,10 +166,10 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   }
 
   await env.DB.prepare(
-    `UPDATE companies SET name = ?, org_type = ?, sector = ?, region = ?, city_region = ?, city = ?, company_size = ?,
+    `UPDATE companies SET name = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?,
        registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
   )
-    .bind(name, body.orgType, sector, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
+    .bind(name, body.orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
     .run();
 
   return getOrganisation(env, auth);

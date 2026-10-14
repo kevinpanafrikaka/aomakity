@@ -20,6 +20,9 @@ export default function MultiDropdown({
   noun,
   chosenWord = "choisis",
   allValue,
+  max,
+  firstBadge,
+  id: fieldId,
 }: {
   label: string;
   placeholder: string;
@@ -29,6 +32,9 @@ export default function MultiDropdown({
   noun: string; // « secteurs » : le champ dit « 3 secteurs choisis »
   chosenWord?: string; // accord du participe : « choisies » pour des régions
   allValue?: string;
+  max?: number; // nombre de choix maximum : au-delà, les choix non cochés sont grisés
+  firstBadge?: string; // mention ajoutée au premier choix (« principal »)
+  id?: string; // identifiant du champ, pour le <label htmlFor> du formulaire
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -39,12 +45,14 @@ export default function MultiDropdown({
   const allOn = allValue !== undefined && values.includes(allValue);
   const labelOf = (value: string) => options.find((o) => o.value === value)?.label ?? value;
   const chosen = allOn ? [] : values;
+  const full = max !== undefined && values.length >= max;
   const summary =
     values.length === 0 ? placeholder : allOn || values.length === 1 ? labelOf(values[0] as string) : `${values.length} ${noun} ${chosenWord}`;
 
   function toggle(value: string) {
     if (allValue !== undefined && value === allValue) return onChange(allOn ? [] : [allValue]);
     if (allOn) return; // les autres choix sont grisés tant que « tout » est coché
+    if (full && !values.includes(value)) return; // limite atteinte : on ne peut que retirer
     onChange(values.includes(value) ? values.filter((v) => v !== value) : [...values, value]);
   }
 
@@ -103,6 +111,7 @@ export default function MultiDropdown({
     <div ref={root} className="relative min-w-0" onKeyDown={onKeyDown}>
       <button
         type="button"
+        id={fieldId}
         role="combobox"
         aria-label={label}
         aria-haspopup="listbox"
@@ -123,7 +132,7 @@ export default function MultiDropdown({
 
       {chosen.length > 0 && (
         <ul className="mt-2 flex flex-wrap gap-1.5" aria-label={`${noun} ${chosenWord}`}>
-          {chosen.map((value) => (
+          {chosen.map((value, i) => (
             <li key={value}>
               <button
                 type="button"
@@ -132,6 +141,7 @@ export default function MultiDropdown({
                 className="inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-full border border-lime bg-lime/10 py-1 pl-3 pr-2 text-xs font-semibold text-ink hover:bg-lime/20"
               >
                 {labelOf(value)}
+                {i === 0 && firstBadge && chosen.length > 1 && <span className="rounded bg-lime/25 px-1.5 text-[10px] font-bold uppercase tracking-wide text-lime-deep">{firstBadge}</span>}
                 <X className="h-3.5 w-3.5 text-ink-soft" aria-hidden="true" />
               </button>
             </li>
@@ -152,7 +162,7 @@ export default function MultiDropdown({
             <ul ref={list} id={`${id}-list`} role="listbox" aria-multiselectable="true" aria-label={label} className="min-h-0 flex-1 overflow-y-auto p-1">
               {options.map((option, index) => {
                 const on = values.includes(option.value);
-                const locked = allOn && option.value !== allValue;
+                const locked = (allOn && option.value !== allValue) || (full && !on);
                 return (
                   <li
                     key={option.value}
@@ -188,7 +198,7 @@ export default function MultiDropdown({
                 onClick={close}
                 className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md bg-lime px-4 text-[15px] font-semibold text-ink hover:bg-[#9ccc65]"
               >
-                {values.length > 0 ? `Terminé (${allOn ? "toute la Guinée" : values.length})` : "Terminé"}
+                {values.length > 0 ? `Terminé (${allOn ? "toute la Guinée" : max !== undefined ? `${values.length} sur ${max}` : values.length})` : "Terminé"}
               </button>
             </div>
           </div>

@@ -94,7 +94,8 @@ export interface ProfileFormRequest {
 export interface UpdateOrganisationRequest {
   name?: string;
   orgType?: string;
-  sector?: string;
+  sector?: string; // ancien champ : équivaut à sectors: [sector]
+  sectors?: string[]; // 3 au plus, le premier est le principal
   cityRegion?: string;
   city?: string;
   companySize?: string;
