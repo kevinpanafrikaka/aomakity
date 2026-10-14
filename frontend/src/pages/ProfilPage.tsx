@@ -42,16 +42,15 @@ import {
 } from "../lib/api";
 import {
   JOB_ROLES,
-  MARKET_TYPES,
   REFERRAL_SOURCES,
   REGIONS,
-  SECTORS,
   USAGE_MODES,
   type Option,
 } from "../lib/profileOptions";
 import { organisationProblem } from "../lib/organisation";
 import { phoneProblem } from "../lib/phone";
 import PhoneField from "../components/PhoneField";
+import ProfilePrefsFields from "../components/ProfilePrefsFields";
 import Dropdown from "../components/app/Dropdown";
 
 // Formulaire de profil en trois écrans, puis « Ton entreprise » (13/10/2026, facultative : bouton Passer), puis
@@ -118,10 +117,6 @@ const EMPTY: ProfileForm = {
 
 const FREE_DESCRIPTION_MAX = 150;
 
-export function toggle(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
-
 export function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
     <fieldset className="min-w-0">
@@ -136,39 +131,6 @@ const OPTION_BASE =
   "cursor-pointer rounded-lg border text-left transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30";
 const OPTION_ON = "border-lime bg-lime/10 text-ink shadow-[0_0_0_1px_var(--color-lime)]";
 const OPTION_OFF = "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink";
-
-export function Chips({
-  options,
-  selected,
-  onToggle,
-  disabled = false,
-}: {
-  options: string[];
-  selected: string[];
-  onToggle: (value: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const on = selected.includes(option);
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={on}
-            disabled={disabled}
-            onClick={() => onToggle(option)}
-            className={`${OPTION_BASE} inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${on ? OPTION_ON : OPTION_OFF}`}
-          >
-            {on && <Check className="h-4 w-4 text-lime" strokeWidth={3} aria-hidden="true" />}
-            {option}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function Choice({ options, value, onChange }: { options: Option[]; value: string; onChange: (value: string) => void }) {
   return (
@@ -536,45 +498,15 @@ export default function ProfilPage() {
                 Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
               </p>
             </div>
-            <Fieldset legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
-              <Chips options={SECTORS} selected={form.sectors} onToggle={(v) => update("sectors", toggle(form.sectors, v))} />
-            </Fieldset>
-            <Fieldset legend="Dans quelles régions peux-tu travailler ?" hint="Les appels d'offres nationaux sont toujours inclus.">
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  aria-pressed={form.allRegions}
-                  onClick={() => update("allRegions", !form.allRegions)}
-                  className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    form.allRegions ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-                  }`}
-                >
-                  Toute la Guinée
-                </button>
-                <Chips options={REGIONS} selected={form.allRegions ? REGIONS : form.regions} disabled={form.allRegions} onToggle={(v) => update("regions", toggle(form.regions, v))} />
-              </div>
-            </Fieldset>
-            <Fieldset legend="Quels types de marché vises-tu ?">
-              <div className="grid gap-2">
-                {MARKET_TYPES.map((type) => {
-                  const on = form.marketTypes.includes(type.value);
-                  return (
-                    <button
-                      key={type.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => update("marketTypes", toggle(form.marketTypes, type.value))}
-                      className={`min-h-11 cursor-pointer rounded-md border px-4 py-2.5 text-left transition-colors ${
-                        on ? "border-lime bg-lime/15" : "border-line bg-white hover:border-lime/60"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold text-ink">{type.label}</span>
-                      <span className="block text-xs text-ink-soft">{type.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Fieldset>
+            <ProfilePrefsFields
+              sectors={form.sectors}
+              regions={form.regions}
+              allRegions={form.allRegions}
+              marketTypes={form.marketTypes}
+              onSectors={(v) => update("sectors", v)}
+              onRegions={(all, v) => setForm((f) => ({ ...f, allRegions: all, regions: v }))}
+              onMarketTypes={(v) => update("marketTypes", v)}
+            />
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
               <button type="submit" className={SUBMIT_CLASS}>

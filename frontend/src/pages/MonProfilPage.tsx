@@ -4,11 +4,12 @@ import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import PhoneField from "../components/PhoneField";
+import ProfilePrefsFields from "../components/ProfilePrefsFields";
 import Dropdown from "../components/app/Dropdown";
 import { phoneProblem } from "../lib/phone";
-import { Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
+import { Fieldset, INPUT_CLASS } from "./ProfilPage";
 import { fetchMyProfile, rememberNext, submitProfile, type MyProfile, type ProfileForm } from "../lib/api";
-import { JOB_ROLES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
+import { JOB_ROLES, REFERRAL_SOURCES, REGIONS, USAGE_MODES } from "../lib/profileOptions";
 
 // « Mon profil » éditable (05/10/2026, demande de Kevin) : la page /profil (ProfilPage.tsx) reste l'écran
 // d'inscription en 3 étapes avec son volet plein écran, pas adapté à la 2e colonne de l'accueil. Une fois le
@@ -177,47 +178,15 @@ export default function MonProfilPage() {
               <Dropdown variant="form" label="Ton usage d'AOMakity" placeholder="Choisir ce que je cherche" value={form.usageMode} options={USAGE_MODES} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
 
-            <Fieldset legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
-              <Chips options={SECTORS} selected={form.sectors} onToggle={(v) => update("sectors", toggle(form.sectors, v))} />
-            </Fieldset>
-
-            <Fieldset legend="Dans quelles régions peux-tu travailler ?" hint="Les appels d'offres nationaux sont toujours inclus.">
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  aria-pressed={form.allRegions}
-                  onClick={() => update("allRegions", !form.allRegions)}
-                  className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    form.allRegions ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-                  }`}
-                >
-                  Toute la Guinée
-                </button>
-                <Chips options={REGIONS} selected={form.allRegions ? REGIONS : form.regions} disabled={form.allRegions} onToggle={(v) => update("regions", toggle(form.regions, v))} />
-              </div>
-            </Fieldset>
-
-            <Fieldset legend="Quels types de marché vises-tu ?">
-              <div className="grid gap-2">
-                {MARKET_TYPES.map((type) => {
-                  const on = form.marketTypes.includes(type.value);
-                  return (
-                    <button
-                      key={type.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => update("marketTypes", toggle(form.marketTypes, type.value))}
-                      className={`min-h-11 cursor-pointer rounded-md border px-4 py-2.5 text-left transition-colors ${
-                        on ? "border-lime bg-lime/15" : "border-line bg-white hover:border-lime/60"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold text-ink">{type.label}</span>
-                      <span className="block text-xs text-ink-soft">{type.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Fieldset>
+            <ProfilePrefsFields
+              sectors={form.sectors}
+              regions={form.regions}
+              allRegions={form.allRegions}
+              marketTypes={form.marketTypes}
+              onSectors={(v) => update("sectors", v)}
+              onRegions={(all, v) => setForm((f) => ({ ...f, allRegions: all, regions: v }))}
+              onMarketTypes={(v) => update("marketTypes", v)}
+            />
 
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
