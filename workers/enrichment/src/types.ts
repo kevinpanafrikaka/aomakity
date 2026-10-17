@@ -31,6 +31,8 @@ export interface EnrichmentQueueMessage {
   embedOnly?: boolean;
   // Écrit seulement le résumé détaillé (accroche + rubriques) à partir de source_text (voir details.ts).
   detailsOnly?: boolean;
+  // Avec detailsOnly : refonte d'un résumé existant (garde le texte accrocheur déjà là, n'en crée pas) — voir details.ts.
+  detailsRefresh?: boolean;
   // Écrit seulement le texte accrocheur (`contexte` de summary_details) d'un AO déjà résumé (voir details.ts).
   contexteOnly?: boolean;
   // Traduit en français le projet IATI dont l'identifiant (aid) est donné (voir translate-project.ts) ; tenderId reçoit le même aid.

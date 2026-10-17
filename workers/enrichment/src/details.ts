@@ -68,10 +68,13 @@ export function verifyDetails(summary: DetailedSummary, source: string): { ok: D
   return { ok: { ...summary, details }, dropped };
 }
 
-export async function writeDetails(env: Env, tenderId: string): Promise<void> {
-  const row = await env.DB.prepare(`SELECT title, buyer, published_at, source_text, status, notice_type FROM tenders WHERE id = ?`)
+// `refresh` (17/10/2026) : refonte d'un résumé existant avec un meilleur modèle. Le texte accrocheur déjà présent est conservé tel quel
+// et jamais ajouté à un AO qui n'en avait pas (décision de Kevin du 01/10 : pas de texte accrocheur pour les anciens AO) ; si la réponse est
+// inexploitable, l'ancien résumé reste en place (l'écriture n'a lieu qu'après les contrôles).
+export async function writeDetails(env: Env, tenderId: string, opts: { refresh?: boolean } = {}): Promise<void> {
+  const row = await env.DB.prepare(`SELECT title, buyer, published_at, source_text, summary_details, status, notice_type FROM tenders WHERE id = ?`)
     .bind(tenderId)
-    .first<{ title: string; buyer: string | null; published_at: string | null; source_text: string | null; status: string; notice_type: string | null }>();
+    .first<{ title: string; buyer: string | null; published_at: string | null; source_text: string | null; summary_details: string | null; status: string; notice_type: string | null }>();
   if (!row || row.status !== "active" || (row.notice_type && row.notice_type !== "opportunity")) return;
   const source = `${row.title}\n${row.source_text ?? ""}`;
   if ((row.source_text ?? "").length < MIN_TEXT_FOR_DETAILS) return; // trop peu de texte : le modèle inventerait
@@ -93,9 +96,19 @@ export async function writeDetails(env: Env, tenderId: string): Promise<void> {
     result = await ask("\n\nRAPPEL : ta réponse précédente contenait un chiffre ou une date absents du texte, ou n'était pas un JSON complet. Recopie uniquement ce qui est écrit dans le texte.");
   }
   if (!result.ok) throw new Error(`détails : réponse inexploitable pour ${tenderId}`);
+  let keptContexte: string | null = null;
+  if (opts.refresh && row.summary_details) {
+    try {
+      const old = JSON.parse(row.summary_details) as { contexte?: unknown };
+      if (typeof old.contexte === "string" && old.contexte) keptContexte = old.contexte;
+    } catch {
+      // ancien JSON illisible : rien à conserver
+    }
+  }
   await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
-    .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok }), tenderId)
+    .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok, ...(keptContexte ? { contexte: keptContexte } : {}) }), tenderId)
     .run();
+  if (opts.refresh) return;
   // Texte accrocheur : un échec ne doit pas défaire les rubriques (le message contexteOnly le refera).
   try {
     await writeContexte(env, tenderId);
