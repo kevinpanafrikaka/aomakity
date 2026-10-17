@@ -59,8 +59,8 @@ export default function Pricing() {
   const [selected, setSelected] = useState<string | null>("Pro");
 
   return (
-    <section id="tarifs" className="bg-darker px-6 py-24">
-      <div className="mx-auto max-w-6xl">
+    <section id="tarifs" className="bg-darker px-6 lg:px-10 2xl:px-14 py-24">
+      <div className="mx-auto max-w-[1600px]">
         <SectionHeading
           badge="Nos forfaits"
           pre="Des tarifs"

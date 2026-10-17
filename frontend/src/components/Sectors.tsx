@@ -48,7 +48,7 @@ function SectorCard({ sector }: { sector: (typeof SECTORS)[number] }) {
 export default function Sectors() {
   return (
     <section id="secteurs" className="bg-darker py-16 md:py-24">
-      <div className="mx-auto max-w-6xl px-6">
+      <div className="mx-auto max-w-[1600px] px-6 lg:px-10 2xl:px-14">
         <SectionHeading
           badge="Secteurs couverts"
           pre="Tous les secteurs, un seul"

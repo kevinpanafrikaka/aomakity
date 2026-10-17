@@ -5,8 +5,8 @@ import { useSignedIn } from "../hooks/useSignedIn";
 export default function FinalCta() {
   const signedIn = useSignedIn();
   return (
-    <section className="bg-surface px-5 py-16 sm:px-6 md:py-24">
-      <div className="mx-auto grid max-w-6xl gap-8 border-l-4 border-lime pl-6 md:grid-cols-[1fr_auto] md:items-center md:gap-12 md:pl-10">
+    <section className="bg-surface px-5 py-16 sm:px-6 lg:px-10 2xl:px-14 md:py-24">
+      <div className="mx-auto grid max-w-[1600px] gap-8 border-l-4 border-lime pl-6 md:grid-cols-[1fr_auto] md:items-center md:gap-12 md:pl-10">
         <div>
           <p className="mb-4 text-xs font-bold uppercase tracking-[0.16em] text-lime-deep">À toi de saisir les opportunités</p>
           <h2 className="max-w-2xl font-head text-3xl font-bold leading-tight text-ink [text-wrap:balance] md:text-4xl">

@@ -48,9 +48,9 @@ export default function Hero() {
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/20 md:hidden" />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col px-5 pb-8 pt-14 sm:px-6 md:pb-10 md:pt-24">
-        <div className="max-w-2xl">
-          <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,4.5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
+      <div className="relative mx-auto flex max-w-[1600px] flex-col px-5 pb-8 pt-14 sm:px-6 lg:px-10 2xl:px-14 md:pb-10 md:pt-24">
+        <div className="max-w-2xl lg:max-w-3xl">
+          <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
             Ton prochain <span className="italic text-lime-2">appel d'offres</span> commence ici.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 md:text-xl">
