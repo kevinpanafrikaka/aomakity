@@ -14,8 +14,8 @@ const SOURCES = [
 
 export default function Sources() {
   return (
-    <section className="px-6 py-16 md:py-24">
-      <div className="mx-auto max-w-6xl">
+    <section className="px-6 lg:px-10 2xl:px-14 py-16 md:py-24">
+      <div className="mx-auto max-w-[1600px]">
         <SectionHeading
           badge="Sources de données"
           pre="Des sources"

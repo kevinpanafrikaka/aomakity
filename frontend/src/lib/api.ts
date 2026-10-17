@@ -26,6 +26,12 @@ export async function fetchTenderCount(): Promise<number> {
   return data.pagination.total;
 }
 
+// Nombre de sources collectées = fiches de sources publiques (même liste que AOM World), pour que les chiffres des
+// pages d'accueil et d'inscription suivent la base au lieu d'un nombre écrit en dur (14/10/2026).
+export async function fetchSourceCount(): Promise<number> {
+  return (await fetchSources()).length;
+}
+
 export async function fetchSectorCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/tenders/sectors`);
   if (!response.ok) throw new Error(`API ${response.status}`);
@@ -152,10 +158,6 @@ export interface MyProfile {
   // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
   jobRole: string;
   usageMode: string;
-  marketSize: string;
-  experience: string;
-  cityRegion: string;
-  city: string;
   freeDescription: string;
   whatsappNumber: string;
   referralSource: string;
@@ -184,10 +186,6 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
       last_name: string | null;
       job_role: string | null;
       usage_mode: string | null;
-      market_size: string | null;
-      experience: string | null;
-      city_region: string | null;
-      city: string | null;
       free_description: string | null;
       whatsapp_number: string | null;
       referral_source: string | null;
@@ -217,10 +215,6 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     companyName: data.companyName?.trim() || null,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
-    marketSize: data.user.market_size ?? "",
-    experience: data.user.experience ?? "",
-    cityRegion: data.user.city_region ?? "",
-    city: data.user.city ?? "",
     freeDescription: data.user.free_description ?? "",
     whatsappNumber: data.user.whatsapp_number ?? "",
     referralSource: data.user.referral_source ?? "",
@@ -237,10 +231,6 @@ export interface ProfileForm {
   regions: string[];
   allRegions: boolean;
   marketTypes: string[];
-  marketSize: string;
-  experience: string;
-  cityRegion: string;
-  city: string;
   freeDescription: string;
   whatsappNumber: string;
   referralSource: string;
@@ -664,7 +654,7 @@ export type Period = "monthly" | "annual";
 export interface OrganisationForm {
   name: string;
   orgType: string;
-  sector: string;
+  sectors: string[]; // 3 au plus, le premier est le principal
   cityRegion: string;
   city: string;
   companySize: string;
@@ -678,7 +668,7 @@ export interface OrganisationForm {
 export const EMPTY_ORGANISATION: OrganisationForm = {
   name: "",
   orgType: "",
-  sector: "",
+  sectors: [],
   cityRegion: "",
   city: "",
   companySize: "",
@@ -697,6 +687,7 @@ interface OrganisationRow {
   name: string;
   org_type: string | null;
   sector: string | null;
+  sectors?: string[] | null;
   city_region: string | null;
   city: string | null;
   company_size: string | null;
@@ -721,7 +712,7 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; entrepri
     form: {
       name: o.name ?? "",
       orgType: o.org_type ?? "",
-      sector: o.sector ?? "",
+      sectors: o.sectors?.length ? o.sectors : o.sector ? [o.sector] : [],
       cityRegion: o.city_region ?? "",
       city: o.city ?? "",
       companySize: o.company_size ?? "",
@@ -743,7 +734,8 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...form,
-      sector: blankToNull(form.sector),
+      sectors: form.sectors,
+      sector: form.sectors[0] ?? null, // ancien champ, gardé pour la compatibilité
       cityRegion: blankToNull(form.cityRegion),
       city: blankToNull(form.city),
       companySize: blankToNull(form.companySize),

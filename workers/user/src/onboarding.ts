@@ -1,9 +1,6 @@
 import type { AuthedUser, Env, ProfileFormRequest } from "./types";
 import {
-  CITIES,
-  EXPERIENCES,
   JOB_ROLES,
-  MARKET_SIZES,
   MARKET_TYPES,
   REFERRAL_SOURCES,
   REGIONS,
@@ -11,6 +8,7 @@ import {
   USAGE_MODES,
 } from "./profile-options";
 import { getProfile } from "./profile";
+import { normalizeWhatsapp } from "./phone";
 
 // Mêmes limites que alerts.ts pour Pro : le formulaire est rempli juste après l'inscription (forfait Free, donc
 // sans limite), mais un utilisateur Pro qui le refait ne peut pas dépasser ce que son forfait active.
@@ -42,8 +40,6 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
 
   if (!JOB_ROLES.includes(body.jobRole)) return bad("Fonction invalide");
   if (!USAGE_MODES.includes(body.usageMode)) return bad("Usage invalide");
-  if (!MARKET_SIZES.includes(body.marketSize)) return bad("Taille de marché invalide");
-  if (!EXPERIENCES.includes(body.experience)) return bad("Expérience invalide");
   if (!REFERRAL_SOURCES.includes(body.referralSource)) return bad("Origine invalide");
 
   const sectors = subset(body.sectors, SECTORS);
@@ -55,10 +51,6 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
   const marketTypes = subset(body.marketTypes, MARKET_TYPES);
   if (!marketTypes || marketTypes.length === 0) return bad("Choisis au moins un type de marché");
 
-  if (typeof body.cityRegion !== "string" || !CITIES[body.cityRegion]?.includes(body.city)) {
-    return bad("Ville invalide pour cette région");
-  }
-
   let freeDescription: string | null = null;
   if (body.freeDescription !== undefined && body.freeDescription !== null && body.freeDescription !== "") {
     freeDescription = cleanText(body.freeDescription, 150);
@@ -67,9 +59,8 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
 
   let whatsapp: string | null = null;
   if (body.whatsappNumber !== undefined && body.whatsappNumber !== null && body.whatsappNumber !== "") {
-    const digits = String(body.whatsappNumber).replace(/[\s.-]/g, "");
-    if (!/^\+?[0-9]{8,15}$/.test(digits)) return bad("Numéro de téléphone invalide");
-    whatsapp = digits;
+    whatsapp = normalizeWhatsapp(body.whatsappNumber);
+    if (!whatsapp) return bad("Numéro WhatsApp invalide : en Guinée, un mobile compte 9 chiffres et commence par 6");
   }
 
   if (auth.plan === "pro" && (sectors.length > PRO_MAX_SECTORS || regions.length > PRO_MAX_REGIONS)) {
@@ -88,12 +79,12 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
   const uid = auth.userId;
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE users SET first_name = ?, last_name = ?, full_name = ?, job_role = ?, usage_mode = ?, market_size = ?,
-         experience = ?, city_region = ?, city = ?, free_description = ?, whatsapp_number = COALESCE(?, whatsapp_number),
+      `UPDATE users SET first_name = ?, last_name = ?, full_name = ?, job_role = ?, usage_mode = ?,
+         free_description = ?, whatsapp_number = COALESCE(?, whatsapp_number),
          referral_source = ?, profile_completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
     ).bind(
-      firstName, lastName, `${firstName} ${lastName}`, body.jobRole, body.usageMode, body.marketSize, body.experience,
-      body.cityRegion, body.city, freeDescription, whatsapp, body.referralSource, uid
+      firstName, lastName, `${firstName} ${lastName}`, body.jobRole, body.usageMode,
+      freeDescription, whatsapp, body.referralSource, uid
     ),
     env.DB.prepare(`DELETE FROM profile_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM profile_regions WHERE user_id = ?`).bind(uid),

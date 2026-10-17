@@ -7,6 +7,7 @@ import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 import { listAdminSubscriptions } from "./admin";
 import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode, type CreatePromoBody } from "./promo";
+import { checkRateLimit, clientIp, tooManyRequests } from "./rate-limit";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -39,6 +40,8 @@ export default {
     // checkPromoCode/redeemPromoCode remettent en majuscules avant de chercher en base.
     const promoMatch = /^\/promo\/([A-Za-z0-9]{4,16})$/.exec(url.pathname);
     if (request.method === "GET" && promoMatch) {
+      // 12 essais par minute et par adresse : assez pour une personne qui se trompe, trop peu pour deviner un code.
+      if (!(await checkRateLimit(env, `promo-check:${clientIp(request)}`, 12, 60))) return tooManyRequests();
       return checkPromoCode(env, promoMatch[1]!);
     }
     const redeemMatch = /^\/promo\/([A-Za-z0-9]{4,16})\/redeem$/.exec(url.pathname);

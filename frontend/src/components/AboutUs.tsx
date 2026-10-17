@@ -36,7 +36,7 @@ const POINTS = [
 // séparateur vertical, 3 points à icône à droite.
 export default function AboutUs() {
   return (
-    <section className="mx-auto max-w-6xl px-5 py-16 sm:px-6 md:py-24">
+    <section className="mx-auto max-w-[1600px] px-5 py-16 sm:px-6 lg:px-10 2xl:px-14 md:py-24">
       <div className="grid gap-10 md:grid-cols-12 md:gap-0">
         <div className="md:col-span-5 md:border-r md:border-line md:pr-10">
           <span className="inline-block rounded border border-line bg-surface px-3 py-1 text-xs font-bold uppercase tracking-wide text-lime-deep">

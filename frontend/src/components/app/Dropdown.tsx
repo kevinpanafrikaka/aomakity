@@ -4,6 +4,7 @@ import { Check, ChevronDown, X } from "lucide-react";
 export interface DropdownOption {
   value: string;
   label: string;
+  hint?: string; // phrase d'aide sous le libellé, visible dans la liste ouverte (variante « form »)
 }
 
 // Menu déroulant maison : la liste native d'un <select> ne se stylise pas. Sur ordinateur, une liste flottante sous le
@@ -25,7 +26,7 @@ export default function Dropdown({
   options: DropdownOption[];
   onChange: (value: string) => void;
   clearLabel?: string; // ajoute une première ligne qui efface le choix (valeur "")
-  variant?: "field" | "plain";
+  variant?: "field" | "plain" | "form"; // « form » : grand champ des formulaires de profil (libellés qui passent à la ligne, aides)
   align?: "left" | "right";
 }) {
   const [open, setOpen] = useState(false);
@@ -93,12 +94,17 @@ export default function Dropdown({
     }
   }
 
+  const isForm = variant === "form";
   const trigger =
     variant === "plain"
       ? "h-9 min-w-[7.5rem] gap-1 rounded-lg px-2 text-[13px] font-bold text-ink hover:bg-surface"
-      : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
-          hasValue ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
-        }`;
+      : isForm
+        ? `min-h-12 w-full gap-3 rounded-md border px-4 py-2.5 text-left text-[15px] font-semibold ${
+            hasValue ? "border-lime bg-lime/10 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
+          }`
+        : `h-9 w-full gap-2 rounded-lg border px-2.5 text-[13px] font-semibold ${
+            hasValue ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"
+          }`;
 
   return (
     <div ref={root} className={`relative min-w-0 ${variant === "plain" ? "" : "w-full"}`} onKeyDown={onKeyDown}>
@@ -114,7 +120,7 @@ export default function Dropdown({
         onClick={() => (open ? setOpen(false) : show())}
         className={`inline-flex cursor-pointer items-center justify-between focus-visible:outline-2 focus-visible:outline-lime ${trigger}`}
       >
-        <span className="truncate">{hasValue ? selected?.label : placeholder}</span>
+        <span className={isForm ? "min-w-0 flex-1" : "truncate"}>{hasValue ? selected?.label : placeholder}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""} ${hasValue && variant === "field" ? "text-white/80" : "text-ink-soft"}`} aria-hidden="true" />
       </button>
 
@@ -122,7 +128,7 @@ export default function Dropdown({
         <>
           <div className="fixed inset-0 z-40 bg-black/30 sm:hidden" aria-hidden="true" onClick={() => setOpen(false)} />
           <div
-            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 sm:max-h-64 sm:w-full sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
+            className={`fixed inset-x-0 bottom-0 z-50 max-h-[60vh] overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:absolute sm:inset-auto sm:top-full sm:mt-1.5 ${isForm ? "sm:max-h-[26rem]" : "sm:max-h-64"} sm:w-full sm:rounded-xl sm:border sm:border-line sm:shadow-[0_12px_32px_rgba(22,33,26,0.16)] ${
               align === "right" ? "sm:right-0" : "sm:left-0"
             }`}
           >
@@ -132,7 +138,7 @@ export default function Dropdown({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className="max-h-[calc(60vh-56px)] overflow-y-auto p-1 sm:max-h-64">
+            <ul ref={list} id={`${id}-list`} role="listbox" aria-label={label} className={`max-h-[calc(60vh-56px)] overflow-y-auto p-1 ${isForm ? "sm:max-h-[26rem]" : "sm:max-h-64"}`}>
               {items.map((option, index) => {
                 const isSelected = option.value === value;
                 return (
@@ -144,11 +150,16 @@ export default function Dropdown({
                     aria-selected={isSelected}
                     onMouseEnter={() => setActive(index)}
                     onClick={() => choose(option.value)}
-                    className={`flex min-h-10 cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1 text-sm leading-tight sm:min-h-8 sm:text-[13px] ${
-                      index === active ? "bg-surface" : ""
-                    } ${isSelected ? "font-bold text-ink" : option.value === "" ? "font-semibold text-ink-soft" : "font-medium text-ink"}`}
+                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-md leading-tight ${
+                      isForm ? "min-h-12 px-3 py-2 text-[15px]" : "min-h-10 px-2.5 py-1 text-sm sm:min-h-8 sm:text-[13px]"
+                    } ${index === active ? "bg-surface" : ""} ${
+                      isSelected ? "font-bold text-ink" : option.value === "" ? "font-semibold text-ink-soft" : "font-medium text-ink"
+                    }`}
                   >
-                    <span>{option.label}</span>
+                    <span className="min-w-0">
+                      {option.label}
+                      {option.hint && <span className="mt-0.5 block text-xs font-normal text-ink-soft">{option.hint}</span>}
+                    </span>
                     {isSelected && <Check className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />}
                   </li>
                 );

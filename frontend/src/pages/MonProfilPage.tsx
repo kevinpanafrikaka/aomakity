@@ -3,9 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
-import { Choice, Chips, Fieldset, INPUT_CLASS, toggle } from "./ProfilPage";
+import PhoneField from "../components/PhoneField";
+import ProfilePrefsFields from "../components/ProfilePrefsFields";
+import Dropdown from "../components/app/Dropdown";
+import { phoneProblem } from "../lib/phone";
+import { Fieldset, INPUT_CLASS } from "./ProfilPage";
 import { fetchMyProfile, rememberNext, submitProfile, type MyProfile, type ProfileForm } from "../lib/api";
-import { CITIES, EXPERIENCES, JOB_ROLES, MARKET_SIZES, MARKET_TYPES, REFERRAL_SOURCES, REGIONS, SECTORS, USAGE_MODES } from "../lib/profileOptions";
+import { JOB_ROLES, REFERRAL_SOURCES, REGIONS, USAGE_MODES } from "../lib/profileOptions";
 
 // « Mon profil » éditable (05/10/2026, demande de Kevin) : la page /profil (ProfilPage.tsx) reste l'écran
 // d'inscription en 3 étapes avec son volet plein écran, pas adapté à la 2e colonne de l'accueil. Une fois le
@@ -20,10 +24,6 @@ const EMPTY: ProfileForm = {
   regions: [],
   allRegions: false,
   marketTypes: [],
-  marketSize: "",
-  experience: "",
-  cityRegion: "",
-  city: "",
   freeDescription: "",
   whatsappNumber: "",
   referralSource: "",
@@ -71,10 +71,6 @@ export default function MonProfilPage() {
           regions: profile.regions,
           allRegions: profile.regions.length >= REGIONS.length,
           marketTypes: profile.marketTypes,
-          marketSize: profile.marketSize,
-          experience: profile.experience,
-          cityRegion: profile.cityRegion,
-          city: profile.city,
           freeDescription: profile.freeDescription,
           whatsappNumber: profile.whatsappNumber,
           referralSource: profile.referralSource,
@@ -92,8 +88,6 @@ export default function MonProfilPage() {
     };
   }, [navigate]);
 
-  const cities = form.cityRegion ? (CITIES[form.cityRegion] ?? []) : [];
-
   function problem(): string | null {
     if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires.";
     if (!form.jobRole) return "Choisis ta fonction.";
@@ -101,9 +95,8 @@ export default function MonProfilPage() {
     if (form.sectors.length === 0) return "Choisis au moins un secteur.";
     if (!form.allRegions && form.regions.length === 0) return "Choisis au moins une région ou « Toute la Guinée ».";
     if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
-    if (!form.marketSize) return "Choisis la taille de marché qui te convient.";
-    if (!form.experience) return "Indique ton expérience des marchés publics.";
-    if (!form.cityRegion || !form.city) return "Choisis ta région, puis ta ville.";
+    const phone = phoneProblem(form.whatsappNumber);
+    if (phone) return `Numéro WhatsApp : ${phone}`;
     return null;
   }
 
@@ -178,83 +171,22 @@ export default function MonProfilPage() {
             </div>
 
             <Fieldset legend="Quelle est ta fonction ?">
-              <Choice options={JOB_ROLES} value={form.jobRole} onChange={(v) => update("jobRole", v)} />
+              <Dropdown variant="form" label="Ta fonction" placeholder="Choisir ma fonction" value={form.jobRole} options={JOB_ROLES} onChange={(v) => update("jobRole", v)} />
             </Fieldset>
 
             <Fieldset legend="Tu utilises AOMakity pour…">
-              <Choice options={USAGE_MODES} value={form.usageMode} onChange={(v) => update("usageMode", v)} />
+              <Dropdown variant="form" label="Ton usage d'AOMakity" placeholder="Choisir ce que je cherche" value={form.usageMode} options={USAGE_MODES} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
 
-            <Fieldset legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
-              <Chips options={SECTORS} selected={form.sectors} onToggle={(v) => update("sectors", toggle(form.sectors, v))} />
-            </Fieldset>
-
-            <Fieldset legend="Dans quelles régions peux-tu travailler ?" hint="Les appels d'offres nationaux sont toujours inclus.">
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  aria-pressed={form.allRegions}
-                  onClick={() => update("allRegions", !form.allRegions)}
-                  className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    form.allRegions ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-                  }`}
-                >
-                  Toute la Guinée
-                </button>
-                <Chips options={REGIONS} selected={form.allRegions ? REGIONS : form.regions} disabled={form.allRegions} onToggle={(v) => update("regions", toggle(form.regions, v))} />
-              </div>
-            </Fieldset>
-
-            <Fieldset legend="Quels types de marché vises-tu ?">
-              <div className="grid gap-2">
-                {MARKET_TYPES.map((type) => {
-                  const on = form.marketTypes.includes(type.value);
-                  return (
-                    <button
-                      key={type.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => update("marketTypes", toggle(form.marketTypes, type.value))}
-                      className={`min-h-11 cursor-pointer rounded-md border px-4 py-2.5 text-left transition-colors ${
-                        on ? "border-lime bg-lime/15" : "border-line bg-white hover:border-lime/60"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold text-ink">{type.label}</span>
-                      <span className="block text-xs text-ink-soft">{type.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Fieldset>
-
-            <Fieldset legend="Quelle taille de marché te convient ?">
-              <Choice options={MARKET_SIZES} value={form.marketSize} onChange={(v) => update("marketSize", v)} />
-            </Fieldset>
-
-            <Fieldset legend="Ton expérience des marchés publics ?">
-              <Choice options={EXPERIENCES} value={form.experience} onChange={(v) => update("experience", v)} />
-            </Fieldset>
-
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cityRegion" className="text-sm font-semibold text-ink">Ta région</label>
-                <select id="cityRegion" value={form.cityRegion} onChange={(e) => setForm((f) => ({ ...f, cityRegion: e.target.value, city: "" }))} className={`${INPUT_CLASS} mt-1.5`}>
-                  <option value="">Choisir</option>
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="city" className="text-sm font-semibold text-ink">{form.cityRegion === "Conakry" ? "Ta commune" : "Ta ville"}</label>
-                <select id="city" value={form.city} disabled={!form.cityRegion} onChange={(e) => update("city", e.target.value)} className={`${INPUT_CLASS} mt-1.5 disabled:opacity-50`}>
-                  <option value="">Choisir</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
+            <ProfilePrefsFields
+              sectors={form.sectors}
+              regions={form.regions}
+              allRegions={form.allRegions}
+              marketTypes={form.marketTypes}
+              onSectors={(v) => update("sectors", v)}
+              onRegions={(all, v) => setForm((f) => ({ ...f, allRegions: all, regions: v }))}
+              onMarketTypes={(v) => update("marketTypes", v)}
+            />
 
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
@@ -271,15 +203,10 @@ export default function MonProfilPage() {
               <p className="mt-1 text-right text-xs text-ink-soft">{form.freeDescription.length}/{FREE_DESCRIPTION_MAX}</p>
             </div>
 
-            <div>
-              <label htmlFor="whatsapp" className="text-sm font-semibold text-ink">
-                Ton numéro WhatsApp <span className="font-normal text-ink-soft">(facultatif)</span>
-              </label>
-              <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappNumber} onChange={(e) => update("whatsappNumber", e.target.value)} placeholder="+224 6XX XX XX XX" className={`${INPUT_CLASS} mt-1.5`} />
-            </div>
+            <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
 
             <Fieldset legend="Comment as-tu connu AOMakity ?">
-              <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
+              <Dropdown variant="form" label="Comment as-tu connu AOMakity ?" placeholder="Choisir" value={form.referralSource} options={REFERRAL_SOURCES} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
 
             {error && (

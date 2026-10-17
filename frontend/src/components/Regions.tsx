@@ -26,8 +26,8 @@ const REGIONS = [
 // même logique que AboutUs (grille 12 colonnes, contenu vs média).
 export default function Regions() {
   return (
-    <section id="regions" className="px-6 py-16 md:py-24">
-      <div className="mx-auto max-w-6xl">
+    <section id="regions" className="px-6 lg:px-10 2xl:px-14 py-16 md:py-24">
+      <div className="mx-auto max-w-[1600px]">
         <div className="grid items-center gap-12 md:grid-cols-12">
           <div className="md:col-span-5">
             <SectionHeading

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Building2, Check, X } from "lucide-react";
 import { lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
+import MultiDropdown from "./MultiDropdown";
 import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
 
 // Formulaire entreprise commun (13/10/2026) : « Mon entreprise », tunnel d'abonnement et étape d'inscription.
@@ -12,7 +13,7 @@ export const INPUT_CLASS =
 
 function Field({ id, label, optional, hint, children }: { id: string; label: string; optional?: boolean; hint?: string; children: React.ReactNode }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label htmlFor={id} className="text-sm font-semibold text-ink">
         {label}
         {optional && <span className="font-normal text-ink-soft"> (facultatif)</span>}
@@ -146,15 +147,18 @@ export default function OrganisationFields({
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteur principal" optional={optional}>
-        <select id="orgSector" value={org.sector} onChange={(e) => set("sector", e.target.value)} className={INPUT_CLASS}>
-          <option value="">Choisir</option>
-          {SECTORS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier de la liste est le principal ; si tu le décoches, le suivant le devient.">
+        <MultiDropdown
+          id="orgSector"
+          label="Secteurs d'activité de l'organisation"
+          placeholder="Choisir mes secteurs"
+          noun="secteurs"
+          firstBadge="principal"
+          compact
+          values={org.sectors}
+          options={SECTORS.map((s) => ({ value: s, label: s }))}
+          onChange={(values) => set("sectors", values)}
+        />
       </Field>
       <Field id="orgSize" label="Nombre d'employés" optional={optional}>
         <select id="orgSize" value={org.companySize} onChange={(e) => set("companySize", e.target.value)} className={INPUT_CLASS}>

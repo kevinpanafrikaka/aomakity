@@ -4,11 +4,10 @@ import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
 import AnimatedStat from "./AnimatedStat";
-import { fetchTenderCount, fetchSectorCount } from "../lib/api";
+import { fetchTenderCount, fetchSectorCount, fetchSourceCount } from "../lib/api";
 
-// "4 sources" et "1h" sont des faits de configuration (nombre de sources actives dans
-// collector, fréquence du cron) — pas des données interrogeables en base, restent en dur.
-const SOURCES_STAT = { value: "4", label: "sources officielles centralisées" };
+// "1h" est un fait de configuration (fréquence du cron du collecteur), pas une donnée en base : reste en dur.
+// Le nombre de sources vient de l'API (avant : « 4 » écrit en dur, alors qu'il y en a plus de 20).
 const FREQUENCY_STAT = { value: "1h", label: "fréquence de mise à jour" };
 
 export default function Hero() {
@@ -18,6 +17,7 @@ export default function Hero() {
   // qui repart de zéro une fois la vraie valeur arrivée.
   const [tenderCount, setTenderCount] = useState<number | null>(null);
   const [sectorCount, setSectorCount] = useState<number | null>(null);
+  const [sourceCount, setSourceCount] = useState<number | null>(null);
 
   useEffect(() => {
     fetchTenderCount()
@@ -25,6 +25,9 @@ export default function Hero() {
       .catch(() => {});
     fetchSectorCount()
       .then(setSectorCount)
+      .catch(() => {});
+    fetchSourceCount()
+      .then(setSourceCount)
       .catch(() => {});
   }, []);
 
@@ -45,9 +48,9 @@ export default function Hero() {
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/20 md:hidden" />
 
-      <div className="relative mx-auto flex max-w-6xl flex-col px-5 pb-8 pt-14 sm:px-6 md:pb-10 md:pt-24">
-        <div className="max-w-2xl">
-          <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,4.5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
+      <div className="relative mx-auto flex max-w-[1600px] flex-col px-5 pb-8 pt-14 sm:px-6 lg:px-10 2xl:px-14 md:pb-10 md:pt-24">
+        <div className="max-w-2xl lg:max-w-3xl">
+          <h1 id="landing-title" className="font-head text-[clamp(2.5rem,5.5vw,5rem)] font-bold leading-[1.08] tracking-[-0.035em] text-white [text-wrap:balance]">
             Ton prochain <span className="italic text-lime-2">appel d'offres</span> commence ici.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 md:text-xl">
@@ -78,9 +81,9 @@ export default function Hero() {
 
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              <AnimatedStat value={SOURCES_STAT.value} />
+              {sourceCount !== null ? <AnimatedStat value={`${sourceCount}`} /> : "—"}
             </div>
-            <div className="mt-1 text-sm text-white/70">{SOURCES_STAT.label}</div>
+            <div className="mt-1 text-sm text-white/70">sources centralisées</div>
           </div>
 
           <div>

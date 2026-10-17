@@ -4,21 +4,27 @@
 export interface Option {
   value: string;
   label: string;
+  hint?: string; // phrase d'aide sous le libellé
 }
 
+// Listes élargies le 14/10/2026 (décision de Kevin) : les anciennes valeurs restent valides côté serveur.
 export const JOB_ROLES: Option[] = [
-  { value: "dirigeant", label: "Dirigeant ou gérant" },
-  { value: "commercial", label: "Responsable commercial" },
-  { value: "marches_publics", label: "Responsable des marchés publics" },
-  { value: "consultant", label: "Consultant indépendant" },
+  { value: "dirigeant", label: "Dirigeant, gérant ou associé" },
+  { value: "commercial", label: "Commercial ou développement des affaires" },
+  { value: "marches_publics", label: "Responsable des marchés publics ou de la passation" },
+  { value: "consultant", label: "Consultant ou expert indépendant" },
+  { value: "administratif", label: "Comptable, juriste ou administratif" },
+  { value: "ong_institution", label: "Représentant d'une ONG ou d'une institution" },
+  { value: "etudiant", label: "Étudiant ou en recherche d'opportunités" },
   { value: "autre", label: "Autre" },
 ];
 
 export const USAGE_MODES: Option[] = [
-  { value: "entreprise", label: "Répondre aux appels d'offres au nom d'une entreprise" },
-  { value: "independant", label: "Répondre aux appels d'offres en indépendant" },
-  { value: "ong_cabinet", label: "Répondre aux appels d'offres pour une ONG ou un cabinet" },
-  { value: "veille", label: "Surveiller le marché seulement" },
+  { value: "entreprise", label: "Répondre à des appels d'offres pour mon entreprise", hint: "Je cherche des marchés à gagner." },
+  { value: "independant", label: "Répondre en indépendant ou comme consultant", hint: "Missions, expertises, prestations à mon nom." },
+  { value: "ong_cabinet", label: "Répondre pour une ONG ou un cabinet", hint: "Consortiums, manifestations d'intérêt, partenariats." },
+  { value: "achat", label: "Trouver des fournisseurs ou des prestataires", hint: "Je lance ou je prépare des marchés et je veux repérer des entreprises." },
+  { value: "veille", label: "Surveiller le marché", hint: "Veille, concurrence, résultats." },
 ];
 
 export const SECTORS = [
@@ -44,19 +50,6 @@ export const MARKET_TYPES: { value: string; label: string; hint: string }[] = [
   { value: "Travaux", label: "Travaux", hint: "construction, réhabilitation, forage" },
   { value: "Services", label: "Services", hint: "prestations courantes : gardiennage, nettoyage, transport" },
   { value: "Consultance", label: "Consultance", hint: "études, audits, formation, assistance technique" },
-];
-
-export const MARKET_SIZES: Option[] = [
-  { value: "petits", label: "Petits marchés" },
-  { value: "moyens", label: "Marchés moyens" },
-  { value: "grands", label: "Grands marchés" },
-  { value: "tous", label: "Tous" },
-];
-
-export const EXPERIENCES: Option[] = [
-  { value: "aucune", label: "Aucune" },
-  { value: "quelques", label: "Quelques marchés" },
-  { value: "regulier", label: "Régulièrement" },
 ];
 
 export const REFERRAL_SOURCES: Option[] = [

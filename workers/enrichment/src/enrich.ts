@@ -95,7 +95,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
 
   // Résumé détaillé à deux niveaux (voir details.ts) : appel à part, rattrapage possible par le même message.
   if (message.detailsOnly) {
-    await writeDetails(env, message.tenderId);
+    await writeDetails(env, message.tenderId, { refresh: message.detailsRefresh === true });
     return;
   }
 

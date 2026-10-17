@@ -86,10 +86,6 @@ export interface ProfileFormRequest {
   regions: string[];
   allRegions?: boolean; // « Toute la Guinée » : équivaut aux 8 régions
   marketTypes: string[];
-  marketSize: string;
-  experience: string;
-  cityRegion: string;
-  city: string;
   freeDescription?: string | null;
   whatsappNumber?: string | null;
   referralSource: string;
@@ -98,7 +94,8 @@ export interface ProfileFormRequest {
 export interface UpdateOrganisationRequest {
   name?: string;
   orgType?: string;
-  sector?: string;
+  sector?: string; // ancien champ : équivaut à sectors: [sector]
+  sectors?: string[]; // 3 au plus, le premier est le principal
   cityRegion?: string;
   city?: string;
   companySize?: string;

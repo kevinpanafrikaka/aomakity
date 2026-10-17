@@ -23,7 +23,7 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-white/10 bg-darker">
-      <div className="mx-auto max-w-6xl px-6 py-16">
+      <div className="mx-auto max-w-[1600px] px-6 lg:px-10 2xl:px-14 py-16">
         <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
           <div>
             <span className="font-head text-2xl font-bold text-white">

@@ -40,7 +40,7 @@ export default function Nav() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-18 max-w-6xl items-center justify-between gap-4 px-5 sm:px-6 lg:h-20">
+      <div className="mx-auto flex h-18 max-w-[1600px] items-center justify-between gap-4 px-5 sm:px-6 lg:px-10 2xl:px-14 lg:h-20">
         <a href="/" aria-label="AOMakity, accueil" className="shrink-0 font-head text-2xl font-bold tracking-tight text-ink">
           AOMakity<span className="text-lime">.</span>
         </a>

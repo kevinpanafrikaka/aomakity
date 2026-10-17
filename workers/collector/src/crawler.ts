@@ -91,7 +91,12 @@ export async function fetchJsonWithBrowser<T>(env: Env, url: string): Promise<T>
     await page.setUserAgent(USER_AGENT);
     await page.goto(url, { waitUntil: "networkidle0", timeout: 45000 });
 
-    const content = await page.evaluate(() => document.body.innerText || document.body.textContent || "");
+    // Cette fonction s'exécute DANS le navigateur (où `document` existe), pas dans le worker : le typage du worker n'a pas
+    // la bibliothèque DOM, d'où le passage par `globalThis` (même objet que `window` côté navigateur).
+    const content = await page.evaluate(() => {
+      const { body } = (globalThis as unknown as { document: { body: { innerText?: string; textContent?: string | null } } }).document;
+      return body.innerText || body.textContent || "";
+    });
     return JSON.parse(content) as T;
   } finally {
     await browser.close();

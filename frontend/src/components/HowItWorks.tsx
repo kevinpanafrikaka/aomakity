@@ -28,8 +28,8 @@ const STEPS = [
 
 export default function HowItWorks() {
   return (
-    <section id="comment-ca-marche" className="bg-darker px-5 py-16 sm:px-6 md:py-24">
-      <div className="mx-auto max-w-6xl">
+    <section id="comment-ca-marche" className="bg-darker px-5 py-16 sm:px-6 lg:px-10 2xl:px-14 md:py-24">
+      <div className="mx-auto max-w-[1600px]">
         <SectionHeading badge="Le processus" pre="Comment ça" highlight="marche" dark tone="lime" align="left" />
 
         <div className="mt-14 grid gap-8 md:grid-cols-3">

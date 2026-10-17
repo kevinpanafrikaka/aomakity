@@ -29,6 +29,7 @@ import {
   fetchOrganisation,
   saveOrganisation,
   fetchTenders,
+  fetchSourceCount,
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
@@ -40,18 +41,17 @@ import {
   type ProfileForm,
 } from "../lib/api";
 import {
-  CITIES,
-  EXPERIENCES,
   JOB_ROLES,
-  MARKET_SIZES,
-  MARKET_TYPES,
   REFERRAL_SOURCES,
   REGIONS,
-  SECTORS,
   USAGE_MODES,
   type Option,
 } from "../lib/profileOptions";
 import { organisationProblem } from "../lib/organisation";
+import { phoneProblem } from "../lib/phone";
+import PhoneField from "../components/PhoneField";
+import ProfilePrefsFields from "../components/ProfilePrefsFields";
+import Dropdown from "../components/app/Dropdown";
 
 // Formulaire de profil en trois écrans, puis « Ton entreprise » (13/10/2026, facultative : bouton Passer), puis
 // annonce de fin selon le forfait (docs/formulaire-profil.md et docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
@@ -86,8 +86,8 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
   },
   3: {
     icon: SlidersHorizontal,
-    title: "Des recommandations plus justes",
-    text: "Plus on te connaît, plus les appels d'offres proposés te correspondent.",
+    title: "Presque terminé",
+    text: "Quelques précisions pour que AOMakity te connaisse un peu mieux.",
   },
   4: {
     icon: Building2,
@@ -110,20 +110,12 @@ const EMPTY: ProfileForm = {
   regions: [],
   allRegions: false,
   marketTypes: [],
-  marketSize: "",
-  experience: "",
-  cityRegion: "",
-  city: "",
   freeDescription: "",
   whatsappNumber: "",
   referralSource: "",
 };
 
 const FREE_DESCRIPTION_MAX = 150;
-
-export function toggle(list: string[], value: string): string[] {
-  return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
-}
 
 export function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
@@ -139,39 +131,6 @@ const OPTION_BASE =
   "cursor-pointer rounded-lg border text-left transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30";
 const OPTION_ON = "border-lime bg-lime/10 text-ink shadow-[0_0_0_1px_var(--color-lime)]";
 const OPTION_OFF = "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink";
-
-export function Chips({
-  options,
-  selected,
-  onToggle,
-  disabled = false,
-}: {
-  options: string[];
-  selected: string[];
-  onToggle: (value: string) => void;
-  disabled?: boolean;
-}) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      {options.map((option) => {
-        const on = selected.includes(option);
-        return (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={on}
-            disabled={disabled}
-            onClick={() => onToggle(option)}
-            className={`${OPTION_BASE} inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-sm font-semibold ${on ? OPTION_ON : OPTION_OFF}`}
-          >
-            {on && <Check className="h-4 w-4 text-lime" strokeWidth={3} aria-hidden="true" />}
-            {option}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 export function Choice({ options, value, onChange }: { options: Option[]; value: string; onChange: (value: string) => void }) {
   return (
@@ -193,7 +152,14 @@ export function Choice({ options, value, onChange }: { options: Option[]; value:
             >
               {on && <span className="h-2 w-2 rounded-full bg-white" />}
             </span>
-            {option.label}
+            {option.hint ? (
+              <span className="block">
+                {option.label}
+                <span className="mt-0.5 block text-xs font-normal text-ink-soft">{option.hint}</span>
+              </span>
+            ) : (
+              option.label
+            )}
           </button>
         );
       })}
@@ -232,6 +198,7 @@ export default function ProfilPage() {
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
+  const [totalSources, setTotalSources] = useState<number | null>(null);
   const [preview, setPreview] = useState<TenderCard[]>([]);
   // Destination mémorisée avant /inscription puis /profil (ex. /abonnement?plan=entreprise&promo=XXXX) — bug
   // trouvé le 12/10/2026 (lien promotionnel donné à un consultant, perdu en route) : takeNext() était déjà appelé
@@ -262,6 +229,7 @@ export default function ProfilPage() {
 
   useEffect(() => {
     fetchTenderCount().then(setTotalTenders).catch(() => undefined);
+    fetchSourceCount().then(setTotalSources).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -293,8 +261,6 @@ export default function ProfilPage() {
     };
   }, [navigate]);
 
-  const cities = form.cityRegion ? (CITIES[form.cityRegion] ?? []) : [];
-
   function validate(current: number): string | null {
     if (current === 1) {
       if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires pour continuer.";
@@ -307,9 +273,8 @@ export default function ProfilPage() {
       if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
     }
     if (current === 3) {
-      if (!form.marketSize) return "Choisis la taille de marché qui te convient.";
-      if (!form.experience) return "Indique ton expérience des marchés publics.";
-      if (!form.cityRegion || !form.city) return "Choisis ta région, puis ta ville.";
+      const phone = phoneProblem(form.whatsappNumber);
+      if (phone) return `Numéro WhatsApp : ${phone}`;
       if (!form.referralSource) return "Dis-nous comment tu as connu AOMakity.";
     }
     return null;
@@ -429,7 +394,7 @@ export default function ProfilPage() {
             <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
               {[
                 [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
-                ["4", "sources collectées"],
+                [totalSources !== null ? String(totalSources) : "—", "sources collectées"],
                 ["8", "régions couvertes"],
               ].map(([value, label]) => (
                 <div key={label}>
@@ -509,10 +474,10 @@ export default function ProfilPage() {
               </div>
             </div>
             <Fieldset legend="Quelle est ta fonction ?">
-              <Choice options={JOB_ROLES} value={form.jobRole} onChange={(v) => update("jobRole", v)} />
+              <Dropdown variant="form" label="Ta fonction" placeholder="Choisir ma fonction" value={form.jobRole} options={JOB_ROLES} onChange={(v) => update("jobRole", v)} />
             </Fieldset>
             <Fieldset legend="Tu utilises AOMakity pour…">
-              <Choice options={USAGE_MODES} value={form.usageMode} onChange={(v) => update("usageMode", v)} />
+              <Dropdown variant="form" label="Ton usage d'AOMakity" placeholder="Choisir ce que je cherche" value={form.usageMode} options={USAGE_MODES} onChange={(v) => update("usageMode", v)} />
             </Fieldset>
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
@@ -533,45 +498,15 @@ export default function ProfilPage() {
                 Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
               </p>
             </div>
-            <Fieldset legend="Quels secteurs t'intéressent ?" hint="Tu peux en choisir plusieurs.">
-              <Chips options={SECTORS} selected={form.sectors} onToggle={(v) => update("sectors", toggle(form.sectors, v))} />
-            </Fieldset>
-            <Fieldset legend="Dans quelles régions peux-tu travailler ?" hint="Les appels d'offres nationaux sont toujours inclus.">
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  aria-pressed={form.allRegions}
-                  onClick={() => update("allRegions", !form.allRegions)}
-                  className={`min-h-11 cursor-pointer rounded-md border px-3.5 py-2 text-sm font-semibold transition-colors ${
-                    form.allRegions ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
-                  }`}
-                >
-                  Toute la Guinée
-                </button>
-                <Chips options={REGIONS} selected={form.allRegions ? REGIONS : form.regions} disabled={form.allRegions} onToggle={(v) => update("regions", toggle(form.regions, v))} />
-              </div>
-            </Fieldset>
-            <Fieldset legend="Quels types de marché vises-tu ?">
-              <div className="grid gap-2">
-                {MARKET_TYPES.map((type) => {
-                  const on = form.marketTypes.includes(type.value);
-                  return (
-                    <button
-                      key={type.value}
-                      type="button"
-                      aria-pressed={on}
-                      onClick={() => update("marketTypes", toggle(form.marketTypes, type.value))}
-                      className={`min-h-11 cursor-pointer rounded-md border px-4 py-2.5 text-left transition-colors ${
-                        on ? "border-lime bg-lime/15" : "border-line bg-white hover:border-lime/60"
-                      }`}
-                    >
-                      <span className="block text-sm font-semibold text-ink">{type.label}</span>
-                      <span className="block text-xs text-ink-soft">{type.hint}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </Fieldset>
+            <ProfilePrefsFields
+              sectors={form.sectors}
+              regions={form.regions}
+              allRegions={form.allRegions}
+              marketTypes={form.marketTypes}
+              onSectors={(v) => update("sectors", v)}
+              onRegions={(all, v) => setForm((f) => ({ ...f, allRegions: all, regions: v }))}
+              onMarketTypes={(v) => update("marketTypes", v)}
+            />
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
               <button type="submit" className={SUBMIT_CLASS}>
@@ -586,39 +521,8 @@ export default function ProfilPage() {
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
               <StepBadge n={3} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour affiner</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : elle rend tes recommandations plus précises.</p>
-            </div>
-            <Fieldset legend="Quelle taille de marché te convient ?">
-              <Choice options={MARKET_SIZES} value={form.marketSize} onChange={(v) => update("marketSize", v)} />
-            </Fieldset>
-            <Fieldset legend="Ton expérience des marchés publics ?">
-              <Choice options={EXPERIENCES} value={form.experience} onChange={(v) => update("experience", v)} />
-            </Fieldset>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="cityRegion" className="text-sm font-semibold text-ink">Ta région</label>
-                <select
-                  id="cityRegion"
-                  value={form.cityRegion}
-                  onChange={(e) => setForm((f) => ({ ...f, cityRegion: e.target.value, city: "" }))}
-                  className={`${INPUT_CLASS} mt-1.5`}
-                >
-                  <option value="">Choisir</option>
-                  {REGIONS.map((r) => (
-                    <option key={r} value={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="city" className="text-sm font-semibold text-ink">{form.cityRegion === "Conakry" ? "Ta commune" : "Ta ville"}</label>
-                <select id="city" value={form.city} disabled={!form.cityRegion} onChange={(e) => update("city", e.target.value)} className={`${INPUT_CLASS} mt-1.5 disabled:opacity-50`}>
-                  <option value="">Choisir</option>
-                  {cities.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
+              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour finir</h1>
+              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : une phrase sur ton activité, ton WhatsApp si tu veux, et comment tu nous as connus.</p>
             </div>
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
@@ -634,14 +538,9 @@ export default function ProfilPage() {
               />
               <p className="mt-1 text-right text-xs text-ink-soft">{form.freeDescription.length}/{FREE_DESCRIPTION_MAX}</p>
             </div>
-            <div>
-              <label htmlFor="whatsapp" className="text-sm font-semibold text-ink">
-                Ton numéro WhatsApp <span className="font-normal text-ink-soft">(facultatif)</span>
-              </label>
-              <input id="whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={form.whatsappNumber} onChange={(e) => update("whatsappNumber", e.target.value)} placeholder="+224 6XX XX XX XX" className={`${INPUT_CLASS} mt-1.5`} />
-            </div>
+            <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
             <Fieldset legend="Comment as-tu connu AOMakity ?">
-              <Choice options={REFERRAL_SOURCES} value={form.referralSource} onChange={(v) => update("referralSource", v)} />
+              <Dropdown variant="form" label="Comment as-tu connu AOMakity ?" placeholder="Choisir" value={form.referralSource} options={REFERRAL_SOURCES} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
