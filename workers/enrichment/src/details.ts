@@ -97,16 +97,24 @@ export async function writeDetails(env: Env, tenderId: string, opts: { refresh?:
   }
   if (!result.ok) throw new Error(`détails : réponse inexploitable pour ${tenderId}`);
   let keptContexte: string | null = null;
+  const merged: DetailedSummary["details"] = { ...result.ok.details };
   if (opts.refresh && row.summary_details) {
     try {
-      const old = JSON.parse(row.summary_details) as { contexte?: unknown };
+      const old = JSON.parse(row.summary_details) as { contexte?: unknown; details?: DetailedSummary["details"] };
       if (typeof old.contexte === "string" && old.contexte) keptContexte = old.contexte;
+      // Une refonte ne fait jamais perdre d'information (17/10/2026) : une rubrique que le nouvel essai n'a pas pu remplir (ou a retirée au contrôle)
+      // garde son ancienne valeur, qui avait passé les mêmes contrôles anti-invention contre le même texte source.
+      for (const [key, value] of Object.entries(old.details ?? {})) {
+        const empty = merged[key] == null || (Array.isArray(merged[key]) && (merged[key] as string[]).length === 0) || merged[key] === "";
+        const hasOld = Array.isArray(value) ? value.length > 0 : typeof value === "string" && value.length > 0;
+        if (empty && hasOld) merged[key] = value;
+      }
     } catch {
       // ancien JSON illisible : rien à conserver
     }
   }
   await env.DB.prepare(`UPDATE tenders SET summary_details = ? WHERE id = ?`)
-    .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok, ...(keptContexte ? { contexte: keptContexte } : {}) }), tenderId)
+    .bind(JSON.stringify({ v: SUMMARY_PROMPT_VERSION, ...result.ok, details: merged, ...(keptContexte ? { contexte: keptContexte } : {}) }), tenderId)
     .run();
   if (opts.refresh) return;
   // Texte accrocheur : un échec ne doit pas défaire les rubriques (le message contexteOnly le refera).
