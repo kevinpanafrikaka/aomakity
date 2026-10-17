@@ -22,6 +22,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Garde-fou (17/10/2026) : GitHub n'autorise pas la protection de `master` sur un dépôt privé en offre gratuite, donc un push direct
+  # peut toujours arriver. Ici, rien n'est déployé tant que le site se construit et que les 14 workers passent le contrôle de types
+  # (mêmes contrôles que check.yml). Un code cassé ne part donc jamais en production, quel que soit l'auteur du push.
+  verify:
+    name: Contrôle avant déploiement (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [frontend, ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Contrôle de types et build du site
+        if: matrix.target == 'frontend'
+        working-directory: frontend
+        run: pnpm run build
+      - name: Contrôle de types du worker
+        if: matrix.target != 'frontend'
+        working-directory: workers/${{ matrix.target }}
+        run: pnpm exec tsc --noEmit
+
   detect:
     runs-on: ubuntu-latest
     outputs:
@@ -69,7 +96,7 @@ jobs:
           '
 
   deploy-makony:
-    needs: detect
+    needs: [detect, verify]
     if: ${{ needs.detect.outputs.makony != '[]' }}
     runs-on: ubuntu-latest
     strategy:
@@ -104,7 +131,7 @@ jobs:
           fi
 
   deploy-ef:
-    needs: detect
+    needs: [detect, verify]
     if: ${{ needs.detect.outputs.ef != '[]' }}
     runs-on: ubuntu-latest
     strategy:
@@ -126,7 +153,7 @@ jobs:
         run: npx wrangler deploy
 
   deploy-frontend:
-    needs: detect
+    needs: [detect, verify]
     if: ${{ needs.detect.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     steps:
