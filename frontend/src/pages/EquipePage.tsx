@@ -74,57 +74,81 @@ function SeatDots({ used, max }: { used: number; max: number }) {
   );
 }
 
-// Bandeau d'en-tête (19/10/2026, demande de Kevin) : l'entreprise, le forfait que l'équipe partage et, pour
-// l'administrateur, jusqu'à quand. Il n'y a pas de prélèvement automatique : à la date de fin, TOUS les membres
-// retombent en Free. Moins de 7 jours : bandeau orange avec « Renouveler ». Le membre n'a pas accès aux données de
-// paiement de l'administrateur : il voit l'entreprise et le forfait, sans date.
+// Bandeau d'en-tête (19/10/2026, demande de Kevin ; forfait redessiné le même jour) : l'entreprise, puis un panneau
+// sombre (même langage que la carte du forfait choisi sur /abonnement) où le forfait partagé est l'information
+// principale et, pour l'administrateur, le nombre de jours restants. Il n'y a pas de prélèvement automatique : à la
+// date de fin, TOUS les membres retombent en Free. 7 jours ou moins (ou abonnement résilié) : chiffre orange et
+// rappel « Renouveler ». Le membre n'a pas accès aux données de paiement de l'administrateur : il voit le forfait et
+// qui le partage, sans date.
 const PLAN_NAME = { pro: "Pro", entreprise: "Entreprise" } as const;
 
-function TeamBanner({ profile, plan, isAdmin, subscription }: { profile: MyProfile | null; plan: string; isAdmin: boolean; subscription: SubscriptionInfo | null }) {
+function TeamBanner({
+  profile,
+  plan,
+  isAdmin,
+  subscription,
+  sharedBy,
+}: {
+  profile: MyProfile | null;
+  plan: string;
+  isAdmin: boolean;
+  subscription: SubscriptionInfo | null;
+  sharedBy?: string;
+}) {
   if (plan !== "pro" && plan !== "entreprise") return null;
   const named = profile?.companyProfileComplete && profile.companyName ? profile.companyName : null;
   const end = isAdmin && subscription && subscription.status !== "expired" ? toDate(subscription.current_period_end) : null;
   const days = end ? Math.ceil((end.getTime() - Date.now()) / 86_400_000) : null;
   const cancelled = subscription?.status === "cancelled";
   const urgent = days !== null && days <= 7;
-  const when =
-    end === null
-      ? null
-      : days !== null && days <= 0
-        ? "Se termine aujourd'hui"
-        : `${cancelled ? "Résilié : l'équipe garde le forfait" : "Actif"} jusqu'au ${dateFr(subscription!.current_period_end)}`;
-  const left = days === null || days <= 0 ? null : days === 1 ? "Il reste 1 jour" : `Il reste ${days} jours`;
+  const warn = days !== null && (urgent || cancelled);
+  const endText = end ? dateFr(subscription!.current_period_end) : null;
 
   return (
-    <section
-      aria-label="Entreprise et forfait de l'équipe"
-      className={`rounded-2xl border p-4 sm:p-5 ${urgent || cancelled ? "border-amber-300 bg-amber-50" : "border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]"}`}
-    >
-      <div className="flex flex-wrap items-center gap-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink-soft">
-          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-6 w-6" aria-hidden="true" />}
+    <section aria-label="Entreprise et forfait de l'équipe" className="rounded-2xl border border-line bg-white p-4 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-5">
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink-soft">
+          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5" aria-hidden="true" />}
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <p className="break-words font-head text-xl font-bold leading-tight text-ink">{named ?? (isAdmin ? "Ton équipe" : "Équipe partagée")}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
-            <span className="rounded-full bg-lime/25 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lime-deep">Forfait {PLAN_NAME[plan]}</span>
-            {when && <span className="font-semibold text-ink">{when}</span>}
-            {left && <span className={urgent ? "font-bold text-amber-800" : ""}>· {left}</span>}
-          </p>
-          {isAdmin && !named && (
-            <p className="mt-1.5 text-xs text-ink-soft">
-              <a href="/app/organisation" className="font-semibold text-ink underline">Donne un nom à ton entreprise</a> : il apparaîtra ici et dans le menu.
-            </p>
-          )}
+          <p className="text-sm text-ink-soft">{isAdmin ? "Tu es l'administrateur" : "Tu es membre de l'équipe"}</p>
         </div>
-        {isAdmin && (urgent || cancelled) && days !== null && (
-          <a href={`/abonnement?plan=${plan}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] sm:w-auto">
-            Renouveler
-          </a>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4 rounded-xl bg-darker p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime">Forfait de l'équipe</p>
+          <p className="mt-1.5 font-head text-3xl font-bold leading-none">{PLAN_NAME[plan]}</p>
+          {!isAdmin && sharedBy && <p className="mt-2 text-sm text-white/70">Partagé par {sharedBy}</p>}
+        </div>
+        {days !== null && endText && (
+          <div className="border-t border-white/15 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 sm:text-right">
+            <p className={`font-head text-3xl font-bold leading-none ${urgent ? "text-amber-300" : "text-white"}`}>
+              {days <= 0 ? "Dernier jour" : days}
+              {days > 0 && <>{" "}<span className="font-sans text-base font-semibold text-white/70">{days === 1 ? "jour" : "jours"}</span></>}
+            </p>
+            <p className="mt-2 text-sm text-white/70">
+              {cancelled ? "Résilié · l'équipe garde le forfait jusqu'au " : "Actif jusqu'au "}
+              <span className="font-semibold text-white">{endText}</span>
+            </p>
+          </div>
         )}
       </div>
-      {isAdmin && (urgent || cancelled) && days !== null && (
-        <p className="mt-3 text-sm text-amber-900">À cette date, toute l'équipe repasse au forfait Free, toi compris : renouvelle avant pour que personne ne perde ses fonctions.</p>
+
+      {isAdmin && !named && (
+        <p className="mt-3 text-xs text-ink-soft">
+          <a href="/app/organisation" className="font-semibold text-ink underline">Donne un nom à ton entreprise</a> : il apparaîtra ici et dans le menu.
+        </p>
+      )}
+
+      {isAdmin && warn && (
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-amber-900">À cette date, toute l'équipe repasse au forfait Free, toi compris : renouvelle avant pour que personne ne perde ses fonctions.</p>
+          <a href={`/abonnement?plan=${plan}`} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] sm:w-auto">
+            Renouveler
+          </a>
+        </div>
       )}
     </section>
   );
@@ -436,7 +460,7 @@ export default function EquipePage() {
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
         {team?.role === "admin" && !team.suspended && <TeamBanner profile={profile} plan={team.ownPlan ?? "free"} isAdmin subscription={subscription} />}
-        {team?.role === "member" && <TeamBanner profile={profile} plan={team.plan ?? "free"} isAdmin={false} subscription={null} />}
+        {team?.role === "member" && <TeamBanner profile={profile} plan={team.plan ?? "free"} isAdmin={false} subscription={null} sharedBy={team.admin?.name} />}
 
         {team && team.role !== "member" && <ReceivedInvitations list={team.received ?? []} onAccepted={() => void load()} onChange={setTeam} />}
 
