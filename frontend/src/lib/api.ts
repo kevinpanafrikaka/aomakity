@@ -1706,6 +1706,12 @@ export async function leaveTeam(): Promise<void> {
 export interface ChatPerson {
   userId: string;
   name: string;
+  avatarUrl: string | null; // photo de profil (null : initiales)
+}
+// Identité du salon = entreprise de l'administrateur ; name est null tant que « Mon entreprise » n'est pas enregistré.
+export interface ChatTeam {
+  name: string | null;
+  logoUrl: string | null;
 }
 export interface ChatLast {
   at: string;
@@ -1726,6 +1732,7 @@ export interface ChatMessage {
   id: string;
   senderId: string;
   senderName: string;
+  senderAvatarUrl: string | null;
   mine: boolean;
   body: string | null;
   tenderId: string | null;
@@ -1739,20 +1746,32 @@ export function notifyMessagesChanged(): void {
   window.dispatchEvent(new Event(MESSAGES_CHANGED));
 }
 
-export async function fetchConversations(): Promise<{ hasTeam: boolean; conversations: ConversationInfo[] }> {
-  const data = await teamCall<{ hasTeam: boolean; conversations: ConversationInfo[] }>("/api/messages/conversations");
-  return { hasTeam: data.hasTeam, conversations: data.conversations };
+type RawPerson = { userId: string; name: string; avatarKey: string | null };
+type RawConversation = Omit<ConversationInfo, "withUser"> & { withUser: RawPerson | null };
+type RawMessage = Omit<ChatMessage, "senderAvatarUrl"> & { senderAvatarKey: string | null };
+const toMessage = ({ senderAvatarKey, ...m }: RawMessage): ChatMessage => ({ ...m, senderAvatarUrl: mediaUrl(senderAvatarKey) });
+
+export async function fetchConversations(): Promise<{ hasTeam: boolean; team: ChatTeam; conversations: ConversationInfo[] }> {
+  const data = await teamCall<{ hasTeam: boolean; team?: { name: string | null; logoKey: string | null }; conversations: RawConversation[] }>("/api/messages/conversations");
+  return {
+    hasTeam: data.hasTeam,
+    team: { name: data.team?.name ?? null, logoUrl: mediaUrl(data.team?.logoKey) },
+    conversations: data.conversations.map((c) => ({
+      ...c,
+      withUser: c.withUser ? { userId: c.withUser.userId, name: c.withUser.name, avatarUrl: mediaUrl(c.withUser.avatarKey) } : null,
+    })),
+  };
 }
 export async function fetchChatMessages(conversationId: string, options: { before?: string; limit?: number } = {}): Promise<{ messages: ChatMessage[]; hasMore: boolean }> {
   const query = new URLSearchParams();
   if (options.before) query.set("before", options.before);
   if (options.limit) query.set("limit", String(options.limit));
-  const data = await teamCall<{ messages: ChatMessage[]; hasMore: boolean }>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/messages?${query}`);
-  return { messages: data.messages, hasMore: data.hasMore };
+  const data = await teamCall<{ messages: RawMessage[]; hasMore: boolean }>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/messages?${query}`);
+  return { messages: data.messages.map(toMessage), hasMore: data.hasMore };
 }
 export async function sendChatMessage(input: { conversationId?: string; withUserId?: string; team?: boolean; body?: string; tenderId?: string }): Promise<{ conversationId: string; message: ChatMessage }> {
-  const data = await teamCall<{ conversationId: string; message: ChatMessage }>("/api/messages/send", json(input));
-  return { conversationId: data.conversationId, message: data.message };
+  const data = await teamCall<{ conversationId: string; message: RawMessage }>("/api/messages/send", json(input));
+  return { conversationId: data.conversationId, message: toMessage(data.message) };
 }
 export async function markChatRead(conversationId: string): Promise<void> {
   await teamCall<object>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/read`, json({}));

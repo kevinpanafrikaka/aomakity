@@ -37,18 +37,34 @@ async function teamOf(env: Env, userId: string): Promise<Team> {
   return { adminId, memberIds: [adminId, ...results.map((r) => r.user_id)] };
 }
 
-// Noms affichés aux coéquipiers : jamais l'adresse email (ils ne la connaissent pas forcément).
-async function namesOf(env: Env, ids: string[]): Promise<Map<string, string>> {
-  const map = new Map<string, string>();
+// Noms et photos affichés aux coéquipiers : jamais l'adresse email (ils ne la connaissent pas forcément).
+interface Person {
+  name: string;
+  avatarKey: string | null;
+}
+async function peopleOf(env: Env, ids: string[]): Promise<Map<string, Person>> {
+  const map = new Map<string, Person>();
   if (ids.length === 0) return map;
   const marks = ids.map(() => "?").join(", ");
-  const { results } = await env.DB.prepare(`SELECT id, first_name, last_name, full_name FROM users WHERE id IN (${marks})`)
+  const { results } = await env.DB.prepare(`SELECT id, first_name, last_name, full_name, avatar_key FROM users WHERE id IN (${marks})`)
     .bind(...ids)
-    .all<{ id: string; first_name: string | null; last_name: string | null; full_name: string | null }>();
+    .all<{ id: string; first_name: string | null; last_name: string | null; full_name: string | null; avatar_key: string | null }>();
   for (const r of results) {
-    map.set(r.id, [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || r.full_name?.trim() || "Membre");
+    map.set(r.id, { name: [r.first_name, r.last_name].filter(Boolean).join(" ").trim() || r.full_name?.trim() || "Membre", avatarKey: r.avatar_key });
   }
   return map;
+}
+
+// Nom et logo du salon = ceux de l'entreprise de l'administrateur. Le nom en base est provisoire (nom Google, début de
+// l'email) tant que le formulaire « Mon entreprise » n'a pas été enregistré : dans ce cas on n'en donne pas (comme pour
+// l'onglet « Équipe … »), le logo peut exister seul.
+async function teamIdentity(env: Env, adminId: string): Promise<{ name: string | null; logoKey: string | null }> {
+  const row = await env.DB.prepare(
+    `SELECT c.name, c.logo_key, c.profile_completed_at FROM users u JOIN companies c ON c.id = u.company_id WHERE u.id = ?`
+  )
+    .bind(adminId)
+    .first<{ name: string | null; logo_key: string | null; profile_completed_at: string | null }>();
+  return { name: row?.profile_completed_at != null ? (row.name?.trim() || null) : null, logoKey: row?.logo_key ?? null };
 }
 
 interface ConversationRow {
@@ -101,12 +117,13 @@ interface MessageRow {
   deleted_at: string | null;
 }
 
-function messageView(row: MessageRow, me: string, names: Map<string, string>) {
+function messageView(row: MessageRow, me: string, people: Map<string, Person>) {
   const deleted = row.deleted_at !== null;
   return {
     id: row.id,
     senderId: row.sender_id,
-    senderName: names.get(row.sender_id) ?? "Ancien membre",
+    senderName: people.get(row.sender_id)?.name ?? "Ancien membre",
+    senderAvatarKey: people.get(row.sender_id)?.avatarKey ?? null,
     mine: row.sender_id === me,
     body: deleted ? null : row.body,
     tenderId: deleted ? null : row.tender_id,
@@ -120,7 +137,7 @@ export async function listConversations(env: Env, auth: AuthedUser): Promise<Res
   const me = auth.userId;
   const team = await teamOf(env, me);
   if (team.memberIds.length < 2) return Response.json({ ok: true, hasTeam: false, conversations: [] });
-  const names = await namesOf(env, team.memberIds);
+  const people = await peopleOf(env, team.memberIds);
 
   const { results } = await env.DB.prepare(
     `SELECT c.id, c.kind, c.user_a, c.user_b,
@@ -160,13 +177,13 @@ export async function listConversations(env: Env, auth: AuthedUser): Promise<Res
             text: r.last_deleted !== null ? null : (r.last_body ?? "").slice(0, 140) || null,
             hasTender: r.last_deleted === null && r.last_tender !== null,
             mine: r.last_sender === me,
-            senderName: names.get(r.last_sender ?? "") ?? "Ancien membre",
+            senderName: people.get(r.last_sender ?? "")?.name ?? "Ancien membre",
           }
         : null;
     return {
       id: r?.id ?? null, // null = pas encore de message : la conversation est créée au premier envoi
       kind,
-      withUser: withUserId ? { userId: withUserId, name: names.get(withUserId) ?? "Membre" } : null,
+      withUser: withUserId ? { userId: withUserId, name: people.get(withUserId)?.name ?? "Membre", avatarKey: people.get(withUserId)?.avatarKey ?? null } : null,
       unread: r?.unread ?? 0,
       last,
     };
@@ -179,7 +196,7 @@ export async function listConversations(env: Env, auth: AuthedUser): Promise<Res
     if (y.last) return 1;
     return x.kind === "team" ? -1 : y.kind === "team" ? 1 : (x.withUser?.name ?? "").localeCompare(y.withUser?.name ?? "");
   });
-  return Response.json({ ok: true, hasTeam: true, conversations: items });
+  return Response.json({ ok: true, hasTeam: true, team: await teamIdentity(env, team.adminId), conversations: items });
 }
 
 // GET /messages/conversations/:id/messages?after=<date>|before=<date>&limit=
@@ -206,8 +223,8 @@ export async function listMessages(env: Env, auth: AuthedUser, conversationId: s
     hasMore = older.length > limit;
     rows = older.slice(0, limit).reverse();
   }
-  const names = await namesOf(env, gate.team.memberIds);
-  return Response.json({ ok: true, messages: rows.map((r) => messageView(r, auth.userId, names)), hasMore });
+  const people = await peopleOf(env, gate.team.memberIds);
+  return Response.json({ ok: true, messages: rows.map((r) => messageView(r, auth.userId, people)), hasMore });
 }
 
 interface SendBody {
@@ -261,11 +278,11 @@ export async function sendMessage(env: Env, auth: AuthedUser, input: SendBody): 
     ).bind(conversationId, me, createdAt),
   ]);
 
-  const names = await namesOf(env, team.memberIds);
+  const people = await peopleOf(env, team.memberIds);
   return Response.json({
     ok: true,
     conversationId,
-    message: messageView({ id, sender_id: me, body: text || null, tender_id: tenderId, created_at: createdAt, deleted_at: null }, me, names),
+    message: messageView({ id, sender_id: me, body: text || null, tender_id: tenderId, created_at: createdAt, deleted_at: null }, me, people),
   });
 }
 

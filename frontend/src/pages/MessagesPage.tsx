@@ -12,6 +12,7 @@ import {
   notifyMessagesChanged,
   sendChatMessage,
   type ChatMessage,
+  type ChatTeam,
   type ConversationInfo,
   type TenderCard,
 } from "../lib/api";
@@ -72,7 +73,13 @@ function useVisiblePolling(callback: () => void, everyMs: number, active: boolea
   }, [everyMs, active]);
 }
 
-function Avatar({ name, team = false, size = "h-12 w-12" }: { name: string; team?: boolean; size?: string }) {
+// Rond façon WhatsApp : photo si elle existe (ou logo du salon), sinon initiales ; le salon sans logo garde l'icône d'équipe.
+function Avatar({ name, src, team = false, size = "h-12 w-12" }: { name: string; src?: string | null; team?: boolean; size?: string }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [src]);
+  if (src && !broken) {
+    return <img src={src} alt="" aria-hidden="true" onError={() => setBroken(true)} className={`${size} shrink-0 rounded-full border border-line bg-white object-cover`} />;
+  }
   return (
     <span aria-hidden="true" className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-bold ${team ? "bg-darker text-lime" : "bg-lime/25 text-lime-deep"}`}>
       {team ? <Users className="h-5 w-5" /> : initials(name)}
@@ -80,7 +87,9 @@ function Avatar({ name, team = false, size = "h-12 w-12" }: { name: string; team
   );
 }
 
-const titleOf = (c: ConversationInfo) => (c.kind === "team" ? "Salon de l'équipe" : (c.withUser?.name ?? "Membre"));
+// Le salon porte le nom de l'entreprise (une fois « Mon entreprise » enregistré), sinon « Salon de l'équipe ».
+const titleOf = (c: ConversationInfo, team: ChatTeam) => (c.kind === "team" ? team.name || "Salon de l'équipe" : (c.withUser?.name ?? "Membre"));
+const avatarOf = (c: ConversationInfo, team: ChatTeam) => (c.kind === "team" ? team.logoUrl : (c.withUser?.avatarUrl ?? null));
 const routeOf = (c: ConversationInfo) => (c.kind === "team" ? "/app/messages/salon" : `/app/messages/membre/${c.withUser?.userId ?? ""}`);
 
 // ---- Appel d'offres joint à un message ----
@@ -198,7 +207,7 @@ function Bubble({ message, showName, selected, onSelect, onDelete }: { message: 
 }
 
 // ---- Une discussion ----
-function Thread({ info, onBack, onSent }: { info: ConversationInfo; onBack: () => void; onSent: () => void }) {
+function Thread({ info, team: teamInfo, onBack, onSent }: { info: ConversationInfo; team: ChatTeam; onBack: () => void; onSent: () => void }) {
   const [conversationId, setConversationId] = useState<string | null>(info.id);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -313,9 +322,9 @@ function Thread({ info, onBack, onSent }: { info: ConversationInfo; onBack: () =
         <button type="button" onClick={onBack} aria-label="Retour aux conversations" className="-ml-2 inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-line hover:text-ink">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" />
         </button>
-        <Avatar name={titleOf(info)} team={team} size="h-11 w-11" />
+        <Avatar name={titleOf(info, teamInfo)} src={avatarOf(info, teamInfo)} team={team} size="h-11 w-11" />
         <div className="min-w-0">
-          <h1 className="truncate font-head text-xl font-bold leading-tight text-ink">{titleOf(info)}</h1>
+          <h1 className="truncate font-head text-xl font-bold leading-tight text-ink">{titleOf(info, teamInfo)}</h1>
           <p className="text-xs text-ink-soft">{team ? "Visible par toute l'équipe" : "Message privé : visible seulement par vous deux"}</p>
         </div>
       </div>
@@ -346,6 +355,11 @@ function Thread({ info, onBack, onSent }: { info: ConversationInfo; onBack: () =
           return (
             <div key={m.id} className={sameSender ? "" : "pt-2"}>
               {header && <p className="py-2 text-center text-xs font-semibold capitalize text-ink-soft">{day}</p>}
+              <div className={team && !m.mine ? "flex items-end gap-2" : ""}>
+              {team && !m.mine && (
+                <div className="w-8 shrink-0 self-start">{!sameSender && <Avatar name={m.senderName} src={m.senderAvatarUrl} size="h-8 w-8" />}</div>
+              )}
+              <div className="min-w-0 flex-1">
               <Bubble
                 message={m}
                 showName={team && !sameSender}
@@ -361,6 +375,8 @@ function Thread({ info, onBack, onSent }: { info: ConversationInfo; onBack: () =
                   }
                 }}
               />
+              </div>
+              </div>
             </div>
           );
         })}
@@ -407,7 +423,7 @@ function Thread({ info, onBack, onSent }: { info: ConversationInfo; onBack: () =
 }
 
 // ---- Liste des conversations ----
-function ConversationList({ conversations, onOpen }: { conversations: ConversationInfo[]; onOpen: (c: ConversationInfo) => void }) {
+function ConversationList({ conversations, team, onOpen }: { conversations: ConversationInfo[]; team: ChatTeam; onOpen: (c: ConversationInfo) => void }) {
   return (
     <ul className={`${card} divide-y divide-line overflow-hidden`}>
       {conversations.map((c) => {
@@ -420,10 +436,10 @@ function ConversationList({ conversations, onOpen }: { conversations: Conversati
         return (
           <li key={c.kind === "team" ? "team" : c.withUser?.userId}>
             <button type="button" onClick={() => onOpen(c)} className="flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface">
-              <Avatar name={titleOf(c)} team={c.kind === "team"} />
+              <Avatar name={titleOf(c, team)} src={avatarOf(c, team)} team={c.kind === "team"} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className={`truncate text-[15px] text-ink ${c.unread > 0 ? "font-bold" : "font-semibold"}`}>{titleOf(c)}</span>
+                  <span className={`truncate text-[15px] text-ink ${c.unread > 0 ? "font-bold" : "font-semibold"}`}>{titleOf(c, team)}</span>
                   {last && <span className={`shrink-0 text-xs ${c.unread > 0 ? "font-bold text-lime-deep" : "text-ink-soft"}`}>{shortStamp(last.at)}</span>}
                 </span>
                 <span className="mt-0.5 flex items-center justify-between gap-2">
@@ -446,7 +462,7 @@ function ConversationList({ conversations, onOpen }: { conversations: Conversati
 export default function MessagesPage() {
   const navigate = useNavigate();
   const rest = (useParams()["*"] ?? "").replace(/\/+$/, "");
-  const [data, setData] = useState<{ hasTeam: boolean; conversations: ConversationInfo[] } | null>(null);
+  const [data, setData] = useState<{ hasTeam: boolean; team: ChatTeam; conversations: ConversationInfo[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -502,7 +518,7 @@ export default function MessagesPage() {
             <h1 className="font-head text-3xl font-bold text-ink">Messages</h1>
             <p className="mt-1 text-ink-soft">Écris à ton équipe. Les messages privés ne sont lus que par les deux personnes concernées.</p>
           </div>
-          <ConversationList conversations={data.conversations} onOpen={(c) => navigate(routeOf(c))} />
+          <ConversationList conversations={data.conversations} team={data.team} onOpen={(c) => navigate(routeOf(c))} />
         </div>
       )}
 
@@ -515,7 +531,7 @@ export default function MessagesPage() {
         </div>
       )}
 
-      {data?.hasTeam && current && <Thread key={open ?? ""} info={current} onBack={() => navigate("/app/messages")} onSent={() => void load()} />}
+      {data?.hasTeam && current && <Thread key={open ?? ""} info={current} team={data.team} onBack={() => navigate("/app/messages")} onSent={() => void load()} />}
     </Frame>
   );
 }
