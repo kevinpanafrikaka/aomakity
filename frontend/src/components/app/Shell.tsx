@@ -302,43 +302,15 @@ export default function Shell({
           {/* top/hauteur alignés sur la marge propre à la carte d'accueil de la 2e colonne (mt-4 de HERO_SECTION,
               voir HeroParts.tsx) : sans ce +16px, le 1er lien démarrait plus haut que la carte (05/10/2026,
               demande de Kevin). Même ajustement sur la colonne de droite, plus bas. */}
-          {/* Colonne de gauche réorganisée (19/10/2026, option A choisie par Kevin) : la carte compte est EN TÊTE (toujours visible,
-              avant elle était tout en bas et coupée sur un écran de moins de ~700 px de haut), le forfait en pastille mène à « Mon
-              abonnement » (une ligne de moins), les liens sont rangés en familles repliables (état mémorisé), et si malgré tout ça
-              dépasse l'écran, la colonne défile (barre fine) au lieu de couper. */}
-          <div className="sticky top-[88px] flex max-h-[calc(100vh-104px)] flex-col overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] xl:w-[260px]">
-            <div className="flex items-center gap-3 rounded-xl bg-surface p-2.5">
-              <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} aria-label="Mon profil" className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
-                {sidebarAvatar("h-10 w-10")}
-              </a>
-              <div className="min-w-0 flex-1">
-                <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="block truncate text-[15px] font-bold leading-tight text-ink hover:underline">
-                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
-                </a>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">
-                  {me.plan === "entreprise" && me.companyName && me.firstName && <span className="truncate">{me.firstName}</span>}
-                  {subscriptionLink ? (
-                    <button
-                      type="button"
-                      onClick={subscriptionLink.onClick}
-                      title="Mon abonnement"
-                      aria-label={`Mon abonnement : forfait ${me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise"}`}
-                      aria-current={subscriptionLink.active ? "page" : undefined}
-                      className={`shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${subscriptionLink.active ? "bg-lime text-darker" : "bg-lime/15 text-lime-deep hover:bg-lime/30"}`}
-                    >
-                      {me.plan === "free" ? "Passer en Pro" : me.plan}
-                    </button>
-                  ) : (
-                    <span className="shrink-0 capitalize">{me.plan}</span>
-                  )}
-                </div>
-              </div>
-            </div>
-
+          {/* Colonne de gauche, version « Claude / ChatGPT » (19/10/2026, demande de Kevin) : la carte compte est COLLÉE EN BAS
+              et ne bouge pas ; seule la liste des familles défile au-dessus, sans jamais passer sous la carte (le défilement est
+              dans un bloc à part, `min-h-0 flex-1 overflow-y-auto`). Le forfait en pastille mène à « Mon abonnement ». */}
+          <div className="sticky top-[88px] flex h-[calc(100vh-104px)] flex-col xl:w-[260px]">
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
             {/* Regroupée en familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
                 colonne ? ») : un filet discret sépare chaque groupe, ou, quand `groupTitles` est fourni, un titre
                 repliable (19/10/2026) ; un groupe replié montre quand même la page ouverte et le total des pastilles. */}
-            <div className="mt-2">
+            <div>
               {navGroups.map((group, i) => {
                 const title = groupTitles?.[i];
                 const isCollapsed = !!title && !!collapsed[title];
@@ -372,6 +344,37 @@ export default function Shell({
                   </div>
                 );
               })}
+            </div>
+            </div>
+
+            <div className="mt-2 border-t border-line pt-2">
+            <div className="flex shrink-0 items-center gap-3 rounded-xl bg-surface p-2.5">
+              <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} aria-label="Mon profil" className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+                {sidebarAvatar("h-10 w-10")}
+              </a>
+              <div className="min-w-0 flex-1">
+                <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="block truncate text-[15px] font-bold leading-tight text-ink hover:underline">
+                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                </a>
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">
+                  {me.plan === "entreprise" && me.companyName && me.firstName && <span className="truncate">{me.firstName}</span>}
+                  {subscriptionLink ? (
+                    <button
+                      type="button"
+                      onClick={subscriptionLink.onClick}
+                      title="Mon abonnement"
+                      aria-label={`Mon abonnement : forfait ${me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise"}`}
+                      aria-current={subscriptionLink.active ? "page" : undefined}
+                      className={`shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${subscriptionLink.active ? "bg-lime text-darker" : "bg-lime/15 text-lime-deep hover:bg-lime/30"}`}
+                    >
+                      {me.plan === "free" ? "Passer en Pro" : me.plan}
+                    </button>
+                  ) : (
+                    <span className="shrink-0 capitalize">{me.plan}</span>
+                  )}
+                </div>
+              </div>
+            </div>
             </div>
           </div>
         </nav>
