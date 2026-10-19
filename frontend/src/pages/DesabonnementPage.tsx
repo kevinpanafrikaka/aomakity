@@ -52,7 +52,7 @@ export default function DesabonnementPage() {
               <MailX className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Te désabonner ?</h1>
               <p className="mt-2 text-ink-soft">
-                Tu ne recevras plus {label.name} par email. Tu pourras le rétablir à tout moment depuis cette page ou depuis « Mes messages ».
+                Tu ne recevras plus {label.name} par email. Tu pourras le rétablir à tout moment depuis cette page ou depuis « Mes alertes ».
               </p>
               <button
                 type="button"
@@ -96,7 +96,7 @@ export default function DesabonnementPage() {
               <h1 className="font-head text-2xl font-bold text-ink">Ce lien ne fonctionne pas</h1>
               <p className="mt-2 text-ink-soft">Il est incomplet ou n'est plus valide. Tu peux régler tes emails depuis ton espace.</p>
               <a href="/alertes" className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-lime px-6 text-sm font-bold text-darker hover:opacity-90">
-                Mes messages
+                Mes alertes
               </a>
             </>
           )}

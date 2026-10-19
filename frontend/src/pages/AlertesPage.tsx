@@ -268,7 +268,7 @@ export default function AlertesPage() {
       }
       mainClass="mx-auto max-w-2xl px-4 pb-24 pt-6"
     >
-        <h1 className="font-head text-3xl font-bold text-ink">Mes messages</h1>
+        <h1 className="font-head text-3xl font-bold text-ink">Mes alertes</h1>
         <p className="mt-1.5 text-ink-soft">
           Choisis les secteurs et les régions qui t'intéressent. Tu reçois un appel d'offres seulement quand le secteur <strong>et</strong> la région correspondent.
         </p>

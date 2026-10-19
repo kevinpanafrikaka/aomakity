@@ -185,7 +185,7 @@ async function loadUser(env: Env, userId: string): Promise<UserRow | null> {
   return env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(userId).first<UserRow>();
 }
 
-async function membershipOf(env: Env, userId: string): Promise<{ admin_id: string; joined_at: string } | null> {
+export async function membershipOf(env: Env, userId: string): Promise<{ admin_id: string; joined_at: string } | null> {
   return env.DB.prepare(`SELECT admin_id, joined_at FROM team_members WHERE user_id = ?`).bind(userId).first();
 }
 

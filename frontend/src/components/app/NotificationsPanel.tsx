@@ -302,12 +302,12 @@ export default function NotificationsPanel({
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {plan === "free"
               ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Pro, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
-              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions (à régler dans Mes messages)."}
+              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions (à régler dans Mes alertes)."}
           </p>
           {plan === "free" ? (
             <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Pro</a>
           ) : (
-            <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Mes messages</a>
+            <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Mes alertes</a>
           )}
         </div>
       )}

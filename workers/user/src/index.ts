@@ -10,6 +10,7 @@ import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
 import { pushKey, subscribePush, unsubscribePush } from "./push";
 import { deleteImage, serveMedia, uploadImage } from "./media";
+import { deleteMessage, listConversations, listMessages, markConversationRead, sendMessage, unreadCount } from "./messages";
 import { acceptInvitation, declineInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
 
 export default {
@@ -185,6 +186,22 @@ export default {
       const parsed = await parseJsonBody<{ inviteId?: string }>(request);
       if (!parsed.ok) return parsed.response;
       return declineInvitation(env, auth, parsed.data);
+    }
+
+    // Messagerie d'équipe (19/10/2026, voir messages.ts).
+    if (url.pathname.startsWith("/messages/")) {
+      if (request.method === "GET" && url.pathname === "/messages/conversations") return listConversations(env, auth);
+      if (request.method === "GET" && url.pathname === "/messages/unread") return unreadCount(env, auth);
+      const thread = /^\/messages\/conversations\/([^/]+)\/(messages|read)$/.exec(url.pathname);
+      if (thread && request.method === "GET" && thread[2] === "messages") return listMessages(env, auth, thread[1] as string, url);
+      if (thread && request.method === "POST" && thread[2] === "read") return markConversationRead(env, auth, thread[1] as string);
+      if (request.method === "POST" && url.pathname === "/messages/send") {
+        const parsed = await parseJsonBody<{ conversationId?: string; withUserId?: string; team?: boolean; body?: string; tenderId?: string }>(request);
+        if (!parsed.ok) return parsed.response;
+        return sendMessage(env, auth, parsed.data);
+      }
+      const single = /^\/messages\/([^/]+)$/.exec(url.pathname);
+      if (single && request.method === "DELETE") return deleteMessage(env, auth, single[1] as string);
     }
 
     if (request.method === "POST" && url.pathname === "/alerts/test") {

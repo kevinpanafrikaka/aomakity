@@ -11,6 +11,7 @@ import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
+import MessagesPage from "./MessagesPage";
 import VerifierPage from "./VerifierPage";
 import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
@@ -446,6 +447,7 @@ export default function AppPage() {
               path="radar"
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
+            <Route path="messages/*" element={<MessagesPage />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />

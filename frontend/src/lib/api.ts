@@ -1702,6 +1702,68 @@ export async function leaveTeam(): Promise<void> {
   await teamCall<object>("/api/team/leave", json({}));
 }
 
+// ---- Messagerie d'équipe (19/10/2026) : voir workers/user/src/messages.ts ----
+export interface ChatPerson {
+  userId: string;
+  name: string;
+}
+export interface ChatLast {
+  at: string;
+  deleted: boolean;
+  text: string | null;
+  hasTender: boolean;
+  mine: boolean;
+  senderName: string;
+}
+export interface ConversationInfo {
+  id: string | null; // null : pas encore de message, la conversation naît au premier envoi
+  kind: "team" | "direct";
+  withUser: ChatPerson | null; // l'autre bout d'un message privé
+  unread: number;
+  last: ChatLast | null;
+}
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  mine: boolean;
+  body: string | null;
+  tenderId: string | null;
+  createdAt: string;
+  deleted: boolean;
+}
+
+// Les pages préviennent le reste de l'espace (pastille « Messages ») quand elles lisent ou envoient des messages.
+export const MESSAGES_CHANGED = "makony:messages-changed";
+export function notifyMessagesChanged(): void {
+  window.dispatchEvent(new Event(MESSAGES_CHANGED));
+}
+
+export async function fetchConversations(): Promise<{ hasTeam: boolean; conversations: ConversationInfo[] }> {
+  const data = await teamCall<{ hasTeam: boolean; conversations: ConversationInfo[] }>("/api/messages/conversations");
+  return { hasTeam: data.hasTeam, conversations: data.conversations };
+}
+export async function fetchChatMessages(conversationId: string, options: { before?: string; limit?: number } = {}): Promise<{ messages: ChatMessage[]; hasMore: boolean }> {
+  const query = new URLSearchParams();
+  if (options.before) query.set("before", options.before);
+  if (options.limit) query.set("limit", String(options.limit));
+  const data = await teamCall<{ messages: ChatMessage[]; hasMore: boolean }>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/messages?${query}`);
+  return { messages: data.messages, hasMore: data.hasMore };
+}
+export async function sendChatMessage(input: { conversationId?: string; withUserId?: string; team?: boolean; body?: string; tenderId?: string }): Promise<{ conversationId: string; message: ChatMessage }> {
+  const data = await teamCall<{ conversationId: string; message: ChatMessage }>("/api/messages/send", json(input));
+  return { conversationId: data.conversationId, message: data.message };
+}
+export async function markChatRead(conversationId: string): Promise<void> {
+  await teamCall<object>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/read`, json({}));
+}
+export async function deleteChatMessage(messageId: string): Promise<void> {
+  await teamCall<object>(`/api/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
+}
+export async function fetchUnreadMessages(): Promise<number> {
+  return (await teamCall<{ unread: number }>("/api/messages/unread")).unread;
+}
+
 export interface InvitationPreview {
   emailMasked: string;
   adminName: string;

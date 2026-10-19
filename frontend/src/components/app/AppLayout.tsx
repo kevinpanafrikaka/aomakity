@@ -1,10 +1,11 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles, Users } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
+import { useUnreadMessages } from "../../lib/useUnreadMessages";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil", "messages"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -40,6 +41,7 @@ export default function AppLayout({
 }) {
   const navigate = useNavigate();
   const section = sectionOf(useLocation().pathname);
+  const unreadMessages = useUnreadMessages();
   // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
   const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || (tab === "mes-sources" && !section);
 
@@ -54,7 +56,7 @@ export default function AppLayout({
     // Les entreprises n'ont pas de page à part : /entreprises(/slug) va sous l'onglet Entreprises d'AOM World (06/10/2026, demande de Kevin).
     const path = /^\/entreprises(\/|$)/.test(href)
       ? `/app/monde${href}`
-      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|equipe|profil)(\/|$)/.test(href)
+      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|equipe|profil|messages)(\/|$)/.test(href)
         ? `/app${href}`
         : /^\/app(\/|$)/.test(href)
           ? href
@@ -77,7 +79,7 @@ export default function AppLayout({
       { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
-      { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
+      { key: "messages", label: "Messages", Icon: MessageSquare, active: section === "messages", badge: unreadMessages, onClick: () => navigate("/app/messages") },
       { key: "equipe", label: teamTabLabel(me), Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
       { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
     ],
@@ -95,6 +97,7 @@ export default function AppLayout({
   return (
     <Shell
       me={me}
+      unreadMessages={unreadMessages}
       navGroups={navGroups}
       bottomNav={bottomNav}
       search={{

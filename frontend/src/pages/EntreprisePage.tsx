@@ -11,7 +11,7 @@ import { organisationProblem } from "../lib/organisation";
 // après coup — jusqu'ici ce formulaire n'existait que dans le tunnel d'abonnement (/abonnement), caché une fois
 // le profil marqué complet (profile_completed_at posé). Un compte passé à Entreprise sans vraiment remplir ce
 // formulaire (ex. upgrade de test) garde alors un nom provisoire (nom Google ou préfixe d'email) affiché partout
-// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mes messages, Mon
+// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mes alertes, Mon
 // abonnement…) : s'ouvre dans la 2e colonne de l'accueil sans changer d'interface (Frame, voir lib/embedded.tsx).
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.

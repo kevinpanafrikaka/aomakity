@@ -16,6 +16,7 @@ export interface NavItem {
   Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   active: boolean;
   onClick: () => void;
+  badge?: number; // pastille (ex. messages non lus)
 }
 
 export interface BottomNavItem extends NavItem {
@@ -30,6 +31,7 @@ export default function Shell({
   notifications,
   mobileQuickAction,
   modeSwitch,
+  unreadMessages = 0,
   singleColumn,
   onLogout,
   onContainerClick,
@@ -42,6 +44,7 @@ export default function Shell({
   search?: { value: string; onChange: (value: string) => void; placeholder: string; mobilePlaceholder: string };
   notifications?: { badge: number; active: boolean; onClick: () => void };
   mobileQuickAction?: { Icon: NavItem["Icon"]; label: string; active: boolean; onClick: () => void }; // bouton rapide entre la recherche et la cloche, mobile/tablette seulement
+  unreadMessages?: number; // messages d'équipe non lus : pastille sur l'avatar et dans le menu du compte
   modeSwitch?: { label: string; href: string }; // entrée de menu type « Passer en mode admin » / « Revenir à mon espace »
   // Abandonne la 3e colonne (12/10/2026, demande de Kevin pour l'admin) : la colonne centrale et la colonne de
   // droite fusionnent en une seule, large, sur toute la largeur restante — plus de plafond à 680px ni de colonne
@@ -188,12 +191,17 @@ export default function Shell({
               >
                 {personalAvatar("h-10 w-10")}
               </button>
+              {unreadMessages > 0 && !menuOpen && <span aria-hidden="true" className="pointer-events-none absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-red-600" />}
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+                  <a href="/app/messages" className="flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">
+                    Messages
+                    {unreadMessages > 0 && <span className="rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
+                  </a>
                   <a href="/app/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
                   <a href="/app/equipe" title={teamTabLabel(me)} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"><span className="truncate">{teamTabLabel(me)}</span></a>
-                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
+                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes alertes</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon abonnement</a>
                   {modeSwitch && (
                     <a href={modeSwitch.href} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">{modeSwitch.label}</a>
@@ -274,11 +282,12 @@ export default function Shell({
             <div className="space-y-4">
               {navGroups.map((group, i) => (
                 <ul key={i} className={`space-y-1 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
-                  {group.map(({ key, label, Icon, active, onClick }) => (
+                  {group.map(({ key, label, Icon, active, onClick, badge }) => (
                     <li key={key}>
                       <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
                         <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
-                        <span className="min-w-0 truncate">{label}</span>
+                        <span className="min-w-0 flex-1 truncate">{label}</span>
+                        {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
                       </button>
                     </li>
                   ))}
