@@ -125,6 +125,7 @@ export default function Shell({
   const personalAvatar = (size: string) =>
     me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
   // Colonne de gauche : Entreprise affiche le logo de l'entreprise (repli sur la photo, puis l'initiale) ; Free et Pro la photo.
+  const showCompany = me.plan === "entreprise" && !!me.companyName;
   const planLabel = me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise";
   const sidebarAvatar = (size: string) =>
     me.plan === "entreprise" && me.companyLogoUrl ? (
@@ -354,11 +355,18 @@ export default function Shell({
                 {sidebarAvatar("h-10 w-10")}
               </a>
               <div className="min-w-0 flex-1">
-                {/* Nom, puis une barre et le nom du forfait en simple texte (Free, Pro ou Entreprise), cliquable vers « Mon abonnement »
-                    (19/10/2026, demande de Kevin : plus d'étiquette verte). Le nom se tronque, le forfait reste toujours visible. */}
-                <div className="flex items-baseline gap-1 text-sm leading-tight">
-                  <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="min-w-0 truncate font-bold text-ink hover:underline">
-                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                {/* « Prénom | Forfait » (19/10/2026, demande de Kevin) : le forfait est collé au PRÉNOM de la personne, jamais au nom
+                    de l'entreprise. Entreprise : nom de l'entreprise sur la 1re ligne, « Prénom | Entreprise » dessous ; Free et Pro :
+                    « Prénom | Pro » sur la 1re ligne. Le prénom se tronque, le forfait reste visible ; un clic sur le forfait ouvre
+                    « Mon abonnement ». */}
+                {showCompany && (
+                  <a href="/app/organisation" className="block truncate text-sm font-bold leading-tight text-ink hover:underline">
+                    {me.companyName}
+                  </a>
+                )}
+                <div className={showCompany ? "mt-0.5 flex items-baseline gap-1 text-xs leading-tight text-ink-soft" : "flex items-baseline gap-1 text-sm leading-tight"}>
+                  <a href="/app/profil" className={`min-w-0 truncate ${showCompany ? "" : "font-bold text-ink"} hover:underline`}>
+                    {me.firstName ?? "Mon profil"}
                   </a>
                   <span className="shrink-0 text-ink-soft/60" aria-hidden="true">|</span>
                   {subscriptionLink ? (
@@ -368,15 +376,14 @@ export default function Shell({
                       title="Mon abonnement"
                       aria-label={`Mon abonnement : forfait ${planLabel}`}
                       aria-current={subscriptionLink.active ? "page" : undefined}
-                      className={`shrink-0 cursor-pointer text-[13px] font-semibold hover:underline ${subscriptionLink.active ? "text-lime-deep underline" : "text-ink-soft"}`}
+                      className={`shrink-0 cursor-pointer font-semibold hover:underline ${showCompany ? "text-xs" : "text-[13px]"} ${subscriptionLink.active ? "text-lime-deep underline" : "text-ink-soft"}`}
                     >
                       {planLabel}
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[13px] font-semibold text-ink-soft">{planLabel}</span>
+                    <span className={`shrink-0 font-semibold text-ink-soft ${showCompany ? "text-xs" : "text-[13px]"}`}>{planLabel}</span>
                   )}
                 </div>
-                {me.plan === "entreprise" && me.companyName && me.firstName && <div className="mt-0.5 truncate text-xs text-ink-soft">{me.firstName}</div>}
               </div>
             </div>
             </div>
