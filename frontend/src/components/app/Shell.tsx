@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
-import type { MyProfile } from "../../lib/api";
+import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
 // Coquille partagée (10/10/2026, extraite d'AppLayout.tsx à la demande de Kevin pour la version admin, « option
@@ -192,7 +192,7 @@ export default function Shell({
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                   <a href="/app/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
-                  <a href="/app/equipe" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon équipe</a>
+                  <a href="/app/equipe" title={teamTabLabel(me)} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"><span className="truncate">{teamTabLabel(me)}</span></a>
                   <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon abonnement</a>
                   {modeSwitch && (
@@ -276,8 +276,9 @@ export default function Shell({
                 <ul key={i} className={`space-y-1 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
                   {group.map(({ key, label, Icon, active, onClick }) => (
                     <li key={key}>
-                      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                        <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
+                      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                        <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                        <span className="min-w-0 truncate">{label}</span>
                       </button>
                     </li>
                   ))}

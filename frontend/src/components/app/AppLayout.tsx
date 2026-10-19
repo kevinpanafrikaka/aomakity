@@ -1,6 +1,6 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles, Users } from "lucide-react";
-import type { MyProfile } from "../../lib/api";
+import { teamTabLabel, type MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
@@ -78,7 +78,7 @@ export default function AppLayout({
     ],
     [
       { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-      { key: "equipe", label: "Mon équipe", Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
+      { key: "equipe", label: teamTabLabel(me), Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
       { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
     ],
   ];

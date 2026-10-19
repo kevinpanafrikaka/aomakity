@@ -154,6 +154,7 @@ export interface MyProfile {
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
   companyName: string | null; // nom de l'organisation (profil Organisation)
+  companyProfileComplete: boolean; // false = le nom ci-dessus est provisoire (formulaire « Mon entreprise » jamais enregistré)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
   // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
   jobRole: string;
@@ -195,6 +196,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarKey?: string | null;
     companyLogoKey?: string | null;
     companyName?: string | null;
+    companyProfileCompleted?: boolean;
     isAdmin?: boolean;
     error?: { message: string };
   };
@@ -213,6 +215,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
     companyName: data.companyName?.trim() || null,
+    companyProfileComplete: data.companyProfileCompleted === true,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
     freeDescription: data.user.free_description ?? "",
@@ -749,6 +752,20 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
   });
   const data = await readJson<Record<string, never>>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  notifyProfileChanged();
+}
+
+// L'espace connecté garde le profil en mémoire (onglet « Équipe … », colonne de gauche) : après une modification qui
+// change ce qu'il affiche, la page qui l'a faite le prévient par cet événement et il relit le profil.
+export const PROFILE_CHANGED = "makony:profile-changed";
+export function notifyProfileChanged(): void {
+  window.dispatchEvent(new Event(PROFILE_CHANGED));
+}
+
+// Libellé de l'onglet de l'équipe : « Équipe <nom de l'entreprise> » une fois le profil de l'entreprise enregistré,
+// « Mon équipe » avant (le nom en base est alors provisoire).
+export function teamTabLabel(me: Pick<MyProfile, "companyName" | "companyProfileComplete">): string {
+  return me.companyProfileComplete && me.companyName ? `Équipe ${me.companyName}` : "Mon équipe";
 }
 
 // Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).

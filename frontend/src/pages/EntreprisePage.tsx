@@ -1,10 +1,10 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, teamTabLabel, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
@@ -72,6 +72,8 @@ export default function EntreprisePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [renamedTab, setRenamedTab] = useState<string | null>(null); // nouveau libellé de l'onglet équipe, annoncé une seule fois
+  const wasComplete = useRef(true); // le formulaire était-il déjà enregistré avant cette visite ?
   const [pageState, setPageState] = useState<MyPageState | null>(null);
 
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function EntreprisePage() {
         const { form, complete } = await fetchOrganisation();
         if (cancelled) return;
         // Jamais enregistré : le nom en base est le nom provisoire de l'inscription (nom Google, début de l'email).
+        wasComplete.current = complete;
         setOrg(complete ? form : { ...form, name: "" });
         setReady(true);
       } catch {
@@ -107,6 +110,7 @@ export default function EntreprisePage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaved(false);
+    setRenamedTab(null);
     const p = organisationProblem(org, me?.plan === "entreprise");
     if (p) {
       setError(p);
@@ -117,6 +121,11 @@ export default function EntreprisePage() {
     try {
       await saveOrganisation(org, { forEntreprise: me?.plan === "entreprise" });
       setSaved(true);
+      // Première fois que le profil est enregistré : l'onglet « Mon équipe » prend le nom de l'entreprise.
+      if (!wasComplete.current) {
+        setRenamedTab(teamTabLabel({ companyName: org.name.trim(), companyProfileComplete: true }));
+        wasComplete.current = true;
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
     } finally {
@@ -174,7 +183,11 @@ export default function EntreprisePage() {
               )}
               {saved && !error && (
                 <p role="status" className="mt-4 flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                  <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Enregistré.
+                  <Check className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
+                  <span>
+                    Enregistré.
+                    {renamedTab && <> Ton onglet « Mon équipe » s'appelle maintenant « {renamedTab} ».</>}
+                  </span>
                 </p>
               )}
 

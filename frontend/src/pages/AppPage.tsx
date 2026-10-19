@@ -36,6 +36,7 @@ import {
   fetchSources,
   fetchTenders,
   logoutUser,
+  PROFILE_CHANGED,
   type MyProfile,
   type SourceProfile,
   type TenderCard,
@@ -118,6 +119,17 @@ export default function AppPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [section]);
+
+  // Une page de l'espace (ex. « Mon entreprise ») a changé ce que le profil affiche (onglet « Équipe … ») : on le relit.
+  useEffect(() => {
+    const refresh = () => {
+      fetchMyProfile()
+        .then((profile) => profile && setMe(profile))
+        .catch(() => undefined);
+    };
+    window.addEventListener(PROFILE_CHANGED, refresh);
+    return () => window.removeEventListener(PROFILE_CHANGED, refresh);
+  }, []);
 
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
