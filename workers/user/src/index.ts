@@ -14,7 +14,7 @@ import { deleteMessage, listConversations, listMessages, markConversationRead, s
 import { acceptInvitation, declineInvitation, getTeam, inviteMember, leaveTeam, liveCompany, previewInvitation, removeTeamMember, revokeInvite } from "./team";
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     // Route interne (Service Binding depuis payment) — authentifiée par secret partagé,
@@ -198,7 +198,7 @@ export default {
       if (request.method === "POST" && url.pathname === "/messages/send") {
         const parsed = await parseJsonBody<{ conversationId?: string; withUserId?: string; team?: boolean; body?: string; tenderId?: string }>(request);
         if (!parsed.ok) return parsed.response;
-        return sendMessage(env, auth, parsed.data);
+        return sendMessage(env, auth, parsed.data, ctx);
       }
       const single = /^\/messages\/([^/]+)$/.exec(url.pathname);
       if (single && request.method === "DELETE") return deleteMessage(env, auth, single[1] as string);

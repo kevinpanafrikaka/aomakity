@@ -236,7 +236,7 @@ interface SendBody {
 }
 
 // POST /messages/send : vers une conversation existante, vers le salon (`team: true`) ou vers un coéquipier (`withUserId`).
-export async function sendMessage(env: Env, auth: AuthedUser, input: SendBody): Promise<Response> {
+export async function sendMessage(env: Env, auth: AuthedUser, input: SendBody, ctx?: ExecutionContext): Promise<Response> {
   const me = auth.userId;
   const team = await teamOf(env, me);
   if (team.memberIds.length < 2) return fail(403, "no_team", "La messagerie est celle de ton équipe : invite d'abord quelqu'un dans « Équipe ».");
@@ -248,15 +248,23 @@ export async function sendMessage(env: Env, auth: AuthedUser, input: SendBody): 
   if (!text && !tenderId) return fail(400, "empty", "Écris un message");
 
   let conversationId: string;
+  let recipients: string[]; // qui doit être prévenu : tout le salon sauf moi, ou l'autre bout d'un privé
+  let kind: "team" | "direct";
   if (input.conversationId) {
     const gate = await authorize(env, me, input.conversationId);
     if (!gate) return notFound();
     conversationId = input.conversationId;
+    kind = gate.conversation.kind;
+    recipients = kind === "team" ? team.memberIds.filter((id) => id !== me) : [gate.conversation.user_a === me ? gate.conversation.user_b : gate.conversation.user_a].filter((id): id is string => !!id && team.memberIds.includes(id));
   } else if (input.team === true) {
     conversationId = await ensureTeamConversation(env, team.adminId);
+    kind = "team";
+    recipients = team.memberIds.filter((id) => id !== me);
   } else if (input.withUserId) {
     if (input.withUserId === me || !team.memberIds.includes(input.withUserId)) return fail(403, "not_in_team", "Cette personne n'est pas dans ton équipe");
     conversationId = await ensureDirectConversation(env, team.adminId, me, input.withUserId);
+    kind = "direct";
+    recipients = [input.withUserId];
   } else {
     return fail(400, "invalid_request", "Destinataire manquant");
   }
@@ -279,11 +287,58 @@ export async function sendMessage(env: Env, auth: AuthedUser, input: SendBody): 
   ]);
 
   const people = await peopleOf(env, team.memberIds);
+  const alert = notifyRecipients(env, { conversationId, kind, adminId: team.adminId, senderId: me, recipients, text, hasTender: tenderId !== null, createdAt, people });
+  if (ctx) ctx.waitUntil(alert);
+  else await alert;
   return Response.json({
     ok: true,
     conversationId,
     message: messageView({ id, sender_id: me, body: text || null, tender_id: tenderId, created_at: createdAt, deleted_at: null }, me, people),
   });
+}
+
+// Notification sur l'appareil des destinataires (19/10/2026) : une seule alerte par conversation tant que la personne ne l'a
+// pas rouverte (table chat_push_state), seulement si elle a un appareil abonné. Jamais bloquante pour l'envoi du message.
+// Le message poussé n'écrit rien dans la cloche : route /push-message du worker notification.
+async function notifyRecipients(
+  env: Env,
+  m: { conversationId: string; kind: "team" | "direct"; adminId: string; senderId: string; recipients: string[]; text: string; hasTender: boolean; createdAt: string; people: Map<string, Person> }
+): Promise<void> {
+  try {
+    const sender = m.people.get(m.senderId);
+    const senderName = sender?.name ?? "Un membre";
+    const clip = (t: string) => (t.length > 120 ? `${t.slice(0, 117).trimEnd()}…` : t);
+    const content = m.text ? clip(m.text) + (m.hasTender ? " (appel d'offres joint)" : "") : "a joint un appel d'offres";
+    let title = senderName;
+    let body = content;
+    let iconKey = sender?.avatarKey ?? null;
+    if (m.kind === "team") {
+      const identity = await teamIdentity(env, m.adminId);
+      title = identity.name ?? "Salon de l'équipe";
+      body = m.text ? `${senderName.split(" ")[0]} : ${content}` : `${senderName.split(" ")[0]} ${content}`;
+      iconKey = identity.logoKey ?? iconKey;
+    }
+    const path = m.kind === "team" ? "/app/messages/salon" : `/app/messages/membre/${m.senderId}`;
+    for (const userId of m.recipients) {
+      const hasDevice = await env.DB.prepare(`SELECT 1 AS ok FROM push_subscriptions WHERE user_id = ? LIMIT 1`).bind(userId).first();
+      if (!hasDevice) continue;
+      const claimed = await env.DB.prepare(
+        `INSERT INTO chat_push_state (conversation_id, user_id, last_pushed_at) VALUES (?, ?, ?)
+         ON CONFLICT(conversation_id, user_id) DO UPDATE SET last_pushed_at = excluded.last_pushed_at
+         WHERE COALESCE((SELECT r.last_read_at FROM conversation_reads r WHERE r.conversation_id = chat_push_state.conversation_id AND r.user_id = chat_push_state.user_id), '') >= chat_push_state.last_pushed_at`
+      )
+        .bind(m.conversationId, userId, m.createdAt)
+        .run();
+      if (!claimed.meta.changes) continue;
+      await env.NOTIFICATION.fetch("https://notification/push-message", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, title, body, url: path, tag: `chat-${m.conversationId}`, iconKey }),
+      });
+    }
+  } catch (err) {
+    console.log(JSON.stringify({ level: "warn", worker: "user", message: `notification de message : ${String(err)}` }));
+  }
 }
 
 // POST /messages/conversations/:id/read : « j'ai tout lu jusqu'ici ».
