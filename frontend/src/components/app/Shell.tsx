@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, LogOut, Moon, Search, Sun, X } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
@@ -23,9 +23,23 @@ export interface BottomNavItem extends NavItem {
   short: string; // libellé court affiché sous l'icône dans la barre du bas
 }
 
+// Familles repliables de la colonne de gauche (19/10/2026) : l'état (titres repliés) est mémorisé sur l'appareil.
+const NAV_COLLAPSED_KEY = "makony:nav-collapsed";
+function readCollapsed(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(NAV_COLLAPSED_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function Shell({
   me,
   navGroups,
+  groupTitles,
+  subscriptionLink,
   bottomNav,
   search,
   notifications,
@@ -40,6 +54,8 @@ export default function Shell({
 }: {
   me: MyProfile;
   navGroups: NavItem[][]; // colonne de gauche (ordinateur) : groupes séparés par un filet discret
+  groupTitles?: string[]; // même ordre que navGroups : si fourni, chaque groupe a un titre et se replie (l'élément actif reste visible)
+  subscriptionLink?: { active: boolean; onClick: () => void }; // la pastille du forfait dans la carte compte mène à « Mon abonnement »
   bottomNav?: BottomNavItem[]; // barre du bas (mobile/tablette, 5 entrées au plus) ; omise = pas de barre
   search?: { value: string; onChange: (value: string) => void; placeholder: string; mobilePlaceholder: string };
   notifications?: { badge: number; active: boolean; onClick: () => void };
@@ -59,6 +75,17 @@ export default function Shell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
   const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(readCollapsed);
+  const toggleGroup = (title: string) =>
+    setCollapsed((current) => {
+      const next = { ...current, [title]: !current[title] };
+      try {
+        localStorage.setItem(NAV_COLLAPSED_KEY, JSON.stringify(next));
+      } catch {
+        // stockage indisponible : le repli ne sera simplement pas mémorisé
+      }
+      return next;
+    });
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme); // mode sombre (05/10/2026), scopé à cet espace — voir lib/theme.ts
   const toggleTheme = () => {
     setTheme((current) => {
@@ -90,7 +117,7 @@ export default function Shell({
   }, [menuOpen]);
 
   const pageLink = (active: boolean) =>
-    `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
+    `flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
 
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
   // La photo personnelle de l'utilisateur, jamais le logo de l'entreprise — utilisée dans la barre du haut
@@ -275,47 +302,77 @@ export default function Shell({
           {/* top/hauteur alignés sur la marge propre à la carte d'accueil de la 2e colonne (mt-4 de HERO_SECTION,
               voir HeroParts.tsx) : sans ce +16px, le 1er lien démarrait plus haut que la carte (05/10/2026,
               demande de Kevin). Même ajustement sur la colonne de droite, plus bas. */}
-          <div className="sticky top-[88px] flex h-[calc(100vh-104px)] flex-col xl:w-[260px]">
-            {/* Regroupée en familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
-                colonne ? ») : un filet discret (même style que celui qui sépare déjà la carte-compte plus bas)
-                sépare chaque groupe de `navGroups` sans ajouter de bruit visuel. */}
-            <div className="space-y-4">
-              {navGroups.map((group, i) => (
-                <ul key={i} className={`space-y-1 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
-                  {group.map(({ key, label, Icon, active, onClick, badge }) => (
-                    <li key={key}>
-                      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                        <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
-                        <span className="min-w-0 flex-1 truncate">{label}</span>
-                        {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ))}
+          {/* Colonne de gauche réorganisée (19/10/2026, option A choisie par Kevin) : la carte compte est EN TÊTE (toujours visible,
+              avant elle était tout en bas et coupée sur un écran de moins de ~700 px de haut), le forfait en pastille mène à « Mon
+              abonnement » (une ligne de moins), les liens sont rangés en familles repliables (état mémorisé), et si malgré tout ça
+              dépasse l'écran, la colonne défile (barre fine) au lieu de couper. */}
+          <div className="sticky top-[88px] flex max-h-[calc(100vh-104px)] flex-col overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] xl:w-[260px]">
+            <div className="flex items-center gap-3 rounded-xl bg-surface p-2.5">
+              <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} aria-label="Mon profil" className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+                {sidebarAvatar("h-10 w-10")}
+              </a>
+              <div className="min-w-0 flex-1">
+                <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="block truncate text-[15px] font-bold leading-tight text-ink hover:underline">
+                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                </a>
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">
+                  {me.plan === "entreprise" && me.companyName && me.firstName && <span className="truncate">{me.firstName}</span>}
+                  {subscriptionLink ? (
+                    <button
+                      type="button"
+                      onClick={subscriptionLink.onClick}
+                      title="Mon abonnement"
+                      aria-label={`Mon abonnement : forfait ${me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise"}`}
+                      aria-current={subscriptionLink.active ? "page" : undefined}
+                      className={`shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${subscriptionLink.active ? "bg-lime text-darker" : "bg-lime/15 text-lime-deep hover:bg-lime/30"}`}
+                    >
+                      {me.plan === "free" ? "Passer en Pro" : me.plan}
+                    </button>
+                  ) : (
+                    <span className="shrink-0 capitalize">{me.plan}</span>
+                  )}
+                </div>
+              </div>
             </div>
 
-            {/* Carte compte (05/10/2026, demande de Kevin) : repère discret façon sélecteur de compte
-                (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — mt-auto la pousse au plus
-                bas de la colonne, séparée des raccourcis par un filet. */}
-            <a
-              href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"}
-              className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10"
-            >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
-                {sidebarAvatar("h-10 w-10")}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold text-ink">
-                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
-                </span>
-                {me.plan === "entreprise" && me.companyName && me.firstName && (
-                  <span className="block truncate text-xs text-ink-soft">
-                    {me.firstName} · <span className="capitalize">{me.plan}</span>
-                  </span>
-                )}
-              </span>
-            </a>
+            {/* Regroupée en familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
+                colonne ? ») : un filet discret sépare chaque groupe, ou, quand `groupTitles` est fourni, un titre
+                repliable (19/10/2026) ; un groupe replié montre quand même la page ouverte et le total des pastilles. */}
+            <div className="mt-2">
+              {navGroups.map((group, i) => {
+                const title = groupTitles?.[i];
+                const isCollapsed = !!title && !!collapsed[title];
+                const shown = isCollapsed ? group.filter((item) => item.active) : group;
+                const hiddenBadges = isCollapsed ? group.filter((item) => !item.active).reduce((sum, item) => sum + (item.badge ?? 0), 0) : 0;
+                return (
+                  <div key={title ?? i} className={!title && i > 0 ? "mt-3 border-t border-line pt-3" : ""}>
+                    {title && (
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(title)}
+                        aria-expanded={!isCollapsed}
+                        className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-3 pb-1 pt-3 text-left text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-soft hover:text-ink"
+                      >
+                        {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+                        <span className="flex-1">{title}</span>
+                        {hiddenBadges > 0 && <span className="rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink normal-case tracking-normal" aria-label={`${hiddenBadges} non lu${hiddenBadges > 1 ? "s" : ""}`}>{hiddenBadges > 99 ? "99+" : hiddenBadges}</span>}
+                      </button>
+                    )}
+                    <ul className="space-y-0.5">
+                      {shown.map(({ key, label, Icon, active, onClick, badge }) => (
+                        <li key={key}>
+                          <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                            <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                            <span className="min-w-0 flex-1 truncate">{label}</span>
+                            {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </nav>
 

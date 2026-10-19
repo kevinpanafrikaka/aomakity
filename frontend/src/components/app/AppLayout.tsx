@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles, Users } from "lucide-react";
+import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Users } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { useUnreadMessages } from "../../lib/useUnreadMessages";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
@@ -67,21 +67,21 @@ export default function AppLayout({
     window.scrollTo({ top: 0 });
   }
 
+  // Trois familles repliables (19/10/2026, option A de Kevin) ; « Mon abonnement » n'est plus une ligne : c'est la pastille du forfait de la carte compte (subscriptionLink).
   const navGroups: NavItem[][] = [
     [
       { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
       { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
+      { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
-      { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
       { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
       { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-      { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
       { key: "messages", label: "Messages", Icon: MessageSquare, active: section === "messages", badge: unreadMessages, onClick: () => navigate("/app/messages") },
       { key: "equipe", label: teamTabLabel(me), Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
-      { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
     ],
   ];
 
@@ -99,6 +99,8 @@ export default function AppLayout({
       me={me}
       unreadMessages={unreadMessages}
       navGroups={navGroups}
+      groupTitles={["Opportunités", "Annuaire", "Mon espace"]}
+      subscriptionLink={{ active: section === "compte", onClick: () => navigate("/app/compte") }}
       bottomNav={bottomNav}
       search={{
         value: search,
