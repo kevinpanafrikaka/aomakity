@@ -1,19 +1,23 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Clock, LoaderCircle, Mail, UserMinus, Users, X } from "lucide-react";
+import { ArrowLeft, Building2, Clock, LoaderCircle, Mail, UserMinus, Users, X } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import {
   TeamApiError,
   acceptInvitation,
   declineInvitation,
   fetchMyProfile,
+  fetchSubscription,
   fetchTeam,
   inviteTeamMember,
   leaveTeam,
   rememberNext,
   removeTeamMember,
   revokeTeamInvite,
+  teamTabLabel,
+  type MyProfile,
   type ReceivedInvitation,
+  type SubscriptionInfo,
   type TeamInviteInfo,
   type TeamMemberInfo,
   type TeamState,
@@ -23,7 +27,8 @@ import {
 // forfait. L'invité rejoint l'entreprise de l'admin et reçoit son forfait tant que l'abonnement de l'admin est actif.
 // Seul l'admin invite et retire ; un membre peut quitter l'équipe (il repart avec une fiche entreprise vide).
 
-const dateFr = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const toDate = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+const dateFr = (value: string) => toDate(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 const card = "rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7";
 const ghostBtn = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink disabled:opacity-60";
@@ -66,6 +71,62 @@ function SeatDots({ used, max }: { used: number; max: number }) {
         <span key={i} className={`h-2.5 w-8 rounded-full ${i < used ? "bg-lime" : "bg-line"}`} />
       ))}
     </span>
+  );
+}
+
+// Bandeau d'en-tête (19/10/2026, demande de Kevin) : l'entreprise, le forfait que l'équipe partage et, pour
+// l'administrateur, jusqu'à quand. Il n'y a pas de prélèvement automatique : à la date de fin, TOUS les membres
+// retombent en Free. Moins de 7 jours : bandeau orange avec « Renouveler ». Le membre n'a pas accès aux données de
+// paiement de l'administrateur : il voit l'entreprise et le forfait, sans date.
+const PLAN_NAME = { pro: "Pro", entreprise: "Entreprise" } as const;
+
+function TeamBanner({ profile, plan, isAdmin, subscription }: { profile: MyProfile | null; plan: string; isAdmin: boolean; subscription: SubscriptionInfo | null }) {
+  if (plan !== "pro" && plan !== "entreprise") return null;
+  const named = profile?.companyProfileComplete && profile.companyName ? profile.companyName : null;
+  const end = isAdmin && subscription && subscription.status !== "expired" ? toDate(subscription.current_period_end) : null;
+  const days = end ? Math.ceil((end.getTime() - Date.now()) / 86_400_000) : null;
+  const cancelled = subscription?.status === "cancelled";
+  const urgent = days !== null && days <= 7;
+  const when =
+    end === null
+      ? null
+      : days !== null && days <= 0
+        ? "Se termine aujourd'hui"
+        : `${cancelled ? "Résilié : l'équipe garde le forfait" : "Actif"} jusqu'au ${dateFr(subscription!.current_period_end)}`;
+  const left = days === null || days <= 0 ? null : days === 1 ? "Il reste 1 jour" : `Il reste ${days} jours`;
+
+  return (
+    <section
+      aria-label="Entreprise et forfait de l'équipe"
+      className={`rounded-2xl border p-4 sm:p-5 ${urgent || cancelled ? "border-amber-300 bg-amber-50" : "border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]"}`}
+    >
+      <div className="flex flex-wrap items-center gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink-soft">
+          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-6 w-6" aria-hidden="true" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="break-words font-head text-xl font-bold leading-tight text-ink">{named ?? (isAdmin ? "Ton équipe" : "Équipe partagée")}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-soft">
+            <span className="rounded-full bg-lime/25 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-lime-deep">Forfait {PLAN_NAME[plan]}</span>
+            {when && <span className="font-semibold text-ink">{when}</span>}
+            {left && <span className={urgent ? "font-bold text-amber-800" : ""}>· {left}</span>}
+          </p>
+          {isAdmin && !named && (
+            <p className="mt-1.5 text-xs text-ink-soft">
+              <a href="/app/organisation" className="font-semibold text-ink underline">Donne un nom à ton entreprise</a> : il apparaîtra ici et dans le menu.
+            </p>
+          )}
+        </div>
+        {isAdmin && (urgent || cancelled) && days !== null && (
+          <a href={`/abonnement?plan=${plan}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] sm:w-auto">
+            Renouveler
+          </a>
+        )}
+      </div>
+      {isAdmin && (urgent || cancelled) && days !== null && (
+        <p className="mt-3 text-sm text-amber-900">À cette date, toute l'équipe repasse au forfait Free, toi compris : renouvelle avant pour que personne ne perde ses fonctions.</p>
+      )}
+    </section>
   );
 }
 
@@ -311,11 +372,16 @@ function ReceivedInvitations({ list, onAccepted, onChange }: { list: ReceivedInv
 export default function EquipePage() {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamState | null>(null);
+  const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
     try {
-      setTeam(await fetchTeam());
+      const next = await fetchTeam();
+      setTeam(next);
+      // L'administrateur voit jusqu'à quand son abonnement fait vivre l'équipe (sa propre ligne d'abonnement).
+      if (next.role === "admin") fetchSubscription().then(setSubscription).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de charger ton équipe");
     }
@@ -331,6 +397,7 @@ export default function EquipePage() {
         navigate("/inscription", { replace: true });
         return;
       }
+      setProfile(profile);
       await load();
     })();
     return () => {
@@ -358,7 +425,7 @@ export default function EquipePage() {
       mainClass="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12"
     >
       <div className="space-y-5">
-        <h1 className="font-head text-3xl font-bold text-ink">Mon équipe</h1>
+        <h1 className="break-words font-head text-3xl font-bold text-ink">{profile ? teamTabLabel(profile) : "Mon équipe"}</h1>
         <p className="text-ink-soft">Partage ton forfait avec les personnes de ton entreprise : elles profitent des mêmes fonctions que toi.</p>
 
         {!team && !error && (
@@ -367,6 +434,9 @@ export default function EquipePage() {
           </div>
         )}
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+
+        {team?.role === "admin" && !team.suspended && <TeamBanner profile={profile} plan={team.ownPlan ?? "free"} isAdmin subscription={subscription} />}
+        {team?.role === "member" && <TeamBanner profile={profile} plan={team.plan ?? "free"} isAdmin={false} subscription={null} />}
 
         {team && team.role !== "member" && <ReceivedInvitations list={team.received ?? []} onAccepted={() => void load()} onChange={setTeam} />}
 
