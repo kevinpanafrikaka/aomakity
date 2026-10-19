@@ -125,6 +125,7 @@ export default function Shell({
   const personalAvatar = (size: string) =>
     me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
   // Colonne de gauche : Entreprise affiche le logo de l'entreprise (repli sur la photo, puis l'initiale) ; Free et Pro la photo.
+  const planLabel = me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise";
   const sidebarAvatar = (size: string) =>
     me.plan === "entreprise" && me.companyLogoUrl ? (
       <img src={me.companyLogoUrl} alt="" className={`${size} rounded-full bg-white object-contain`} />
@@ -348,31 +349,34 @@ export default function Shell({
             </div>
 
             <div className="mt-2 border-t border-line pt-2">
-            <div className="flex shrink-0 items-center gap-3 rounded-xl bg-surface p-2.5">
+            <div className="flex shrink-0 items-center gap-2 rounded-xl bg-surface p-2">
               <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} aria-label="Mon profil" className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
                 {sidebarAvatar("h-10 w-10")}
               </a>
               <div className="min-w-0 flex-1">
-                <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="block truncate text-[15px] font-bold leading-tight text-ink hover:underline">
-                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
-                </a>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-ink-soft">
-                  {me.plan === "entreprise" && me.companyName && me.firstName && <span className="truncate">{me.firstName}</span>}
+                {/* Nom, puis une barre et le nom du forfait en simple texte (Free, Pro ou Entreprise), cliquable vers « Mon abonnement »
+                    (19/10/2026, demande de Kevin : plus d'étiquette verte). Le nom se tronque, le forfait reste toujours visible. */}
+                <div className="flex items-baseline gap-1 text-sm leading-tight">
+                  <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} className="min-w-0 truncate font-bold text-ink hover:underline">
+                    {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
+                  </a>
+                  <span className="shrink-0 text-ink-soft/60" aria-hidden="true">|</span>
                   {subscriptionLink ? (
                     <button
                       type="button"
                       onClick={subscriptionLink.onClick}
                       title="Mon abonnement"
-                      aria-label={`Mon abonnement : forfait ${me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise"}`}
+                      aria-label={`Mon abonnement : forfait ${planLabel}`}
                       aria-current={subscriptionLink.active ? "page" : undefined}
-                      className={`shrink-0 cursor-pointer rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${subscriptionLink.active ? "bg-lime text-darker" : "bg-lime/15 text-lime-deep hover:bg-lime/30"}`}
+                      className={`shrink-0 cursor-pointer text-[13px] font-semibold hover:underline ${subscriptionLink.active ? "text-lime-deep underline" : "text-ink-soft"}`}
                     >
-                      {me.plan === "free" ? "Passer en Pro" : me.plan}
+                      {planLabel}
                     </button>
                   ) : (
-                    <span className="shrink-0 capitalize">{me.plan}</span>
+                    <span className="shrink-0 text-[13px] font-semibold text-ink-soft">{planLabel}</span>
                   )}
                 </div>
+                {me.plan === "entreprise" && me.companyName && me.firstName && <div className="mt-0.5 truncate text-xs text-ink-soft">{me.firstName}</div>}
               </div>
             </div>
             </div>
