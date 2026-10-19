@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, FileText, LoaderCircle, MessageSquare, Send, Users } from "lucide-react";
+import { ArrowLeft, FileText, LoaderCircle, MessageSquare, Send } from "lucide-react";
 import { Frame } from "../lib/embedded";
+import { Avatar, avatarOf, titleOf } from "../components/ChatAvatar";
 import { daysUntil, shortDate } from "../lib/dates";
 import {
   deleteChatMessage,
@@ -27,7 +28,6 @@ const POLL_LIST_MS = 15_000;
 const MAX_LENGTH = 2000;
 
 const card = "rounded-2xl border border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]";
-const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 function clock(iso: string): string {
@@ -73,23 +73,6 @@ function useVisiblePolling(callback: () => void, everyMs: number, active: boolea
   }, [everyMs, active]);
 }
 
-// Rond façon WhatsApp : photo si elle existe (ou logo du salon), sinon initiales ; le salon sans logo garde l'icône d'équipe.
-function Avatar({ name, src, team = false, size = "h-12 w-12" }: { name: string; src?: string | null; team?: boolean; size?: string }) {
-  const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [src]);
-  if (src && !broken) {
-    return <img src={src} alt="" aria-hidden="true" onError={() => setBroken(true)} className={`${size} shrink-0 rounded-full border border-line bg-white object-cover`} />;
-  }
-  return (
-    <span aria-hidden="true" className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-bold ${team ? "bg-darker text-lime" : "bg-lime/25 text-lime-deep"}`}>
-      {team ? <Users className="h-5 w-5" /> : initials(name)}
-    </span>
-  );
-}
-
-// Le salon porte le nom de l'entreprise (une fois « Mon entreprise » enregistré), sinon « Salon de l'équipe ».
-const titleOf = (c: ConversationInfo, team: ChatTeam) => (c.kind === "team" ? team.name || "Salon de l'équipe" : (c.withUser?.name ?? "Membre"));
-const avatarOf = (c: ConversationInfo, team: ChatTeam) => (c.kind === "team" ? team.logoUrl : (c.withUser?.avatarUrl ?? null));
 const routeOf = (c: ConversationInfo) => (c.kind === "team" ? "/app/messages/salon" : `/app/messages/membre/${c.withUser?.userId ?? ""}`);
 
 // ---- Appel d'offres joint à un message ----

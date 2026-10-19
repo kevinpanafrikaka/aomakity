@@ -83,7 +83,7 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
         <SharesIcon className="h-5 w-5 shrink-0" />
         {count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
       </button>
-      <ShareSheet open={open} onClose={close} url={url} title={title} onShared={() => recordEvent(tenderId, "share")} />
+      <ShareSheet open={open} onClose={close} url={url} title={title} tenderId={tenderId} onShared={() => recordEvent(tenderId, "share")} />
     </>
   );
 }
