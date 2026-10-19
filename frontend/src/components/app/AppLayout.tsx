@@ -99,7 +99,6 @@ export default function AppLayout({
       me={me}
       unreadMessages={unreadMessages}
       navGroups={navGroups}
-      groupTitles={["Opportunités", "Annuaire", "Mon espace"]}
       subscriptionLink={{ active: section === "compte", onClick: () => navigate("/app/compte") }}
       bottomNav={bottomNav}
       search={{
