@@ -43,6 +43,21 @@
   --color-black: #e9efe4;
 }
 
+/* Panneaux sombres (bg-darker) en mode sombre (19/10/2026) : « blanc » y est redevenu sombre (--color-white ci-dessus), donc tout
+   text-white / text-white/70 / border-white/15 posé sur un panneau sombre devenait sombre sur sombre (bandeau « Forfait de
+   l'équipe », cartes d'abonnement, avatar...). Dans un panneau sombre, le blanc redevient du vrai blanc. Ne vise que la classe
+   exacte bg-darker (pas bg-darker/60, qui sert de voile derrière une carte claire). */
+.dark .bg-darker {
+  --color-white: #ffffff;
+}
+
+/* Même problème côté vert : en mode sombre « ink » est un gris clair, donc un bouton bg-lime text-ink (Envoyer, Enregistrer, pastilles
+   de compteur...) avait du texte clair sur fond vert clair (contraste ~1,6 : illisible). Sur un fond vert, le texte « ink » redevient
+   le vert très sombre de la marque. Ne vise que bg-lime exact (pas bg-lime/25, fond teinté qui garde le texte clair). */
+.dark .bg-lime {
+  --color-ink: #16211a;
+}
+
 body {
   background-color: #ffffff;
   color: var(--color-ink);
