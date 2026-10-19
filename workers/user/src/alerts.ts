@@ -9,9 +9,9 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
   const [sectors, regions, user] = await Promise.all([
     env.DB.prepare(`SELECT sector FROM alert_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM alert_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
-    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled, notif_reminders_enabled, example_sent_at FROM users WHERE id = ?`)
+    env.DB.prepare(`SELECT digest_hour, digest_enabled, instant_enabled, notif_report_enabled, notif_follows_enabled, notif_reminders_enabled, notif_messages_enabled, example_sent_at FROM users WHERE id = ?`)
       .bind(auth.userId)
-      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number; notif_reminders_enabled: number; example_sent_at: string | null }>(),
+      .first<{ digest_hour: number; digest_enabled: number; instant_enabled: number; notif_report_enabled: number; notif_follows_enabled: number; notif_reminders_enabled: number; notif_messages_enabled: number; example_sent_at: string | null }>(),
   ]);
 
   return Response.json({
@@ -26,6 +26,7 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
       reportInApp: (user?.notif_report_enabled ?? 1) === 1,
       followsInApp: (user?.notif_follows_enabled ?? 1) === 1,
       remindersInApp: (user?.notif_reminders_enabled ?? 1) === 1,
+      messagesPush: (user?.notif_messages_enabled ?? 1) === 1, // notifications de l'appareil pour les messages d'équipe (tous forfaits)
       // « Envoyer un exemple » n'est utilisable qu'une fois par compte (migration 035).
       exampleSent: user?.example_sent_at != null,
     },
@@ -92,6 +93,11 @@ export async function updateAlerts(env: Env, auth: AuthedUser, body: UpdateAlert
            notif_reminders_enabled = COALESCE(?, notif_reminders_enabled) WHERE id = ?`
       ).bind(flag(body.digestEmail), flag(body.reportInApp), flag(body.followsInApp), auth.plan === "entreprise" ? flag(body.instantEmail) : null, flag(body.remindersInApp), auth.userId)
     );
+  }
+
+  // Messagerie d'équipe (19/10/2026) : ouverte à tous les forfaits, donc son interrupteur aussi.
+  if (body.messagesPush !== undefined) {
+    statements.push(env.DB.prepare(`UPDATE users SET notif_messages_enabled = ? WHERE id = ?`).bind(body.messagesPush ? 1 : 0, auth.userId));
   }
 
   await env.DB.batch(statements);

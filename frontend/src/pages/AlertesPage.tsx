@@ -3,7 +3,7 @@ import { Frame } from "../lib/embedded";
 import { DevicePushCard } from "../components/app/PushSettings";
 import { useNavigate } from "react-router-dom";
 import { Check, ChevronDown, LoaderCircle } from "lucide-react";
-import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, sendTestAlert, setFollowNotify, type AlertsSettings, type MyFollow, type MyProfile } from "../lib/api";
+import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, fetchTeam, saveAlerts, sendTestAlert, setFollowNotify, type AlertsSettings, type MyFollow, type MyProfile } from "../lib/api";
 import { REGIONS, SECTORS } from "../lib/profileOptions";
 import { getPushState, type PushState } from "../lib/push";
 
@@ -80,6 +80,8 @@ export default function AlertesPage() {
   const [reportInApp, setReportInApp] = useState(true);
   const [followsInApp, setFollowsInApp] = useState(true);
   const [remindersInApp, setRemindersInApp] = useState(true);
+  const [messagesPush, setMessagesPush] = useState(true);
+  const [hasTeam, setHasTeam] = useState(false); // l'interrupteur « Messages d'équipe » n'a de sens que dans une équipe
   const [follows, setFollows] = useState<{ sources: MyFollow[]; buyers: MyFollow[] }>({ sources: [], buyers: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -93,9 +95,10 @@ export default function AlertesPage() {
 
   useEffect(() => {
     let cancelled = false;
-    Promise.all([fetchMyProfile(), fetchAlerts().catch(() => null), fetchMyFollows().catch(() => null)])
-      .then(([profile, alerts, myFollows]) => {
+    Promise.all([fetchMyProfile(), fetchAlerts().catch(() => null), fetchMyFollows().catch(() => null), fetchTeam().catch(() => null)])
+      .then(([profile, alerts, myFollows, team]) => {
         if (cancelled) return;
+        setHasTeam(!!team && team.role !== "none" && (team.role === "member" || (team.members?.length ?? 0) > 0));
         if (!profile) return navigate("/inscription", { replace: true });
         setMe(profile);
         if (alerts) {
@@ -110,6 +113,7 @@ export default function AlertesPage() {
           setReportInApp(alerts.reportInApp ?? true);
           setFollowsInApp(alerts.followsInApp ?? true);
           setRemindersInApp(alerts.remindersInApp ?? true);
+          setMessagesPush(alerts.messagesPush ?? true);
         }
         if (myFollows) setFollows(myFollows);
         setLoading(false);
@@ -173,7 +177,7 @@ export default function AlertesPage() {
     };
   }, [dirty]);
 
-  const flags = { digestEmail, instantEmail, reportInApp, followsInApp, remindersInApp };
+  const flags = { digestEmail, instantEmail, reportInApp, followsInApp, remindersInApp, messagesPush };
 
   // Les interrupteurs s'appliquent tout de suite : on renvoie les valeurs ENREGISTRÉES de secteurs/régions/heure (pas le brouillon).
   async function applyFlag(patch: Partial<typeof flags>, undo: () => void) {
@@ -442,7 +446,12 @@ export default function AlertesPage() {
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
                 </div>
               )}
-              <div className={plan === "free" ? "mt-5" : ""}><DevicePushCard /></div>
+              {hasTeam && (
+                <div className={`divide-y divide-line ${plan === "free" ? "mt-5" : "border-t border-line"}`}>
+                  <Switch checked={messagesPush} onChange={(v) => { setMessagesPush(v); void applyFlag({ messagesPush: v }, () => setMessagesPush(!v)); }} label="Messages d'équipe, sur l'appareil" hint="Une alerte quand un coéquipier t'écrit, une seule par conversation tant que tu ne l'as pas ouverte." />
+                </div>
+              )}
+              <div className={plan === "free" && !hasTeam ? "mt-5" : ""}><DevicePushCard /></div>
             </Block>
 
             {plan !== "free" && (

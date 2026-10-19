@@ -564,8 +564,9 @@ export interface AlertsSettings {
   instantEmail?: boolean; // alerte instantanée par email (Entreprise)
   reportInApp?: boolean; // rapport du jour dans la cloche
   followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
-  remindersInApp?: boolean;
-  exampleSent?: boolean; // lecture seule : l'exemple a déjà été envoyé // rappel d'échéance des favoris, dans la cloche
+  remindersInApp?: boolean; // rappel d'échéance des favoris, dans la cloche
+  messagesPush?: boolean; // notifications de l'appareil pour les messages d'équipe (tous forfaits)
+  exampleSent?: boolean; // lecture seule : l'exemple a déjà été envoyé
 }
 
 export interface MyFollow {

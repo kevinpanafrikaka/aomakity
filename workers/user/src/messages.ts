@@ -320,8 +320,9 @@ async function notifyRecipients(
     }
     const path = m.kind === "team" ? "/app/messages/salon" : `/app/messages/membre/${m.senderId}`;
     for (const userId of m.recipients) {
-      const hasDevice = await env.DB.prepare(`SELECT 1 AS ok FROM push_subscriptions WHERE user_id = ? LIMIT 1`).bind(userId).first();
-      if (!hasDevice) continue;
+      // Seulement si la personne a un appareil abonné ET n'a pas coupé « Messages d'équipe » dans Mes alertes.
+      const wants = await env.DB.prepare(`SELECT 1 AS ok FROM users WHERE id = ? AND notif_messages_enabled = 1 AND EXISTS (SELECT 1 FROM push_subscriptions WHERE user_id = users.id)`).bind(userId).first();
+      if (!wants) continue;
       const claimed = await env.DB.prepare(
         `INSERT INTO chat_push_state (conversation_id, user_id, last_pushed_at) VALUES (?, ?, ?)
          ON CONFLICT(conversation_id, user_id) DO UPDATE SET last_pushed_at = excluded.last_pushed_at
