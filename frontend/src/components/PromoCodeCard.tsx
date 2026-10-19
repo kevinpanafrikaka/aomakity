@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Gift, LoaderCircle, X } from "lucide-react";
+import { Check, LoaderCircle, Ticket, X } from "lucide-react";
 import { checkPromoCode, type PaidPlan, type PromoCheck } from "../lib/api";
 
-// Carte « As-tu un code promo ? » (13/10/2026, décision de Kevin) : s'ouvre quand on clique sur un forfait de la page
-// d'abonnement. « Non, continuer » (ou Échap, ou un clic à côté) ferme la carte et laisse le chemin de paiement habituel ;
+// Carte « Code promotionnel » (13/10/2026, décision de Kevin ; textes rendus plus professionnels le 19/10/2026) :
+// s'ouvre quand on clique sur un forfait de la page d'abonnement. « Continuer sans code » (ou Échap, ou un clic à côté) ferme la carte et laisse le chemin de paiement habituel ;
 // un code valide est vérifié ici, puis la page passe en mode « offert » (même mécanisme que le lien ?promo=CODE).
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 const REASONS: Record<string, string> = {
-  not_found: "Ce code n'existe pas. Vérifie-le et réessaie.",
+  not_found: "Ce code est introuvable. Vérifie la saisie et réessaie.",
   already_used: "Ce code a déjà été utilisé.",
-  expired: "Ce code n'est plus valable.",
+  expired: "Ce code promotionnel a expiré.",
 };
 
 export default function PromoCodeCard({
@@ -43,7 +43,7 @@ export default function PromoCodeCard({
     e.preventDefault();
     const clean = code.trim().toUpperCase();
     if (!/^[A-Z0-9]{4,16}$/.test(clean)) {
-      setError("Un code comporte 4 à 16 lettres ou chiffres, sans espace ni tiret.");
+      setError("Le format du code n'est pas valide : 4 à 16 lettres ou chiffres, sans espace ni tiret.");
       return;
     }
     setBusy(true);
@@ -54,7 +54,7 @@ export default function PromoCodeCard({
       if (check.valid) setFound(check);
       else setError(REASONS[check.reason] ?? REASONS.not_found!);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible de vérifier ce code. Réessaie dans un instant.");
+      setError(err instanceof Error ? err.message : "La vérification du code a échoué. Réessaie dans un instant.");
     } finally {
       setBusy(false);
     }
@@ -74,11 +74,11 @@ export default function PromoCodeCard({
         </button>
 
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime/20 text-lime-deep">
-          <Gift className="h-5 w-5" aria-hidden="true" />
+          <Ticket className="h-5 w-5" aria-hidden="true" />
         </span>
-        <h2 id="promo-card-title" className="mt-3 font-head text-2xl font-bold text-ink">As-tu un code promo ?</h2>
+        <h2 id="promo-card-title" className="mt-3 font-head text-2xl font-bold text-ink">Code promotionnel</h2>
         <p className="mt-1.5 text-sm text-ink-soft">
-          Si on t'a donné un code (par exemple pour la période de test), saisis-le. Sinon, tu continues vers le paiement du forfait {planNames[chosenPlan]}.
+          Si AOMakity ou l'un de ses partenaires t'a communiqué un code, saisis-le pour l'appliquer à ton abonnement. Sinon, poursuis vers le paiement du forfait {planNames[chosenPlan]}.
         </p>
 
         {!found ? (
@@ -96,7 +96,7 @@ export default function PromoCodeCard({
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                placeholder="EGLOBALE…"
+                placeholder="Saisis ton code"
                 className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-white px-3 font-mono text-base tracking-wider text-ink placeholder:font-sans placeholder:tracking-normal placeholder:text-ink-soft/60 focus:border-lime-deep focus:outline-none"
               />
               <button
@@ -111,11 +111,14 @@ export default function PromoCodeCard({
           </form>
         ) : (
           <div className="mt-5 rounded-xl border border-lime/50 bg-lime/10 p-4">
-            <p className="font-semibold text-ink">
-              Forfait {planNames[found.plan]} offert {found.endsAt ? `jusqu'au ${dateFr(found.endsAt)}` : `pour ${found.durationDays} jours`}, sans paiement.
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-lime-deep">
+              <Check className="h-4 w-4" aria-hidden="true" /> Code valide
+            </p>
+            <p className="mt-1 font-semibold text-ink">
+              Forfait {planNames[found.plan]} offert {found.endsAt ? `jusqu'au ${dateFr(found.endsAt)}` : `pour ${found.durationDays} jours`}. Aucun paiement requis.
             </p>
             {found.plan !== chosenPlan && (
-              <p className="mt-1 text-sm text-ink-soft">Ce code remplace le forfait {planNames[chosenPlan]} que tu avais choisi.</p>
+              <p className="mt-1 text-sm text-ink-soft">Ce code s'applique au forfait {planNames[found.plan]} et remplace le forfait {planNames[chosenPlan]} sélectionné.</p>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -123,10 +126,10 @@ export default function PromoCodeCard({
                 onClick={() => onApply(code.trim().toUpperCase(), found)}
                 className="inline-flex min-h-11 cursor-pointer items-center rounded-md bg-lime px-4 text-sm font-semibold text-ink hover:bg-[#9ccc65]"
               >
-                Utiliser ce code
+                Appliquer ce code
               </button>
               <button type="button" onClick={() => setFound(null)} className="inline-flex min-h-11 cursor-pointer items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
-                Changer de code
+                Saisir un autre code
               </button>
             </div>
           </div>
@@ -137,7 +140,7 @@ export default function PromoCodeCard({
           onClick={onClose}
           className="mt-5 inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md border border-line px-4 text-sm font-semibold text-ink hover:bg-surface"
         >
-          Non, continuer sans code
+          Continuer sans code
         </button>
       </div>
     </div>
