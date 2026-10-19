@@ -21,6 +21,7 @@ import {
   type MyPageState,
 } from "../lib/api";
 import { ORG_TYPES } from "../lib/profileOptions";
+import Dropdown from "../components/app/Dropdown";
 
 // Faire vérifier la Page d'une entreprise (13/10/2026, décisions de Kevin). Deux voies, un seul badge vert :
 //  - l'entreprise est dans l'annuaire Telemo : la personne tape l'email enregistré là-bas, puis le code à 6 chiffres reçu ;
@@ -454,12 +455,9 @@ export default function VerifierPage() {
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="d-type" className="text-sm font-semibold text-ink">Statut <span className="font-normal text-ink-soft">(facultatif)</span></label>
-                <select id="d-type" value={declared.orgType ?? ""} onChange={(e) => setDeclared({ ...declared, orgType: e.target.value })} className={`${INPUT_CLASS} mt-1.5`}>
-                  <option value="">Choisir</option>
-                  {ORG_TYPES.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                <div className="mt-1.5">
+                  <Dropdown id="d-type" variant="form" label="Statut de l'organisation" placeholder="Choisir le statut" value={declared.orgType ?? ""} options={ORG_TYPES} onChange={(v) => setDeclared({ ...declared, orgType: v })} />
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="d-file" className="text-sm font-semibold text-ink">Document RCCM</label>

@@ -19,6 +19,8 @@ export default function Dropdown({
   clearLabel,
   variant = "field",
   align = "left",
+  disabled = false,
+  id: fieldId,
 }: {
   label: string; // nom accessible et titre de la feuille mobile
   placeholder: string; // texte du bouton quand rien n'est choisi
@@ -28,6 +30,8 @@ export default function Dropdown({
   clearLabel?: string; // ajoute une première ligne qui efface le choix (valeur "")
   variant?: "field" | "plain" | "form"; // « form » : grand champ des formulaires de profil (libellés qui passent à la ligne, aides)
   align?: "left" | "right";
+  disabled?: boolean; // champ grisé (ex. la commune tant que la région n'est pas choisie)
+  id?: string; // identifiant du bouton, pour le <label htmlFor> du formulaire
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -110,6 +114,8 @@ export default function Dropdown({
     <div ref={root} className={`relative min-w-0 ${variant === "plain" ? "" : "w-full"}`} onKeyDown={onKeyDown}>
       <button
         type="button"
+        id={fieldId}
+        disabled={disabled}
         role="combobox"
         aria-label={label}
         title={hasValue ? selected?.label : label}
@@ -118,7 +124,7 @@ export default function Dropdown({
         aria-controls={`${id}-list`}
         aria-activedescendant={open ? `${id}-${active}` : undefined}
         onClick={() => (open ? setOpen(false) : show())}
-        className={`inline-flex cursor-pointer items-center justify-between focus-visible:outline-2 focus-visible:outline-lime ${trigger}`}
+        className={`inline-flex items-center justify-between focus-visible:outline-2 focus-visible:outline-lime ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"} ${trigger}`}
       >
         <span className={isForm ? "min-w-0 flex-1" : "truncate"}>{hasValue ? selected?.label : placeholder}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${open ? "rotate-180" : ""} ${hasValue && variant === "field" ? "text-white/80" : "text-ink-soft"}`} aria-hidden="true" />

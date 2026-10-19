@@ -73,20 +73,20 @@ export const CITIES: Record<string, string[]> = {
 
 // « Statut » = forme juridique OHADA (13/10/2026), mêmes valeurs que workers/user/src/profile-options.ts.
 export const ORG_TYPES: Option[] = [
-  { value: "sarlu", label: "SARLU · Société à responsabilité limitée unipersonnelle" },
-  { value: "sarl", label: "SARL · Société à responsabilité limitée" },
-  { value: "individuelle", label: "Entreprise individuelle" },
-  { value: "entreprenant", label: "Entreprenant (statut OHADA)" },
-  { value: "sa", label: "SA · Société anonyme" },
-  { value: "sau", label: "SAU · Société anonyme unipersonnelle" },
-  { value: "sas", label: "SAS · Société par actions simplifiée" },
-  { value: "sasu", label: "SASU · Société par actions simplifiée unipersonnelle" },
-  { value: "snc", label: "SNC · Société en nom collectif" },
-  { value: "scs", label: "SCS · Société en commandite simple" },
-  { value: "gie", label: "GIE · Groupement d'intérêt économique" },
-  { value: "succursale", label: "Succursale d'une société étrangère" },
-  { value: "association", label: "Association ou ONG" },
-  { value: "autre", label: "Autre" },
+  { value: "sarlu", label: "SARLU", hint: "Société à responsabilité limitée avec un seul associé." },
+  { value: "sarl", label: "SARL", hint: "Société à responsabilité limitée, avec plusieurs associés." },
+  { value: "individuelle", label: "Entreprise individuelle", hint: "Une personne exerce en son nom propre." },
+  { value: "entreprenant", label: "Entreprenant", hint: "Statut simplifié OHADA pour une petite activité." },
+  { value: "sa", label: "SA", hint: "Société anonyme, avec des actionnaires." },
+  { value: "sau", label: "SAU", hint: "Société anonyme avec un seul actionnaire." },
+  { value: "sas", label: "SAS", hint: "Société par actions simplifiée." },
+  { value: "sasu", label: "SASU", hint: "Société par actions simplifiée avec un seul associé." },
+  { value: "snc", label: "SNC", hint: "Société en nom collectif." },
+  { value: "scs", label: "SCS", hint: "Société en commandite simple." },
+  { value: "gie", label: "GIE", hint: "Groupement d'intérêt économique : des entreprises qui s'associent pour une activité commune." },
+  { value: "succursale", label: "Succursale d'une société étrangère", hint: "Établissement en Guinée d'une société dont le siège est à l'étranger." },
+  { value: "association", label: "Association ou ONG", hint: "Organisation à but non lucratif." },
+  { value: "autre", label: "Autre", hint: "Mon statut n'est pas dans la liste." },
 ];
 
 export const COMPANY_SIZES: Option[] = [

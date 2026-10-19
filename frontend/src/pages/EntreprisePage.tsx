@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Frame } from "../lib/embedded";
-import ImageUploader from "../components/ImageUploader";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
 import { EMPTY_ORGANISATION, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
@@ -68,7 +67,6 @@ function PageStatusCard({ state }: { state: MyPageState | null }) {
 export default function EntreprisePage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
-  const [logo, setLogo] = useState<string | null>(null);
   const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,7 +86,6 @@ export default function EntreprisePage() {
           return;
         }
         setMe(profile);
-        setLogo(profile.companyLogoUrl);
         fetchMyPage().then((state) => !cancelled && setPageState(state)).catch(() => undefined);
         const { form, complete } = await fetchOrganisation();
         if (cancelled) return;
@@ -157,15 +154,6 @@ export default function EntreprisePage() {
 
         {ready && me && (
           <>
-            <ImageUploader
-              target="logo"
-              label="Logo de ton entreprise"
-              hint="Il apparaît à la place de ta photo dans ton espace AOMakity. Recadré au carré : choisis une image bien centrée."
-              initial={<Building2 className="h-10 w-10 text-white/70" aria-hidden="true" />}
-              url={logo}
-              onChange={setLogo}
-            />
-
             <PageStatusCard state={pageState} />
 
             <form onSubmit={handleSave} noValidate className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
