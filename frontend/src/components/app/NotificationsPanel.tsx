@@ -22,10 +22,10 @@ function relative(createdAt: string): string {
   return days === 1 ? "Hier" : `Il y a ${days} j`;
 }
 
-// Six boutons fixes (20/10/2026, demande de Kevin), toujours visibles : « Alertes » = rappels d'échéance de favoris + nouveaux AO des
-// sources et émetteurs suivis ; « Rapports » = rapport du jour ; « Équipe » = arrivées, départs, forfait ; « Autres » = annonces
-// d'AOMakity (et tout futur type de notification, pour ne pas avoir à ajouter un bouton).
-type Filter = "all" | "unread" | "alert" | "report" | "team" | "other";
+// Cinq boutons fixes (20/10/2026, demande de Kevin), toujours visibles : « Alertes » = rappels d'échéance de favoris + nouveaux AO des
+// sources et émetteurs suivis ; « Rapports » = rapport du jour ; « Équipe » = arrivées, départs, forfait + discussions. Les annonces
+// d'AOMakity (et tout futur type de notification) n'ont pas de bouton : on les voit sous « Toutes » et « Non lus ».
+type Filter = "all" | "unread" | "alert" | "report" | "team";
 
 const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
   { key: "all", label: "Toutes", test: () => true },
@@ -33,7 +33,6 @@ const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => bo
   { key: "alert", label: "Alertes", test: (item) => item.type === "reminder" || item.type === "follow" },
   { key: "report", label: "Rapports", test: (item) => item.type === "report" },
   { key: "team", label: "Équipe", test: (item) => item.type === "team" },
-  { key: "other", label: "Autres", test: (item) => !["reminder", "follow", "report", "team"].includes(item.type) },
 ];
 
 // Nom d'une discussion pour la recherche du haut : le salon porte le nom de l'entreprise, un privé celui du coéquipier.
@@ -241,8 +240,8 @@ export default function NotificationsPanel({
       {items && (
         <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
           {FILTERS.map((f) => {
-            // « Non lus » compte les notifications ; « Équipe » compte aussi les messages non lus des discussions.
-            const count = f.key === "unread" ? items.filter(f.test).length : f.key === "team" ? chatUnread : 0;
+            // « Non lus » compte les notifications et les messages non lus ; « Équipe » compte les messages non lus des discussions.
+            const count = f.key === "unread" ? items.filter(f.test).length + chatUnread : f.key === "team" ? chatUnread : 0;
             return (
               <button
                 key={f.key}
@@ -275,8 +274,11 @@ export default function NotificationsPanel({
         const norm = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
         const shown = (items ?? []).filter(active.test).filter((i) => needle.length < 2 || norm(`${i.title} ${i.body ?? ""}`).includes(needle));
         // Discussions d'équipe : seulement dans le bouton « Équipe », filtrées par la recherche du haut.
-        const showChats = filter === "team" && !!chats?.hasTeam;
-        const chatList = showChats ? chats!.conversations.filter((c) => needle.length < 2 || norm(titleOfConversation(c, chats!.team)).includes(needle)) : [];
+        // Les discussions apparaissent sous « Toutes » (toutes), « Non lus » (celles qui ont des messages non lus) et « Équipe » (toutes).
+        const showChats = (filter === "all" || filter === "unread" || filter === "team") && !!chats?.hasTeam;
+        const chatList = showChats
+          ? chats!.conversations.filter((c) => (filter !== "unread" || c.unread > 0) && (needle.length < 2 || norm(titleOfConversation(c, chats!.team)).includes(needle)))
+          : [];
         // Regroupement (20/10/2026) : plusieurs « nouveaux AO » de la même source ou du même émetteur, le même jour, forment une seule ligne qui se déplie.
         type Entry = { kind: "item"; item: InboxItem } | { kind: "group"; key: string; items: InboxItem[] };
         const groups: Array<{ label: string; entries: Entry[] }> = [];
@@ -375,13 +377,13 @@ export default function NotificationsPanel({
         const locked = plan === "free" && (filter === "alert" || filter === "report") && shown.length === 0 && needle.length < 2;
         return (
           <>
-            {showChats && (
+            {showChats && (filter === "team" || chatList.length > 0) && (
               <section className="mt-4">
                 <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Discussions</h2>
                 <div className="mt-2">
                   {chatList.length > 0 ? <ConversationList conversations={chatList} team={chats!.team} onOpen={(c) => navigate(routeOf(c))} /> : <p className="rounded-xl border border-dashed border-line bg-white p-5 text-center text-sm text-ink-soft">Aucune discussion ne correspond.</p>}
                 </div>
-                {shown.length > 0 && <h2 className="mt-6 px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Événements de l'équipe</h2>}
+                {filter === "team" && shown.length > 0 && <h2 className="mt-6 px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Événements de l'équipe</h2>}
               </section>
             )}
             {groups.map((group) => (
@@ -402,7 +404,7 @@ export default function NotificationsPanel({
                 <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">Voir le forfait Pro</a>
               </div>
             )}
-            {items && shown.length === 0 && !locked && !(filter === "team" && chatList.length > 0) && !(filter === "all" && items.length === 0) && (
+            {items && shown.length === 0 && !locked && !(showChats && chatList.length > 0) && !(filter === "all" && items.length === 0) && (
               <p className="mt-4 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">
                 {filter === "unread" ? "Tout est lu." : needle.length >= 2 ? "Aucun résultat pour cette recherche." : "Aucune notification dans cette catégorie."}
               </p>
@@ -417,7 +419,7 @@ export default function NotificationsPanel({
         </div>
       )}
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
-      {items?.length === 0 && filter === "all" && (
+      {items?.length === 0 && filter === "all" && !chats?.hasTeam && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
