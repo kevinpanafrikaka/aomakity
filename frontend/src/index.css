@@ -80,6 +80,16 @@ h3 {
   scroll-margin-top: 6rem;
 }
 
+/* Barre de progression du carrousel des sources (page publique) : se remplit pendant les 5 s d'une diapositive. */
+@keyframes source-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
 /* Défilement continu (secteurs) — contenu dupliqué dans le DOM, on translate de -50% pour
    boucler sans coupure visible. Pause au survol/focus (navigation clavier) et désactivée
    sous prefers-reduced-motion, conformément aux règles d'accessibilité sur les carrousels. */
