@@ -20,16 +20,18 @@ function relative(createdAt: string): string {
   return days === 1 ? "Hier" : `Il y a ${days} j`;
 }
 
-type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "team" | "announcement";
+// Six boutons fixes (20/10/2026, demande de Kevin), toujours visibles : « Alertes » = rappels d'échéance de favoris + nouveaux AO des
+// sources et émetteurs suivis ; « Rapports » = rapport du jour ; « Équipe » = arrivées, départs, forfait ; « Autres » = annonces
+// d'AOMakity (et tout futur type de notification, pour ne pas avoir à ajouter un bouton).
+type Filter = "all" | "unread" | "alert" | "report" | "team" | "other";
 
 const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
   { key: "all", label: "Toutes", test: () => true },
-  { key: "unread", label: "Non lues", test: (item) => !item.read },
+  { key: "unread", label: "Non lus", test: (item) => !item.read },
+  { key: "alert", label: "Alertes", test: (item) => item.type === "reminder" || item.type === "follow" },
   { key: "report", label: "Rapports", test: (item) => item.type === "report" },
-  { key: "reminder", label: "Rappels", test: (item) => item.type === "reminder" },
-  { key: "follow", label: "Suivis", test: (item) => item.type === "follow" },
   { key: "team", label: "Équipe", test: (item) => item.type === "team" },
-  { key: "announcement", label: "AOMakity", test: (item) => item.type === "announcement" },
+  { key: "other", label: "Autres", test: (item) => !["reminder", "follow", "report", "team"].includes(item.type) },
 ];
 
 // Titre de groupe : la liste est déjà triée du plus récent au plus ancien.
@@ -200,7 +202,7 @@ export default function NotificationsPanel({
 
       {items && items.length > 0 && (
         <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
-          {FILTERS.filter((f) => f.key === "all" || f.key === "unread" || items.some(f.test)).map((f) => {
+          {FILTERS.map((f) => {
             const count = f.key === "unread" ? items.filter(f.test).length : 0;
             return (
               <button
