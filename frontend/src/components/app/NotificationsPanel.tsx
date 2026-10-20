@@ -50,11 +50,13 @@ function dayGroup(createdAt: string): string {
 const norm = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const CARD = "rounded-2xl border border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]";
 
-// Illustrations des fils « système » (20/10/2026, images fournies par Kevin, 192 px dans public/notif/) : le rapport du jour et les
-// événements de l'équipe. Si l'image ne charge pas, on retombe sur le pictogramme.
+// Illustrations des fils « système » (20/10/2026, images fournies par Kevin, 192 px dans public/notif/) : le rapport du jour, les rappels
+// de favoris, les événements de l'équipe et les annonces d'AOMakity. Si l'image ne charge pas, on retombe sur le pictogramme.
 const THREAD_PICTURES: Partial<Record<Thread["kind"], string>> = {
   report: "/notif/rapport-du-jour.webp",
   team: "/notif/equipe-evenements.webp",
+  reminder: "/notif/rappels-favoris.webp",
+  announcement: "/notif/annonces.webp",
 };
 
 function PictureOrIcon({ src, size, className, children }: { src?: string; size: number; className: string; children: ReactNode }) {
