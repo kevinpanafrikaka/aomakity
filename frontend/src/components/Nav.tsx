@@ -28,7 +28,7 @@ export default function Nav() {
         menuButton.current?.focus();
       }
     };
-    const desktop = window.matchMedia("(min-width: 1024px)");
+    const desktop = window.matchMedia("(min-width: 1280px)");
     const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
     window.addEventListener("keydown", closeOnEscape);
     desktop.addEventListener("change", closeOnDesktop);
@@ -45,7 +45,7 @@ export default function Nav() {
           AOMakity<span className="text-lime">.</span>
         </a>
 
-        <div className="hidden items-center gap-6 lg:flex">
+        <div className="hidden items-center gap-6 xl:flex">
           <nav aria-label="Navigation principale" className="flex items-center gap-5 text-sm font-semibold text-ink-soft">
             {LINKS.map((link) => (
               <a
@@ -68,7 +68,7 @@ export default function Nav() {
           type="button"
           ref={menuButton}
           onClick={() => setOpen((v) => !v)}
-          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded border border-line text-ink hover:bg-surface lg:hidden"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded border border-line text-ink hover:bg-surface xl:hidden"
           aria-label={open ? "Fermer le menu" : "Ouvrir le menu"}
           aria-expanded={open}
           aria-controls="landing-mobile-menu"
@@ -78,7 +78,7 @@ export default function Nav() {
       </div>
 
       {open && (
-        <div id="landing-mobile-menu" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-white px-5 py-5 shadow-lg lg:hidden">
+        <div id="landing-mobile-menu" className="absolute inset-x-0 top-full max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-b border-line bg-white px-5 py-5 shadow-lg xl:hidden">
           <nav aria-label="Navigation mobile" className="mx-auto flex max-w-6xl flex-col text-base font-semibold text-ink-soft">
             {LINKS.map((link) => (
               <a key={link.href} href={link.href} onClick={() => setOpen(false)} aria-current={active === link.href.slice(1) ? "location" : undefined} className="rounded px-3 py-3.5 hover:bg-surface hover:text-ink">
