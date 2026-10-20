@@ -1,5 +1,6 @@
 import { Avatar, avatarOf, titleOf } from "./ChatAvatar";
 import type { ChatTeam, ConversationInfo } from "../lib/api";
+import { chatPreviewOf } from "../lib/inboxThreads";
 
 // Liste des conversations d'équipe (le salon + un privé avec chaque coéquipier). Partagée par la page « Messages » et par le bouton
 // « Équipe » de Notifications (20/10/2026).
@@ -12,7 +13,7 @@ function clock(iso: string): string {
 }
 
 // Heure du jour, « Hier », ou la date : pour la liste des conversations.
-function shortStamp(iso: string): string {
+export function shortStamp(iso: string): string {
   const diff = Math.round((startOfDay(new Date()) - startOfDay(new Date(iso))) / 86_400_000);
   if (diff <= 0) return clock(iso);
   if (diff === 1) return "Hier";
@@ -26,11 +27,7 @@ export default function ConversationList({ conversations, team, onOpen }: { conv
     <ul className={`${card} divide-y divide-line overflow-hidden`}>
       {conversations.map((c) => {
         const last = c.last;
-        const preview = !last
-          ? "Aucun message pour l'instant"
-          : last.deleted
-            ? "Message supprimé"
-            : `${last.mine ? "Toi" : last.senderName.split(" ")[0]} : ${last.text ?? (last.hasTender ? "appel d'offres joint" : "")}`;
+        const preview = chatPreviewOf(c);
         return (
           <li key={c.kind === "team" ? "team" : c.withUser?.userId}>
             <button type="button" onClick={() => onOpen(c)} className="flex min-h-[72px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left hover:bg-surface">
