@@ -113,7 +113,7 @@ export default function Sources() {
             role="region"
             aria-roledescription="carrousel"
             aria-label="Sources de données"
-            className="mx-auto mt-10 max-w-5xl"
+            className="mx-auto mt-10 max-w-5xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-12"
             onMouseEnter={() => setHeld(true)}
             onMouseLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
@@ -125,8 +125,10 @@ export default function Sources() {
               if (event.key === "ArrowRight") go(1);
             }}
           >
+            {/* Colonne de gauche (à partir de lg) : cartes + commandes ; le panneau de détail passe à droite. */}
+            <div className="min-w-0">
             <div
-              className="relative h-[250px] touch-pan-y sm:h-[290px] [perspective:1200px]"
+              className="relative h-[250px] touch-pan-y overflow-x-clip sm:h-[290px] [perspective:1200px]"
               onPointerDown={(event) => {
                 swipeX.current = event.clientX;
                 swiped.current = false;
@@ -225,8 +227,9 @@ export default function Sources() {
                 <div className="h-full bg-lime transition-[width] duration-300" style={{ width: `${((active + 1) / total) * 100}%` }} />
               )}
             </div>
+            </div>
 
-            <div aria-live={running ? "off" : "polite"} className="mt-8 rounded-2xl border border-line bg-surface p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] md:gap-10">
+            <div aria-live={running ? "off" : "polite"} className="mt-8 rounded-2xl border border-line bg-surface p-6 sm:p-8 md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] md:gap-10 lg:mt-0 lg:block">
               <div>
                 <h3 className="font-head text-[28px] font-bold leading-tight text-ink sm:text-[32px]">{current.name}</h3>
                 <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-soft">
@@ -239,7 +242,7 @@ export default function Sources() {
                   )}
                 </p>
               </div>
-              <div className="mt-5 md:mt-0">
+              <div className="mt-5 md:mt-0 lg:mt-5">
                 {current.description && <p className="leading-relaxed text-ink-soft">{current.description}</p>}
                 <dl className="mt-5 flex flex-wrap gap-x-8 gap-y-3">
                   <div>
