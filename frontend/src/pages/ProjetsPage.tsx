@@ -613,7 +613,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             {index === firstOutsideProfile && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres projets, hors de tes secteurs suivis.</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Autres projets.</p>
               </div>
             )}
             <ProjectCard project={project} />
@@ -627,7 +627,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       )}
       {!loading && !error && items.length === 0 && (
         <p className="mt-6 rounded-xl border border-dashed border-line bg-white p-6 text-center text-ink-soft">
-          Aucun projet pour cette recherche. Les projets sont mis à jour chaque jour.
+          Aucun projet pour cette recherche.
         </p>
       )}
       {loading && items.length > 0 && (
@@ -637,9 +637,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       )}
       {hasMore && !error && <div ref={moreRef} className="h-px" aria-hidden="true" />}
       <p className="mt-6 text-xs leading-relaxed text-ink-soft">
-        Source : données ouvertes publiées par chaque organisme selon le standard IATI (International Aid Transparency Initiative), lues via d-portal.org. Les montants sont
-        indicatifs (convertis en euros) et peuvent couvrir un programme mondial, pas seulement la Guinée. Les phases sont estimées d'après les dates de début et de fin.
-        Vérifie toujours sur la fiche d'origine.
+        Source : données ouvertes IATI, via d-portal.org. Montants indicatifs en euros, parfois pour un programme mondial. Phases estimées d'après les dates.
       </p>
     </div>
   );

@@ -456,7 +456,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
       <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
       <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
       <p className="mt-1.5 text-ink-soft">
-        Découvre qui remporte les marchés, chez quels émetteurs et à quels prix, pour mieux préparer tes propres offres.
+        Qui remporte les marchés, chez qui et à quel prix.
       </p>
       <a
         href={reason === "login" ? "/inscription" : "/abonnement"}
@@ -488,7 +488,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   }, []);
   if (s.denied) {
     return (
-      <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+      <Shell title="AOM Awards" intro="Les marchés attribués : gagnants, émetteurs et montants.">
         <Locked reason={s.denied} />
       </Shell>
     );
@@ -499,7 +499,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   const title = cardTitle(firstName, hour);
   const sentence = buildAwardsSentence({ firstName, hour, total: s.total, last30: s.stats?.last30 ?? 0, provisional: s.stats?.provisional ?? 0 });
   return (
-    <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
+    <Shell title="AOM Awards" intro="Les marchés attribués : gagnants, émetteurs et montants." hideHeading>
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
@@ -863,7 +863,7 @@ function AVenirList({
   const firstOutsideProfile = fromProfileSort ? s.items.findIndex((p) => !inProfile(p)) : -1;
 
   return (
-    <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer." hideHeading>
+    <Shell title="AOM Radar" intro="Les marchés prévus dans les plans de passation officiels. Dates prévisionnelles." hideHeading>
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
@@ -960,10 +960,10 @@ function AVenirList({
         <div className="px-4 pb-4 sm:px-5">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
             <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
-            Afficher aussi les marchés dont la date prévue est dépassée ou trop proche pour être fiable
+            Afficher aussi les dates dépassées ou trop proches
           </label>
           <p className="mt-1 text-xs text-ink-soft">
-            Seuls les marchés avec une date de dépôt connue sont affichés. Ceux prévus à moins de 30 jours ne le sont pas par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
+            Par défaut : marchés à plus de 30 jours, date de dépôt connue.
           </p>
         </div>
       </div>
@@ -974,7 +974,7 @@ function AVenirList({
             {index === firstOutsideProfile && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres marchés prévus, hors de tes secteurs ou types suivis.</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Autres marchés prévus.</p>
               </div>
             )}
             <PlannedCard p={p} source={sourceById.get(p.source_id ?? "")} onFollowChange={handleFollowChange} />

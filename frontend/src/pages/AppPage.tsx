@@ -402,9 +402,9 @@ export default function AppPage() {
       ? me.firstName ? `Bonjour ${me.firstName}` : "Bonjour"
       : TABS.find(([value]) => value === tab)?.[1];
   const subtitle = query
-    ? "Recherche dans tous les appels d'offres actifs."
+    ? "Dans tous les appels d'offres actifs."
     : tab === "pour-toi"
-      ? "Tous les appels d'offres actifs, ceux de ton profil en premier."
+      ? "Ceux de ton profil en premier."
       : tab === "mes-sources"
         ? "Les appels d'offres des sources que tu suis."
         : "Les appels d'offres que tu as enregistrés.";
@@ -490,7 +490,7 @@ export default function AppPage() {
             <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" />
             Tes alertes sont désactivées
           </p>
-          <p className="relative mt-1 text-sm text-white/75">Passe en Pro pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
+          <p className="relative mt-1 text-sm text-white/75">Avec Pro, reçois chaque jour les appels d'offres qui te correspondent.</p>
           <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
             Voir Pro
           </a>
@@ -630,7 +630,7 @@ export default function AppPage() {
           {sharedTender ? (
             <TenderItem tender={sharedTender} source={sourceById.get(sharedTender.source)} alsoSources={alsoSourceProfiles(sharedTender, sourceById)} />
           ) : (
-            <p className="rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-soft">Cet appel d'offres n'est plus disponible, ou le lien est incomplet.</p>
+            <p className="rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-soft">Cet appel d'offres n'est plus disponible.</p>
           )}
         </div>
       )}
@@ -641,19 +641,16 @@ export default function AppPage() {
             {index === favView.firstClosed && tab === "enregistres" && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Clôturés</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Les favoris dont la date limite est passée, ou dont l'avis est clos.</p>
-              </div>
+                              </div>
             )}
             {index === firstSeen && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Déjà vus</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Les appels d'offres de tes sources arrivés avant ta dernière visite.</p>
-              </div>
+                              </div>
             )}
             {index === firstOutside && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
-                <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres appels d'offres actifs, hors de tes secteurs, régions ou types.</p>
+                <p className="text-sm font-bold text-ink">Hors de ton profil</p>
               </div>
             )}
             <TenderItem

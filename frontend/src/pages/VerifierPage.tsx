@@ -266,7 +266,7 @@ export default function VerifierPage() {
       </a>
       <h1 className="font-head text-3xl font-bold text-ink">Faire vérifier ma Page</h1>
       <p className="text-ink-soft">
-        Une Page vérifiée porte le badge vert : tout le monde voit que l'entreprise a prouvé son identité et qu'elle la gère elle-même.
+        Une Page vérifiée porte le badge vert : l'entreprise a prouvé son identité et la gère elle-même.
       </p>
       <img src={verificationImage} alt="" loading="lazy" className="hidden h-44 w-full rounded-2xl object-cover object-[50%_30%] sm:block" />
 
@@ -296,7 +296,7 @@ export default function VerifierPage() {
             <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Document envoyé
           </p>
           <p className="mt-2 text-sm text-ink-soft">
-            Ton document est en cours d'examen par l'équipe AOMakity. Il n'est visible que par elle et n'est jamais publié. Le résultat s'affiche sur la page « Mon entreprise ».
+            Ton document est en cours d'examen. Il n'est jamais publié. Le résultat s'affichera dans « Mon entreprise ».
           </p>
           <a href="/app/organisation" className={`${PRIMARY} mt-5`}>
             Retour à Mon entreprise
@@ -307,7 +307,7 @@ export default function VerifierPage() {
       {step === "choose" && (
         <Card>
           <h2 className="font-head text-xl font-bold text-ink">Quelle entreprise ?</h2>
-          <p className="mt-1 text-sm text-ink-soft">Tape son nom, son numéro RCCM ou son NIF : on la cherche dans l'annuaire des fournisseurs de Telemo.</p>
+          <p className="mt-1 text-sm text-ink-soft">Nom, numéro RCCM ou NIF (annuaire des fournisseurs Telemo).</p>
           <input
             aria-label="Nom, RCCM ou NIF de l'entreprise"
             value={query}

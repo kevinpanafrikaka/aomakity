@@ -78,7 +78,7 @@ export default function PromoCodeCard({
         </span>
         <h2 id="promo-card-title" className="mt-3 font-head text-2xl font-bold text-ink">Code promotionnel</h2>
         <p className="mt-1.5 text-sm text-ink-soft">
-          Si AOMakity ou l'un de ses partenaires t'a communiqué un code, saisis-le pour l'appliquer à ton abonnement. Sinon, poursuis vers le paiement du forfait {planNames[chosenPlan]}.
+          Saisis le code reçu d'AOMakity ou d'un partenaire.
         </p>
 
         {!found ? (

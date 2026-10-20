@@ -38,9 +38,7 @@ export default function Regions() {
               align="left"
             />
             <p className="mt-6 text-ink-soft">
-              De Conakry aux hauts plateaux du Fouta Djallon jusqu'à la forêt de
-              Nzérékoré, AOMakity couvre les 8 régions administratives du pays. Où que soit
-              ton entreprise, tu ne rates aucune opportunité locale.
+              De Conakry à Nzérékoré, les appels d'offres des 8 régions administratives, plus ceux qui couvrent tout le pays.
             </p>
           </div>
 

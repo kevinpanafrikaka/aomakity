@@ -66,7 +66,7 @@ function DetailSections({ summary }: { summary: SummaryDetails }) {
           )}
         </div>
       ))}
-      <p className="text-xs text-ink-soft/80">Résumé écrit par l'IA à partir de l'avis : vérifie les détails importants dans le document.</p>
+      <p className="text-xs text-ink-soft/80">Résumé généré par IA : vérifie les détails dans le document.</p>
     </div>
   );
 }
@@ -146,7 +146,7 @@ function SimilarTenders({ tenderId }: { tenderId: string }) {
           ) : items === null ? (
             <p className="text-sm text-ink-soft">Recherche en cours…</p>
           ) : items.length === 0 ? (
-            <p className="text-sm text-ink-soft">Aucun autre appel d'offres ouvert ne ressemble assez à celui-ci.</p>
+            <p className="text-sm text-ink-soft">Aucun appel d'offres similaire.</p>
           ) : (
             <ul className="space-y-2">
               {items.map((item) => (

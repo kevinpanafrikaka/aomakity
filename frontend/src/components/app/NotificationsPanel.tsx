@@ -432,8 +432,8 @@ export default function NotificationsPanel({
           <p className="mt-2 font-head text-lg font-bold text-ink">Réservé aux forfaits Pro et Entreprise</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {filter === "report"
-              ? "Avec Pro, tu reçois chaque jour un rapport des appels d'offres qui correspondent à tes secteurs et à tes régions."
-              : "Avec Pro, tu es prévenu quand un de tes favoris arrive à échéance et quand une source que tu suis publie un nouvel appel d'offres."}
+              ? "Un rapport quotidien des appels d'offres de tes secteurs et régions."
+              : "Rappels d'échéance de tes favoris et nouveaux avis de tes sources."}
           </p>
           <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">Voir le forfait Pro</a>
         </div>
@@ -456,8 +456,8 @@ export default function NotificationsPanel({
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {plan === "free"
-              ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Pro, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
-              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions (à régler dans Mes alertes)."}
+              ? "Tes notifications s'afficheront ici."
+              : "Ton rapport du jour s'affichera ici."}
           </p>
           {plan === "free" ? (
             <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Pro</a>

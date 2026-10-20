@@ -71,7 +71,7 @@ const SIDE: Record<PaidPlan, { src: string; title: React.ReactNode; text: string
         Ne rate plus un <span className="italic text-lime">appel d'offres</span> de tes secteurs
       </>
     ),
-    text: "Chaque jour, à l'heure de ton choix, les nouveaux avis qui te concernent arrivent dans ta boîte mail.",
+    text: "Un rapport quotidien des nouveaux avis de tes secteurs, à l'heure de ton choix.",
   },
   entreprise: {
     src: equipeImage,
@@ -80,7 +80,7 @@ const SIDE: Record<PaidPlan, { src: string; title: React.ReactNode; text: string
         Les opportunités <span className="italic text-lime">dès leur publication</span>
       </>
     ),
-    text: "Alertes instantanées, secteurs et régions illimités : pour les équipes qui répondent à beaucoup d'appels d'offres.",
+    text: "Alertes instantanées, secteurs et régions illimités.",
   },
 };
 
@@ -318,11 +318,11 @@ export default function AbonnementPage() {
 
       <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
         <h1 className="font-head text-3xl font-bold text-ink">Choisis ton forfait</h1>
-        <p className="mt-1.5 text-ink-soft">Mensuel ou annuel. Pas de prélèvement automatique : tu paies chaque période toi-même, et tu peux arrêter quand tu veux.</p>
+        <p className="mt-1.5 text-ink-soft">Mensuel ou annuel, sans prélèvement automatique.</p>
 
         {cancelled && (
           <p role="status" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
-            Le paiement a été annulé : rien n'a été débité. Tu peux réessayer quand tu veux.
+            Paiement annulé : rien n'a été débité.
           </p>
         )}
         {active && (
@@ -384,7 +384,7 @@ export default function AbonnementPage() {
               <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm">
                 <span className="font-semibold text-ink">Free</span>
                 <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Ton forfait actuel</span>
-                <span className="text-ink-soft">Recherche et résumés IA illimités, sans alertes ni rapport quotidien.</span>
+                <span className="text-ink-soft">Recherche et résumés illimités, sans alertes.</span>
               </div>
             )}
 
@@ -450,7 +450,7 @@ export default function AbonnementPage() {
           {plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Le forfait Entreprise est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <p className="mt-1 text-sm text-ink-soft">Requis pour Entreprise : RCCM, NIF, email professionnel et site web (ou page Facebook/LinkedIn).</p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise />
               </div>
@@ -513,8 +513,8 @@ export default function AbonnementPage() {
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               {promoActive
-                ? "Aucune carte ni paiement requis : ce code active directement ton accès."
-                : "Tu seras redirigé vers la page de paiement sécurisée de notre partenaire ChapChapPay. AOMakity ne voit ni ne conserve tes informations de paiement."}
+                ? "Aucun paiement requis."
+                : "Paiement sécurisé par ChapChapPay. AOMakity ne conserve aucune donnée de paiement."}
             </p>
           </section>
         </form>

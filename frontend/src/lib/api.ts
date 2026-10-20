@@ -2,22 +2,6 @@ import { setSessionHint } from "./session";
 
 export const API_URL = import.meta.env.VITE_API_URL as string;
 
-export interface TenderSummary {
-  id: string;
-  title: string;
-  buyer: string | null;
-  sector: string | null;
-  region: string | null;
-  published_at: string | null;
-}
-
-export async function fetchRecentTenders(pageSize: number): Promise<TenderSummary[]> {
-  const response = await fetch(`${API_URL}/api/tenders?pageSize=${pageSize}`);
-  if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as { tenders: TenderSummary[] };
-  return data.tenders;
-}
-
 // pageSize=1 : on ne veut que pagination.total, pas les tenders eux-mêmes.
 export async function fetchTenderCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/tenders?pageSize=1`);
@@ -536,10 +520,6 @@ export async function toggleFollow(slug: string): Promise<boolean | null> {
   if (response.status === 401) return null;
   if (!response.ok) throw new Error(`API ${response.status}`);
   return ((await response.json()) as { following: boolean }).following;
-}
-
-export function markSourceSeen(slug: string): void {
-  void fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/seen`, { method: "POST", credentials: "include" }).catch(() => undefined);
 }
 
 // Marque plusieurs sources comme vues d'un coup ; `keepalive` laisse la requête partir même si la page se ferme.

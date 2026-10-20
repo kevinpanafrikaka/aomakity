@@ -440,10 +440,10 @@ export default function MessagesPage() {
           <h1 className="font-head text-3xl font-bold text-ink">Messages</h1>
           <section className={`${card} p-5 sm:p-7`}>
             <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-              <MessageSquare className="h-5 w-5 text-lime-deep" aria-hidden="true" /> La messagerie est celle de ton équipe
+              <MessageSquare className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Messagerie d'équipe
             </p>
             <p className="mt-2 text-sm text-ink-soft">
-              Invite un collègue pour discuter avec lui et vous envoyer des appels d'offres. Pro : toi + 1 invité. Entreprise : toi + 3. Les messages ne sont visibles que par les membres de l'équipe.
+              Invite un collègue pour échanger des messages et des appels d'offres. Pro : 1 invité, Entreprise : 3.
             </p>
             <a href="/app/equipe" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
               Aller à mon équipe
@@ -456,7 +456,7 @@ export default function MessagesPage() {
         <div className="space-y-5">
           <div>
             <h1 className="font-head text-3xl font-bold text-ink">Messages</h1>
-            <p className="mt-1 text-ink-soft">Écris à ton équipe. Les messages privés ne sont lus que par les deux personnes concernées.</p>
+            <p className="mt-1 text-ink-soft">Le salon de l'équipe et tes messages privés.</p>
           </div>
           <ConversationList conversations={data.conversations} team={data.team} onOpen={(c) => navigate(routeOf(c))} />
         </div>
@@ -464,7 +464,7 @@ export default function MessagesPage() {
 
       {data?.hasTeam && open && !current && (
         <div className="space-y-4">
-          <p className="text-ink-soft">Cette conversation n'existe pas (ou la personne ne fait plus partie de ton équipe).</p>
+          <p className="text-ink-soft">Conversation introuvable.</p>
           <button type="button" onClick={() => navigate("/app/messages")} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-ink hover:bg-line">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Retour aux messages
           </button>

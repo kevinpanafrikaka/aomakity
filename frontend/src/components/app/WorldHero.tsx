@@ -24,13 +24,13 @@ function sourcesSentence(data: WorldData, seed: number): string {
   const followed = sources.filter((s) => s.following).length;
   const top = [...sources].sort((a, b) => b.tender_count - a.tender_count)[0];
   const variants = [
-    `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours. Touche-en une pour voir ce qu'elle publie.`,
+    `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours.`,
   ];
   if (top && top.tender_count > 0) {
-    variants.push(`${top.name} publie le plus d'appels d'offres en ce moment (${top.tender_count} en cours). Touche-en une pour voir ce qu'elle publie.`);
+    variants.push(`${top.name} publie le plus d'appels d'offres en ce moment (${top.tender_count} en cours).`);
   }
   if (followed > 0) {
-    variants.push(`Tu suis ${plural(followed, "source", "sources")} sur ${sources.length}. Touche-en une pour voir le reste.`);
+    variants.push(`Tu suis ${plural(followed, "source", "sources")} sur ${sources.length}.`);
   }
   return pick(variants, seed);
 }
@@ -42,10 +42,10 @@ function acheteursSentence(data: WorldData, seed: number): string {
   const publics = buyers.filter((b) => b.kind === "public" && b.open_count > 0).length;
   const bailleurs = buyers.filter((b) => b.kind === "bailleur" && b.open_count > 0).length;
   const variants = [
-    `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours. Touche-en un pour voir ses avis et ses contacts.`,
+    `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours.`,
   ];
   if (top && top.open_count > 0) {
-    variants.push(`${top.name} lance le plus d'appels d'offres en ce moment (${top.open_count} en cours). Touche-en un pour voir ses avis et ses contacts.`);
+    variants.push(`${top.name} lance le plus d'appels d'offres en ce moment (${top.open_count} en cours).`);
   }
   if (publics > 0 && bailleurs > 0) {
     variants.push(`${plural(publics, "institution publique", "institutions publiques")} et ${plural(bailleurs, "bailleur de fonds", "bailleurs de fonds")} financent les marchés en cours.`);
@@ -59,13 +59,13 @@ function entreprisesSentence(data: WorldData, seed: number): string {
   const internationale = firms.filter((f) => f.origin === "internationale").length;
   const nationale = firms.length - internationale;
   const variants = [
-    `${plural(companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public. Touche-en une pour voir sa fiche.`,
+    `${plural(companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public.`,
   ];
   if (internationale > 0) {
-    variants.push(`${plural(internationale, "entreprise étrangère a déjà remporté", "entreprises étrangères ont déjà remporté")} un marché en Guinée. Touche-en une pour voir sa fiche.`);
+    variants.push(`${plural(internationale, "entreprise étrangère a déjà remporté", "entreprises étrangères ont déjà remporté")} un marché en Guinée.`);
   }
   if (nationale > 0 && internationale > 0) {
-    variants.push(`${plural(nationale, "entreprise guinéenne", "entreprises guinéennes")} ont une fiche sur AOMakity, contre ${plural(internationale, "étrangère", "étrangères")}. Touche-en une pour voir laquelle.`);
+    variants.push(`${plural(nationale, "attributaire guinéen", "attributaires guinéens")} et ${plural(internationale, "étranger", "étrangers")}.`);
   }
   return pick(variants, seed);
 }

@@ -77,7 +77,7 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
   1: {
     icon: UserRound,
     title: "Faisons connaissance",
-    text: "Quelques informations pour que AOMakity te parle comme à un professionnel de ton métier.",
+    text: "Quelques informations sur toi et ton métier.",
   },
   2: {
     icon: Target,
@@ -92,7 +92,7 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
   4: {
     icon: Building2,
     title: "Ton entreprise sur AOMakity",
-    text: "Renseigne ton entreprise : ses identifiants officiels serviront à faire vérifier sa page. Tu peux aussi le faire plus tard.",
+    text: "Ses identifiants officiels servent à vérifier sa page. Facultatif.",
   },
 };
 
@@ -495,7 +495,7 @@ export default function ProfilPage() {
               <StepBadge n={2} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Que cherches-tu ?</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
-                Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
+                Pour te proposer les bons appels d'offres. Pro : alertes sur 3 secteurs et 2 régions.
               </p>
             </div>
             <ProfilePrefsFields
@@ -522,7 +522,7 @@ export default function ProfilPage() {
             <div>
               <StepBadge n={3} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour finir</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : une phrase sur ton activité, ton WhatsApp si tu veux, et comment tu nous as connus.</p>
+              <p className="mt-1.5 text-sm text-ink-soft">Ton activité, ton WhatsApp (facultatif) et comment tu nous as connus.</p>
             </div>
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
@@ -567,7 +567,7 @@ export default function ProfilPage() {
               <StepBadge n={4} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Ton entreprise</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
-                Fais-tu partie d'une entreprise ou d'une organisation ? Tu pourras la compléter à tout moment dans « Mon entreprise ».
+                Fais-tu partie d'une entreprise ou d'une organisation ?
               </p>
             </div>
             <Choice
@@ -706,13 +706,13 @@ function ProfileDone({
   if (plan === "pro") {
     lead = `Tes alertes portent sur ${sectors.slice(0, 3).join(", ")} et ${regions.slice(0, 2).join(", ")}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
   } else if (plan === "entreprise") {
-    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
+    lead = "Alertes instantanées, rapport quotidien et export CSV actifs sur tous tes secteurs et régions.";
   } else if (matchCount === null) {
-    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
+    lead = "Free : recherche et résumés illimités. Pro : un rapport chaque jour par email.";
   } else if (matchCount === 0) {
-    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
+    lead = "Aucun appel d'offres actif ne correspond encore à ton profil. Avec Pro, tu es prévenu dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Pro, tu reçois les nouveaux chaque jour par email.`;
   }
 
   return (
@@ -818,14 +818,14 @@ function ProfileDone({
               <Compass className="h-4 w-4" aria-hidden="true" />
               Continuer avec Free
             </a>
-            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.</p>
+            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés pour le passage en Pro.</p>
           </div>
         </Reveal>
       ) : (
         <Reveal delay={450} className="mt-8 text-center">
           {plan === "pro" && sectors.length > 3 && (
             <p className="mx-auto mb-4 max-w-md text-sm text-ink-soft">
-              Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
+              {sectors.length} secteurs choisis : ton forfait en suit 3.
             </p>
           )}
           <Button href="/app" className="w-full gap-2 sm:w-auto sm:min-w-72">

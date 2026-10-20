@@ -91,7 +91,7 @@ export default function PaiementRetourPage() {
           <>
             <LoaderCircle className="h-12 w-12 animate-spin text-lime" aria-hidden="true" />
             <h1 className="mt-6 font-head text-2xl font-bold text-ink">Confirmation en cours</h1>
-            <p className="mt-2 text-ink-soft">Nous vérifions ton paiement. Cela prend quelques secondes, ne ferme pas cette page.</p>
+            <p className="mt-2 text-ink-soft">Vérification du paiement. Ne ferme pas cette page.</p>
           </>
         )}
 
@@ -127,7 +127,7 @@ export default function PaiementRetourPage() {
               <X className="h-9 w-9 text-red-600" strokeWidth={3} aria-hidden="true" />
             </span>
             <h1 className="mt-6 font-head text-2xl font-bold text-ink">Le paiement n'a pas abouti</h1>
-            <p className="mt-2 text-ink-soft">Rien n'a été débité. Tu peux réessayer avec le même moyen de paiement ou un autre.</p>
+            <p className="mt-2 text-ink-soft">Rien n'a été débité.</p>
             <Button href={transaction ? `/abonnement?plan=${transaction.plan}&period=${transaction.period}` : "/abonnement"} className="mt-8 w-full gap-2">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Réessayer
@@ -139,7 +139,7 @@ export default function PaiementRetourPage() {
           <>
             <h1 className="font-head text-2xl font-bold text-ink">Nous n'avons pas encore de confirmation</h1>
             <p className="mt-2 text-ink-soft">
-              Si tu as bien payé, ton forfait s'activera dans quelques minutes : tu n'as rien à refaire. Sinon, tu peux relancer le paiement.
+              Si tu as payé, ton forfait s'activera dans quelques minutes. Sinon, relance le paiement.
             </p>
             <div className="mt-8 flex w-full flex-col gap-3">
               <Button href="/app" className="w-full">Aller à mon espace</Button>

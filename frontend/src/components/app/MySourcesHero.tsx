@@ -132,7 +132,7 @@ export function SuggestSources({ sources, onFollowed }: { sources: SourceProfile
   return (
     <section className="mt-3 rounded-xl border border-line bg-white p-4 sm:p-5">
       <h2 className="font-head text-lg font-bold text-ink">Choisis les sources à suivre</h2>
-      <p className="mt-1 text-sm text-ink-soft">Leurs nouveaux appels d'offres apparaissent ici, avec une pastille rouge sur la cloche. Tu peux en suivre autant que tu veux.</p>
+      <p className="mt-1 text-sm text-ink-soft">Leurs nouveaux appels d'offres s'afficheront ici.</p>
       <ul className="mt-3 divide-y divide-line">
         {list.map((source) => (
           <li key={source.slug} className="flex items-center gap-3 py-3">

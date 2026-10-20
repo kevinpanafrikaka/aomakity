@@ -123,8 +123,8 @@ export default function CompteAbonnementPage() {
               <p className="mt-1 font-head text-3xl font-bold">Forfait {PLAN_NAMES[running.plan]}</p>
               <p className="mt-2 text-[15px] text-white/80">
                 {cancelled
-                  ? `Tu as résilié ton abonnement. Tu gardes l'accès à ton forfait jusqu'au ${dateFr(running.current_period_end)}, puis ton compte repasse en Free.`
-                  : `Actif jusqu'au ${dateFr(running.current_period_end)}. Aucun prélèvement automatique : tu choisis toi-même quand renouveler.`}
+                  ? `Accès maintenu jusqu'au ${dateFr(running.current_period_end)}, puis retour au forfait Free.`
+                  : `Actif jusqu'au ${dateFr(running.current_period_end)}. Sans prélèvement automatique.`}
               </p>
             </>
           ) : (
@@ -132,7 +132,7 @@ export default function CompteAbonnementPage() {
               <p className="text-xs font-semibold uppercase tracking-wide text-lime">Forfait actuel</p>
               <p className="mt-1 font-head text-3xl font-bold">Free</p>
               <p className="mt-2 text-[15px] text-white/80">
-                Tu n'as pas d'abonnement en cours. Avec Pro ou Entreprise, on te prévient des appels d'offres qui te correspondent.
+                Aucun abonnement en cours.
               </p>
             </>
           )}
@@ -178,7 +178,7 @@ export default function CompteAbonnementPage() {
               <div role="alertdialog" aria-labelledby="cancel-title" aria-describedby="cancel-desc">
                 <h2 id="cancel-title" className="font-head text-lg font-bold text-ink">Confirmer la résiliation ?</h2>
                 <p id="cancel-desc" className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                  Tu gardes ton forfait {PLAN_NAMES[running.plan]} jusqu'au {dateFr(running.current_period_end)}. Ensuite, ton compte repasse en Free et tu ne reçois plus d'alertes. Tu pourras revenir sur ta décision tant que cette date n'est pas passée.
+                  Ton forfait {PLAN_NAMES[running.plan]} reste actif jusqu'au {dateFr(running.current_period_end)}, puis passe en Free. Annulable jusqu'à cette date.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button

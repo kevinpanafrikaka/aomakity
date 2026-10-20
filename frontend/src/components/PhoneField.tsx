@@ -86,8 +86,8 @@ export default function PhoneField({ value, onChange, label = "Ton numéro Whats
         {showError
           ? problem
           : mode === "gn"
-            ? "Pour recevoir tes alertes WhatsApp avec le forfait Entreprise (bientôt disponible)."
-            : "Indicatif du pays puis numéro, sans le 0 du début. Ex. : 33 pour la France."}
+            ? "Alertes WhatsApp du forfait Entreprise (bientôt disponible)."
+            : "Indicatif puis numéro, sans le 0 initial (ex. : 33…)."}
       </p>
       <button type="button" onClick={switchMode} className="mt-1 cursor-pointer text-xs font-semibold text-lime-deep underline-offset-2 hover:underline">
         {mode === "gn" ? "Numéro d'un autre pays ?" : "Numéro guinéen ?"}

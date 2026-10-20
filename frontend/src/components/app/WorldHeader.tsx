@@ -38,7 +38,7 @@ export default function WorldHeader({ active, compact = false, children }: { act
         </span>
         <div className="min-w-0">
           <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl"><a href="/app/monde">AOMakity World</a></h1>
-          {!compact && <p className="mt-0.5 text-[15px] text-ink-soft">L'annuaire du marché guinéen : sources, émetteurs et entreprises.</p>}
+          {!compact && <p className="mt-0.5 text-[15px] text-ink-soft">Sources, émetteurs et entreprises.</p>}
         </div>
       </div>
       <WorldNav active={active} />

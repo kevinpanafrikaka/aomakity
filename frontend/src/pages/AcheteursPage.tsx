@@ -129,7 +129,7 @@ export function BuyersListPage({
       {!hideTitle && (
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Les émetteurs</h1>
-          <p className="mt-1.5 text-ink-soft">Les organisations qui lancent les appels d'offres. Chacune a sa fiche : ses avis, ce qu'elle achète et ses contacts.</p>
+          <p className="mt-1.5 text-ink-soft">Les organismes qui lancent les appels d'offres.</p>
         </>
       )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
@@ -535,8 +535,8 @@ export function BuyerDetailPage() {
               ))}
             </ul>
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées reprises des avis publiés par l'émetteur, pas encore vérifiées : contrôle-les avant de t'en servir. "}
-              {withheld > 0 && `${withheld} adresse${withheld > 1 ? "s" : ""} individuelle${withheld > 1 ? "s" : ""} ne ${withheld > 1 ? "sont" : "est"} pas affichée${withheld > 1 ? "s" : ""} ici ; elles restent dans les avis d'origine.`}
+              {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées tirées des avis, non vérifiées. "}
+              {withheld > 0 && `${withheld} adresse${withheld > 1 ? "s" : ""} personnelle${withheld > 1 ? "s" : ""} masquée${withheld > 1 ? "s" : ""}.`}
             </p>
             <ReportBox slug={buyer.slug} />
           </div>

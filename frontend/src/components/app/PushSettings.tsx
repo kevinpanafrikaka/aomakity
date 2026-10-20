@@ -65,7 +65,7 @@ export function PushPrompt() {
         <p className="text-[15px] font-bold text-ink">Reçois tes notifications sur cet appareil</p>
         {state === "off" ? (
           <>
-            <p className="mt-0.5 text-sm text-ink-soft">Rappels d'échéance, nouveaux appels d'offres de tes sources, nouveautés d'AOMakity : même quand le site est fermé.</p>
+            <p className="mt-0.5 text-sm text-ink-soft">Échéances, nouveaux avis de tes sources et annonces, même site fermé.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button type="button" onClick={() => void enable()} disabled={busy} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90 disabled:opacity-60">
                 {busy ? "Activation…" : "Activer"}
@@ -76,7 +76,7 @@ export function PushPrompt() {
             </div>
           </>
         ) : (
-          <p className="mt-0.5 text-sm text-ink-soft">Sur iPhone et iPad, ajoute d'abord AOMakity à ton écran d'accueil : touche <strong>Partager</strong>, puis <strong>Sur l'écran d'accueil</strong>. Ouvre ensuite l'application depuis cette icône pour activer les notifications.</p>
+          <p className="mt-0.5 text-sm text-ink-soft">Sur iPhone et iPad : <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>, puis ouvre AOMakity depuis cette icône.</p>
         )}
         {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
       </div>
@@ -94,10 +94,10 @@ export function DevicePushCard() {
   const { state, busy, error, enable, disable } = usePush();
   const hints: Record<PushState, string> = {
     on: "Activées sur cet appareil. Elles suivent les réglages ci-dessous.",
-    off: "Reçois les notifications directement sur cet appareil, même quand le site est fermé.",
-    denied: "Bloquées dans les réglages de ton navigateur : autorise les notifications pour ce site, puis reviens ici.",
-    "needs-install": "Sur iPhone et iPad, ajoute d'abord AOMakity à ton écran d'accueil (Partager, puis Sur l'écran d'accueil).",
-    unsupported: "Ce navigateur ne permet pas les notifications sur l'appareil.",
+    off: "Même quand le site est fermé.",
+    denied: "Bloquées par ton navigateur : autorise-les dans ses réglages.",
+    "needs-install": "Sur iPhone et iPad : ajoute d'abord AOMakity à l'écran d'accueil.",
+    unsupported: "Non disponible sur ce navigateur.",
   };
   const disabled = busy || state === null || state === "denied" || state === "needs-install" || state === "unsupported";
   return (

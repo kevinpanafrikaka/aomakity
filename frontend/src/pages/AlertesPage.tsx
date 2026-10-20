@@ -274,7 +274,7 @@ export default function AlertesPage() {
     >
         <h1 className="font-head text-3xl font-bold text-ink">Mes alertes</h1>
         <p className="mt-1.5 text-ink-soft">
-          Choisis les secteurs et les régions qui t'intéressent. Tu reçois un appel d'offres seulement quand le secteur <strong>et</strong> la région correspondent.
+          Tu reçois un appel d'offres quand son secteur <strong>et</strong> sa région correspondent.
         </p>
 
         {loading ? (
@@ -286,7 +286,7 @@ export default function AlertesPage() {
             {plan === "free" && (
               <div className="rounded-xl bg-darker p-4 text-white">
                 <p className="font-head text-lg font-bold">Les alertes sont réservées à Pro et Entreprise</p>
-                <p className="mt-1 text-sm text-white/75">Tu peux choisir tes préférences dès maintenant : elles seront prêtes le jour où tu passes en Pro.</p>
+                <p className="mt-1 text-sm text-white/75">Tes choix sont enregistrés et s'activeront avec Pro.</p>
                 <a href="/abonnement?plan=pro" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
                   Voir Pro
                 </a>
@@ -303,7 +303,7 @@ export default function AlertesPage() {
                   </div>
                 ))}
               </dl>
-              {plan !== "free" && exampleSent && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-soft">Tu as reçu ton exemple de notification : retrouve-le dans ta cloche.</p>}
+              {plan !== "free" && exampleSent && <p className="mt-3 border-t border-line pt-3 text-sm text-ink-soft">Exemple envoyé : il est dans ta cloche.</p>}
               {plan !== "free" && !exampleSent && !confirmExample && (
                 <button
                   type="button"
@@ -318,7 +318,7 @@ export default function AlertesPage() {
                   <p className="text-sm font-semibold text-ink">Tu ne pourras l'envoyer qu'une seule fois.</p>
                   <p className="mt-1 text-sm text-ink-soft">
                     Il arrivera dans ta cloche{devicePush === "on" ? " et sur cet appareil." : "."}
-                    {devicePush !== "on" && devicePush !== null && " Les notifications de cet appareil ne sont pas activées : active-les d'abord (bloc « Quand et où ») pour le recevoir aussi ici."}
+                    {devicePush !== "on" && devicePush !== null && " Notifications de cet appareil désactivées."}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <button
@@ -361,7 +361,7 @@ export default function AlertesPage() {
               </div>
               {sectorsAtLimit && (
                 <p className="mt-3 text-sm text-ink-soft">
-                  Forfait Pro : {LIMITS.pro.sectors} secteurs au maximum. Entreprise n'a pas de limite.{" "}
+                  Pro : {LIMITS.pro.sectors} secteurs maximum.{" "}
                   <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Entreprise</a>
                 </p>
               )}
@@ -370,7 +370,7 @@ export default function AlertesPage() {
                 <h3 className="font-head text-base font-bold text-ink">Régions</h3>
                 <span className="text-sm font-semibold text-ink-soft">{plan === "pro" ? `${regions.length} / ${maxRegions}` : regions.length}</span>
               </div>
-              <p className="mt-1 text-sm text-ink-soft">Les appels d'offres à couverture nationale te sont toujours envoyés.</p>
+              <p className="mt-1 text-sm text-ink-soft">Les avis nationaux sont toujours inclus.</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {REGIONS.map((region) => (
                   <Chip key={region} label={region} selected={regions.includes(region)} disabled={regions.length >= maxRegions} onClick={() => toggle(regions, setRegions, region, maxRegions)} />
@@ -378,7 +378,7 @@ export default function AlertesPage() {
               </div>
               {regionsAtLimit && (
                 <p className="mt-3 text-sm text-ink-soft">
-                  Forfait Pro : {LIMITS.pro.regions} régions au maximum. Entreprise n'a pas de limite.{" "}
+                  Pro : {LIMITS.pro.regions} régions maximum.{" "}
                   <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Entreprise</a>
                 </p>
               )}
@@ -392,8 +392,8 @@ export default function AlertesPage() {
             >
               <h3 className="font-head text-base font-bold text-ink">Heure du rapport</h3>
               <p className="mt-1 text-sm text-ink-soft">
-                Un rapport groupé avec les nouveaux appels d'offres, à l'heure de ton choix (heure de Guinée).
-                {plan === "entreprise" && " En plus, tu reçois une alerte instantanée pour chaque nouvel appel d'offres qui te correspond."}
+                Heure de Guinée.
+                {plan === "entreprise" && " Les alertes instantanées s'y ajoutent."}
               </p>
               <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Heure d'envoi">
                 {QUICK_HOURS.map((h) => (
@@ -440,15 +440,15 @@ export default function AlertesPage() {
                     onChange={(v) => { setInstantEmail(v); void applyFlag({ instantEmail: v }, () => setInstantEmail(!v)); }}
                     disabled={plan !== "entreprise"}
                     label="Alerte instantanée par email"
-                    hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Entreprise."}
+                    hint={plan === "entreprise" ? "Dès la publication." : "Forfait Entreprise."}
                   />
-                  <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et émetteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
-                  <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
+                  <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et émetteurs suivis, dans la cloche" hint="À chaque nouvel avis." />
+                  <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="3 jours avant la date limite." />
                 </div>
               )}
               {hasTeam && (
                 <div className={`divide-y divide-line ${plan === "free" ? "mt-5" : "border-t border-line"}`}>
-                  <Switch checked={messagesPush} onChange={(v) => { setMessagesPush(v); void applyFlag({ messagesPush: v }, () => setMessagesPush(!v)); }} label="Messages d'équipe, sur l'appareil" hint="Une alerte quand un coéquipier t'écrit, une seule par conversation tant que tu ne l'as pas ouverte." />
+                  <Switch checked={messagesPush} onChange={(v) => { setMessagesPush(v); void applyFlag({ messagesPush: v }, () => setMessagesPush(!v)); }} label="Messages d'équipe, sur l'appareil" hint="Une alerte par conversation non lue." />
                 </div>
               )}
               <div className={plan === "free" && !hasTeam ? "mt-5" : ""}><DevicePushCard /></div>
@@ -461,7 +461,7 @@ export default function AlertesPage() {
                 open={open.follows}
                 onToggle={() => setOpen((o) => ({ ...o, follows: !o.follows }))}
               >
-                <p className="text-sm text-ink-soft">Choisis, pour chaque source ou émetteur suivi, si tu veux être prévenu. Le changement est immédiat.</p>
+                <p className="text-sm text-ink-soft">Notifications par source ou émetteur suivi.</p>
                 {follows.sources.length + follows.buyers.length === 0 ? (
                   <p className="mt-3 text-sm text-ink-soft">
                     Tu ne suis rien pour le moment. <a href="/sources" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Choisir des sources à suivre</a>

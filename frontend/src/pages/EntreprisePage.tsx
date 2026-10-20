@@ -29,7 +29,7 @@ function PageStatusCard({ state }: { state: MyPageState | null }) {
             <FirmBadge firm={page} className="h-6 w-6" /> Ta Page est vérifiée
           </p>
           <p className="mt-1 text-sm text-ink-soft">
-            <strong>{page.name}</strong> porte le badge vert : tout le monde voit que ton entreprise a prouvé son identité.
+            <strong>{page.name}</strong> affiche le badge vert.
           </p>
           <a href={`/entreprises/${page.slug}`} className={button}>Voir ma Page</a>
         </>
@@ -53,7 +53,7 @@ function PageStatusCard({ state }: { state: MyPageState | null }) {
             </p>
           )}
           <p className="mt-1 text-sm text-ink-soft">
-            Fais vérifier ton entreprise pour gérer sa Page et afficher le badge vert. Si elle est inscrite sur Telemo, un code envoyé à son email suffit ; sinon, tu envoies ton document RCCM.
+            Fais vérifier ton entreprise pour gérer sa Page et obtenir le badge vert.
           </p>
           <a href="/app/organisation/verifier" className={button}>
             {claim?.status === "rejected" ? "Refaire une demande" : "Faire vérifier mon entreprise"}
@@ -153,8 +153,7 @@ export default function EntreprisePage() {
       mainClass="mx-auto max-w-3xl space-y-5 px-5 pb-24 pt-8 sm:pt-12"
     >
         <h1 className="font-head text-3xl font-bold text-ink">Mon entreprise</h1>
-        <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
-
+        
         {!ready && (
           <div className="flex justify-center py-20">
             <LoaderCircle className="h-8 w-8 animate-spin text-lime" aria-label="Chargement" />
@@ -170,7 +169,7 @@ export default function EntreprisePage() {
               <p className="mt-1 text-sm text-ink-soft">
                 {me.plan === "entreprise"
                   ? "Forfait Entreprise : RCCM, NIF, email professionnel et site web sont obligatoires."
-                  : "Seuls le nom et le statut sont obligatoires. Les identifiants officiels serviront plus tard à faire vérifier ta Page."}
+                  : "Seuls le nom et le statut sont obligatoires."}
               </p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise"} />

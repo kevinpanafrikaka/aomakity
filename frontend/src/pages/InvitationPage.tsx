@@ -119,7 +119,7 @@ export default function InvitationPage() {
             <>
               <CheckCircle2 className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Bienvenue dans l'équipe</h1>
-              <p className="mt-2 text-ink-soft">Ton forfait est actif. Tu peux retrouver ton équipe à tout moment dans « Mon équipe ».</p>
+              <p className="mt-2 text-ink-soft">Ton forfait est actif.</p>
               <a href="/app/equipe" className={`${button} mt-6 bg-lime text-darker hover:opacity-90`}>Voir mon équipe</a>
             </>
           )}

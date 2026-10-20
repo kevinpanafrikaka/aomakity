@@ -4,10 +4,11 @@ import heroConakry from "../assets/hero-conakry.webp";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
 import AnimatedStat from "./AnimatedStat";
-import { fetchTenderCount, fetchSectorCount, fetchSourceCount } from "../lib/api";
+import { fetchCompanies, fetchTenderCount, fetchSourceCount } from "../lib/api";
 
 // "1h" est un fait de configuration (fréquence du cron du collecteur), pas une donnée en base : reste en dur.
 // Le nombre de sources vient de l'API (avant : « 4 » écrit en dur, alors qu'il y en a plus de 20).
+// Le nombre de secteurs (13, chiffre peu parlant) est remplacé par celui des entreprises de l'annuaire (20/10/2026).
 const FREQUENCY_STAT = { value: "1h", label: "fréquence de mise à jour" };
 
 export default function Hero() {
@@ -16,15 +17,15 @@ export default function Hero() {
   // chargés, on affiche un texte statique (pas de <AnimatedStat>) pour éviter un compteur
   // qui repart de zéro une fois la vraie valeur arrivée.
   const [tenderCount, setTenderCount] = useState<number | null>(null);
-  const [sectorCount, setSectorCount] = useState<number | null>(null);
+  const [companyCount, setCompanyCount] = useState<number | null>(null);
   const [sourceCount, setSourceCount] = useState<number | null>(null);
 
   useEffect(() => {
     fetchTenderCount()
       .then(setTenderCount)
       .catch(() => {});
-    fetchSectorCount()
-      .then(setSectorCount)
+    fetchCompanies({})
+      .then((r) => setCompanyCount(r.counts.nationale + r.counts.internationale))
       .catch(() => {});
     fetchSourceCount()
       .then(setSourceCount)
@@ -54,8 +55,7 @@ export default function Hero() {
             Ton prochain <span className="italic text-lime-2">appel d'offres</span> commence ici.
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-white/85 md:text-xl">
-            Les appels d'offres en Guinée, réunis au même endroit.
-            Repère les opportunités pour ton activité et garde une longueur d'avance.
+            Tous les appels d'offres de Guinée, résumés par IA. Reçois ceux qui correspondent à ton activité.
           </p>
 
           {/* Mobile : empilés, même largeur et même hauteur (avant, le texte plus long du 2e bouton
@@ -76,21 +76,21 @@ export default function Hero() {
             <div className="font-head text-3xl font-bold text-lime">
               {tenderCount !== null ? <AnimatedStat value={`${tenderCount}`} /> : "—"}
             </div>
-            <div className="mt-1 text-sm text-white/70">appels d'offres suivis</div>
+            <div className="mt-1 text-sm text-white/70">appels d'offres en cours</div>
           </div>
 
           <div>
             <div className="font-head text-3xl font-bold text-lime">
               {sourceCount !== null ? <AnimatedStat value={`${sourceCount}`} /> : "—"}
             </div>
-            <div className="mt-1 text-sm text-white/70">sources centralisées</div>
+            <div className="mt-1 text-sm text-white/70">sources suivies</div>
           </div>
 
           <div>
             <div className="font-head text-3xl font-bold text-lime">
-              {sectorCount !== null ? <AnimatedStat value={`${sectorCount}`} /> : "—"}
+              {companyCount !== null ? <AnimatedStat value={`${companyCount}`} /> : "—"}
             </div>
-            <div className="mt-1 text-sm text-white/70">secteurs d'activité couverts</div>
+            <div className="mt-1 text-sm text-white/70">entreprises référencées</div>
           </div>
 
           <div>

@@ -120,7 +120,7 @@ export default function OrganisationFields({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="mt-0.5 text-xs text-ink-soft">Trouvées dans l'annuaire des fournisseurs de Telemo. Choisis la tienne pour remplir le formulaire.</p>
+            <p className="mt-0.5 text-xs text-ink-soft">Trouvées dans l'annuaire Telemo.</p>
             <ul className="mt-2 space-y-1.5">
               {matches.map((m) => (
                 <li key={m.regNumber}>
@@ -167,7 +167,7 @@ export default function OrganisationFields({
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier de la liste est le principal ; si tu le décoches, le suivant le devient.">
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Le premier choisi est le secteur principal.">
         <MultiDropdown
           id="orgSector"
           label="Secteurs d'activité de l'organisation"

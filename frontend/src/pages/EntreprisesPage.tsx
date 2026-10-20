@@ -264,7 +264,7 @@ export function FirmsListPage({
       {!hideTitle && (
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Les entreprises</h1>
-          <p className="mt-1.5 text-ink-soft">Les entreprises enregistrées, d'après les inscriptions de Telemo et les avis d'attribution publiés. Les marchés remportés sont détaillés dans AOM Awards.</p>
+          <p className="mt-1.5 text-ink-soft">Les entreprises inscrites sur Telemo et les attributaires de marchés.</p>
         </>
       )}
       {!hideOriginButtons && (
@@ -467,13 +467,13 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               {registry.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${registry.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{registry.phone}</a></dd></div>}
               {registry.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{registry.address}</dd></div>}
             </dl>
-            <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo. Informations déclarées par l'entreprise.</p>
+            <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs Telemo.</p>
           </div>
         )}
         {firm.managed_by !== "owner" && firm.kind !== "personne" && (
           <div className="mx-4 mt-3 flex flex-col gap-3 rounded-xl border border-lime/40 bg-lime/10 p-3 sm:mx-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="min-w-0 flex-1 text-sm text-ink">
-              <strong>C'est ton entreprise ?</strong> Fais vérifier sa Page pour la gérer toi-même et afficher le badge vert.
+              <strong>C'est ton entreprise ?</strong> Fais vérifier sa Page.
             </p>
             <a
               href={`/app/organisation/verifier?${verifyQuery(firm, registry?.reg_number ?? null)}`}
@@ -497,7 +497,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
           </div>
         ) : (
           <div className="mt-2 border-t border-line px-4 py-3 text-sm text-ink-soft sm:px-5">
-            Aucun marché remporté connu pour l'instant — inscrite dans l'annuaire des fournisseurs, pas encore vue gagnante d'un avis d'attribution publié.
+            Aucun marché remporté connu.
           </div>
         )}
 
@@ -518,7 +518,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
         {awards.length > 0 && (
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Marchés remportés</h2>
-            <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés par les émetteurs — à vérifier avant de t'en servir.</p>
+            <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés.</p>
           </div>
         )}
       </section>

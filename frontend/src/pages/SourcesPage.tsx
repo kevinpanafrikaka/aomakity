@@ -129,7 +129,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
           <p className="mt-1.5 text-ink-soft">
-            AOMakity rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
+            Les sites et organismes dont AOMakity collecte les appels d'offres.
           </p>
         </>
       )}

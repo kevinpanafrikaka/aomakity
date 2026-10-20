@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, ChevronDown, ChevronRight, LogOut, Moon, Search, Sun, X } from "lucide-react";
+import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
@@ -23,22 +23,9 @@ export interface BottomNavItem extends NavItem {
   short: string; // libellé court affiché sous l'icône dans la barre du bas
 }
 
-// Familles repliables de la colonne de gauche (19/10/2026) : l'état (titres repliés) est mémorisé sur l'appareil.
-const NAV_COLLAPSED_KEY = "makony:nav-collapsed";
-function readCollapsed(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(NAV_COLLAPSED_KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : null;
-    return parsed && typeof parsed === "object" ? (parsed as Record<string, boolean>) : {};
-  } catch {
-    return {};
-  }
-}
-
 export default function Shell({
   me,
   navGroups,
-  groupTitles,
   subscriptionLink,
   bottomNav,
   search,
@@ -54,7 +41,6 @@ export default function Shell({
 }: {
   me: MyProfile;
   navGroups: NavItem[][]; // colonne de gauche (ordinateur) : groupes séparés par un filet discret
-  groupTitles?: string[]; // même ordre que navGroups : si fourni, chaque groupe a un titre et se replie (l'élément actif reste visible)
   subscriptionLink?: { active: boolean; onClick: () => void }; // la pastille du forfait dans la carte compte mène à « Mon abonnement »
   bottomNav?: BottomNavItem[]; // barre du bas (mobile/tablette, 5 entrées au plus) ; omise = pas de barre
   search?: { value: string; onChange: (value: string) => void; placeholder: string; mobilePlaceholder: string };
@@ -75,17 +61,6 @@ export default function Shell({
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
   const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>(readCollapsed);
-  const toggleGroup = (title: string) =>
-    setCollapsed((current) => {
-      const next = { ...current, [title]: !current[title] };
-      try {
-        localStorage.setItem(NAV_COLLAPSED_KEY, JSON.stringify(next));
-      } catch {
-        // stockage indisponible : le repli ne sera simplement pas mémorisé
-      }
-      return next;
-    });
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme); // mode sombre (05/10/2026), scopé à cet espace — voir lib/theme.ts
   const toggleTheme = () => {
     setTheme((current) => {
@@ -309,43 +284,24 @@ export default function Shell({
               dans un bloc à part, `min-h-0 flex-1 overflow-y-auto`). Le forfait en pastille mène à « Mon abonnement ». */}
           <div className="sticky top-[88px] flex h-[calc(100vh-104px)] flex-col xl:w-[260px]">
             <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
-            {/* Regroupée en familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
-                colonne ? ») : un filet discret sépare chaque groupe, ou, quand `groupTitles` est fourni, un titre
-                repliable (19/10/2026) ; un groupe replié montre quand même la page ouverte et le total des pastilles. */}
+            {/* Regroupée en familles (10/10/2026, demande de Kevin) : un filet discret sépare chaque groupe. Les titres repliables
+                essayés le 19/10/2026 ont été retirés (demande de Kevin), leur code aussi (20/10/2026). */}
             <div>
-              {navGroups.map((group, i) => {
-                const title = groupTitles?.[i];
-                const isCollapsed = !!title && !!collapsed[title];
-                const shown = isCollapsed ? group.filter((item) => item.active) : group;
-                const hiddenBadges = isCollapsed ? group.filter((item) => !item.active).reduce((sum, item) => sum + (item.badge ?? 0), 0) : 0;
-                return (
-                  <div key={title ?? i} className={!title && i > 0 ? "mt-3 border-t border-line pt-3" : ""}>
-                    {title && (
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(title)}
-                        aria-expanded={!isCollapsed}
-                        className="flex w-full cursor-pointer items-center gap-1.5 rounded-md px-3 pb-1 pt-3 text-left text-[11px] font-extrabold uppercase tracking-[0.12em] text-ink-soft hover:text-ink"
-                      >
-                        {isCollapsed ? <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
-                        <span className="flex-1">{title}</span>
-                        {hiddenBadges > 0 && <span className="rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink normal-case tracking-normal" aria-label={`${hiddenBadges} non lu${hiddenBadges > 1 ? "s" : ""}`}>{hiddenBadges > 99 ? "99+" : hiddenBadges}</span>}
-                      </button>
-                    )}
-                    <ul className="space-y-0.5">
-                      {shown.map(({ key, label, Icon, active, onClick, badge }) => (
-                        <li key={key}>
-                          <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                            <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
-                            <span className="min-w-0 flex-1 truncate">{label}</span>
-                            {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                );
-              })}
+              {navGroups.map((group, i) => (
+                <div key={i} className={i > 0 ? "mt-3 border-t border-line pt-3" : ""}>
+                  <ul className="space-y-0.5">
+                    {group.map(({ key, label, Icon, active, onClick, badge }) => (
+                      <li key={key}>
+                        <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                          <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                          <span className="min-w-0 flex-1 truncate">{label}</span>
+                          {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
             </div>
 
