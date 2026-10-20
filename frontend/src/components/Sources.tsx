@@ -33,13 +33,13 @@ function SourceVisual({ source, active }: { source: SourceProfile; active: boole
   const [failed, setFailed] = useState(false);
   if (source.logo_url && !failed) {
     return (
-      <span className={`flex items-center justify-center rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.25)] ${active ? "h-28 w-28" : "h-24 w-24"}`}>
+      <span className={`flex items-center justify-center rounded-full bg-white shadow-[0_6px_16px_rgba(0,0,0,0.25)] ${active ? "h-[68px] w-[68px]" : "h-14 w-14"}`}>
         <img src={source.logo_url} alt="" loading="lazy" onError={() => setFailed(true)} className="h-[72%] w-[72%] object-contain" />
       </span>
     );
   }
   return (
-    <span aria-hidden="true" className="font-head text-[76px] font-bold leading-none text-lime-2">
+    <span aria-hidden="true" className="font-head text-[44px] font-bold leading-none text-lime-2">
       {source.initials ?? source.name.slice(0, 2).toUpperCase()}
     </span>
   );
@@ -113,7 +113,7 @@ export default function Sources() {
             role="region"
             aria-roledescription="carrousel"
             aria-label="Sources de données"
-            className="mx-auto mt-12 max-w-5xl"
+            className="mx-auto mt-10 max-w-5xl"
             onMouseEnter={() => setHeld(true)}
             onMouseLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
@@ -126,7 +126,7 @@ export default function Sources() {
             }}
           >
             <div
-              className="relative h-[380px] touch-pan-y sm:h-[430px] [perspective:1400px]"
+              className="relative h-[250px] touch-pan-y sm:h-[290px] [perspective:1200px]"
               onPointerDown={(event) => {
                 swipeX.current = event.clientX;
                 swiped.current = false;
@@ -158,7 +158,7 @@ export default function Sources() {
                     aria-label={`${index + 1} sur ${total} : ${source.name}`}
                     aria-hidden={!isActive}
                     style={{ transform, zIndex: 30 - Math.abs(d) * 10, opacity: Math.abs(d) === 2 ? 0 : 1 }}
-                    className={`absolute left-1/2 top-1/2 -mt-[170px] h-[340px] w-[250px] [--slide-gap:232px] transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none sm:-mt-[195px] sm:h-[390px] sm:w-[300px] sm:[--slide-gap:320px] ${
+                    className={`absolute left-1/2 top-1/2 -mt-[110px] h-[220px] w-[170px] [--slide-gap:156px] transition-[transform,opacity] duration-500 ease-out motion-reduce:transition-none sm:-mt-[130px] sm:h-[260px] sm:w-[200px] sm:[--slide-gap:214px] ${
                       Math.abs(d) === 2 ? "pointer-events-none" : ""
                     }`}
                   >
@@ -173,19 +173,19 @@ export default function Sources() {
                       }`}
                     >
                       {!isActive && (
-                        <span aria-hidden="true" className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white">
-                          <Plus className="h-4 w-4" />
+                        <span aria-hidden="true" className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/40 bg-white/10 text-white">
+                          <Plus className="h-3.5 w-3.5" />
                         </span>
                       )}
-                      <span className={`flex flex-1 items-center justify-center pt-6 ${isActive ? "" : "opacity-80"}`}>
+                      <span className={`flex flex-1 items-center justify-center pt-4 ${isActive ? "" : "opacity-80"}`}>
                         <SourceVisual source={source} active={isActive} />
                       </span>
-                      <span className="block px-6 pb-6">
+                      <span className="block px-4 pb-4">
                         <span className="flex items-start gap-1.5">
-                          <span className="font-head text-[24px] font-bold leading-[1.15] text-white [text-wrap:balance] sm:text-[26px]">{source.name}</span>
-                          {source.verified === 1 && <VerifiedBadge className="mt-1.5 h-5 w-5" />}
+                          <span className="font-head text-[17px] font-bold leading-[1.15] text-white [text-wrap:balance] sm:text-[18px]">{source.name}</span>
+                          {source.verified === 1 && <VerifiedBadge className="mt-0.5 h-4 w-4" />}
                         </span>
-                        <span className="mt-1.5 block text-[13px] text-white/75">
+                        <span className="mt-1 block text-xs text-white/75">
                           {source.tender_count === 0 ? "Aucun AO en cours" : `${source.tender_count} AO en cours`}
                         </span>
                       </span>
