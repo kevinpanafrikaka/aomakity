@@ -80,8 +80,8 @@ export default function AppLayout({
       { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
     ],
     [
-      // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications, et restent aussi
-      // dans le menu du compte. « Alertes » ouvre la page de réglages /app/alertes (« Mes alertes »).
+      // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications (le menu du compte
+      // ne les propose plus depuis le même jour). « Alertes » ouvre la page de réglages /app/alertes (« Mes alertes »).
       { key: "alertes", label: "Alertes", Icon: BellRing, active: section === "alertes", onClick: () => navigate("/app/alertes") },
       { key: "equipe", label: teamTabLabel(me), Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
     ],
@@ -99,7 +99,6 @@ export default function AppLayout({
   return (
     <Shell
       me={me}
-      unreadMessages={unreadMessages}
       navGroups={navGroups}
       subscriptionLink={{ active: section === "compte", onClick: () => navigate("/app/compte") }}
       bottomNav={bottomNav}

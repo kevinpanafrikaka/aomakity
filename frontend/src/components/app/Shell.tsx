@@ -32,7 +32,6 @@ export default function Shell({
   notifications,
   mobileQuickAction,
   modeSwitch,
-  unreadMessages = 0,
   singleColumn,
   onLogout,
   onContainerClick,
@@ -46,7 +45,6 @@ export default function Shell({
   search?: { value: string; onChange: (value: string) => void; placeholder: string; mobilePlaceholder: string };
   notifications?: { badge: number; active: boolean; onClick: () => void };
   mobileQuickAction?: { Icon: NavItem["Icon"]; label: string; active: boolean; onClick: () => void }; // bouton rapide entre la recherche et la cloche, mobile/tablette seulement
-  unreadMessages?: number; // messages d'équipe non lus : pastille sur l'avatar et dans le menu du compte
   modeSwitch?: { label: string; href: string }; // entrée de menu type « Passer en mode admin » / « Revenir à mon espace »
   // Abandonne la 3e colonne (12/10/2026, demande de Kevin pour l'admin) : la colonne centrale et la colonne de
   // droite fusionnent en une seule, large, sur toute la largeur restante — plus de plafond à 680px ni de colonne
@@ -195,13 +193,9 @@ export default function Shell({
               >
                 {personalAvatar("h-10 w-10")}
               </button>
-              {unreadMessages > 0 && !menuOpen && <span aria-hidden="true" className="pointer-events-none absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-red-600" />}
+              {/* « Messages » et le point rouge de l'avatar retirés (20/10/2026, Kevin) : la cloche compte déjà les messages non lus. */}
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
-                  <a href="/app/messages" className="flex min-h-11 items-center justify-between rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">
-                    Messages
-                    {unreadMessages > 0 && <span className="rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink">{unreadMessages > 99 ? "99+" : unreadMessages}</span>}
-                  </a>
                   <a href="/app/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
                   <a href="/app/equipe" title={teamTabLabel(me)} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"><span className="truncate">{teamTabLabel(me)}</span></a>
