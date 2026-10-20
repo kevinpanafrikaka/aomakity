@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Users } from "lucide-react";
+import { BellRing, Bookmark, Globe, House, Radar, Rocket, Trophy, Users } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { useUnreadMessages } from "../../lib/useUnreadMessages";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
@@ -80,7 +80,9 @@ export default function AppLayout({
       { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
     ],
     [
-      { key: "messages", label: "Messages", Icon: MessageSquare, active: section === "messages", badge: unreadMessages, onClick: () => navigate("/app/messages") },
+      // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications, et restent aussi
+      // dans le menu du compte. « Alertes » ouvre la page de réglages /app/alertes (« Mes alertes »).
+      { key: "alertes", label: "Alertes", Icon: BellRing, active: section === "alertes", onClick: () => navigate("/app/alertes") },
       { key: "equipe", label: teamTabLabel(me), Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
     ],
   ];
@@ -118,7 +120,7 @@ export default function AppLayout({
                     ? "Rechercher une notification"
                     : "Rechercher un appel d'offres",
       }}
-      notifications={{ badge: alertBadge, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
+      notifications={{ badge: alertBadge + unreadMessages, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
       // Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la barre
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
