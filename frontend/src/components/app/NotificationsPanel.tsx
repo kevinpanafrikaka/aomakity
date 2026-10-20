@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Bell, Bookmark, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Lock, Megaphone, Rss, Settings, UserPlus } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
@@ -50,16 +50,35 @@ function dayGroup(createdAt: string): string {
 const norm = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const CARD = "rounded-2xl border border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]";
 
-// Rond d'un fil : photo ou logo de la discussion / de la source, sinon un pictogramme selon le type.
+// Illustrations des fils « système » (20/10/2026, images fournies par Kevin, 192 px dans public/notif/) : le rapport du jour et les
+// événements de l'équipe. Si l'image ne charge pas, on retombe sur le pictogramme.
+const THREAD_PICTURES: Partial<Record<Thread["kind"], string>> = {
+  report: "/notif/rapport-du-jour.webp",
+  team: "/notif/equipe-evenements.webp",
+};
+
+function PictureOrIcon({ src, size, className, children }: { src?: string; size: number; className: string; children: ReactNode }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return <img src={src} alt="" aria-hidden="true" width={size} height={size} onError={() => setBroken(true)} style={{ width: size, height: size }} className="shrink-0 rounded-full border border-line bg-darker object-cover" />;
+  }
+  return (
+    <span style={{ width: size, height: size }} aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-full ${className}`}>
+      {children}
+    </span>
+  );
+}
+
+// Rond d'un fil : photo ou logo de la discussion / de la source, sinon une illustration ou un pictogramme selon le type.
 function ThreadAvatar({ thread, team, size = 48 }: { thread: Thread; team: ChatTeam | null; size?: number }) {
   if (thread.kind === "chat" && thread.chat) return <Avatar name={thread.name} src={team ? avatarOf(thread.chat, team) : null} team={thread.chat.kind === "team"} />;
   if (thread.kind === "follow" && thread.avatar) return <SourceAvatar source={thread.avatar} size={size} />;
   const Icon = thread.kind === "report" ? CalendarClock : thread.kind === "reminder" ? Bookmark : thread.kind === "team" ? UserPlus : thread.kind === "announcement" ? Megaphone : Rss;
   const dark = thread.kind === "announcement" || thread.kind === "team";
   return (
-    <span style={{ width: size, height: size }} aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-full ${dark ? "bg-darker text-lime" : "bg-surface text-lime"}`}>
+    <PictureOrIcon src={THREAD_PICTURES[thread.kind]} size={size} className={dark ? "bg-darker text-lime" : "bg-surface text-lime"}>
       <Icon className="h-5 w-5" />
-    </span>
+    </PictureOrIcon>
   );
 }
 
