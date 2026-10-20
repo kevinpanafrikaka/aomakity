@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark, Settings, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronDown, ChevronRight, LoaderCircle, Lock, Megaphone, Rss, Bookmark, Settings, Users } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import { PushPrompt } from "./PushSettings";
-import { alsoSourceProfiles, fetchInbox, fetchTenders, markInboxRead, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
+import ConversationList, { routeOf } from "../ConversationList";
+import { alsoSourceProfiles, fetchConversations, fetchInbox, fetchTenders, markInboxRead, type ChatTeam, type ConversationInfo, type InboxItem, type SourceProfile, type TenderCard } from "../../lib/api";
 import { daysUntil } from "../../lib/dates";
 
 // Page « Notifications » (30/09/2026). S'affiche dans la colonne centrale à la place du fil : rapport du jour (Pro et Entreprise)
@@ -33,6 +35,11 @@ const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => bo
   { key: "team", label: "Équipe", test: (item) => item.type === "team" },
   { key: "other", label: "Autres", test: (item) => !["reminder", "follow", "report", "team"].includes(item.type) },
 ];
+
+// Nom d'une discussion pour la recherche du haut : le salon porte le nom de l'entreprise, un privé celui du coéquipier.
+function titleOfConversation(c: ConversationInfo, team: ChatTeam): string {
+  return c.kind === "team" ? team.name || "Salon de l'équipe" : (c.withUser?.name ?? "Membre");
+}
 
 // Titre de groupe : la liste est déjà triée du plus récent au plus ancien.
 function dayGroup(createdAt: string): string {
@@ -80,20 +87,50 @@ export default function NotificationsPanel({
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
 
-  const refresh = useCallback(async () => {
+  const navigate = useNavigate();
+  const [chats, setChats] = useState<{ hasTeam: boolean; team: ChatTeam; conversations: ConversationInfo[] } | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+
+  // `silent` : relecture automatique, une erreur réseau passagère n'affiche pas de message si la liste est déjà là.
+  const refresh = useCallback(async (silent = false) => {
     try {
       const data = await fetchInbox();
       setItems(data.items);
       onUnread(data.unread);
       setError(false);
     } catch {
-      setError(true);
+      if (!silent) setError(true);
     }
   }, [onUnread]);
 
+  // Discussions d'équipe (bouton « Équipe ») : le salon et un privé par coéquipier, comme dans la page « Messages ».
+  const loadChats = useCallback(async () => {
+    try {
+      setChats(await fetchConversations());
+    } catch {
+      // sans équipe ou hors ligne : le bouton « Équipe » montre seulement les événements
+    }
+  }, []);
+
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+    void loadChats();
+  }, [refresh, loadChats]);
+
+  // Rafraîchissement automatique (20/10/2026) : toutes les 30 s tant que la page est visible, et dès qu'on revient sur l'onglet.
+  useEffect(() => {
+    const tick = () => {
+      if (document.visibilityState !== "visible") return;
+      void refresh(true);
+      void loadChats();
+    };
+    const timer = window.setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [refresh, loadChats]);
 
   const opened = items?.find((i) => i.id === openedId) ?? null;
 
@@ -143,6 +180,7 @@ export default function NotificationsPanel({
   }
 
   const unread = items?.filter((i) => !i.read).length ?? 0;
+  const chatUnread = chats?.hasTeam ? chats.conversations.reduce((sum, c) => sum + c.unread, 0) : 0;
 
   if (opened) {
     return (
@@ -200,10 +238,11 @@ export default function NotificationsPanel({
         </div>
       </div>
 
-      {items && items.length > 0 && (
+      {items && (
         <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
           {FILTERS.map((f) => {
-            const count = f.key === "unread" ? items.filter(f.test).length : 0;
+            // « Non lus » compte les notifications ; « Équipe » compte aussi les messages non lus des discussions.
+            const count = f.key === "unread" ? items.filter(f.test).length : f.key === "team" ? chatUnread : 0;
             return (
               <button
                 key={f.key}
@@ -232,60 +271,140 @@ export default function NotificationsPanel({
 
       {(() => {
         const active = FILTERS.find((f) => f.key === filter) ?? FILTERS[0]!;
-        const needle = query.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-        const shown = (items ?? []).filter(active.test).filter((i) => needle.length < 2 || `${i.title} ${i.body ?? ""}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().includes(needle));
-        const groups: Array<{ label: string; list: InboxItem[] }> = [];
+        const needle = query.trim().normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const norm = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        const shown = (items ?? []).filter(active.test).filter((i) => needle.length < 2 || norm(`${i.title} ${i.body ?? ""}`).includes(needle));
+        // Discussions d'équipe : seulement dans le bouton « Équipe », filtrées par la recherche du haut.
+        const showChats = filter === "team" && !!chats?.hasTeam;
+        const chatList = showChats ? chats!.conversations.filter((c) => needle.length < 2 || norm(titleOfConversation(c, chats!.team)).includes(needle)) : [];
+        // Regroupement (20/10/2026) : plusieurs « nouveaux AO » de la même source ou du même émetteur, le même jour, forment une seule ligne qui se déplie.
+        type Entry = { kind: "item"; item: InboxItem } | { kind: "group"; key: string; items: InboxItem[] };
+        const groups: Array<{ label: string; entries: Entry[] }> = [];
         for (const item of shown) {
           const label = dayGroup(item.createdAt);
-          const last = groups[groups.length - 1];
-          if (last && last.label === label) last.list.push(item);
-          else groups.push({ label, list: [item] });
+          let day = groups[groups.length - 1];
+          if (!day || day.label !== label) {
+            day = { label, entries: [] };
+            groups.push(day);
+          }
+          if (item.type === "follow") {
+            const key = `${label}|${item.title}`;
+            const existing = day.entries.find((e): e is Extract<Entry, { kind: "group" }> => e.kind === "group" && e.key === key);
+            if (existing) {
+              existing.items.push(item);
+              continue;
+            }
+            const single = day.entries.findIndex((e) => e.kind === "item" && e.item.type === "follow" && e.item.title === item.title);
+            if (single >= 0) {
+              const first = (day.entries[single] as Extract<Entry, { kind: "item" }>).item;
+              day.entries[single] = { kind: "group", key, items: [first, item] };
+              continue;
+            }
+          }
+          day.entries.push({ kind: "item", item });
         }
+        const renderItem = (item: InboxItem, nested = false) => {
+          const tag = item.type === "reminder" ? deadlineTag(item.meta?.deadline) : null;
+          const avatar = item.type === "follow" ? item.meta?.avatar : null;
+          return (
+            <li key={`${item.type}-${item.id}`}>
+              <button
+                type="button"
+                onClick={() => void open(item)}
+                className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0] dark:bg-lime/10"}`}
+              >
+                {nested ? null : avatar ? (
+                  <span className="mt-0.5 shrink-0">
+                    <SourceAvatar source={avatar} size={40} />
+                  </span>
+                ) : (
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-lime">
+                    {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : item.type === "team" ? <Users className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    {!nested && <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : item.type === "team" ? "Équipe" : "AOMakity"}</span>}
+                    {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
+                  </span>
+                  <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{nested ? (item.body || item.title) : item.title}</span>
+                  {!nested && item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
+                  <span className="mt-1 block text-xs text-ink-soft">{relative(item.createdAt)}</span>
+                </span>
+                {!item.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" aria-label="Non lue" />}
+              </button>
+            </li>
+          );
+        };
+        const renderGroup = (entry: Extract<Entry, { kind: "group" }>) => {
+          const first = entry.items[0]!;
+          const isOpen = expanded.has(entry.key);
+          const unreadInGroup = entry.items.filter((i) => !i.read).length;
+          const count = entry.items.length;
+          // « X a publié un nouvel appel d'offres » → « X a publié 3 nouveaux appels d'offres ».
+          const title = /un nouvel appel d'offres/.test(first.title) ? first.title.replace("un nouvel appel d'offres", `${count} nouveaux appels d'offres`) : `${first.title} (${count})`;
+          const avatar = first.meta?.avatar;
+          return (
+            <li key={entry.key}>
+              <button
+                type="button"
+                onClick={() => setExpanded((set) => { const next = new Set(set); if (next.has(entry.key)) next.delete(entry.key); else next.add(entry.key); return next; })}
+                aria-expanded={isOpen}
+                className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${unreadInGroup === 0 ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0] dark:bg-lime/10"}`}
+              >
+                {avatar ? (
+                  <span className="mt-0.5 shrink-0"><SourceAvatar source={avatar} size={40} /></span>
+                ) : (
+                  <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-lime"><Rss className="h-5 w-5" aria-hidden="true" /></span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Suivi</span>
+                  <span className={`block text-[15px] text-ink ${unreadInGroup === 0 ? "font-semibold" : "font-bold"}`}>{title}</span>
+                  <span className="mt-1 block text-xs text-ink-soft">
+                    {unreadInGroup > 0 ? `${unreadInGroup} non lu${unreadInGroup > 1 ? "s" : ""} · ` : ""}
+                    {relative(first.createdAt)}
+                  </span>
+                </span>
+                {isOpen ? <ChevronDown className="mt-2 h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" /> : <ChevronRight className="mt-2 h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />}
+              </button>
+              {isOpen && <ul className="mt-2 space-y-2 border-l-2 border-line pl-3">{entry.items.map((item) => renderItem(item, true))}</ul>}
+            </li>
+          );
+        };
+        // Forfait Free : les alertes et le rapport du jour sont réservés à Pro (20/10/2026), on le dit au lieu d'afficher un vide.
+        const locked = plan === "free" && (filter === "alert" || filter === "report") && shown.length === 0 && needle.length < 2;
         return (
           <>
+            {showChats && (
+              <section className="mt-4">
+                <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Discussions</h2>
+                <div className="mt-2">
+                  {chatList.length > 0 ? <ConversationList conversations={chatList} team={chats!.team} onOpen={(c) => navigate(routeOf(c))} /> : <p className="rounded-xl border border-dashed border-line bg-white p-5 text-center text-sm text-ink-soft">Aucune discussion ne correspond.</p>}
+                </div>
+                {shown.length > 0 && <h2 className="mt-6 px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Événements de l'équipe</h2>}
+              </section>
+            )}
             {groups.map((group) => (
               <section key={group.label} className="mt-4">
                 <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-ink-soft">{group.label}</h2>
-                <ul className="mt-2 space-y-2">
-                  {group.list.map((item) => {
-                    const tag = item.type === "reminder" ? deadlineTag(item.meta?.deadline) : null;
-                    const avatar = item.type === "follow" ? item.meta?.avatar : null;
-                    return (
-                      <li key={`${item.type}-${item.id}`}>
-                        <button
-                          type="button"
-                          onClick={() => void open(item)}
-                          className={`flex w-full cursor-pointer items-start gap-3 rounded-xl border px-4 py-3 text-left hover:border-lime ${item.read ? "border-line bg-white" : "border-lime/50 bg-[#f6faf0] dark:bg-lime/10"}`}
-                        >
-                          {avatar ? (
-                            <span className="mt-0.5 shrink-0">
-                              <SourceAvatar source={avatar} size={40} />
-                            </span>
-                          ) : (
-                            <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-lime">
-                              {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : item.type === "team" ? <Users className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
-                            </span>
-                          )}
-                          <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : item.type === "team" ? "Équipe" : "AOMakity"}</span>
-                              {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
-                            </span>
-                            <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
-                            {item.body && <span className="mt-0.5 line-clamp-2 block text-sm text-ink-soft">{item.body}</span>}
-                            <span className="mt-1 block text-xs text-ink-soft">{relative(item.createdAt)}</span>
-                          </span>
-                          {!item.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-lime" aria-label="Non lue" />}
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <ul className="mt-2 space-y-2">{group.entries.map((entry) => (entry.kind === "group" ? renderGroup(entry) : renderItem(entry.item)))}</ul>
               </section>
             ))}
-            {items && items.length > 0 && shown.length === 0 && (
+            {locked && (
+              <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-6 text-center">
+                <Lock className="mx-auto h-6 w-6 text-lime" aria-hidden="true" />
+                <p className="mt-2 font-head text-lg font-bold text-ink">Réservé aux forfaits Pro et Entreprise</p>
+                <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
+                  {filter === "report"
+                    ? "Avec Pro, tu reçois chaque jour un rapport des appels d'offres qui correspondent à tes secteurs et à tes régions."
+                    : "Avec Pro, tu es prévenu quand un de tes favoris arrive à échéance et quand une source que tu suis publie un nouvel appel d'offres."}
+                </p>
+                <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">Voir le forfait Pro</a>
+              </div>
+            )}
+            {items && shown.length === 0 && !locked && !(filter === "team" && chatList.length > 0) && !(filter === "all" && items.length === 0) && (
               <p className="mt-4 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">
-                {filter === "unread" ? "Tout est lu." : "Aucune notification dans cette catégorie."}
+                {filter === "unread" ? "Tout est lu." : needle.length >= 2 ? "Aucun résultat pour cette recherche." : "Aucune notification dans cette catégorie."}
               </p>
             )}
           </>
@@ -298,7 +417,7 @@ export default function NotificationsPanel({
         </div>
       )}
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
-      {items?.length === 0 && (
+      {items?.length === 0 && filter === "all" && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">

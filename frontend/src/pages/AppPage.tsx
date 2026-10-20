@@ -169,7 +169,18 @@ export default function AppPage() {
   useEffect(() => {
     if (!me) return;
     void syncPush(); // rattache cet appareil au compte connecté s'il est déjà abonné aux notifications
-    fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
+    const read = () => fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
+    void read();
+    // Rafraîchissement automatique (20/10/2026) : la pastille se met à jour toutes les 60 s tant que la page est visible, et au retour sur l'onglet.
+    const tick = () => {
+      if (document.visibilityState === "visible") void read();
+    };
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [me]);
 
   // Chiffres de la carte du haut : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
