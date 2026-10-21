@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { BuildingIcon, FiltersIcon } from "../components/icons/NavIcons";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -341,7 +342,7 @@ function ProjectCard({ project }: { project: DevProject }) {
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {project.sector && <Tag2 icon={Building2}>{project.sector}</Tag2>}
+          {project.sector && <Tag2 icon={BuildingIcon}>{project.sector}</Tag2>}
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
             {phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
           </span>
@@ -540,7 +541,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[sector, publisher].filter(Boolean).length > 0 && ` (${[sector, publisher].filter(Boolean).length})`}
             </button>
 

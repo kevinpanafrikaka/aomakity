@@ -1,9 +1,9 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ExternalLink } from "lucide-react";
 import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderImagesPdfUrl, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
 import ShareSheet from "./ShareSheet";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
+import { ExternalLinkIcon } from "./icons/NavIcons";
 
 // Compteurs d'interaction : affichés seulement à partir de MIN_COUNT_DISPLAY (2).
 export function StatsRow({ stats }: { stats: TenderStats }) {
@@ -30,6 +30,7 @@ export function StatsRow({ stats }: { stats: TenderStats }) {
 export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void; bar?: boolean; count?: number }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [twinkles, setTwinkles] = useState(0); // l'étoile scintille à chaque enregistrement (pas au retrait)
 
   async function handleClick() {
     if (busy) return;
@@ -41,6 +42,7 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
         navigate("/inscription");
         return;
       }
+      if (result) setTwinkles((n) => n + 1);
       onChange(result);
     } catch {
       // échec réseau : l'état ne change pas
@@ -59,7 +61,9 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
         bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
-      <SavesIcon className="h-5 w-5 shrink-0" />
+      <span key={twinkles} data-anim="twinkle" className={`inline-flex shrink-0 ${twinkles > 0 ? "nav-ic-play" : ""}`}>
+        <SavesIcon className="h-5 w-5 shrink-0" />
+      </span>
       {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Favoris" />}
     </button>
   );
@@ -117,7 +121,7 @@ export function OpenButton({ tenderId, url, count }: { tenderId: string; url: st
       aria-label={`Voir l'annonce${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} ouvertures` : ""}`}
       className={BAR_BUTTON}
     >
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ExternalLinkIcon className="h-5 w-5 shrink-0" />
       <CountLabel count={count ?? 0} plural="Clics" />
     </a>
   );

@@ -2,7 +2,8 @@ import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
+import { Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, Target, Trophy } from "lucide-react";
+import { BuildingIcon, FiltersIcon, TagIcon } from "../components/icons/NavIcons";
 import {
   AccessError,
   fetchAwards,
@@ -420,7 +421,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
         {(summaryText || lotsMore) && <Summary text={summaryText} more={lotsMore} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {a.sector && <Tag2 icon={Building2}>{a.sector}</Tag2>}
+          {a.sector && <Tag2 icon={BuildingIcon}>{a.sector}</Tag2>}
           {a.lots.length > 1 && <Tag2 icon={Layers}>{`${a.lots.length} lots`}</Tag2>}
         </div>
 
@@ -765,8 +766,8 @@ function PlannedCard({
         {details && <p className="mt-2 text-sm text-ink-soft">{details}</p>}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {p.sector && <Tag2 icon={Building2}>{p.sector}</Tag2>}
-          {p.procurement_type && <Tag2 icon={Tag}>{p.procurement_type}</Tag2>}
+          {p.sector && <Tag2 icon={BuildingIcon}>{p.sector}</Tag2>}
+          {p.procurement_type && <Tag2 icon={TagIcon}>{p.procurement_type}</Tag2>}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
@@ -902,7 +903,7 @@ function AVenirList({
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[s.sector, type].filter(Boolean).length > 0 && ` (${[s.sector, type].filter(Boolean).length})`}
             </button>
 

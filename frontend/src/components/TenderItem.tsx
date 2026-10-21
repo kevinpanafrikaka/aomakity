@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { BuildingIcon, CalendarIcon, PinIcon, SparklesIcon, TagIcon } from "./icons/NavIcons";
 import { useNavigate } from "react-router-dom";
 import { fetchSimilar, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
@@ -18,7 +19,7 @@ export function formatDate(value: string | null): string | null {
 }
 
 // Pastille d'un repère (région, secteur, type…) — réutilisée par AOM Awards pour les cartes d'attribution (08/10/2026).
-export function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
+export function Tag2({ icon: Icon, children }: { icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-soft">
       <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
@@ -135,7 +136,7 @@ function SimilarTenders({ tenderId }: { tenderId: string }) {
   return (
     <div className="mx-4 border-t border-line sm:mx-5">
       <button type="button" onClick={toggle} aria-expanded={open} className="flex w-full cursor-pointer items-center gap-2 py-2.5 text-sm font-bold text-ink-soft hover:text-lime">
-        <Sparkles className="h-4 w-4 text-lime" aria-hidden="true" />
+        <SparklesIcon className="h-4 w-4 text-lime" aria-hidden="true" />
         AO similaires
         <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
@@ -399,14 +400,14 @@ export default function TenderItem({
         {(tender.image_count ?? 0) > 0 && <ImageGallery tenderId={tender.id} count={tender.image_count ?? 0} title={tender.display_title || tender.title} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {tender.region && <Tag2 icon={MapPin}>{tender.region}</Tag2>}
-          {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
-          {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
+          {tender.region && <Tag2 icon={PinIcon}>{tender.region}</Tag2>}
+          {tender.sector && <Tag2 icon={BuildingIcon}>{tender.sector}</Tag2>}
+          {tender.procurement_type && <Tag2 icon={TagIcon}>{tender.procurement_type}</Tag2>}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
-            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <CalendarIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{deadline ? `Limite : ${shortDate(tender.deadline_at)}` : "Sans date limite"}</span>
           </p>
           <Countdown deadline={tender.deadline_at} />

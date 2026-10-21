@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Bookmark, CalendarClock, Archive, Rss, Search, SlidersHorizontal } from "lucide-react";
+import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
+import { FiltersIcon } from "../icons/NavIcons";
 import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
@@ -80,7 +81,7 @@ export function MyFavoritesHero({
               aria-expanded={open}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[filters.sector, filters.region, filters.type].filter(Boolean).length > 0 && ` (${[filters.sector, filters.region, filters.type].filter(Boolean).length})`}
             </button>
             <div className={`${open ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>

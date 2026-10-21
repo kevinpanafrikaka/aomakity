@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SlidersHorizontal } from "lucide-react";
+import { FiltersIcon } from "../icons/NavIcons";
 import { REGIONS, SECTORS } from "../../lib/profileOptions";
 import Dropdown from "./Dropdown";
 
@@ -33,7 +33,7 @@ export default function FilterBar({ filters, onChange, noRelevance = false }: { 
         aria-expanded={open}
         className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
       >
-        <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+        <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
         Filtres{activeCount > 0 && ` (${activeCount})`}
       </button>
 

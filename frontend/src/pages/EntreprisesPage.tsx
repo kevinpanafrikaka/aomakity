@@ -2,7 +2,8 @@ import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, SlidersHorizontal, Tag } from "lucide-react";
+import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, Tag } from "lucide-react";
+import { FiltersIcon } from "../components/icons/NavIcons";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import FirmBadge from "../components/FirmBadge";
@@ -297,7 +298,7 @@ export function FirmsListPage({
           aria-expanded={filtersOpen}
           className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:border-lime"
         >
-          <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+          <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
           Filtres{activeCount > 0 && ` (${activeCount})`}
         </button>
         {filtersOpen && (
