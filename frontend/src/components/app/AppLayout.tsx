@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { BellIcon, BookmarkIcon, DocumentIcon, GlobeIcon, RadarIcon, RocketIcon, TeamIcon, TrophyIcon } from "../icons/NavIcons";
+import { BellIcon, BookmarkIcon, EnvelopeIcon, GlobeIcon, RadarIcon, RocketIcon, TeamIcon, TrophyIcon } from "../icons/NavIcons";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { useUnreadMessages } from "../../lib/useUnreadMessages";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
@@ -70,14 +70,14 @@ export default function AppLayout({
   // Trois familles repliables (19/10/2026, option A de Kevin) ; « Mon abonnement » n'est plus une ligne : c'est la pastille du forfait de la carte compte (subscriptionLink).
   const navGroups: NavItem[][] = [
     [
-      { key: "pour-toi", label: "Appels d'offres", Icon: DocumentIcon, anim: "lift", active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-      { key: "enregistres", label: "Favoris", Icon: BookmarkIcon, anim: "drop", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "pour-toi", label: "Appels d'offres", Icon: EnvelopeIcon, anim: "stamp", active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+      { key: "enregistres", label: "Favoris", Icon: BookmarkIcon, anim: "twinkle", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
       { key: "projets", label: "AOM Projets", Icon: RocketIcon, anim: "launch", active: section === "projets", onClick: () => navigate("/app/projets") },
       { key: "radar", label: "AOM Radar", Icon: RadarIcon, anim: "sweep", active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
       { key: "monde", label: "AOM World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
-      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, anim: "sway", active: section === "resultats", onClick: () => navigate("/app/resultats") },
     ],
     [
       // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications (le menu du compte
@@ -88,12 +88,12 @@ export default function AppLayout({
   ];
 
   const bottomNav: BottomNavItem[] = [
-    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: DocumentIcon, anim: "lift", active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: EnvelopeIcon, anim: "stamp", active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     // Favoris déplacé dans la barre du haut (08/10/2026, demande de Kevin) : cette place accueille AOM Radar.
     { key: "radar", label: "AOM Radar", short: "Radar", Icon: RadarIcon, anim: "sweep", active: section === "radar", onClick: () => navigate("/app/radar") },
     { key: "projets", label: "AOM Projets", short: "Projets", Icon: RocketIcon, anim: "launch", active: section === "projets", onClick: () => navigate("/app/projets") },
     { key: "monde", label: "AOM World", short: "World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
-    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, anim: "sway", active: section === "resultats", onClick: () => navigate("/app/resultats") },
   ];
 
   return (
