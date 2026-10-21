@@ -77,7 +77,7 @@ export default function AppLayout({
     ],
     [
       { key: "monde", label: "AOM World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
-      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, anim: "pop", active: section === "resultats", onClick: () => navigate("/app/resultats") },
+      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
     ],
     [
       // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications (le menu du compte
@@ -93,7 +93,7 @@ export default function AppLayout({
     { key: "radar", label: "AOM Radar", short: "Radar", Icon: RadarIcon, anim: "sweep", active: section === "radar", onClick: () => navigate("/app/radar") },
     { key: "projets", label: "AOM Projets", short: "Projets", Icon: RocketIcon, anim: "launch", active: section === "projets", onClick: () => navigate("/app/projets") },
     { key: "monde", label: "AOM World", short: "World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
-    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, anim: "pop", active: section === "resultats", onClick: () => navigate("/app/resultats") },
+    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
   ];
 
   return (

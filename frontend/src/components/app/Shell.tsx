@@ -1,9 +1,9 @@
 import Logo from "../Logo";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
+import { LogOut, Moon, Sun, X } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
-import type { NavAnimation } from "../icons/NavIcons";
+import { BellIcon, SearchIcon, type NavAnimation } from "../icons/NavIcons";
 
 // Coquille partagée (10/10/2026, extraite d'AppLayout.tsx à la demande de Kevin pour la version admin, « option
 // B ») : en-tête collé en haut, grille à 3 colonnes, mode sombre, barre du bas mobile — tout ce qui ne dépend pas
@@ -132,7 +132,7 @@ export default function Shell({
           {search && (
             <label className="relative hidden min-w-0 sm:block">
               <span className="sr-only">{search.placeholder}</span>
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="search"
@@ -163,7 +163,7 @@ export default function Shell({
                 aria-label={search.value ? `Rechercher, recherche en cours : ${search.value}` : "Rechercher"}
                 className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink hover:bg-line sm:hidden"
               >
-                <Search className="h-5 w-5" aria-hidden="true" />
+                <SearchIcon className="h-5 w-5" aria-hidden="true" />
                 {search.value && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-lime ring-2 ring-white" aria-hidden="true" />}
               </button>
             )}
@@ -175,7 +175,7 @@ export default function Shell({
                 aria-current={notifications.active ? "page" : undefined}
                 className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${notifications.active ? "bg-white ring-2 ring-lime" : "bg-surface"}`}
               >
-                <Bell className="h-5 w-5" aria-hidden="true" />
+                <BellIcon className="h-5 w-5" aria-hidden="true" />
                 {notifications.badge > 0 && (
                   <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white">
                     {notifications.badge > 99 ? "99+" : notifications.badge}
@@ -248,7 +248,7 @@ export default function Shell({
           <div className="absolute inset-0 z-50 flex items-center gap-2 bg-white px-3 sm:hidden">
             <label className="relative flex-1">
               <span className="sr-only">{search.mobilePlaceholder}</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
                 autoFocus
                 type="search"
