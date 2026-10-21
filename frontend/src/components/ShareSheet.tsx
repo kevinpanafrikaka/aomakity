@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Check, ChevronRight, Link2, LoaderCircle, Mail, Send, X } from "lucide-react";
+import { Link2, Mail, Send } from "lucide-react";
+import { ArrowLeft, Check, ChevronRight, LoaderCircle, X } from "./icons/ControlIcons";
 import { Avatar, avatarOf, titleOf } from "./ChatAvatar";
 import { fetchConversations, notifyMessagesChanged, sendChatMessage, type ChatTeam, type ConversationInfo } from "../lib/api";
 import { hasSessionHint } from "../lib/session";

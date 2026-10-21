@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, Mail, Pencil } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "../components/icons/ControlIcons";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";

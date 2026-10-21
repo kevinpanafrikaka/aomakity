@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play, Plus } from "lucide-react";
+import { ArrowUpRight, Pause, Play } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus } from "./icons/ControlIcons";
 import SectionHeading from "./SectionHeading";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { fetchSources, type SourceProfile } from "../lib/api";

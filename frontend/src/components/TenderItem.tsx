@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "./icons/ControlIcons";
 import { BuildingIcon, CalendarIcon, PinIcon, SparklesIcon, TagIcon } from "./icons/NavIcons";
 import { useNavigate } from "react-router-dom";
 import { fetchSimilar, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";

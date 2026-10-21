@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Clock, LoaderCircle, Mail, UserMinus, Users, X } from "lucide-react";
+import { Building2, Clock, Mail, UserMinus, Users } from "lucide-react";
+import { ArrowLeft, LoaderCircle, X } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import {
   TeamApiError,

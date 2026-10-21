@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, FileText, LoaderCircle, MessageSquare, Send } from "lucide-react";
+import { FileText, MessageSquare, Send } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import { Avatar, avatarOf, titleOf } from "../components/ChatAvatar";
 import ConversationList, { routeOf } from "../components/ConversationList";

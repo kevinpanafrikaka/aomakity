@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { X } from "lucide-react";
+import { X } from "../icons/ControlIcons";
 import type { FeedFilters } from "./FilterBar";
 import { NO_FILTERS } from "./FilterBar";
 

@@ -1,23 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  Building2,
-  Check,
-  Compass,
-  LoaderCircle,
-  MapPin,
-  Sparkles,
-  Tag,
-  SlidersHorizontal,
-  Target,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, Bell, Building2, Compass, MapPin, Sparkles, Tag, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";

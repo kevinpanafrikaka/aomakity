@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, LoaderCircle, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "../components/icons/ControlIcons";
 import { TeamApiError, acceptInvitation, fetchInvitation, fetchMyProfile, logoutUser, rememberNext, type InvitationPreview } from "../lib/api";
 
 // Page du lien reçu par email (13/10/2026). Le lien seul ne rejoint rien : il faut être connecté avec l'adresse

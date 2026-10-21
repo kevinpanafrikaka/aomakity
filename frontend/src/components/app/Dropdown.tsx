@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, X } from "../icons/ControlIcons";
 
 export interface DropdownOption {
   value: string;

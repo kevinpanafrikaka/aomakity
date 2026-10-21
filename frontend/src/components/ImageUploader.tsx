@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Camera, LoaderCircle, Trash2 } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
+import { LoaderCircle } from "./icons/ControlIcons";
 import { IMAGE_ACCEPT, prepareSquareImage } from "../lib/image";
 import { deleteProfileImage, uploadProfileImage } from "../lib/api";
 

@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, ExternalLink, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { ChevronDown, LoaderCircle } from "../components/icons/ControlIcons";
 import { BuildingIcon, FiltersIcon } from "../components/icons/NavIcons";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {

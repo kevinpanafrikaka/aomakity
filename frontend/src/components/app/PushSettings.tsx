@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, Smartphone, X } from "lucide-react";
+import { BellRing, Smartphone } from "lucide-react";
+import { X } from "../icons/ControlIcons";
 import { disablePush, enablePush, getPushState, type PushState } from "../../lib/push";
 
 // Notifications sur l'appareil : le hook partage l'état entre le bandeau de la page Notifications et l'interrupteur de Mes alertes.

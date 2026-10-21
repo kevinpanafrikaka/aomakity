@@ -2,7 +2,8 @@ import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, Target, Trophy } from "lucide-react";
+import { Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, Radar, Search, Target, Trophy } from "lucide-react";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import { BuildingIcon, FiltersIcon, TagIcon } from "../components/icons/NavIcons";
 import {
   AccessError,

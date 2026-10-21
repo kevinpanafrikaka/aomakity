@@ -1,6 +1,7 @@
 import Logo from "../Logo";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { LogOut, Moon, Sun, X } from "lucide-react";
+import { LogOut, Moon, Sun } from "lucide-react";
+import { X } from "../icons/ControlIcons";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 import { BellIcon, SearchIcon, type NavAnimation } from "../icons/NavIcons";

@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Building2, Calendar, Download, ExternalLink, LoaderCircle, MapPin, Tag } from "lucide-react";
+import { Building2, Calendar, Download, ExternalLink, MapPin, Tag } from "lucide-react";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import { SaveButton, ShareButton, StatsRow } from "../components/TenderActions";
 import SourceBadge from "../components/SourceBadge";
 import { formatDate } from "../components/TenderItem";

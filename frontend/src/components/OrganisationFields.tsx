@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, X } from "lucide-react";
+import { Building2 } from "lucide-react";
+import { Check, X } from "./icons/ControlIcons";
 import { fetchMyProfile, lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
 import MultiDropdown from "./MultiDropdown";
 import Dropdown from "./app/Dropdown";

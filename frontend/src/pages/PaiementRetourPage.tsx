@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle, X } from "../components/icons/ControlIcons";
 import Button from "../components/Button";
 import { fetchSubscription, fetchTransaction, type SubscriptionInfo, type TransactionInfo } from "../lib/api";
 

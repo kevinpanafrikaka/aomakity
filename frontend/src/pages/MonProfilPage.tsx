@@ -1,7 +1,7 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import PhoneField from "../components/PhoneField";

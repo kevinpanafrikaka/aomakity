@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Building2, Check, Clock, FileUp, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
+import { Building2, Clock, FileUp, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import verificationImage from "../assets/entreprise/verification.webp";
 import FirmBadge from "../components/FirmBadge";
 import { INPUT_CLASS } from "../components/OrganisationFields";

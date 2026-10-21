@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, LoaderCircle, MailX } from "lucide-react";
+import { MailX } from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "../components/icons/ControlIcons";
 import { API_URL } from "../lib/api";
 
 // Page ouverte depuis le lien « Me désabonner » d'un email (rapport quotidien ou alerte instantanée). Aucune connexion : le jeton

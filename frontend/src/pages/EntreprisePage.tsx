@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
+import { Clock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";

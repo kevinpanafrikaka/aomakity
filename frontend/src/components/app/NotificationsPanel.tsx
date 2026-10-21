@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, Bookmark, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Lock, Megaphone, Rss, Settings, UserPlus } from "lucide-react";
+import { Bell, Bookmark, CalendarClock, CheckCheck, Lock, Megaphone, Rss, Settings, UserPlus } from "lucide-react";
+import { ArrowLeft, ChevronRight, LoaderCircle } from "../icons/ControlIcons";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import VerifiedBadge from "../icons/VerifiedBadge";

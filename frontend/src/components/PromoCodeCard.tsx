@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Check, LoaderCircle, Ticket, X } from "lucide-react";
+import { Ticket } from "lucide-react";
+import { Check, LoaderCircle, X } from "./icons/ControlIcons";
 import { checkPromoCode, type PaidPlan, type PromoCheck } from "../lib/api";
 
 // Carte « Code promotionnel » (13/10/2026, décision de Kevin ; textes rendus plus professionnels le 19/10/2026) :

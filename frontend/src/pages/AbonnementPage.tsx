@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
+import { Clock, Gift, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import equipeImage from "../assets/entreprise/equipe.webp";
 import {

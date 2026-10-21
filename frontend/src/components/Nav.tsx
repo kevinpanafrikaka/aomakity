@@ -1,6 +1,7 @@
 import Logo from "./Logo";
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
+import { X } from "./icons/ControlIcons";
 import Button from "./Button";
 import { useSignedIn } from "../hooks/useSignedIn";
 import { useActiveSection } from "../hooks/useActiveSection";

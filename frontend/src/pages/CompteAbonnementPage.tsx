@@ -1,8 +1,9 @@
 import Logo from "../components/Logo";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
-import { ArrowLeft, Check, CircleAlert, Clock, LoaderCircle, Receipt, X } from "lucide-react";
+import { CircleAlert, Clock, Receipt } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle, X } from "../components/icons/ControlIcons";
 import {
   cancelSubscription,
   fetchMyProfile,
@@ -23,7 +24,7 @@ const PERIOD_NAMES = { monthly: "mensuel", annual: "annuel" } as const;
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: typeof Check }> = {
+const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" | "false" }> }> = {
   success: { label: "Payé", className: "bg-lime/15 text-lime-deep", icon: Check },
   pending: { label: "En attente", className: "bg-line text-ink-soft", icon: Clock },
   failed: { label: "Échoué", className: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300", icon: X },

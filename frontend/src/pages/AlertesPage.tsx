@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { DevicePushCard } from "../components/app/PushSettings";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, LoaderCircle } from "lucide-react";
+import { Check, ChevronDown, LoaderCircle } from "../components/icons/ControlIcons";
 import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, fetchTeam, saveAlerts, sendTestAlert, setFollowNotify, type AlertsSettings, type MyFollow, type MyProfile } from "../lib/api";
 import { REGIONS, SECTORS } from "../lib/profileOptions";
 import { getPushState, type PushState } from "../lib/push";
