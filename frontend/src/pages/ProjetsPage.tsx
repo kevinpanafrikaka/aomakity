@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, Target, TrendingUp } from "lucide-react";
-import { BuildingIcon, ExternalLinkIcon, FiltersIcon, RocketIcon, SearchIcon } from "../components/icons/NavIcons";
+import { TrendingUp } from "lucide-react";
+import { BuildingIcon, CalendarClockIcon, ExternalLinkIcon, FiltersIcon, RocketIcon, SearchIcon, TargetIcon } from "../components/icons/NavIcons";
 import { ChevronDown, LoaderCircle } from "../components/icons/ControlIcons";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
@@ -512,7 +512,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
               // projets, puis le séparateur, puis les autres — voir plus bas).
               {
                 key: "pourToi",
-                icon: Target,
+                icon: TargetIcon,
                 value: stats?.profileMatch,
                 label: "pour toi",
                 short: "pour toi",
@@ -521,7 +521,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
                 onClick: () => setSort("auto"),
               },
               { key: "total", icon: RocketIcon, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
-              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "upcoming", icon: CalendarClockIcon, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>

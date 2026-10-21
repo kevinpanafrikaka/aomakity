@@ -1,8 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, Mail, UserMinus } from "lucide-react";
-import { BuildingIcon, TeamIcon } from "../components/icons/NavIcons";
+import { UserMinus } from "lucide-react";
+import { BuildingIcon, ClockIcon, MailIcon, TeamIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, LoaderCircle, X } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import {
@@ -230,7 +230,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
                 disabled={full || busy !== null || !email.trim()}
                 className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy === "invite" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-label="Chargement" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
+                {busy === "invite" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-label="Chargement" /> : <MailIcon className="h-4 w-4" aria-hidden="true" />}
                 Envoyer l'invitation
               </button>
             </div>
@@ -274,7 +274,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{i.email}</p>
                 <p className="flex items-center gap-1 text-sm text-ink-soft">
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Invitation en attente · expire le {dateFr(i.expiresAt)}
+                  <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" /> Invitation en attente · expire le {dateFr(i.expiresAt)}
                 </p>
               </div>
               <button type="button" onClick={() => run(i.id, () => revokeTeamInvite(i.id))} disabled={busy !== null} className={ghostBtn}>

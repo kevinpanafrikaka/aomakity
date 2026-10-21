@@ -1,5 +1,5 @@
-import { Rss, Store } from "lucide-react";
-import { BuildingIcon, GlobeIcon } from "../icons/NavIcons";
+import { Store } from "lucide-react";
+import { BuildingIcon, GlobeIcon, RssIcon } from "../icons/NavIcons";
 import { useNavigate } from "react-router-dom";
 import { HERO_SECTION, HeroTiles } from "./HeroParts";
 import { cardTitle } from "../../lib/greeting-cards";
@@ -194,7 +194,7 @@ export default function WorldHero({
       <div className="relative px-4 pb-4 sm:px-5">
         <HeroTiles
           tiles={[
-            { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
+            { key: "sources", icon: RssIcon, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
             { key: "buyers", icon: BuildingIcon, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
             { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}

@@ -1,6 +1,6 @@
 import type { RefObject } from "react";
-import { BellRing, CalendarClock, Rss } from "lucide-react";
-import { SparklesIcon, TeamIcon } from "../icons/NavIcons";
+import { BellRing } from "lucide-react";
+import { CalendarClockIcon, RssIcon, SparklesIcon, TeamIcon } from "../icons/NavIcons";
 import { SourceAvatar } from "../SourceBadge";
 import FilterBar, { type FeedFilters } from "./FilterBar";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "./HeroParts";
@@ -62,7 +62,7 @@ export function MySourcesHero({
       <div className="px-4 pb-3 pt-4 sm:px-5">
         <div className="flex items-center justify-between gap-3">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
+            <RssIcon className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
           </p>
           <a href="/app/sources" className="-my-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
             <TeamIcon className="h-4 w-4 text-lime" aria-hidden="true" />
@@ -107,7 +107,7 @@ export function MySourcesHero({
             <HeroTiles
               tiles={[
                 { key: "news", icon: BellRing, value: counts?.news, label: "non vus depuis ta dernière visite", short: "non vus", active: activeTile === "news", urgent: false, onClick: () => onTile("news") },
-                { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
+                { key: "soon", icon: CalendarClockIcon, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
                 { key: "today", icon: SparklesIcon, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
               ]}
             />

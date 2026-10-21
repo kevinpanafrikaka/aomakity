@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { CalendarClock, Archive, Rss } from "lucide-react";
-import { BookmarkIcon, FiltersIcon, SearchIcon } from "../icons/NavIcons";
+import { Archive } from "lucide-react";
+import { BookmarkIcon, CalendarClockIcon, FiltersIcon, RssIcon, SearchIcon } from "../icons/NavIcons";
 import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
@@ -68,7 +68,7 @@ export function MyFavoritesHero({
           <HeroTiles
             tiles={[
               { key: "all", icon: BookmarkIcon, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
-              { key: "soon", icon: CalendarClock, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
+              { key: "soon", icon: CalendarClockIcon, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
               { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
           />
@@ -121,7 +121,7 @@ export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; 
   const steps = [
     { icon: SearchIcon, title: "Repère un appel d'offres", text: "Dans le fil ou en cherchant par mot-clé." },
     { icon: BookmarkIcon, title: "Touche « Enregistrer »", text: "Le marque-page sous la carte l'ajoute ici." },
-    { icon: CalendarClock, title: "Retrouve-le avant l'échéance", text: "Avec son compte à rebours, trié du plus urgent au moins urgent." },
+    { icon: CalendarClockIcon, title: "Retrouve-le avant l'échéance", text: "Avec son compte à rebours, trié du plus urgent au moins urgent." },
   ];
   return (
     <section className="mt-3 rounded-xl border border-line bg-white p-4 sm:p-5">
@@ -145,7 +145,7 @@ export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; 
           Parcourir les appels d'offres
         </button>
         <button type="button" onClick={onSources} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-lime">
-          <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
+          <RssIcon className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
         </button>
       </div>
     </section>

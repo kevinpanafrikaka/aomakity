@@ -1,7 +1,7 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, ShieldCheck } from "lucide-react";
+import { ClockIcon, ShieldCheckIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import FirmBadge from "../components/FirmBadge";
@@ -38,7 +38,7 @@ function PageStatusCard({ state }: { state: MyPageState | null }) {
       ) : claim?.status === "pending_review" ? (
         <>
           <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Vérification en cours
+            <ClockIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Vérification en cours
           </p>
           <p className="mt-1 text-sm text-ink-soft">
             Ton document pour <strong>{claim.company_name}</strong> est en cours d'examen par l'équipe AOMakity.
@@ -47,7 +47,7 @@ function PageStatusCard({ state }: { state: MyPageState | null }) {
       ) : (
         <>
           <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <ShieldCheck className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Page vérifiée
+            <ShieldCheckIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Page vérifiée
           </p>
           {claim?.status === "rejected" && (
             <p role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, Gift, Lock, ShieldCheck } from "lucide-react";
+import { Gift } from "lucide-react";
+import { ClockIcon, LockIcon, ShieldCheckIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import equipeImage from "../assets/entreprise/equipe.webp";
@@ -92,7 +93,7 @@ function FeatureList({ features, dark }: { features: Feature[]; dark: boolean })
       {features.map((f) => (
         <li key={f.text} className={`flex items-start gap-2 ${f.soon ? (dark ? "text-white/45" : "text-ink-soft/60") : ""}`}>
           {f.soon ? (
-            <Clock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <ClockIcon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
             <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
           )}
@@ -507,13 +508,13 @@ export default function AbonnementPage() {
                 </>
               ) : (
                 <>
-                  <Lock className="h-4 w-4" aria-hidden="true" />
+                  <LockIcon className="h-4 w-4" aria-hidden="true" />
                   Payer {money(amount)}
                 </>
               )}
             </button>
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
+              <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
               {promoActive
                 ? "Aucun paiement requis."
                 : "Paiement sécurisé par ChapChapPay. AOMakity ne conserve aucune donnée de paiement."}

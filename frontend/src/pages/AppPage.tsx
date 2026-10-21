@@ -15,7 +15,7 @@ import MessagesPage from "./MessagesPage";
 import VerifierPage from "./VerifierPage";
 import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
-import { SparklesIcon } from "../components/icons/NavIcons";
+import { CalendarClockIcon, SparklesIcon, TargetIcon } from "../components/icons/NavIcons";
 import { LoaderCircle, X } from "../components/icons/ControlIcons";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -26,7 +26,7 @@ import { MySourcesHero, SuggestSources, type SourceTile } from "../components/ap
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TenderItem from "../components/TenderItem";
-import { CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { Moon, Sparkles as Spark, Sun, Sunset } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
@@ -576,10 +576,10 @@ export default function AppPage() {
           <div className="px-4 pb-4 sm:px-5">
             <HeroTiles
               tiles={[
-                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
+                { key: "you", icon: TargetIcon, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
                 {
                   key: "soon",
-                  icon: CalendarClock,
+                  icon: CalendarClockIcon,
                   value: counts?.soon,
                   label: "se terminent dans 7 jours",
                   short: "7 jours",

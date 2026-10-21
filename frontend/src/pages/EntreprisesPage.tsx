@@ -2,8 +2,8 @@ import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, Flag } from "lucide-react";
-import { ExternalLinkIcon, FiltersIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
+import { Briefcase } from "lucide-react";
+import { ExternalLinkIcon, FiltersIcon, FlagIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
@@ -95,7 +95,7 @@ function ReportBox({ id }: { id: string }) {
     <div className="mt-2">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Flag className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
+          <FlagIcon className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
         </button>
       ) : (
         <div className="space-y-2">

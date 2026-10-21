@@ -1,8 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Clock, FileUp, Mail, ShieldCheck } from "lucide-react";
-import { BuildingIcon } from "../components/icons/NavIcons";
+import { FileUp } from "lucide-react";
+import { BuildingIcon, ClockIcon, MailIcon, ShieldCheckIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import verificationImage from "../assets/entreprise/verification.webp";
 import FirmBadge from "../components/FirmBadge";
@@ -296,7 +296,7 @@ export default function VerifierPage() {
       {step === "pending" && (
         <Card>
           <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Document envoyé
+            <ClockIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Document envoyé
           </p>
           <p className="mt-2 text-sm text-ink-soft">
             Ton document est en cours d'examen. Il n'est jamais publié. Le résultat s'affichera dans « Mon entreprise ».
@@ -366,7 +366,7 @@ export default function VerifierPage() {
             <h2 className="font-head text-xl font-bold text-ink">{target.name}</h2>
             <p className="text-xs text-ink-soft">RCCM {target.registry.regNumber}</p>
             <div className="mt-4 flex items-start gap-3 rounded-xl bg-surface p-3">
-              <Mail className="mt-0.5 h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+              <MailIcon className="mt-0.5 h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
               <p className="text-sm text-ink">
                 Cette entreprise est inscrite sur Telemo avec une adresse email. Pour prouver que c'est bien la tienne, <strong>tape cette adresse</strong> : on t'enverra un code à 6 chiffres.
               </p>
@@ -389,7 +389,7 @@ export default function VerifierPage() {
             <p className="mt-1 text-xs text-ink-soft">3 essais maximum. Si tu ne connais pas cette adresse, envoie ton document RCCM à la place.</p>
             {error && <div className="mt-3"><Alert>{error}</Alert></div>}
             <button type="submit" disabled={busy || !email.trim()} className={`${PRIMARY} mt-4`}>
-              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
+              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MailIcon className="h-4 w-4" aria-hidden="true" />}
               Envoyer le code
             </button>
             <button type="button" onClick={() => { setError(null); setStep("document"); }} className="mt-3 w-full cursor-pointer text-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
@@ -424,7 +424,7 @@ export default function VerifierPage() {
             <p className="mt-1 text-xs text-ink-soft">{secondsLeft > 0 ? `Le code expire dans ${clock}.` : "Le code a expiré : demande-en un nouveau."}</p>
             {error && <div className="mt-3"><Alert>{error}</Alert></div>}
             <button type="submit" disabled={busy || code.length !== 6 || secondsLeft === 0} className={`${PRIMARY} mt-4`}>
-              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />}
               Vérifier ma Page
             </button>
             <button type="button" onClick={() => { setError(null); setStep("email"); }} className="mt-3 w-full cursor-pointer text-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
@@ -485,7 +485,7 @@ export default function VerifierPage() {
                   }}
                 />
                 <p className="mt-1.5 flex items-start gap-1.5 text-xs text-ink-soft">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-deep" aria-hidden="true" />
+                  <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-deep" aria-hidden="true" />
                   Ton document n'est vu que par l'équipe AOMakity : il n'est jamais affiché publiquement.
                 </p>
               </div>

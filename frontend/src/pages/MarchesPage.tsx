@@ -2,8 +2,8 @@ import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Calendar, CalendarClock, Hourglass, Layers, Lock, Target } from "lucide-react";
-import { BuildingIcon, ExternalLinkIcon, FiltersIcon, RadarIcon, SearchIcon, TagIcon, TrophyIcon } from "../components/icons/NavIcons";
+import { Calendar, Hourglass, Layers } from "lucide-react";
+import { BuildingIcon, CalendarClockIcon, ExternalLinkIcon, FiltersIcon, LockIcon, RadarIcon, SearchIcon, TagIcon, TargetIcon, TrophyIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
 import {
   AccessError,
@@ -456,7 +456,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
 function Locked({ reason }: { reason: "login" | "plan" }) {
   return (
     <div className="mt-8 rounded-xl border border-line bg-white p-6 text-center">
-      <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
+      <LockIcon className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
       <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
       <p className="mt-1.5 text-ink-soft">
         Qui remporte les marchés, chez qui et à quel prix.
@@ -516,7 +516,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
             tiles={[
               // « 30 derniers jours » en première position (08/10/2026, demande de Kevin) : inclut déjà les
               // marchés définitifs ET provisoires de la période (le filtre ne distingue pas provisional).
-              { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              { key: "recent", icon: CalendarClockIcon, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
               // value = s.stats?.total (sur q/secteur seul), pas s.total (pagination.total, qui suit la tuile
               // active) : sinon cette tuile affichait le même chiffre que « 30 derniers jours » une fois sur elle.
               { key: "total", icon: TrophyIcon, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
@@ -882,7 +882,7 @@ function AVenirList({
               // affiche le nombre de marchés prévus dont le secteur ET le type correspondent au profil
               // (personnel/Entreprise), et ramène au tri Pertinence (la liste met d'abord ces marchés, puis le
               // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile).
-              { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
+              { key: "pourToi", icon: TargetIcon, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
               // Total (09/10/2026, demande de Kevin : une seule tuile pleine largeur « ne plaît pas »), non
               // cliquable (info: true) comme sur AOM Projets — « avec date de dépôt »/« sans date encore fixée »
               // retirées le même jour ne sont pas réintroduites (les marchés sans date ne sont plus affichés du

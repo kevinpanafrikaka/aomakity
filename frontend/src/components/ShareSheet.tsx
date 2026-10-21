@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link2, Mail, Send } from "lucide-react";
+import { Link2, Send } from "lucide-react";
+import { MailIcon } from "./icons/NavIcons";
 import { ArrowLeft, Check, ChevronRight, LoaderCircle, X } from "./icons/ControlIcons";
 import { Avatar, avatarOf, titleOf } from "./ChatAvatar";
 import { fetchConversations, notifyMessagesChanged, sendChatMessage, type ChatTeam, type ConversationInfo } from "../lib/api";
@@ -150,7 +151,7 @@ export default function ShareSheet({ open, onClose, url, title, text, onShared, 
               </a>
               <a href={`mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(message)}`} onClick={() => { onShared?.(); onClose(); }} className={tile}>
                 <span className={`${badge} bg-[#3b6fd8]`}>
-                  <Mail className="h-6 w-6" aria-hidden="true" />
+                  <MailIcon className="h-6 w-6" aria-hidden="true" />
                 </span>
                 E-mail
               </a>

@@ -2,8 +2,8 @@ import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
-import { Briefcase, Flag, Mail, Phone } from "lucide-react";
-import { ExternalLinkIcon, PinIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
+import { Briefcase, Phone } from "lucide-react";
+import { ExternalLinkIcon, FlagIcon, MailIcon, PinIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import ShareSheet from "../components/ShareSheet";
@@ -209,7 +209,7 @@ function ReportBox({ slug }: { slug: string }) {
     <div className="mt-3">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Flag className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
+          <FlagIcon className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
         </button>
       ) : (
         <div className="space-y-2">
@@ -521,7 +521,7 @@ export function BuyerDetailPage() {
             <ul className="mt-2 space-y-3">
               {[...emails, ...phones].map((c) => (
                 <li key={`${c.kind}-${c.value}`} className="flex items-start gap-3">
-                  {c.kind === "email" ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" /> : <Phone className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />}
+                  {c.kind === "email" ? <MailIcon className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" /> : <Phone className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />}
                   <div className="min-w-0">
                     <a href={c.kind === "email" ? `mailto:${c.value}` : `tel:${c.value.replace(/\s/g, "")}`} className="break-all font-semibold text-ink hover:underline">
                       {c.value}

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleCheck, Eye, EyeOff, Mail, Pencil } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, Pencil } from "lucide-react";
+import { MailIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, LoaderCircle } from "../components/icons/ControlIcons";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
@@ -309,7 +310,7 @@ export default function InscriptionPage() {
                       Email
                     </label>
                     <div className="relative mt-1.5">
-                      <Mail
+                      <MailIcon
                         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
                         aria-hidden="true"
                       />
@@ -430,7 +431,7 @@ export default function InscriptionPage() {
                       Email
                     </label>
                     <div className="relative mt-1.5">
-                      <Mail
+                      <MailIcon
                         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
                         aria-hidden="true"
                       />

@@ -1,8 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Compass, SlidersHorizontal, Target, UserRound } from "lucide-react";
-import { BellIcon, BuildingIcon, PinIcon, SparklesIcon, TagIcon } from "../components/icons/NavIcons";
+import { ArrowUpRight, Compass, SlidersHorizontal, UserRound } from "lucide-react";
+import { BellIcon, BuildingIcon, PinIcon, SparklesIcon, TagIcon, TargetIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
@@ -67,7 +67,7 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: ComponentType<{ className?: strin
     text: "Quelques informations sur toi et ton métier.",
   },
   2: {
-    icon: Target,
+    icon: TargetIcon,
     title: "Les bons appels d'offres, sans bruit",
     text: "Secteurs, régions, types de marché : on ne te montre que ce qui te concerne.",
   },

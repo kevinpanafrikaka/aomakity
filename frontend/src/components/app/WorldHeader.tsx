@@ -1,13 +1,13 @@
 import type { ComponentType } from "react";
-import { Rss, Store } from "lucide-react";
-import { BuildingIcon, GlobeIcon } from "../icons/NavIcons";
+import { Store } from "lucide-react";
+import { BuildingIcon, GlobeIcon, RssIcon } from "../icons/NavIcons";
 
 // En-tête d'AOMakity World (01/10/2026) : titre + onglets. Trois boutons : Sources, Émetteurs, Entreprises. « Mes sources » (le fil des sources suivies) est un interrupteur dans Sources.
 // « Mes sources » est un état de l'accueil (pas une adresse) : son onglet est un bouton ; les trois autres sont des adresses /app/monde/...
 export type WorldView = "accueil" | "mes-sources" | "sources" | "acheteurs" | "entreprises";
 
 const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; label: string; Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }> }> = [
-  { id: "sources", label: "Sources", Icon: Rss },
+  { id: "sources", label: "Sources", Icon: RssIcon },
   { id: "acheteurs", label: "Émetteurs", Icon: BuildingIcon },
   { id: "entreprises", label: "Entreprises", Icon: Store },
 ];

@@ -2,7 +2,8 @@ import Logo from "../components/Logo";
 import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
-import { CircleAlert, Clock, Receipt } from "lucide-react";
+import { CircleAlert, Receipt } from "lucide-react";
+import { ClockIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, Check, LoaderCircle, X } from "../components/icons/ControlIcons";
 import {
   cancelSubscription,
@@ -26,7 +27,7 @@ const dateFr = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace("
 
 const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" | "false" }> }> = {
   success: { label: "Payé", className: "bg-lime/15 text-lime-deep", icon: Check },
-  pending: { label: "En attente", className: "bg-line text-ink-soft", icon: Clock },
+  pending: { label: "En attente", className: "bg-line text-ink-soft", icon: ClockIcon },
   failed: { label: "Échoué", className: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300", icon: X },
 };
 
