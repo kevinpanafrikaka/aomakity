@@ -1,3 +1,4 @@
+import Logo from "./Logo";
 // Liens Facebook/LinkedIn retirés le 20/10/2026 : ils pointaient vers « # » en attendant les vraies adresses (à remettre
 // quand Kevin les aura, avec les icônes SVG de l'historique Git).
 export default function Footer() {
@@ -8,9 +9,9 @@ export default function Footer() {
       <div className="mx-auto max-w-[1600px] px-6 lg:px-10 2xl:px-14 py-16">
         <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
           <div>
-            <span className="font-head text-2xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
+            <span className="inline-flex items-center">
+            <Logo tone="clair" className="h-9" />
+          </span>
             <p className="mt-4 max-w-sm text-sm text-white/60">
               Les appels d'offres publics et privés de Guinée, au même endroit.
             </p>

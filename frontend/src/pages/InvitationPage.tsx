@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CheckCircle2, LoaderCircle, Users } from "lucide-react";
@@ -65,8 +66,8 @@ export default function InvitationPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>

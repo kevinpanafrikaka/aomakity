@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -372,8 +373,8 @@ export default function ProfilPage() {
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <span className="font-head text-2xl font-bold text-white drop-shadow">
-            AOMakity<span className="text-lime">.</span>
+          <span className="inline-flex items-center drop-shadow">
+            <Logo tone="clair" className="h-8" />
           </span>
           <div>
             <div key={step} className="animate-step-in">
@@ -419,9 +420,9 @@ export default function ProfilPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
           <div className="relative flex h-full items-end justify-between px-5 pb-4">
-            <span className="font-head text-xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
+            <span className="inline-flex items-center">
+            <Logo tone="clair" className="h-7" />
+          </span>
             {step < 5 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 4</span>}
           </div>
         </div>

@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
@@ -80,8 +81,8 @@ export default function PaiementRetourPage() {
     <div className="flex min-h-screen flex-col bg-[#fafbf8]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>

@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
@@ -77,9 +78,9 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
       header={
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-              AOMakity<span className="text-lime">.</span>
-            </a>
+            <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
+          </a>
             <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
               Mon espace
             </a>

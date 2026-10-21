@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
@@ -293,8 +294,8 @@ export default function AbonnementPage() {
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <a href="/" className="font-head text-2xl font-bold text-white drop-shadow">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center drop-shadow">
+            <Logo tone="clair" className="h-8" />
           </a>
           <div key={plan} className="animate-step-in">
             <h2 className="font-head text-3xl font-bold leading-tight text-white">{side.title}</h2>
@@ -306,8 +307,8 @@ export default function AbonnementPage() {
       <div className="flex min-w-0 flex-1 flex-col">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink lg:invisible">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center lg:invisible">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />

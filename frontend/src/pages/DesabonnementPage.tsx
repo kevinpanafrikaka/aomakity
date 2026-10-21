@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { CheckCircle2, LoaderCircle, MailX } from "lucide-react";
@@ -40,8 +41,8 @@ export default function DesabonnementPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>

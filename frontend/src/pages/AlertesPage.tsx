@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { DevicePushCard } from "../components/app/PushSettings";
@@ -261,8 +262,8 @@ export default function AlertesPage() {
       header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Retour au fil

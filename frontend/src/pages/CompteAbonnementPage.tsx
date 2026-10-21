@@ -1,3 +1,4 @@
+import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
@@ -94,8 +95,8 @@ export default function CompteAbonnementPage() {
       header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
