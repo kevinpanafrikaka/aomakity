@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
 import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
+import type { NavAnimation } from "../icons/NavIcons";
 
 // Coquille partagée (10/10/2026, extraite d'AppLayout.tsx à la demande de Kevin pour la version admin, « option
 // B ») : en-tête collé en haut, grille à 3 colonnes, mode sombre, barre du bas mobile — tout ce qui ne dépend pas
@@ -18,6 +19,16 @@ export interface NavItem {
   active: boolean;
   onClick: () => void;
   badge?: number; // pastille (ex. messages non lus)
+  anim?: NavAnimation; // petite animation de l'icône jouée à chaque clic (21/10/2026, demande de Kevin) ; sans valeur, l'icône reste immobile
+}
+
+// L'icône dans une enveloppe : changer `n` (compteur de clics) la remonte, donc le CSS rejoue l'animation depuis le début.
+function NavGlyph({ Icon, anim, n, className }: { Icon: NavItem["Icon"]; anim?: NavAnimation; n: number; className: string }) {
+  return (
+    <span key={n} data-anim={anim} className={`inline-flex shrink-0 ${n > 0 && anim ? "nav-ic-play" : ""}`}>
+      <Icon className={className} aria-hidden="true" />
+    </span>
+  );
 }
 
 export interface BottomNavItem extends NavItem {
@@ -58,6 +69,8 @@ export default function Shell({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [plays, setPlays] = useState<Record<string, number>>({}); // clics par ligne de navigation (rejoue l'animation de l'icône)
+  const play = (key: string) => setPlays((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }));
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
   const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme); // mode sombre (05/10/2026), scopé à cet espace — voir lib/theme.ts
@@ -285,10 +298,10 @@ export default function Shell({
               {navGroups.map((group, i) => (
                 <div key={i} className={i > 0 ? "mt-3 border-t border-line pt-3" : ""}>
                   <ul className="space-y-0.5">
-                    {group.map(({ key, label, Icon, active, onClick, badge }) => (
+                    {group.map(({ key, label, Icon, active, onClick, badge, anim }) => (
                       <li key={key}>
-                        <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                          <Icon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+                        <button type="button" onClick={() => { play(key); onClick(); }} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                          <NavGlyph Icon={Icon} anim={anim} n={plays[key] ?? 0} className="h-5 w-5 shrink-0 text-lime" />
                           <span className="min-w-0 flex-1 truncate">{label}</span>
                           {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
                         </button>
@@ -355,16 +368,16 @@ export default function Shell({
       {bottomNav && bottomNav.length > 0 && (
         <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
           <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }}>
-            {bottomNav.map(({ key, label, short, Icon, active, onClick }) => (
+            {bottomNav.map(({ key, label, short, Icon, active, onClick, anim }) => (
               <li key={key}>
                 <button
                   type="button"
-                  onClick={onClick}
+                  onClick={() => { play(key); onClick(); }}
                   aria-current={active ? "page" : undefined}
                   aria-label={label}
                   className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
                 >
-                  <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
+                  <NavGlyph Icon={Icon} anim={anim} n={plays[key] ?? 0} className={`h-6 w-6 ${active ? "text-lime" : ""}`} />
                   {short}
                 </button>
               </li>
