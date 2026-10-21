@@ -39,19 +39,26 @@ export async function recordEvent(env: Env, request: Request, auth: AuthedUser |
   return Response.json({ ok: true, counted: (result.meta.changes ?? 0) > 0 });
 }
 
+// Ce que la personne connectée a déjà fait sur un AO (affiché en vert sur la carte).
+export interface MyActions {
+  download: boolean;
+  share: boolean;
+  open: boolean;
+}
+
 const placeholders = (n: number) => Array(n).fill("?").join(",");
 
-// Ajoute `stats` (et `saved` si l'utilisateur est connu) à chaque AO, en trois requêtes quel que soit le nombre d'AO.
+// Ajoute `stats` (et `saved` si l'utilisateur est connu) à chaque AO, en quatre requêtes quel que soit le nombre d'AO.
 export async function attachStats<T extends { id: string }>(
   env: Env,
   tenders: T[],
   auth: AuthedUser | null
-): Promise<Array<T & { stats: TenderStats; saved?: boolean }>> {
+): Promise<Array<T & { stats: TenderStats; saved?: boolean; mine?: MyActions }>> {
   if (tenders.length === 0) return [];
   const ids = tenders.map((t) => t.id);
   const marks = placeholders(ids.length);
 
-  const [events, saves, mine] = await Promise.all([
+  const [events, saves, mine, done] = await Promise.all([
     env.DB.prepare(`SELECT tender_id, kind, COUNT(*) AS n FROM tender_events WHERE tender_id IN (${marks}) GROUP BY tender_id, kind`)
       .bind(...ids)
       .all<{ tender_id: string; kind: Kind; n: number }>(),
@@ -62,6 +69,13 @@ export async function attachStats<T extends { id: string }>(
       ? env.DB.prepare(`SELECT tender_id FROM favorites WHERE user_id = ? AND tender_id IN (${marks})`)
           .bind(auth.userId, ...ids)
           .all<{ tender_id: string }>()
+      : Promise.resolve(null),
+    auth
+      ? env.DB.prepare(
+          `SELECT DISTINCT tender_id, kind FROM tender_events WHERE visitor = ? AND kind IN ('download','share','open') AND tender_id IN (${marks})`
+        )
+          .bind(`u:${auth.userId}`, ...ids)
+          .all<{ tender_id: string; kind: Kind }>()
       : Promise.resolve(null),
   ]);
 
@@ -80,9 +94,17 @@ export async function attachStats<T extends { id: string }>(
   }
   const savedIds = mine ? new Set(mine.results.map((r) => r.tender_id)) : null;
 
+  const doneBy = new Map<string, MyActions>();
+  for (const row of done?.results ?? []) {
+    const a = doneBy.get(row.tender_id) ?? { download: false, share: false, open: false };
+    if (row.kind === "download" || row.kind === "share" || row.kind === "open") a[row.kind] = true;
+    doneBy.set(row.tender_id, a);
+  }
+
   return tenders.map((t) => ({
     ...t,
     stats: stats.get(t.id) as TenderStats,
     ...(savedIds ? { saved: savedIds.has(t.id) } : {}),
+    ...(done ? { mine: doneBy.get(t.id) ?? { download: false, share: false, open: false } } : {}),
   }));
 }

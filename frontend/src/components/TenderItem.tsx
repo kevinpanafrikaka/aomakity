@@ -418,10 +418,10 @@ export default function TenderItem({
         <ViewsStat count={stats.views} />
         <SaveButton tenderId={tender.id} saved={saved} onChange={(value) => { setSaved(value); onSaveChange?.(tender.id, value); }} bar count={stats.saves} />
         {(tender.pdf_url || (tender.image_count ?? 0) > 0) && (
-          <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} />
+          <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} done={tender.mine?.download} />
         )}
-        <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} />
-        {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
+        <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} done={tender.mine?.share} />
+        {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} done={tender.mine?.open} />}
       </div>
       {showSimilar && tender.summary && <SimilarTenders tenderId={tender.id} />}
     </article>
