@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { TeamIcon } from "./icons/NavIcons";
 import type { ChatTeam, ConversationInfo } from "../lib/api";
 
 export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
@@ -13,7 +13,7 @@ export function Avatar({ name, src, team = false, size = "h-12 w-12" }: { name: 
   }
   return (
     <span aria-hidden="true" className={`flex ${size} shrink-0 items-center justify-center rounded-full text-sm font-bold ${team ? "bg-darker text-lime" : "bg-lime/25 text-lime-deep"}`}>
-      {team ? <Users className="h-5 w-5" /> : initials(name)}
+      {team ? <TeamIcon className="h-5 w-5" /> : initials(name)}
     </span>
   );
 }

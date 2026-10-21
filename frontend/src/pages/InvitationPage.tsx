@@ -1,7 +1,7 @@
 import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Users } from "lucide-react";
+import { TeamIcon } from "../components/icons/NavIcons";
 import { CheckCircle2, LoaderCircle } from "../components/icons/ControlIcons";
 import { TeamApiError, acceptInvitation, fetchInvitation, fetchMyProfile, logoutUser, rememberNext, type InvitationPreview } from "../lib/api";
 
@@ -86,7 +86,7 @@ export default function InvitationPage() {
 
           {(step === "ready" || step === "accepting") && invitation && (
             <>
-              <Users className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
+              <TeamIcon className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Tu es invité(e) à rejoindre une équipe</h1>
               <p className="mt-2 text-ink-soft">
                 <strong className="text-ink">{invitation.adminName}</strong> t'invite dans l'équipe de <strong className="text-ink">{invitation.companyName ?? "son entreprise"}</strong>.

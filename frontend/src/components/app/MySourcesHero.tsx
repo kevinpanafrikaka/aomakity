@@ -1,5 +1,6 @@
 import type { RefObject } from "react";
-import { BellRing, CalendarClock, Rss, Sparkles, Users } from "lucide-react";
+import { BellRing, CalendarClock, Rss } from "lucide-react";
+import { SparklesIcon, TeamIcon } from "../icons/NavIcons";
 import { SourceAvatar } from "../SourceBadge";
 import FilterBar, { type FeedFilters } from "./FilterBar";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "./HeroParts";
@@ -64,7 +65,7 @@ export function MySourcesHero({
             <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
           </p>
           <a href="/app/sources" className="-my-1 inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
-            <Users className="h-4 w-4 text-lime" aria-hidden="true" />
+            <TeamIcon className="h-4 w-4 text-lime" aria-hidden="true" />
             Toutes les sources
           </a>
         </div>
@@ -107,7 +108,7 @@ export function MySourcesHero({
               tiles={[
                 { key: "news", icon: BellRing, value: counts?.news, label: "non vus depuis ta dernière visite", short: "non vus", active: activeTile === "news", urgent: false, onClick: () => onTile("news") },
                 { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
-                { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
+                { key: "today", icon: SparklesIcon, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
               ]}
             />
           </div>

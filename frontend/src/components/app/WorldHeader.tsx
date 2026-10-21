@@ -1,12 +1,14 @@
-import { Building2, Globe, Rss, Store } from "lucide-react";
+import type { ComponentType } from "react";
+import { Rss, Store } from "lucide-react";
+import { BuildingIcon, GlobeIcon } from "../icons/NavIcons";
 
 // En-tête d'AOMakity World (01/10/2026) : titre + onglets. Trois boutons : Sources, Émetteurs, Entreprises. « Mes sources » (le fil des sources suivies) est un interrupteur dans Sources.
 // « Mes sources » est un état de l'accueil (pas une adresse) : son onglet est un bouton ; les trois autres sont des adresses /app/monde/...
 export type WorldView = "accueil" | "mes-sources" | "sources" | "acheteurs" | "entreprises";
 
-const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; label: string; Icon: typeof Rss }> = [
+const LINK_VIEWS: Array<{ id: Exclude<WorldView, "accueil" | "mes-sources">; label: string; Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }> }> = [
   { id: "sources", label: "Sources", Icon: Rss },
-  { id: "acheteurs", label: "Émetteurs", Icon: Building2 },
+  { id: "acheteurs", label: "Émetteurs", Icon: BuildingIcon },
   { id: "entreprises", label: "Entreprises", Icon: Store },
 ];
 
@@ -34,7 +36,7 @@ export default function WorldHeader({ active, compact = false, children }: { act
     <section className={`mb-4 rounded-xl border border-line p-4 shadow-[0_1px_2px_rgba(22,33,26,0.04)] sm:p-5 ${active === "accueil" ? "bg-gradient-to-b from-[#eef6e0] via-white via-60% to-white dark:from-[#1b2a1a] dark:via-darker dark:to-darker" : "bg-white"}`}>
       <div className="flex items-center gap-3">
         <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
-          <Globe className="h-6 w-6" aria-hidden="true" />
+          <GlobeIcon className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0">
           <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl"><a href="/app/monde">AOMakity World</a></h1>

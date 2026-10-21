@@ -2,9 +2,9 @@ import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, Radar, Search, Target, Trophy } from "lucide-react";
+import { Calendar, CalendarClock, Hourglass, Layers, Lock, Target } from "lucide-react";
+import { BuildingIcon, ExternalLinkIcon, FiltersIcon, RadarIcon, SearchIcon, TagIcon, TrophyIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
-import { BuildingIcon, FiltersIcon, TagIcon } from "../components/icons/NavIcons";
 import {
   AccessError,
   fetchAwards,
@@ -205,7 +205,7 @@ function Filters({
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       {!hideSearch && <label className="relative flex-1">
         <span className="sr-only">Rechercher</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
         <input
           type="search"
           value={q}
@@ -436,7 +436,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
               a.provisional ? "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-lime/15 text-lime-deep"
             }`}
           >
-            {a.provisional ? <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> : <Trophy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {a.provisional ? <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> : <TrophyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {a.provisional ? "Provisoire" : "Confirmée"}
           </span>
         </div>
@@ -506,7 +506,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Trophy className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Awards
+            <TrophyIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Awards
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -519,7 +519,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
               { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
               // value = s.stats?.total (sur q/secteur seul), pas s.total (pagination.total, qui suit la tuile
               // active) : sinon cette tuile affichait le même chiffre que « 30 derniers jours » une fois sur elle.
-              { key: "total", icon: Trophy, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              { key: "total", icon: TrophyIcon, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
               { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
             ]}
           />
@@ -630,7 +630,7 @@ function PlannedShareButton({ id, url, title, count }: { id: number; url: string
 function PlannedOpenButton({ id, url, count }: { id: number; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordPlannedEvent(id, "open")} className={PLANNED_BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ExternalLinkIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
       <PlannedCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -870,7 +870,7 @@ function AVenirList({
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Radar className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Radar
+            <RadarIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Radar
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -887,7 +887,7 @@ function AVenirList({
               // cliquable (info: true) comme sur AOM Projets — « avec date de dépôt »/« sans date encore fixée »
               // retirées le même jour ne sont pas réintroduites (les marchés sans date ne sont plus affichés du
               // tout, plus rien à distinguer).
-              { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "total", icon: RadarIcon, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>

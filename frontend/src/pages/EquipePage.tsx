@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, Clock, Mail, UserMinus, Users } from "lucide-react";
+import { Clock, Mail, UserMinus } from "lucide-react";
+import { BuildingIcon, TeamIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, LoaderCircle, X } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import {
@@ -110,7 +111,7 @@ function TeamBanner({
     <section aria-label="Entreprise et forfait de l'équipe" className="rounded-2xl border border-line bg-white p-4 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-5">
       <div className="flex items-center gap-3.5">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink-soft">
-          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <Building2 className="h-5 w-5" aria-hidden="true" />}
+          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <BuildingIcon className="h-5 w-5" aria-hidden="true" />}
         </span>
         <div className="min-w-0">
           <p className="break-words font-head text-xl font-bold leading-tight text-ink">{named ?? (isAdmin ? "Ton équipe" : "Équipe partagée")}</p>
@@ -467,7 +468,7 @@ export default function EquipePage() {
         {team?.role === "none" && (
           <section className={card}>
             <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-              <Users className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
+              <TeamIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
               <li><strong className="text-ink">Pro</strong> : toi + 1 invité</li>

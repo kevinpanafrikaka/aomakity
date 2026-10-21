@@ -2,7 +2,8 @@ import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, Mail, MapPin, Phone, Share2, Tag } from "lucide-react";
+import { Briefcase, Flag, Mail, Phone } from "lucide-react";
+import { ExternalLinkIcon, PinIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import ShareSheet from "../components/ShareSheet";
@@ -394,11 +395,11 @@ export function BuyerDetailPage() {
           aria-label="Visiter le site"
           className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-line text-[15px] font-semibold text-ink hover:border-lime ${compact ? "h-10 w-10" : "min-h-11 px-4"}`}
         >
-          {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          {!compact && "Visiter le site"} <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
         </a>
       )}
       <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cet émetteur" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
-        <Share2 className="h-4 w-4" aria-hidden="true" />
+        <ShareIcon className="h-4 w-4" aria-hidden="true" />
       </button>
     </>
   );
@@ -468,9 +469,9 @@ export function BuyerDetailPage() {
             <p className="mt-0.5 text-xs text-ink-soft">Clique un critère pour filtrer ses avis ci-dessous.</p>
             <div className="mt-2 space-y-2">
               {([
-                { key: "sector" as const, icon: Tag, label: "Secteurs", items: stats.sectors },
+                { key: "sector" as const, icon: TagIcon, label: "Secteurs", items: stats.sectors },
                 { key: "type" as const, icon: Briefcase, label: "Types de marché", items: stats.types },
-                { key: "region" as const, icon: MapPin, label: "Régions", items: stats.regions },
+                { key: "region" as const, icon: PinIcon, label: "Régions", items: stats.regions },
               ]).map(
                 ({ key, icon: Icon, label, items }) =>
                   items.length > 0 && (

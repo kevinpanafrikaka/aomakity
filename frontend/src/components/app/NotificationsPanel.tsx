@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Bookmark, CalendarClock, CheckCheck, Lock, Megaphone, Rss, Settings, UserPlus } from "lucide-react";
+import { CalendarClock, CheckCheck, Lock, Megaphone, Rss, Settings, UserPlus } from "lucide-react";
+import { BellIcon, BookmarkIcon } from "../icons/NavIcons";
 import { ArrowLeft, ChevronRight, LoaderCircle } from "../icons/ControlIcons";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
@@ -76,7 +77,7 @@ function PictureOrIcon({ src, size, className, children }: { src?: string; size:
 function ThreadAvatar({ thread, team, size = 48 }: { thread: Thread; team: ChatTeam | null; size?: number }) {
   if (thread.kind === "chat" && thread.chat) return <Avatar name={thread.name} src={team ? avatarOf(thread.chat, team) : null} team={thread.chat.kind === "team"} />;
   if (thread.kind === "follow" && thread.avatar) return <SourceAvatar source={thread.avatar} size={size} />;
-  const Icon = thread.kind === "report" ? CalendarClock : thread.kind === "reminder" ? Bookmark : thread.kind === "team" ? UserPlus : thread.kind === "announcement" ? Megaphone : Rss;
+  const Icon = thread.kind === "report" ? CalendarClock : thread.kind === "reminder" ? BookmarkIcon : thread.kind === "team" ? UserPlus : thread.kind === "announcement" ? Megaphone : Rss;
   const dark = thread.kind === "announcement" || thread.kind === "team";
   return (
     <PictureOrIcon src={THREAD_PICTURES[thread.kind]} size={size} className={dark ? "bg-darker text-lime" : "bg-surface text-lime"}>
@@ -413,7 +414,7 @@ export default function NotificationsPanel({
 
       {sourceNews > 0 && (
         <button type="button" onClick={onOpenSources} className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-line bg-white px-4 text-left hover:border-lime">
-          <Bell className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+          <BellIcon className="h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
           <span className="flex-1 text-[15px] font-semibold text-ink">{sourceNews} nouveau{sourceNews > 1 ? "x" : ""} dans les sources que tu suis</span>
           <ChevronRight className="h-4 w-4 text-ink-soft" aria-hidden="true" />
         </button>

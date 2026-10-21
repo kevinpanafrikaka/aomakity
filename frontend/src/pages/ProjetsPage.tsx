@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, ExternalLink, Rocket, Search, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, Target, TrendingUp } from "lucide-react";
+import { BuildingIcon, ExternalLinkIcon, FiltersIcon, RocketIcon, SearchIcon } from "../components/icons/NavIcons";
 import { ChevronDown, LoaderCircle } from "../components/icons/ControlIcons";
-import { BuildingIcon, FiltersIcon } from "../components/icons/NavIcons";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -150,7 +150,7 @@ function ProjectShareButton({ aid, url, title, count }: { aid: string; url: stri
 function ProjectOpenButton({ aid, url, count }: { aid: string; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordProjectEvent(aid, "open")} className={BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ExternalLinkIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
       <ProjectCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -495,7 +495,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Rocket className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Projets
+            <RocketIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Projets
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -520,7 +520,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
                 urgent: false,
                 onClick: () => setSort("auto"),
               },
-              { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "total", icon: RocketIcon, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
               { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
@@ -597,7 +597,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       {query === undefined && (
         <label className="relative mt-6 block">
           <span className="sr-only">Rechercher un projet</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
           <input
             type="search"
             value={own}

@@ -1,4 +1,5 @@
-import { Building2, Globe, Rss, Store } from "lucide-react";
+import { Rss, Store } from "lucide-react";
+import { BuildingIcon, GlobeIcon } from "../icons/NavIcons";
 import { useNavigate } from "react-router-dom";
 import { HERO_SECTION, HeroTiles } from "./HeroParts";
 import { cardTitle } from "../../lib/greeting-cards";
@@ -184,7 +185,7 @@ export default function WorldHero({
       </svg>
       <div className="relative px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <Globe className="h-4 w-4 text-lime" aria-hidden="true" />
+          <GlobeIcon className="h-4 w-4 text-lime" aria-hidden="true" />
           <a href="/app/monde">AOMakity World</a>
         </p>
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{cardTitle(firstName, now.getHours(), now)}</h1>
@@ -194,7 +195,7 @@ export default function WorldHero({
         <HeroTiles
           tiles={[
             { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
-            { key: "buyers", icon: Building2, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
+            { key: "buyers", icon: BuildingIcon, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
             { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />

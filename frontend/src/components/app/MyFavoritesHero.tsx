@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
-import { FiltersIcon } from "../icons/NavIcons";
+import { CalendarClock, Archive, Rss } from "lucide-react";
+import { BookmarkIcon, FiltersIcon, SearchIcon } from "../icons/NavIcons";
 import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
@@ -57,7 +57,7 @@ export function MyFavoritesHero({
     <section className={HERO_SECTION}>
       <div className="px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <Bookmark className="h-4 w-4 text-lime" aria-hidden="true" /> Favoris
+          <BookmarkIcon className="h-4 w-4 text-lime" aria-hidden="true" /> Favoris
         </p>
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -67,7 +67,7 @@ export function MyFavoritesHero({
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "all", icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
+              { key: "all", icon: BookmarkIcon, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
               { key: "soon", icon: CalendarClock, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
               { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
@@ -119,8 +119,8 @@ export function MyFavoritesHero({
 // Aucun favori : on explique le geste et on propose où aller.
 export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; onSources: () => void }) {
   const steps = [
-    { icon: Search, title: "Repère un appel d'offres", text: "Dans le fil ou en cherchant par mot-clé." },
-    { icon: Bookmark, title: "Touche « Enregistrer »", text: "Le marque-page sous la carte l'ajoute ici." },
+    { icon: SearchIcon, title: "Repère un appel d'offres", text: "Dans le fil ou en cherchant par mot-clé." },
+    { icon: BookmarkIcon, title: "Touche « Enregistrer »", text: "Le marque-page sous la carte l'ajoute ici." },
     { icon: CalendarClock, title: "Retrouve-le avant l'échéance", text: "Avec son compte à rebours, trié du plus urgent au moins urgent." },
   ];
   return (

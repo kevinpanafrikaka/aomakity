@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Building2, Clock, FileUp, Mail, ShieldCheck } from "lucide-react";
+import { Clock, FileUp, Mail, ShieldCheck } from "lucide-react";
+import { BuildingIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import verificationImage from "../assets/entreprise/verification.webp";
 import FirmBadge from "../components/FirmBadge";
@@ -329,7 +330,7 @@ export default function VerifierPage() {
                     onClick={() => pick(m)}
                     className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-white px-3 py-2.5 text-left hover:border-lime"
                   >
-                    <Building2 className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+                    <BuildingIcon className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{m.name}</span>
                       <span className="block truncate text-xs text-ink-soft">

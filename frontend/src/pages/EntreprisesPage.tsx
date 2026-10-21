@@ -2,9 +2,9 @@ import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, Share2, Tag } from "lucide-react";
+import { Briefcase, Flag } from "lucide-react";
+import { ExternalLinkIcon, FiltersIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
 import { LoaderCircle } from "../components/icons/ControlIcons";
-import { FiltersIcon } from "../components/icons/NavIcons";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import FirmBadge from "../components/FirmBadge";
@@ -445,11 +445,11 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               <div className="mt-2 flex shrink-0 items-center gap-2 sm:mt-0">
                 {firm.website && (
                   <a href={firm.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
-                    Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Visiter le site <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
                 <button type="button" onClick={() => setShareOpen(true)} aria-label={firm.managed_by === "owner" ? "Partager cette Page" : "Partager cette fiche"} className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <ShareIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -508,7 +508,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Secteurs remportés</h2>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Tag className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
+              <TagIcon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
               {stats.sectors.map((x) => (
                 <span key={x.label} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-soft">
                   {x.label} · {x.n}
@@ -561,7 +561,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
                   rel="noopener noreferrer"
                   className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
                 >
-                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}
             </li>

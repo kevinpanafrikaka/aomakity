@@ -1,14 +1,15 @@
-import { FileSearch, Bell, Globe, Trophy, Radar, Rocket } from "lucide-react";
+import { FileSearch } from "lucide-react";
+import { BellIcon, GlobeIcon, TrophyIcon, RadarIcon, RocketIcon } from "./icons/NavIcons";
 
 // Ce que contient l'application aujourd'hui (20/10/2026) : remplace trois phrases d'intention (« notre mission est de
 // développer… », « couverture complète », « en temps réel ») qui ne correspondaient plus à ce qui existe.
 const FEATURES = [
   { icon: FileSearch, title: "Appels d'offres", text: "Résumé IA, date limite et document d'origine sur chaque avis." },
-  { icon: Bell, title: "Alertes", text: "Rapport quotidien par email, alertes instantanées et notifications sur ton téléphone." },
-  { icon: Globe, title: "AOM World", text: "Les sources, les émetteurs et l'annuaire des entreprises." },
-  { icon: Trophy, title: "AOM Awards", text: "Qui a remporté quel marché, et à quel prix (forfait Entreprise)." },
-  { icon: Radar, title: "AOM Radar", text: "Les marchés prévus dans les plans de passation officiels." },
-  { icon: Rocket, title: "AOM Projets", text: "Les projets financés par les bailleurs en Guinée." },
+  { icon: BellIcon, title: "Alertes", text: "Rapport quotidien par email, alertes instantanées et notifications sur ton téléphone." },
+  { icon: GlobeIcon, title: "AOM World", text: "Les sources, les émetteurs et l'annuaire des entreprises." },
+  { icon: TrophyIcon, title: "AOM Awards", text: "Qui a remporté quel marché, et à quel prix (forfait Entreprise)." },
+  { icon: RadarIcon, title: "AOM Radar", text: "Les marchés prévus dans les plans de passation officiels." },
+  { icon: RocketIcon, title: "AOM Projets", text: "Les projets financés par les bailleurs en Guinée." },
 ];
 
 // Disposition reprise du site de référence (Efficience Globale, section "Une conviction, un

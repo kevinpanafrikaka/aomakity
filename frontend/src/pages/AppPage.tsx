@@ -15,7 +15,7 @@ import MessagesPage from "./MessagesPage";
 import VerifierPage from "./VerifierPage";
 import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
-import { Sparkles } from "lucide-react";
+import { SparklesIcon } from "../components/icons/NavIcons";
 import { LoaderCircle, X } from "../components/icons/ControlIcons";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -488,7 +488,7 @@ export default function AppPage() {
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />
           <p className="relative flex items-center gap-2 font-head text-base font-bold">
-            <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" />
+            <SparklesIcon className="h-5 w-5 text-lime" aria-hidden="true" />
             Tes alertes sont désactivées
           </p>
           <p className="relative mt-1 text-sm text-white/75">Avec Pro, reçois chaque jour les appels d'offres qui te correspondent.</p>

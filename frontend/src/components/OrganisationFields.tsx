@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2 } from "lucide-react";
+import { BuildingIcon } from "./icons/NavIcons";
 import { Check, X } from "./icons/ControlIcons";
 import { fetchMyProfile, lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
 import MultiDropdown from "./MultiDropdown";
@@ -130,7 +130,7 @@ export default function OrganisationFields({
                     onClick={() => pick(m)}
                     className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-white px-3 py-2 text-left hover:border-lime"
                   >
-                    <Building2 className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+                    <BuildingIcon className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{m.name}</span>
                       <span className="block truncate text-xs text-ink-soft">
@@ -156,7 +156,7 @@ export default function OrganisationFields({
           target="logo"
           label="Logo de l'organisation"
           hint="Image carrée de préférence (JPEG, PNG ou WebP). Elle sera recadrée au carré."
-          initial={<Building2 className="h-7 w-7" aria-hidden="true" />}
+          initial={<BuildingIcon className="h-7 w-7" aria-hidden="true" />}
           url={logo}
           onChange={setLogo}
         />

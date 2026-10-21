@@ -1,7 +1,8 @@
 import Logo from "../components/Logo";
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, Bell, Building2, Compass, MapPin, Sparkles, Tag, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Compass, SlidersHorizontal, Target, UserRound } from "lucide-react";
+import { BellIcon, BuildingIcon, PinIcon, SparklesIcon, TagIcon } from "../components/icons/NavIcons";
 import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
@@ -59,7 +60,7 @@ const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
 };
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: string }> = {
+const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>; title: string; text: string }> = {
   1: {
     icon: UserRound,
     title: "Faisons connaissance",
@@ -76,7 +77,7 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
     text: "Quelques précisions pour que AOMakity te connaisse un peu mieux.",
   },
   4: {
-    icon: Building2,
+    icon: BuildingIcon,
     title: "Ton entreprise sur AOMakity",
     text: "Ses identifiants officiels servent à vérifier sa page. Facultatif.",
   },
@@ -640,20 +641,20 @@ function PreviewItem({ tender }: { tender: TenderCard }) {
   return (
     <li className="flex gap-3 rounded-xl border border-line bg-white p-4">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lime/15">
-        <Building2 className="h-4 w-4 text-lime" aria-hidden="true" />
+        <BuildingIcon className="h-4 w-4 text-lime" aria-hidden="true" />
       </span>
       <div className="min-w-0">
         <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{tender.title}</p>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
           {tender.region && (
             <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3 w-3" aria-hidden="true" />
+              <PinIcon className="h-3 w-3" aria-hidden="true" />
               {tender.region}
             </span>
           )}
           {tender.procurement_type && (
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3 w-3" aria-hidden="true" />
+              <TagIcon className="h-3 w-3" aria-hidden="true" />
               {tender.procurement_type}
             </span>
           )}
@@ -730,7 +731,7 @@ function ProfileDone({
             </>
           ) : (
             <p className="relative flex items-start gap-3 text-[16px] leading-relaxed text-white/90">
-              <Sparkles className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              <SparklesIcon className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
               {lead}
             </p>
           )}
@@ -793,7 +794,7 @@ function ProfileDone({
 
           <div className="mt-6 flex flex-col items-center gap-3">
             <Button href={continueHref ?? "/abonnement?plan=pro"} className="w-full gap-2 sm:w-auto sm:min-w-72">
-              <Bell className="h-4 w-4" aria-hidden="true" />
+              <BellIcon className="h-4 w-4" aria-hidden="true" />
               Activer mes alertes
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Button>
