@@ -15,7 +15,7 @@ const RULES: Array<{ type: Exclude<NoticeType, "opportunity">; pattern: RegExp }
   },
   {
     type: "rectificatif",
-    pattern: /rectificatif|prorogation|\breport(?:é|s)?\b|annulation|infructueu|erratum|additif|modificatif/i,
+    pattern: /rectificatif|addend(?:um|a)\b|prorogation|\breport(?:é|s)?\b|annulation|infructueu|erratum|additif|modificatif/i,
   },
 ];
 

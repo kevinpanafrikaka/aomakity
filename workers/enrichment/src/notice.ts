@@ -93,6 +93,16 @@ const tokens = (s: string) => new Set(fold(s).split(" ").filter((t) => t.length 
 // Retrouve l'AO d'origine d'un avis : d'abord par numéro de référence, sinon par recouvrement des mots de l'objet
 // (au moins 60 % des mots distinctifs de l'objet dans le titre, et au moins 3 mots communs ; les mots génériques comme fourniture ou travaux ne comptent pas). Renvoie null si rien de sûr.
 async function findOriginalTender(env: Env, objectText: string | null, reference: string | null, buyer: string | null, noticeId: string): Promise<string | null> {
+  const ids = await findOriginalTenders(env, objectText, reference, buyer, noticeId);
+  return ids.length === 1 ? ids[0]! : null;
+}
+
+// Même recherche, mais renvoie plusieurs identifiants quand un même avis existe en plusieurs exemplaires (22/10/2026) :
+// l'AMI « Assistant Technique – SPI » est publié par l'ARMP, JAO Guinée et la DGCMP sous des titres différents, et le dédoublonnage
+// ne les relie pas toujours (dates limites différentes avant l'addendum). Un addendum doit alors mettre à jour tous les exemplaires.
+// Plusieurs candidats ne sont gardés que s'ils sont des exemplaires du même avis (mots distinctifs du titre à 60 % communs
+// entre eux) ; deux marchés différents au même objet restent ambigus (liste vide).
+async function findOriginalTenders(env: Env, objectText: string | null, reference: string | null, buyer: string | null, noticeId: string): Promise<string[]> {
   const { results } = await env.DB.prepare(
     `SELECT id, title, reference, buyer FROM tenders WHERE notice_type = 'opportunity' AND id <> ?`
   )
@@ -110,27 +120,34 @@ async function findOriginalTender(env: Env, objectText: string | null, reference
       for (const w of objWords) if (t.has(w)) return true;
       return false;
     });
-    if (byRef.length === 1) return byRef[0]!.id;
+    if (byRef.length === 1) return [byRef[0]!.id];
   }
-  if (!objectText) return null;
+  if (!objectText) return [];
   const obj = tokens(objectText);
-  if (obj.size < 3) return null;
-  let best: { id: string; score: number } | null = null;
-  let second = 0;
+  if (obj.size < 3) return [];
+  const scored: Array<{ id: string; score: number; title: Set<string> }> = [];
   for (const r of results) {
     const t = tokens(`${r.title} ${r.buyer ?? ""}`);
     let common = 0;
     for (const w of obj) if (t.has(w)) common++;
     const score = common / obj.size;
-    if (common >= 3 && score >= 0.6) {
-      if (!best || score > best.score) {
-        second = best?.score ?? 0;
-        best = { id: r.id, score };
-      } else if (score > second) second = score;
-    }
+    if (common >= 3 && score >= 0.6) scored.push({ id: r.id, score, title: tokens(r.title) });
   }
-  // Ambiguïté (deux candidats presque aussi bons) : on préfère ne pas rattacher.
-  return best && best.score - second >= 0.15 ? best.id : null;
+  if (scored.length === 0) return [];
+  scored.sort((a, b) => b.score - a.score);
+  const best = scored[0]!;
+  // Les candidats presque aussi bons que le meilleur : un seul = rattaché ; plusieurs = rattachés seulement si ce sont des exemplaires du même avis.
+  const close = scored.filter((c) => best.score - c.score < 0.15);
+  if (close.length === 1) {
+    // Ambiguïté avec un candidat nettement moins bon : le meilleur reste retenu (comportement d'origine).
+    return [best.id];
+  }
+  const sameNotice = (a: Set<string>, b: Set<string>) => {
+    let common = 0;
+    for (const w of a) if (b.has(w)) common++;
+    return common / Math.max(1, Math.min(a.size, b.size)) >= 0.6;
+  };
+  return close.every((c) => sameNotice(best.title, c.title)) ? close.map((c) => c.id) : [];
 }
 
 async function ask(env: Env, prompt: string): Promise<Record<string, unknown>> {
@@ -325,17 +342,18 @@ Réponds UNIQUEMENT avec un objet JSON valide :
 {"action": "report | prorogation | annulation | autre", "object": "objet de l'appel d'offres concerné en une phrase", "buyer": "organisation ou null", "reference": "numéro de l'appel d'offres concerné ou null", "new_deadline": "nouvelle date limite de dépôt des offres, AAAA-MM-JJ, ou null (pas la date d'ouverture des plis)"}`
   );
   const action = typeof parsed.action === "string" && ["report", "prorogation", "annulation"].includes(parsed.action) ? parsed.action : "autre";
-  const original = await findOriginalTender(env, str(parsed.object, 400) ?? row.title, str(parsed.reference, 120), str(parsed.buyer, 200) ?? row.buyer, id);
+  const originals = await findOriginalTenders(env, str(parsed.object, 400) ?? row.title, str(parsed.reference, 120), str(parsed.buyer, 200) ?? row.buyer, id);
+  const original = originals[0] ?? null;
   let newDeadline = normalizeDeadline(parsed.new_deadline);
   if (newDeadline && row.published_at && newDeadline <= row.published_at.slice(0, 10)) newDeadline = null;
 
   let applied = 0;
-  if (original) {
+  for (const target of originals) {
     if ((action === "report" || action === "prorogation") && newDeadline) {
-      await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ?`).bind(newDeadline, original).run();
+      await env.DB.prepare(`UPDATE tenders SET deadline_at = ? WHERE id = ?`).bind(newDeadline, target).run();
       applied = 1;
     } else if (action === "annulation") {
-      await env.DB.prepare(`UPDATE tenders SET status = 'cancelled' WHERE id = ? AND status = 'active'`).bind(original).run();
+      await env.DB.prepare(`UPDATE tenders SET status = 'cancelled' WHERE id = ? AND status = 'active'`).bind(target).run();
       applied = 1;
     }
   }
@@ -473,8 +491,11 @@ export async function processNotice(env: Env, message: EnrichmentQueueMessage): 
 // Nature d'un avis d'après son texte (30/09/2026) : certains avis ARMP ont un titre neutre (« MUHAT - TRAVAUX DE CONSTRUCTION »)
 // mais sont en réalité une notification d'attribution ou une liste restreinte. Seuls les 800 premiers caractères comptent (en-tête
 // de l'avis) : les conditions d'un vrai appel d'offres parlent aussi d'« attribution » plus loin dans le texte.
-export function noticeKindFromText(text: string): "attribution" | "plan" | null {
+export function noticeKindFromText(text: string): "attribution" | "plan" | "rectificatif" | null {
   const head = fold(text.slice(0, 800).replace(/[’`]/g, "'"));
+  // Addendum / avis de prorogation (22/10/2026) : le titre est souvent celui de l'avis d'origine (« Appel d'offres : Recrutement… »),
+  // seul l'en-tête du document le dit. Mot présent dans les 400 premiers caractères (en-tête), jamais plus loin.
+  if (/addendum|avis de prorogation|avis rectificatif|erratum/.test(head.slice(0, 400))) return "rectificatif";
   if (/plan de passation|plan previsionnel/.test(head)) return "plan";
   if (
     /notifi\w*\s+(?:definitive\s+|provisoire\s+)?(?:de\s+|d')?l?'?attribution|attribution\s+(?:definitive|provisoire)\s+du\s+marche|avis\s+d'?\s*attribution|proces verbal d'?\s*attribution|short\s?list|liste\s+restreinte|je vous notifie/.test(
