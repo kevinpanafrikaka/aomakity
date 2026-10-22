@@ -1,7 +1,10 @@
+import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Mail, MapPin, Phone, Share2, Tag } from "lucide-react";
+import { Briefcase, Phone } from "lucide-react";
+import { ExternalLinkIcon, FlagIcon, MailIcon, PinIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import ShareSheet from "../components/ShareSheet";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -47,8 +50,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Mon espace
@@ -129,7 +132,7 @@ export function BuyersListPage({
       {!hideTitle && (
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Les émetteurs</h1>
-          <p className="mt-1.5 text-ink-soft">Les organisations qui lancent les appels d'offres. Chacune a sa fiche : ses avis, ce qu'elle achète et ses contacts.</p>
+          <p className="mt-1.5 text-ink-soft">Les organismes qui lancent les appels d'offres.</p>
         </>
       )}
       {error && <p role="alert" className="mt-6 text-ink-soft">Impossible de charger les émetteurs. Réessaie dans un instant.</p>}
@@ -206,7 +209,7 @@ function ReportBox({ slug }: { slug: string }) {
     <div className="mt-3">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Flag className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
+          <FlagIcon className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
         </button>
       ) : (
         <div className="space-y-2">
@@ -392,11 +395,11 @@ export function BuyerDetailPage() {
           aria-label="Visiter le site"
           className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-line text-[15px] font-semibold text-ink hover:border-lime ${compact ? "h-10 w-10" : "min-h-11 px-4"}`}
         >
-          {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          {!compact && "Visiter le site"} <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
         </a>
       )}
       <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cet émetteur" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
-        <Share2 className="h-4 w-4" aria-hidden="true" />
+        <ShareIcon className="h-4 w-4" aria-hidden="true" />
       </button>
     </>
   );
@@ -466,9 +469,9 @@ export function BuyerDetailPage() {
             <p className="mt-0.5 text-xs text-ink-soft">Clique un critère pour filtrer ses avis ci-dessous.</p>
             <div className="mt-2 space-y-2">
               {([
-                { key: "sector" as const, icon: Tag, label: "Secteurs", items: stats.sectors },
+                { key: "sector" as const, icon: TagIcon, label: "Secteurs", items: stats.sectors },
                 { key: "type" as const, icon: Briefcase, label: "Types de marché", items: stats.types },
-                { key: "region" as const, icon: MapPin, label: "Régions", items: stats.regions },
+                { key: "region" as const, icon: PinIcon, label: "Régions", items: stats.regions },
               ]).map(
                 ({ key, icon: Icon, label, items }) =>
                   items.length > 0 && (
@@ -518,7 +521,7 @@ export function BuyerDetailPage() {
             <ul className="mt-2 space-y-3">
               {[...emails, ...phones].map((c) => (
                 <li key={`${c.kind}-${c.value}`} className="flex items-start gap-3">
-                  {c.kind === "email" ? <Mail className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" /> : <Phone className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />}
+                  {c.kind === "email" ? <MailIcon className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" /> : <Phone className="mt-0.5 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />}
                   <div className="min-w-0">
                     <a href={c.kind === "email" ? `mailto:${c.value}` : `tel:${c.value.replace(/\s/g, "")}`} className="break-all font-semibold text-ink hover:underline">
                       {c.value}
@@ -535,8 +538,8 @@ export function BuyerDetailPage() {
               ))}
             </ul>
             <p className="mt-3 text-xs leading-relaxed text-ink-soft">
-              {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées reprises des avis publiés par l'émetteur, pas encore vérifiées : contrôle-les avant de t'en servir. "}
-              {withheld > 0 && `${withheld} adresse${withheld > 1 ? "s" : ""} individuelle${withheld > 1 ? "s" : ""} ne ${withheld > 1 ? "sont" : "est"} pas affichée${withheld > 1 ? "s" : ""} ici ; elles restent dans les avis d'origine.`}
+              {buyer.verified === 1 ? "Coordonnées vérifiées par AOMakity. " : "Coordonnées tirées des avis, non vérifiées. "}
+              {withheld > 0 && `${withheld} adresse${withheld > 1 ? "s" : ""} personnelle${withheld > 1 ? "s" : ""} masquée${withheld > 1 ? "s" : ""}.`}
             </p>
             <ReportBox slug={buyer.slug} />
           </div>

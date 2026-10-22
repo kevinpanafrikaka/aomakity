@@ -2,22 +2,6 @@ import { setSessionHint } from "./session";
 
 export const API_URL = import.meta.env.VITE_API_URL as string;
 
-export interface TenderSummary {
-  id: string;
-  title: string;
-  buyer: string | null;
-  sector: string | null;
-  region: string | null;
-  published_at: string | null;
-}
-
-export async function fetchRecentTenders(pageSize: number): Promise<TenderSummary[]> {
-  const response = await fetch(`${API_URL}/api/tenders?pageSize=${pageSize}`);
-  if (!response.ok) throw new Error(`API ${response.status}`);
-  const data = (await response.json()) as { tenders: TenderSummary[] };
-  return data.tenders;
-}
-
 // pageSize=1 : on ne veut que pagination.total, pas les tenders eux-mêmes.
 export async function fetchTenderCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/tenders?pageSize=1`);
@@ -154,6 +138,7 @@ export interface MyProfile {
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
   companyName: string | null; // nom de l'organisation (profil Organisation)
+  companyProfileComplete: boolean; // false = le nom ci-dessus est provisoire (formulaire « Mon entreprise » jamais enregistré)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
   // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
   jobRole: string;
@@ -195,6 +180,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarKey?: string | null;
     companyLogoKey?: string | null;
     companyName?: string | null;
+    companyProfileCompleted?: boolean;
     isAdmin?: boolean;
     error?: { message: string };
   };
@@ -213,6 +199,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
     companyName: data.companyName?.trim() || null,
+    companyProfileComplete: data.companyProfileCompleted === true,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
     freeDescription: data.user.free_description ?? "",
@@ -283,6 +270,7 @@ export interface TenderCard {
   source: string;
   stats: TenderStats;
   saved?: boolean; // présent seulement quand l'utilisateur est connecté
+  mine?: { download: boolean; share: boolean; open: boolean }; // ce que la personne a déjà fait (connectée seulement)
   status?: string; // active, closed (attribué), cancelled...
   saved_at?: string; // date d'enregistrement (liste des favoris)
   is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
@@ -535,10 +523,6 @@ export async function toggleFollow(slug: string): Promise<boolean | null> {
   return ((await response.json()) as { following: boolean }).following;
 }
 
-export function markSourceSeen(slug: string): void {
-  void fetch(`${API_URL}/api/tenders/sources/${encodeURIComponent(slug)}/seen`, { method: "POST", credentials: "include" }).catch(() => undefined);
-}
-
 // Marque plusieurs sources comme vues d'un coup ; `keepalive` laisse la requête partir même si la page se ferme.
 export function markSourcesSeen(slugs: string[]): void {
   for (const slug of slugs) {
@@ -561,8 +545,9 @@ export interface AlertsSettings {
   instantEmail?: boolean; // alerte instantanée par email (Entreprise)
   reportInApp?: boolean; // rapport du jour dans la cloche
   followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
-  remindersInApp?: boolean;
-  exampleSent?: boolean; // lecture seule : l'exemple a déjà été envoyé // rappel d'échéance des favoris, dans la cloche
+  remindersInApp?: boolean; // rappel d'échéance des favoris, dans la cloche
+  messagesPush?: boolean; // notifications de l'appareil pour les messages d'équipe (tous forfaits)
+  exampleSent?: boolean; // lecture seule : l'exemple a déjà été envoyé
 }
 
 export interface MyFollow {
@@ -749,6 +734,20 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
   });
   const data = await readJson<Record<string, never>>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  notifyProfileChanged();
+}
+
+// L'espace connecté garde le profil en mémoire (onglet « Équipe … », colonne de gauche) : après une modification qui
+// change ce qu'il affiche, la page qui l'a faite le prévient par cet événement et il relit le profil.
+export const PROFILE_CHANGED = "makony:profile-changed";
+export function notifyProfileChanged(): void {
+  window.dispatchEvent(new Event(PROFILE_CHANGED));
+}
+
+// Libellé de l'onglet de l'équipe : « Équipe <nom de l'entreprise> » une fois le profil de l'entreprise enregistré,
+// « Mon équipe » avant (le nom en base est alors provisoire).
+export function teamTabLabel(me: Pick<MyProfile, "companyName" | "companyProfileComplete">): string {
+  return me.companyProfileComplete && me.companyName ? `Équipe ${me.companyName}` : "Mon équipe";
 }
 
 // Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).
@@ -1683,6 +1682,87 @@ export async function removeTeamMember(userId: string): Promise<TeamState> {
 }
 export async function leaveTeam(): Promise<void> {
   await teamCall<object>("/api/team/leave", json({}));
+}
+
+// ---- Messagerie d'équipe (19/10/2026) : voir workers/user/src/messages.ts ----
+export interface ChatPerson {
+  userId: string;
+  name: string;
+  avatarUrl: string | null; // photo de profil (null : initiales)
+}
+// Identité du salon = entreprise de l'administrateur ; name est null tant que « Mon entreprise » n'est pas enregistré.
+export interface ChatTeam {
+  name: string | null;
+  logoUrl: string | null;
+}
+export interface ChatLast {
+  at: string;
+  deleted: boolean;
+  text: string | null;
+  hasTender: boolean;
+  mine: boolean;
+  senderName: string;
+}
+export interface ConversationInfo {
+  id: string | null; // null : pas encore de message, la conversation naît au premier envoi
+  kind: "team" | "direct";
+  withUser: ChatPerson | null; // l'autre bout d'un message privé
+  unread: number;
+  last: ChatLast | null;
+}
+export interface ChatMessage {
+  id: string;
+  senderId: string;
+  senderName: string;
+  senderAvatarUrl: string | null;
+  mine: boolean;
+  body: string | null;
+  tenderId: string | null;
+  createdAt: string;
+  deleted: boolean;
+}
+
+// Les pages préviennent le reste de l'espace (pastille « Messages ») quand elles lisent ou envoient des messages.
+export const MESSAGES_CHANGED = "makony:messages-changed";
+export function notifyMessagesChanged(): void {
+  window.dispatchEvent(new Event(MESSAGES_CHANGED));
+}
+
+type RawPerson = { userId: string; name: string; avatarKey: string | null };
+type RawConversation = Omit<ConversationInfo, "withUser"> & { withUser: RawPerson | null };
+type RawMessage = Omit<ChatMessage, "senderAvatarUrl"> & { senderAvatarKey: string | null };
+const toMessage = ({ senderAvatarKey, ...m }: RawMessage): ChatMessage => ({ ...m, senderAvatarUrl: mediaUrl(senderAvatarKey) });
+
+export async function fetchConversations(): Promise<{ hasTeam: boolean; team: ChatTeam; conversations: ConversationInfo[] }> {
+  const data = await teamCall<{ hasTeam: boolean; team?: { name: string | null; logoKey: string | null }; conversations: RawConversation[] }>("/api/messages/conversations");
+  return {
+    hasTeam: data.hasTeam,
+    team: { name: data.team?.name ?? null, logoUrl: mediaUrl(data.team?.logoKey) },
+    conversations: data.conversations.map((c) => ({
+      ...c,
+      withUser: c.withUser ? { userId: c.withUser.userId, name: c.withUser.name, avatarUrl: mediaUrl(c.withUser.avatarKey) } : null,
+    })),
+  };
+}
+export async function fetchChatMessages(conversationId: string, options: { before?: string; limit?: number } = {}): Promise<{ messages: ChatMessage[]; hasMore: boolean }> {
+  const query = new URLSearchParams();
+  if (options.before) query.set("before", options.before);
+  if (options.limit) query.set("limit", String(options.limit));
+  const data = await teamCall<{ messages: RawMessage[]; hasMore: boolean }>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/messages?${query}`);
+  return { messages: data.messages.map(toMessage), hasMore: data.hasMore };
+}
+export async function sendChatMessage(input: { conversationId?: string; withUserId?: string; team?: boolean; body?: string; tenderId?: string }): Promise<{ conversationId: string; message: ChatMessage }> {
+  const data = await teamCall<{ conversationId: string; message: RawMessage }>("/api/messages/send", json(input));
+  return { conversationId: data.conversationId, message: toMessage(data.message) };
+}
+export async function markChatRead(conversationId: string): Promise<void> {
+  await teamCall<object>(`/api/messages/conversations/${encodeURIComponent(conversationId)}/read`, json({}));
+}
+export async function deleteChatMessage(messageId: string): Promise<void> {
+  await teamCall<object>(`/api/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
+}
+export async function fetchUnreadMessages(): Promise<number> {
+  return (await teamCall<{ unread: number }>("/api/messages/unread")).unread;
 }
 
 export interface InvitationPreview {

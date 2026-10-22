@@ -1,6 +1,9 @@
+import Logo from "../components/Logo";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Building2, Check, Clock, FileUp, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
+import { FileUp } from "lucide-react";
+import { BuildingIcon, ClockIcon, MailIcon, ShieldCheckIcon } from "../components/icons/NavIcons";
+import { ArrowLeft, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import verificationImage from "../assets/entreprise/verification.webp";
 import FirmBadge from "../components/FirmBadge";
 import { INPUT_CLASS } from "../components/OrganisationFields";
@@ -21,6 +24,7 @@ import {
   type MyPageState,
 } from "../lib/api";
 import { ORG_TYPES } from "../lib/profileOptions";
+import Dropdown from "../components/app/Dropdown";
 
 // Faire vérifier la Page d'une entreprise (13/10/2026, décisions de Kevin). Deux voies, un seul badge vert :
 //  - l'entreprise est dans l'annuaire Telemo : la personne tape l'email enregistré là-bas, puis le code à 6 chiffres reçu ;
@@ -247,9 +251,9 @@ export default function VerifierPage() {
       header={
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-              AOMakity<span className="text-lime">.</span>
-            </a>
+            <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
+          </a>
             <a href="/app/organisation" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Retour
@@ -265,7 +269,7 @@ export default function VerifierPage() {
       </a>
       <h1 className="font-head text-3xl font-bold text-ink">Faire vérifier ma Page</h1>
       <p className="text-ink-soft">
-        Une Page vérifiée porte le badge vert : tout le monde voit que l'entreprise a prouvé son identité et qu'elle la gère elle-même.
+        Une Page vérifiée porte le badge vert : l'entreprise a prouvé son identité et la gère elle-même.
       </p>
       <img src={verificationImage} alt="" loading="lazy" className="hidden h-44 w-full rounded-2xl object-cover object-[50%_30%] sm:block" />
 
@@ -292,10 +296,10 @@ export default function VerifierPage() {
       {step === "pending" && (
         <Card>
           <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Document envoyé
+            <ClockIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Document envoyé
           </p>
           <p className="mt-2 text-sm text-ink-soft">
-            Ton document est en cours d'examen par l'équipe AOMakity. Il n'est visible que par elle et n'est jamais publié. Le résultat s'affiche sur la page « Mon entreprise ».
+            Ton document est en cours d'examen. Il n'est jamais publié. Le résultat s'affichera dans « Mon entreprise ».
           </p>
           <a href="/app/organisation" className={`${PRIMARY} mt-5`}>
             Retour à Mon entreprise
@@ -306,7 +310,7 @@ export default function VerifierPage() {
       {step === "choose" && (
         <Card>
           <h2 className="font-head text-xl font-bold text-ink">Quelle entreprise ?</h2>
-          <p className="mt-1 text-sm text-ink-soft">Tape son nom, son numéro RCCM ou son NIF : on la cherche dans l'annuaire des fournisseurs de Telemo.</p>
+          <p className="mt-1 text-sm text-ink-soft">Nom, numéro RCCM ou NIF (annuaire des fournisseurs Telemo).</p>
           <input
             aria-label="Nom, RCCM ou NIF de l'entreprise"
             value={query}
@@ -326,7 +330,7 @@ export default function VerifierPage() {
                     onClick={() => pick(m)}
                     className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-white px-3 py-2.5 text-left hover:border-lime"
                   >
-                    <Building2 className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+                    <BuildingIcon className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{m.name}</span>
                       <span className="block truncate text-xs text-ink-soft">
@@ -362,7 +366,7 @@ export default function VerifierPage() {
             <h2 className="font-head text-xl font-bold text-ink">{target.name}</h2>
             <p className="text-xs text-ink-soft">RCCM {target.registry.regNumber}</p>
             <div className="mt-4 flex items-start gap-3 rounded-xl bg-surface p-3">
-              <Mail className="mt-0.5 h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+              <MailIcon className="mt-0.5 h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
               <p className="text-sm text-ink">
                 Cette entreprise est inscrite sur Telemo avec une adresse email. Pour prouver que c'est bien la tienne, <strong>tape cette adresse</strong> : on t'enverra un code à 6 chiffres.
               </p>
@@ -385,7 +389,7 @@ export default function VerifierPage() {
             <p className="mt-1 text-xs text-ink-soft">3 essais maximum. Si tu ne connais pas cette adresse, envoie ton document RCCM à la place.</p>
             {error && <div className="mt-3"><Alert>{error}</Alert></div>}
             <button type="submit" disabled={busy || !email.trim()} className={`${PRIMARY} mt-4`}>
-              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
+              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <MailIcon className="h-4 w-4" aria-hidden="true" />}
               Envoyer le code
             </button>
             <button type="button" onClick={() => { setError(null); setStep("document"); }} className="mt-3 w-full cursor-pointer text-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
@@ -420,7 +424,7 @@ export default function VerifierPage() {
             <p className="mt-1 text-xs text-ink-soft">{secondsLeft > 0 ? `Le code expire dans ${clock}.` : "Le code a expiré : demande-en un nouveau."}</p>
             {error && <div className="mt-3"><Alert>{error}</Alert></div>}
             <button type="submit" disabled={busy || code.length !== 6 || secondsLeft === 0} className={`${PRIMARY} mt-4`}>
-              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-4 w-4" aria-hidden="true" />}
+              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ShieldCheckIcon className="h-4 w-4" aria-hidden="true" />}
               Vérifier ma Page
             </button>
             <button type="button" onClick={() => { setError(null); setStep("email"); }} className="mt-3 w-full cursor-pointer text-center text-sm font-semibold text-ink-soft underline underline-offset-4 hover:text-ink">
@@ -454,12 +458,9 @@ export default function VerifierPage() {
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="d-type" className="text-sm font-semibold text-ink">Statut <span className="font-normal text-ink-soft">(facultatif)</span></label>
-                <select id="d-type" value={declared.orgType ?? ""} onChange={(e) => setDeclared({ ...declared, orgType: e.target.value })} className={`${INPUT_CLASS} mt-1.5`}>
-                  <option value="">Choisir</option>
-                  {ORG_TYPES.map((o) => (
-                    <option key={o.value} value={o.value}>{o.label}</option>
-                  ))}
-                </select>
+                <div className="mt-1.5">
+                  <Dropdown id="d-type" variant="form" label="Statut de l'organisation" placeholder="Choisir le statut" value={declared.orgType ?? ""} options={ORG_TYPES} onChange={(v) => setDeclared({ ...declared, orgType: v })} />
+                </div>
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="d-file" className="text-sm font-semibold text-ink">Document RCCM</label>
@@ -484,7 +485,7 @@ export default function VerifierPage() {
                   }}
                 />
                 <p className="mt-1.5 flex items-start gap-1.5 text-xs text-ink-soft">
-                  <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-deep" aria-hidden="true" />
+                  <ShieldCheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lime-deep" aria-hidden="true" />
                   Ton document n'est vu que par l'équipe AOMakity : il n'est jamais affiché publiquement.
                 </p>
               </div>

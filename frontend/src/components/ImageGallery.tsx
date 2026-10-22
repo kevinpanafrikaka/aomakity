@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Images, X } from "lucide-react";
+import { Images } from "lucide-react";
+import { X } from "./icons/ControlIcons";
 import { API_URL } from "../lib/api";
 
 const imageUrl = (tenderId: string, page: number) => `${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/images/${page}`;

@@ -1,7 +1,10 @@
+import Logo from "../Logo";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
-import type { MyProfile } from "../../lib/api";
+import { LogOut, Moon, Sun } from "lucide-react";
+import { X } from "../icons/ControlIcons";
+import { teamTabLabel, type MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
+import { BellIcon, SearchIcon, type NavAnimation } from "../icons/NavIcons";
 
 // Coquille partagée (10/10/2026, extraite d'AppLayout.tsx à la demande de Kevin pour la version admin, « option
 // B ») : en-tête collé en haut, grille à 3 colonnes, mode sombre, barre du bas mobile — tout ce qui ne dépend pas
@@ -16,6 +19,17 @@ export interface NavItem {
   Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   active: boolean;
   onClick: () => void;
+  badge?: number; // pastille (ex. messages non lus)
+  anim?: NavAnimation; // petite animation de l'icône jouée à chaque clic (21/10/2026, demande de Kevin) ; sans valeur, l'icône reste immobile
+}
+
+// L'icône dans une enveloppe : changer `n` (compteur de clics) la remonte, donc le CSS rejoue l'animation depuis le début.
+function NavGlyph({ Icon, anim, n, className }: { Icon: NavItem["Icon"]; anim?: NavAnimation; n: number; className: string }) {
+  return (
+    <span key={n} data-anim={anim} className={`inline-flex shrink-0 ${n > 0 && anim ? "nav-ic-play" : ""}`}>
+      <Icon className={className} aria-hidden="true" />
+    </span>
+  );
 }
 
 export interface BottomNavItem extends NavItem {
@@ -25,6 +39,7 @@ export interface BottomNavItem extends NavItem {
 export default function Shell({
   me,
   navGroups,
+  subscriptionLink,
   bottomNav,
   search,
   notifications,
@@ -38,6 +53,7 @@ export default function Shell({
 }: {
   me: MyProfile;
   navGroups: NavItem[][]; // colonne de gauche (ordinateur) : groupes séparés par un filet discret
+  subscriptionLink?: { active: boolean; onClick: () => void }; // la pastille du forfait dans la carte compte mène à « Mon abonnement »
   bottomNav?: BottomNavItem[]; // barre du bas (mobile/tablette, 5 entrées au plus) ; omise = pas de barre
   search?: { value: string; onChange: (value: string) => void; placeholder: string; mobilePlaceholder: string };
   notifications?: { badge: number; active: boolean; onClick: () => void };
@@ -54,6 +70,8 @@ export default function Shell({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [plays, setPlays] = useState<Record<string, number>>({}); // clics par ligne de navigation (rejoue l'animation de l'icône)
+  const play = (key: string) => setPlays((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }));
   const [searchOpen, setSearchOpen] = useState(false); // téléphone : barre de recherche sur toute la largeur
   const [barHidden, setBarHidden] = useState(false); // téléphone : la barre du haut se cache quand on descend dans le fil
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme); // mode sombre (05/10/2026), scopé à cet espace — voir lib/theme.ts
@@ -87,7 +105,7 @@ export default function Shell({
   }, [menuOpen]);
 
   const pageLink = (active: boolean) =>
-    `flex min-h-11 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
+    `flex min-h-10 items-center gap-3 rounded-lg px-3 text-[15px] font-semibold ${active ? "bg-white text-ink shadow-sm" : "text-ink-soft hover:bg-white/70 hover:text-ink"}`;
 
   const initial = (me.firstName ?? "?").slice(0, 1).toUpperCase();
   // La photo personnelle de l'utilisateur, jamais le logo de l'entreprise — utilisée dans la barre du haut
@@ -95,6 +113,8 @@ export default function Shell({
   const personalAvatar = (size: string) =>
     me.avatarUrl ? <img src={me.avatarUrl} alt="" className={`${size} rounded-full object-cover`} /> : <span aria-hidden="true">{initial}</span>;
   // Colonne de gauche : Entreprise affiche le logo de l'entreprise (repli sur la photo, puis l'initiale) ; Free et Pro la photo.
+  const showCompany = me.plan === "entreprise" && !!me.companyName;
+  const planLabel = me.plan === "free" ? "Free" : me.plan === "pro" ? "Pro" : "Entreprise";
   const sidebarAvatar = (size: string) =>
     me.plan === "entreprise" && me.companyLogoUrl ? (
       <img src={me.companyLogoUrl} alt="" className={`${size} rounded-full bg-white object-contain`} />
@@ -106,14 +126,14 @@ export default function Shell({
     <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={onContainerClick}>
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-4">
-          <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            AOMakity<span className="text-lime">.</span>
+          <span className="inline-flex items-center select-none">
+            <Logo className="h-6 sm:h-7" />
           </span>
 
           {search && (
             <label className="relative hidden min-w-0 sm:block">
               <span className="sr-only">{search.placeholder}</span>
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="search"
@@ -144,7 +164,7 @@ export default function Shell({
                 aria-label={search.value ? `Rechercher, recherche en cours : ${search.value}` : "Rechercher"}
                 className="relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-surface text-ink hover:bg-line sm:hidden"
               >
-                <Search className="h-5 w-5" aria-hidden="true" />
+                <SearchIcon className="h-5 w-5" aria-hidden="true" />
                 {search.value && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-lime ring-2 ring-white" aria-hidden="true" />}
               </button>
             )}
@@ -156,7 +176,7 @@ export default function Shell({
                 aria-current={notifications.active ? "page" : undefined}
                 className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${notifications.active ? "bg-white ring-2 ring-lime" : "bg-surface"}`}
               >
-                <Bell className="h-5 w-5" aria-hidden="true" />
+                <BellIcon className="h-5 w-5" aria-hidden="true" />
                 {notifications.badge > 0 && (
                   <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white">
                     {notifications.badge > 99 ? "99+" : notifications.badge}
@@ -188,12 +208,13 @@ export default function Shell({
               >
                 {personalAvatar("h-10 w-10")}
               </button>
+              {/* « Messages » et le point rouge de l'avatar retirés (20/10/2026, Kevin) : la cloche compte déjà les messages non lus. */}
               {menuOpen && (
                 <div className="absolute right-0 top-12 w-56 rounded-xl border border-line bg-white p-1.5 shadow-lg">
                   <a href="/app/profil" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon profil</a>
                   <a href="/app/organisation" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon entreprise</a>
-                  <a href="/app/equipe" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon équipe</a>
-                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
+                  <a href="/app/equipe" title={teamTabLabel(me)} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface"><span className="truncate">{teamTabLabel(me)}</span></a>
+                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes alertes</a>
                   <a href="/app/compte" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon abonnement</a>
                   {modeSwitch && (
                     <a href={modeSwitch.href} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">{modeSwitch.label}</a>
@@ -228,7 +249,7 @@ export default function Shell({
           <div className="absolute inset-0 z-50 flex items-center gap-2 bg-white px-3 sm:hidden">
             <label className="relative flex-1">
               <span className="sr-only">{search.mobilePlaceholder}</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
               <input
                 autoFocus
                 type="search"
@@ -267,45 +288,70 @@ export default function Shell({
           {/* top/hauteur alignés sur la marge propre à la carte d'accueil de la 2e colonne (mt-4 de HERO_SECTION,
               voir HeroParts.tsx) : sans ce +16px, le 1er lien démarrait plus haut que la carte (05/10/2026,
               demande de Kevin). Même ajustement sur la colonne de droite, plus bas. */}
+          {/* Colonne de gauche, version « Claude / ChatGPT » (19/10/2026, demande de Kevin) : la carte compte est COLLÉE EN BAS
+              et ne bouge pas ; seule la liste des familles défile au-dessus, sans jamais passer sous la carte (le défilement est
+              dans un bloc à part, `min-h-0 flex-1 overflow-y-auto`). Le forfait en pastille mène à « Mon abonnement ». */}
           <div className="sticky top-[88px] flex h-[calc(100vh-104px)] flex-col xl:w-[260px]">
-            {/* Regroupée en familles (10/10/2026, demande de Kevin après « que penses-tu des onglets de la 1ère
-                colonne ? ») : un filet discret (même style que celui qui sépare déjà la carte-compte plus bas)
-                sépare chaque groupe de `navGroups` sans ajouter de bruit visuel. */}
-            <div className="space-y-4">
+            <div className="min-h-0 flex-1 overflow-y-auto pr-1 [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin]">
+            {/* Regroupée en familles (10/10/2026, demande de Kevin) : un filet discret sépare chaque groupe. Les titres repliables
+                essayés le 19/10/2026 ont été retirés (demande de Kevin), leur code aussi (20/10/2026). */}
+            <div>
               {navGroups.map((group, i) => (
-                <ul key={i} className={`space-y-1 ${i > 0 ? "border-t border-line pt-4" : ""}`}>
-                  {group.map(({ key, label, Icon, active, onClick }) => (
-                    <li key={key}>
-                      <button type="button" onClick={onClick} aria-current={active ? "page" : undefined} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
-                        <Icon className="h-5 w-5 text-lime" aria-hidden="true" /> {label}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <div key={i} className={i > 0 ? "mt-3 border-t border-line pt-3" : ""}>
+                  <ul className="space-y-0.5">
+                    {group.map(({ key, label, Icon, active, onClick, badge, anim }) => (
+                      <li key={key}>
+                        <button type="button" onClick={() => { play(key); onClick(); }} aria-current={active ? "page" : undefined} title={label} className={`w-full cursor-pointer text-left ${pageLink(active)}`}>
+                          <NavGlyph Icon={Icon} anim={anim} n={plays[key] ?? 0} className="h-5 w-5 shrink-0 text-lime" />
+                          <span className="min-w-0 flex-1 truncate">{label}</span>
+                          {badge ? <span className="shrink-0 rounded-full bg-lime px-2 text-xs font-bold leading-5 text-ink" aria-label={`${badge} non lu${badge > 1 ? "s" : ""}`}>{badge > 99 ? "99+" : badge}</span> : null}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
             </div>
+            </div>
 
-            {/* Carte compte (05/10/2026, demande de Kevin) : repère discret façon sélecteur de compte
-                (Slack/Linear) plutôt qu'un lien de navigation parmi les autres — mt-auto la pousse au plus
-                bas de la colonne, séparée des raccourcis par un filet. */}
-            <a
-              href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"}
-              className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10"
-            >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+            <div className="mt-2 border-t border-line pt-2">
+            <div className="flex shrink-0 items-center gap-2 rounded-xl bg-surface p-2">
+              <a href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"} aria-label="Mon profil" className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
                 {sidebarAvatar("h-10 w-10")}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-bold text-ink">
-                  {me.plan === "entreprise" && me.companyName ? me.companyName : (me.firstName ?? "Mon profil")}
-                </span>
-                {me.plan === "entreprise" && me.companyName && me.firstName && (
-                  <span className="block truncate text-xs text-ink-soft">
-                    {me.firstName} · <span className="capitalize">{me.plan}</span>
-                  </span>
+              </a>
+              <div className="min-w-0 flex-1">
+                {/* « Prénom | Forfait » (19/10/2026, demande de Kevin) : le forfait est collé au PRÉNOM de la personne, jamais au nom
+                    de l'entreprise. Entreprise : nom de l'entreprise sur la 1re ligne, « Prénom | Entreprise » dessous ; Free et Pro :
+                    « Prénom | Pro » sur la 1re ligne. Le prénom se tronque, le forfait reste visible ; un clic sur le forfait ouvre
+                    « Mon abonnement ». */}
+                {showCompany && (
+                  <a href="/app/organisation" className="block truncate text-sm font-bold leading-tight text-ink hover:underline">
+                    {me.companyName}
+                  </a>
                 )}
-              </span>
-            </a>
+                <div className={showCompany ? "mt-0.5 flex items-baseline gap-1 text-xs leading-tight text-ink-soft" : "flex items-baseline gap-1 text-sm leading-tight"}>
+                  <a href="/app/profil" className={`min-w-0 truncate ${showCompany ? "" : "font-bold text-ink"} hover:underline`}>
+                    {me.firstName ?? "Mon profil"}
+                  </a>
+                  <span className="shrink-0 text-ink-soft/60" aria-hidden="true">|</span>
+                  {subscriptionLink ? (
+                    <button
+                      type="button"
+                      onClick={subscriptionLink.onClick}
+                      title="Mon abonnement"
+                      aria-label={`Mon abonnement : forfait ${planLabel}`}
+                      aria-current={subscriptionLink.active ? "page" : undefined}
+                      className={`shrink-0 cursor-pointer font-semibold hover:underline ${showCompany ? "text-xs" : "text-[13px]"} ${subscriptionLink.active ? "text-lime-deep underline" : "text-ink-soft"}`}
+                    >
+                      {planLabel}
+                    </button>
+                  ) : (
+                    <span className={`shrink-0 font-semibold text-ink-soft ${showCompany ? "text-xs" : "text-[13px]"}`}>{planLabel}</span>
+                  )}
+                </div>
+              </div>
+            </div>
+            </div>
           </div>
         </nav>
 
@@ -323,16 +369,16 @@ export default function Shell({
       {bottomNav && bottomNav.length > 0 && (
         <nav aria-label="Navigation" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
           <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${bottomNav.length}, minmax(0, 1fr))` }}>
-            {bottomNav.map(({ key, label, short, Icon, active, onClick }) => (
+            {bottomNav.map(({ key, label, short, Icon, active, onClick, anim }) => (
               <li key={key}>
                 <button
                   type="button"
-                  onClick={onClick}
+                  onClick={() => { play(key); onClick(); }}
                   aria-current={active ? "page" : undefined}
                   aria-label={label}
                   className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
                 >
-                  <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
+                  <NavGlyph Icon={Icon} anim={anim} n={plays[key] ?? 0} className={`h-6 w-6 ${active ? "text-lime" : ""}`} />
                   {short}
                 </button>
               </li>

@@ -4,10 +4,6 @@ async function hmacSha256Hex(secret: string, data: string): Promise<string> {
   return [...new Uint8Array(signature)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export async function signPayload(encryptionPassword: string, rawBody: string): Promise<string> {
-  return hmacSha256Hex(encryptionPassword, rawBody);
-}
-
 // Comparaison en temps constant — protège contre les attaques temporelles (recommandé par
 // la doc ChapChapPay : hmac.compare_digest / crypto.timingSafeEqual).
 export async function verifySignature(encryptionPassword: string, rawBody: string, receivedSignature: string): Promise<boolean> {

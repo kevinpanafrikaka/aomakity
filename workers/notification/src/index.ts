@@ -95,6 +95,24 @@ export default {
       return Response.json({ ok: true });
     }
 
+    // Notification de l'appareil seulement (19/10/2026) : nouveau message de la messagerie d'équipe. N'écrit rien dans la cloche
+    // (la messagerie a sa propre pastille) ; le worker user a déjà décidé qu'une alerte est due (une par conversation non lue).
+    if (url.pathname === "/push-message") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ userId?: string; title?: string; body?: string; url?: string; tag?: string; iconKey?: string | null }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { userId, title, body, tag, iconKey } = parsed.data;
+      const path = parsed.data.url && parsed.data.url.startsWith("/app/messages") ? parsed.data.url : "/app/messages";
+      if (!userId || !title || !body) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "userId, title et body requis" } }, { status: 400 });
+      }
+      const icon = iconKey && /^[A-Za-z0-9/_.-]{3,200}$/.test(iconKey) && !iconKey.includes("..") ? `${env.API_URL ?? "https://api-gateway.makony.workers.dev"}/api/media/${iconKey}` : undefined;
+      await pushToUser(env, userId, { title: title.slice(0, 120), body: body.slice(0, 200), url: path, tag: typeof tag === "string" ? tag.slice(0, 80) : undefined, icon });
+      return Response.json({ ok: true });
+    }
+
     // Code de vérification d'une Page entreprise (worker tenders) : secret dédié, envoyé à l'email enregistré chez Telemo.
     if (url.pathname === "/send-page-claim-code") {
       if (!env.PAGE_CLAIM_SECRET || request.headers.get("Authorization") !== `Bearer ${env.PAGE_CLAIM_SECRET}`) {

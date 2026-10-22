@@ -1,7 +1,10 @@
+import Logo from "../components/Logo";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
-import { Building2, Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
+import { Calendar, Hourglass, Layers } from "lucide-react";
+import { BuildingIcon, CalendarClockIcon, ExternalLinkIcon, FiltersIcon, LockIcon, RadarIcon, SearchIcon, TagIcon, TargetIcon, TrophyIcon } from "../components/icons/NavIcons";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import {
   AccessError,
   fetchAwards,
@@ -77,9 +80,9 @@ function Shell({ title, intro, children, hideHeading = false }: { title: string;
       header={
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-              AOMakity<span className="text-lime">.</span>
-            </a>
+            <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
+          </a>
             <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
               Mon espace
             </a>
@@ -202,7 +205,7 @@ function Filters({
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       {!hideSearch && <label className="relative flex-1">
         <span className="sr-only">Rechercher</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
         <input
           type="search"
           value={q}
@@ -419,7 +422,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
         {(summaryText || lotsMore) && <Summary text={summaryText} more={lotsMore} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {a.sector && <Tag2 icon={Building2}>{a.sector}</Tag2>}
+          {a.sector && <Tag2 icon={BuildingIcon}>{a.sector}</Tag2>}
           {a.lots.length > 1 && <Tag2 icon={Layers}>{`${a.lots.length} lots`}</Tag2>}
         </div>
 
@@ -433,7 +436,7 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
               a.provisional ? "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-lime/15 text-lime-deep"
             }`}
           >
-            {a.provisional ? <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> : <Trophy className="h-3.5 w-3.5" aria-hidden="true" />}
+            {a.provisional ? <Hourglass className="h-3.5 w-3.5" aria-hidden="true" /> : <TrophyIcon className="h-3.5 w-3.5" aria-hidden="true" />}
             {a.provisional ? "Provisoire" : "Confirmée"}
           </span>
         </div>
@@ -453,10 +456,10 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
 function Locked({ reason }: { reason: "login" | "plan" }) {
   return (
     <div className="mt-8 rounded-xl border border-line bg-white p-6 text-center">
-      <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
+      <LockIcon className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
       <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
       <p className="mt-1.5 text-ink-soft">
-        Découvre qui remporte les marchés, chez quels émetteurs et à quels prix, pour mieux préparer tes propres offres.
+        Qui remporte les marchés, chez qui et à quel prix.
       </p>
       <a
         href={reason === "login" ? "/inscription" : "/abonnement"}
@@ -488,7 +491,7 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   }, []);
   if (s.denied) {
     return (
-      <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">
+      <Shell title="AOM Awards" intro="Les marchés attribués : gagnants, émetteurs et montants.">
         <Locked reason={s.denied} />
       </Shell>
     );
@@ -499,11 +502,11 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   const title = cardTitle(firstName, hour);
   const sentence = buildAwardsSentence({ firstName, hour, total: s.total, last30: s.stats?.last30 ?? 0, provisional: s.stats?.provisional ?? 0 });
   return (
-    <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués." hideHeading>
+    <Shell title="AOM Awards" intro="Les marchés attribués : gagnants, émetteurs et montants." hideHeading>
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Trophy className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Awards
+            <TrophyIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Awards
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -513,10 +516,10 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
             tiles={[
               // « 30 derniers jours » en première position (08/10/2026, demande de Kevin) : inclut déjà les
               // marchés définitifs ET provisoires de la période (le filtre ne distingue pas provisional).
-              { key: "recent", icon: CalendarClock, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
+              { key: "recent", icon: CalendarClockIcon, value: s.stats?.last30, label: "30 derniers jours", short: "30 jours", active: s.tile === "recent", urgent: false, onClick: () => s.setTile(s.tile === "recent" ? "" : "recent") },
               // value = s.stats?.total (sur q/secteur seul), pas s.total (pagination.total, qui suit la tuile
               // active) : sinon cette tuile affichait le même chiffre que « 30 derniers jours » une fois sur elle.
-              { key: "total", icon: Trophy, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
+              { key: "total", icon: TrophyIcon, value: s.stats?.total, label: "marchés attribués", short: "marchés", active: s.tile === "", urgent: false, onClick: () => s.setTile("") },
               { key: "provisional", icon: Hourglass, value: s.stats?.provisional, label: "provisoires", short: "provisoires", active: s.tile === "provisional", urgent: false, onClick: () => s.setTile(s.tile === "provisional" ? "" : "provisional") },
             ]}
           />
@@ -627,7 +630,7 @@ function PlannedShareButton({ id, url, title, count }: { id: number; url: string
 function PlannedOpenButton({ id, url, count }: { id: number; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordPlannedEvent(id, "open")} className={PLANNED_BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ExternalLinkIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
       <PlannedCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -764,8 +767,8 @@ function PlannedCard({
         {details && <p className="mt-2 text-sm text-ink-soft">{details}</p>}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {p.sector && <Tag2 icon={Building2}>{p.sector}</Tag2>}
-          {p.procurement_type && <Tag2 icon={Tag}>{p.procurement_type}</Tag2>}
+          {p.sector && <Tag2 icon={BuildingIcon}>{p.sector}</Tag2>}
+          {p.procurement_type && <Tag2 icon={TagIcon}>{p.procurement_type}</Tag2>}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
@@ -863,11 +866,11 @@ function AVenirList({
   const firstOutsideProfile = fromProfileSort ? s.items.findIndex((p) => !inProfile(p)) : -1;
 
   return (
-    <Shell title="AOM Radar" intro="Les marchés que les organismes guinéens prévoient de lancer, d'après leurs plans de passation officiels. Ce ne sont pas encore des appels d'offres : les dates sont prévisionnelles. Repère-les à l'avance pour te préparer." hideHeading>
+    <Shell title="AOM Radar" intro="Les marchés prévus dans les plans de passation officiels. Dates prévisionnelles." hideHeading>
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Radar className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Radar
+            <RadarIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Radar
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -879,12 +882,12 @@ function AVenirList({
               // affiche le nombre de marchés prévus dont le secteur ET le type correspondent au profil
               // (personnel/Entreprise), et ramène au tri Pertinence (la liste met d'abord ces marchés, puis le
               // séparateur, puis les autres — déjà géré plus bas par fromProfileSort/firstOutsideProfile).
-              { key: "pourToi", icon: Target, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
+              { key: "pourToi", icon: TargetIcon, value: s.stats?.profileMatch, label: "pour toi", short: "pour toi", active: s.sort === "", urgent: false, onClick: () => s.setSort("") },
               // Total (09/10/2026, demande de Kevin : une seule tuile pleine largeur « ne plaît pas »), non
               // cliquable (info: true) comme sur AOM Projets — « avec date de dépôt »/« sans date encore fixée »
               // retirées le même jour ne sont pas réintroduites (les marchés sans date ne sont plus affichés du
               // tout, plus rien à distinguer).
-              { key: "total", icon: Radar, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "total", icon: RadarIcon, value: s.stats?.total, label: "marchés prévus", short: "prévus", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>
@@ -901,7 +904,7 @@ function AVenirList({
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[s.sector, type].filter(Boolean).length > 0 && ` (${[s.sector, type].filter(Boolean).length})`}
             </button>
 
@@ -960,10 +963,10 @@ function AVenirList({
         <div className="px-4 pb-4 sm:px-5">
           <label className="flex cursor-pointer items-center gap-2 text-sm text-ink-soft">
             <input type="checkbox" checked={includePast} onChange={(event) => setIncludePast(event.target.checked)} className="h-4 w-4 accent-[#7CB342]" />
-            Afficher aussi les marchés dont la date prévue est dépassée ou trop proche pour être fiable
+            Afficher aussi les dates dépassées ou trop proches
           </label>
           <p className="mt-1 text-xs text-ink-soft">
-            Seuls les marchés avec une date de dépôt connue sont affichés. Ceux prévus à moins de 30 jours ne le sont pas par défaut : ce sont presque toujours des prévisions anciennes jamais mises à jour.
+            Par défaut : marchés à plus de 30 jours, date de dépôt connue.
           </p>
         </div>
       </div>
@@ -974,7 +977,7 @@ function AVenirList({
             {index === firstOutsideProfile && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres marchés prévus, hors de tes secteurs ou types suivis.</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Autres marchés prévus.</p>
               </div>
             )}
             <PlannedCard p={p} source={sourceById.get(p.source_id ?? "")} onFollowChange={handleFollowChange} />

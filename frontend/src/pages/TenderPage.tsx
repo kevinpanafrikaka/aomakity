@@ -1,6 +1,9 @@
+import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Building2, Calendar, Download, ExternalLink, LoaderCircle, MapPin, Tag } from "lucide-react";
+import { Calendar, Download } from "lucide-react";
+import { BuildingIcon, ExternalLinkIcon, PinIcon, TagIcon } from "../components/icons/NavIcons";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import { SaveButton, ShareButton, StatsRow } from "../components/TenderActions";
 import SourceBadge from "../components/SourceBadge";
 import { formatDate } from "../components/TenderItem";
@@ -8,7 +11,7 @@ import { fetchSources, fetchTender, recordEvent, tenderPdfUrl, type SourceProfil
 
 // Page d'un appel d'offres : lien partageable (WhatsApp…), publique. L'ouverture compte comme une vue.
 
-function Chip({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
+function Chip({ icon: Icon, children }: { icon: typeof PinIcon; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
       <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
@@ -54,8 +57,8 @@ export default function TenderPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Mon espace
@@ -102,9 +105,9 @@ export default function TenderPage() {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {tender.procurement_type && <Chip icon={Tag}>{tender.procurement_type}</Chip>}
-        {tender.region && <Chip icon={MapPin}>{tender.region}</Chip>}
-        {tender.sector && <Chip icon={Building2}>{tender.sector}</Chip>}
+        {tender.procurement_type && <Chip icon={TagIcon}>{tender.procurement_type}</Chip>}
+        {tender.region && <Chip icon={PinIcon}>{tender.region}</Chip>}
+        {tender.sector && <Chip icon={BuildingIcon}>{tender.sector}</Chip>}
       </div>
       <h1 className="mt-3 font-head text-2xl font-bold leading-snug text-ink sm:text-3xl">{tender.display_title || tender.title}</h1>
       {tender.buyer && <p className="mt-1.5 font-semibold text-ink-soft">{tender.buyer}</p>}
@@ -162,7 +165,7 @@ export default function TenderPage() {
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink underline-offset-4 hover:text-lime hover:underline"
           >
             Voir l'annonce d'origine
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
           </a>
         )}
         <div className="ml-auto flex items-center gap-1">

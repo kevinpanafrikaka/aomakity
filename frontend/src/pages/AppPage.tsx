@@ -11,10 +11,12 @@ import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
+import MessagesPage from "./MessagesPage";
 import VerifierPage from "./VerifierPage";
 import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
-import { LoaderCircle, Sparkles, X } from "lucide-react";
+import { CalendarClockIcon, SparklesIcon, TargetIcon } from "../components/icons/NavIcons";
+import { LoaderCircle, X } from "../components/icons/ControlIcons";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
@@ -24,7 +26,7 @@ import { MySourcesHero, SuggestSources, type SourceTile } from "../components/ap
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TenderItem from "../components/TenderItem";
-import { CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { Moon, Sparkles as Spark, Sun, Sunset } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
@@ -36,6 +38,7 @@ import {
   fetchSources,
   fetchTenders,
   logoutUser,
+  PROFILE_CHANGED,
   type MyProfile,
   type SourceProfile,
   type TenderCard,
@@ -119,6 +122,17 @@ export default function AppPage() {
     window.scrollTo({ top: 0 });
   }, [section]);
 
+  // Une page de l'espace (ex. « Mon entreprise ») a changé ce que le profil affiche (onglet « Équipe … ») : on le relit.
+  useEffect(() => {
+    const refresh = () => {
+      fetchMyProfile()
+        .then((profile) => profile && setMe(profile))
+        .catch(() => undefined);
+    };
+    window.addEventListener(PROFILE_CHANGED, refresh);
+    return () => window.removeEventListener(PROFILE_CHANGED, refresh);
+  }, []);
+
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
     const id = new URLSearchParams(locationSearch).get("ao");
@@ -156,7 +170,18 @@ export default function AppPage() {
   useEffect(() => {
     if (!me) return;
     void syncPush(); // rattache cet appareil au compte connecté s'il est déjà abonné aux notifications
-    fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
+    const read = () => fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
+    void read();
+    // Rafraîchissement automatique (20/10/2026) : la pastille se met à jour toutes les 60 s tant que la page est visible, et au retour sur l'onglet.
+    const tick = () => {
+      if (document.visibilityState === "visible") void read();
+    };
+    const timer = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [me]);
 
   // Chiffres de la carte du haut : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
@@ -378,9 +403,9 @@ export default function AppPage() {
       ? me.firstName ? `Bonjour ${me.firstName}` : "Bonjour"
       : TABS.find(([value]) => value === tab)?.[1];
   const subtitle = query
-    ? "Recherche dans tous les appels d'offres actifs."
+    ? "Dans tous les appels d'offres actifs."
     : tab === "pour-toi"
-      ? "Tous les appels d'offres actifs, ceux de ton profil en premier."
+      ? "Ceux de ton profil en premier."
       : tab === "mes-sources"
         ? "Les appels d'offres des sources que tu suis."
         : "Les appels d'offres que tu as enregistrés.";
@@ -434,6 +459,7 @@ export default function AppPage() {
               path="radar"
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
+            <Route path="messages/*" element={<MessagesPage />} />
             <Route path="alertes" element={<AlertesPage />} />
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
@@ -462,10 +488,10 @@ export default function AppPage() {
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />
           <p className="relative flex items-center gap-2 font-head text-base font-bold">
-            <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" />
+            <SparklesIcon className="h-5 w-5 text-lime" aria-hidden="true" />
             Tes alertes sont désactivées
           </p>
-          <p className="relative mt-1 text-sm text-white/75">Passe en Pro pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
+          <p className="relative mt-1 text-sm text-white/75">Avec Pro, reçois chaque jour les appels d'offres qui te correspondent.</p>
           <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
             Voir Pro
           </a>
@@ -550,10 +576,10 @@ export default function AppPage() {
           <div className="px-4 pb-4 sm:px-5">
             <HeroTiles
               tiles={[
-                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
+                { key: "you", icon: TargetIcon, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
                 {
                   key: "soon",
-                  icon: CalendarClock,
+                  icon: CalendarClockIcon,
                   value: counts?.soon,
                   label: "se terminent dans 7 jours",
                   short: "7 jours",
@@ -605,7 +631,7 @@ export default function AppPage() {
           {sharedTender ? (
             <TenderItem tender={sharedTender} source={sourceById.get(sharedTender.source)} alsoSources={alsoSourceProfiles(sharedTender, sourceById)} />
           ) : (
-            <p className="rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-soft">Cet appel d'offres n'est plus disponible, ou le lien est incomplet.</p>
+            <p className="rounded-xl border border-dashed border-line bg-white p-4 text-sm text-ink-soft">Cet appel d'offres n'est plus disponible.</p>
           )}
         </div>
       )}
@@ -616,19 +642,16 @@ export default function AppPage() {
             {index === favView.firstClosed && tab === "enregistres" && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Clôturés</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Les favoris dont la date limite est passée, ou dont l'avis est clos.</p>
-              </div>
+                              </div>
             )}
             {index === firstSeen && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Déjà vus</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Les appels d'offres de tes sources arrivés avant ta dernière visite.</p>
-              </div>
+                              </div>
             )}
             {index === firstOutside && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
-                <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres appels d'offres actifs, hors de tes secteurs, régions ou types.</p>
+                <p className="text-sm font-bold text-ink">Hors de ton profil</p>
               </div>
             )}
             <TenderItem

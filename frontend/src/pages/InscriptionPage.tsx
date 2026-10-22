@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
+import { CircleCheck, Eye, EyeOff, Pencil } from "lucide-react";
+import { MailIcon } from "../components/icons/NavIcons";
+import { ArrowLeft, LoaderCircle } from "../components/icons/ControlIcons";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
@@ -30,9 +32,9 @@ type DoneKind = "google" | "login" | "verified";
 const RESEND_COOLDOWN_SECONDS = 30;
 
 const DONE_MESSAGES: Record<DoneKind, string> = {
-  google: "Ton compte Google est connecté. Tu peux naviguer librement.",
-  login: "Content de te revoir. Tu peux naviguer librement.",
-  verified: "Ton compte est créé et ton adresse email est vérifiée : tu peux maintenant activer tes alertes.",
+  google: "Ton compte Google est connecté.",
+  login: "Content de te revoir.",
+  verified: "Compte créé, adresse email vérifiée.",
 };
 
 const INPUT_CLASS =
@@ -299,7 +301,7 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur AOMakity</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Crée ton compte ou connecte-toi : AOMakity veille pour toi, jour et nuit, afin qu'aucun appel d'offres ne t'échappe.
+                  Connecte-toi ou crée ton compte.
                 </p>
 
                 <form onSubmit={handleEmailSubmit} className="mt-8 space-y-4">
@@ -308,7 +310,7 @@ export default function InscriptionPage() {
                       Email
                     </label>
                     <div className="relative mt-1.5">
-                      <Mail
+                      <MailIcon
                         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
                         aria-hidden="true"
                       />
@@ -420,7 +422,7 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Mot de passe oublié ?</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Pas de souci. On t'envoie un lien pour choisir un nouveau mot de passe.
+                  Saisis ton email : on t'envoie un code.
                 </p>
 
                 <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
@@ -429,7 +431,7 @@ export default function InscriptionPage() {
                       Email
                     </label>
                     <div className="relative mt-1.5">
-                      <Mail
+                      <MailIcon
                         className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft"
                         aria-hidden="true"
                       />
@@ -464,7 +466,7 @@ export default function InscriptionPage() {
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Entre ton code</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
                   Si un compte existe pour <span className="font-semibold text-ink">{email}</span>, un code à 6 chiffres
-                  vient d'être envoyé. Il est valable 10 minutes. Pense à regarder tes courriers indésirables.
+                  vient d'être envoyé (valable 10 minutes). Vérifie aussi tes courriers indésirables.
                 </p>
 
                 <form onSubmit={handleResetSubmit} className="mt-8 space-y-4">
@@ -544,7 +546,7 @@ export default function InscriptionPage() {
               <div className="text-center">
                 <CircleCheck className="mx-auto h-12 w-12 text-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-2xl font-bold text-ink">Mot de passe changé</h1>
-                <p className="mt-3 text-ink-soft">Tu peux maintenant te connecter avec ton nouveau mot de passe.</p>
+                <p className="mt-3 text-ink-soft">Connecte-toi avec ton nouveau mot de passe.</p>
                 <button
                   type="button"
                   onClick={() => {

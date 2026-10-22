@@ -1,6 +1,8 @@
+import Logo from "../components/Logo";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle, X } from "../components/icons/ControlIcons";
 import Button from "../components/Button";
 import { fetchSubscription, fetchTransaction, type SubscriptionInfo, type TransactionInfo } from "../lib/api";
 
@@ -80,8 +82,8 @@ export default function PaiementRetourPage() {
     <div className="flex min-h-screen flex-col bg-[#fafbf8]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>
@@ -91,7 +93,7 @@ export default function PaiementRetourPage() {
           <>
             <LoaderCircle className="h-12 w-12 animate-spin text-lime" aria-hidden="true" />
             <h1 className="mt-6 font-head text-2xl font-bold text-ink">Confirmation en cours</h1>
-            <p className="mt-2 text-ink-soft">Nous vérifions ton paiement. Cela prend quelques secondes, ne ferme pas cette page.</p>
+            <p className="mt-2 text-ink-soft">Vérification du paiement. Ne ferme pas cette page.</p>
           </>
         )}
 
@@ -127,7 +129,7 @@ export default function PaiementRetourPage() {
               <X className="h-9 w-9 text-red-600" strokeWidth={3} aria-hidden="true" />
             </span>
             <h1 className="mt-6 font-head text-2xl font-bold text-ink">Le paiement n'a pas abouti</h1>
-            <p className="mt-2 text-ink-soft">Rien n'a été débité. Tu peux réessayer avec le même moyen de paiement ou un autre.</p>
+            <p className="mt-2 text-ink-soft">Rien n'a été débité.</p>
             <Button href={transaction ? `/abonnement?plan=${transaction.plan}&period=${transaction.period}` : "/abonnement"} className="mt-8 w-full gap-2">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Réessayer
@@ -139,7 +141,7 @@ export default function PaiementRetourPage() {
           <>
             <h1 className="font-head text-2xl font-bold text-ink">Nous n'avons pas encore de confirmation</h1>
             <p className="mt-2 text-ink-soft">
-              Si tu as bien payé, ton forfait s'activera dans quelques minutes : tu n'as rien à refaire. Sinon, tu peux relancer le paiement.
+              Si tu as payé, ton forfait s'activera dans quelques minutes. Sinon, relance le paiement.
             </p>
             <div className="mt-8 flex w-full flex-col gap-3">
               <Button href="/app" className="w-full">Aller à mon espace</Button>

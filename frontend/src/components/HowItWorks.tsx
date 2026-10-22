@@ -9,19 +9,19 @@ const STEPS = [
   {
     number: "1",
     title: "Inscris-toi",
-    description: "Juste un email et un mot de passe, 30 secondes, aucun champ inutile.",
+    description: "Ton email et un code de vérification, ou ton compte Google.",
     img: step1,
   },
   {
     number: "2",
     title: "Choisis tes secteurs et régions",
-    description: "Dis-nous ce qui t'intéresse : BTP, Santé, Énergie... et où.",
+    description: "BTP, santé, énergie… et les régions où tu travailles.",
     img: step2,
   },
   {
     number: "3",
     title: "Reçois tes alertes",
-    description: "Un nouvel appel d'offres qui te correspond ? Tu le sais en premier, par email.",
+    description: "Par email et sur ton téléphone, dès qu'un marché te correspond.",
     img: step3,
   },
 ];

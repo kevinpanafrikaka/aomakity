@@ -43,6 +43,21 @@
   --color-black: #e9efe4;
 }
 
+/* Panneaux sombres (bg-darker) en mode sombre (19/10/2026) : « blanc » y est redevenu sombre (--color-white ci-dessus), donc tout
+   text-white / text-white/70 / border-white/15 posé sur un panneau sombre devenait sombre sur sombre (bandeau « Forfait de
+   l'équipe », cartes d'abonnement, avatar...). Dans un panneau sombre, le blanc redevient du vrai blanc. Ne vise que la classe
+   exacte bg-darker (pas bg-darker/60, qui sert de voile derrière une carte claire). */
+.dark .bg-darker {
+  --color-white: #ffffff;
+}
+
+/* Même problème côté vert : en mode sombre « ink » est un gris clair, donc un bouton bg-lime text-ink (Envoyer, Enregistrer, pastilles
+   de compteur...) avait du texte clair sur fond vert clair (contraste ~1,6 : illisible). Sur un fond vert, le texte « ink » redevient
+   le vert très sombre de la marque. Ne vise que bg-lime exact (pas bg-lime/25, fond teinté qui garde le texte clair). */
+.dark .bg-lime {
+  --color-ink: #16211a;
+}
+
 body {
   background-color: #ffffff;
   color: var(--color-ink);
@@ -63,6 +78,16 @@ h3 {
 
 .landing-page section[id] {
   scroll-margin-top: 6rem;
+}
+
+/* Barre de progression du carrousel des sources (page publique) : se remplit pendant les 5 s d'une diapositive. */
+@keyframes source-progress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 /* Défilement continu (secteurs) — contenu dupliqué dans le DOM, on translate de -50% pour
@@ -149,3 +174,25 @@ h3 {
     animation: none;
   }
 }
+
+/* Animations des icônes de navigation (21/10/2026, demande de Kevin) : une seule fois, au clic, moins d'une seconde.
+   Seuls `transform` et `opacity` bougent (peu coûteux pour le téléphone). Décalages gardés à 9 px : la colonne de gauche
+   défile (overflow) et rognerait un mouvement plus grand. Rien ne bouge si l'appareil demande de réduire les animations. */
+.nav-ic-play > svg { transform-origin: 50% 50%; }
+.nav-ic-play[data-anim="stamp"] > svg { animation: nav-stamp .45s ease-out; }
+.nav-ic-play[data-anim="twinkle"] > svg { animation: nav-twinkle .55s ease-out; }
+.nav-ic-play[data-anim="sway"] > svg { animation: nav-sway .6s ease-in-out; transform-origin: 50% 90%; }
+.nav-ic-play[data-anim="launch"] > svg { animation: nav-launch .7s ease-in-out; }
+.nav-ic-play[data-anim="sweep"] > svg { animation: nav-sweep .8s cubic-bezier(.5, 0, .2, 1); }
+.nav-ic-play[data-anim="coin"] > svg { animation: nav-coin .8s ease-in-out; }
+.nav-ic-play[data-anim="ring"] > svg { animation: nav-ring .7s ease-in-out; transform-origin: 50% 12%; }
+.nav-ic-play[data-anim="hop"] > svg { animation: nav-hop .45s ease-out; }
+@keyframes nav-stamp { 30% { transform: scale(1.22) rotate(-6deg); } 60% { transform: scale(.92) rotate(2deg); } }
+@keyframes nav-twinkle { 35% { transform: scale(1.3) rotate(20deg); } 70% { transform: scale(.95) rotate(-6deg); } }
+@keyframes nav-sway { 25% { transform: rotate(-9deg); } 55% { transform: rotate(8deg); } 80% { transform: rotate(-3deg); } }
+@keyframes nav-launch { 40% { transform: translate(9px, -9px); opacity: 0; } 41% { transform: translate(-9px, 9px); opacity: 0; } 100% { opacity: 1; } }
+@keyframes nav-sweep { to { transform: rotate(360deg); } }
+@keyframes nav-coin { from { transform: perspective(60px) rotateY(0); } to { transform: perspective(60px) rotateY(360deg); } }
+@keyframes nav-ring { 15% { transform: rotate(18deg); } 35% { transform: rotate(-15deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-5deg); } }
+@keyframes nav-hop { 30% { transform: translateY(-4px) scale(1.12); } 60% { transform: scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .nav-ic-play > svg { animation: none !important; } }

@@ -1,6 +1,8 @@
+import Logo from "../components/Logo";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, LoaderCircle, Users } from "lucide-react";
+import { TeamIcon } from "../components/icons/NavIcons";
+import { CheckCircle2, LoaderCircle } from "../components/icons/ControlIcons";
 import { TeamApiError, acceptInvitation, fetchInvitation, fetchMyProfile, logoutUser, rememberNext, type InvitationPreview } from "../lib/api";
 
 // Page du lien reçu par email (13/10/2026). Le lien seul ne rejoint rien : il faut être connecté avec l'adresse
@@ -65,8 +67,8 @@ export default function InvitationPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>
@@ -84,7 +86,7 @@ export default function InvitationPage() {
 
           {(step === "ready" || step === "accepting") && invitation && (
             <>
-              <Users className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
+              <TeamIcon className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Tu es invité(e) à rejoindre une équipe</h1>
               <p className="mt-2 text-ink-soft">
                 <strong className="text-ink">{invitation.adminName}</strong> t'invite dans l'équipe de <strong className="text-ink">{invitation.companyName ?? "son entreprise"}</strong>.
@@ -119,7 +121,7 @@ export default function InvitationPage() {
             <>
               <CheckCircle2 className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Bienvenue dans l'équipe</h1>
-              <p className="mt-2 text-ink-soft">Ton forfait est actif. Tu peux retrouver ton équipe à tout moment dans « Mon équipe ».</p>
+              <p className="mt-2 text-ink-soft">Ton forfait est actif.</p>
               <a href="/app/equipe" className={`${button} mt-6 bg-lime text-darker hover:opacity-90`}>Voir mon équipe</a>
             </>
           )}

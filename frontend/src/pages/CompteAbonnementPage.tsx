@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import Logo from "../components/Logo";
+import { type ComponentType, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
-import { ArrowLeft, Check, CircleAlert, Clock, LoaderCircle, Receipt, X } from "lucide-react";
+import { CircleAlert, Receipt } from "lucide-react";
+import { ClockIcon } from "../components/icons/NavIcons";
+import { ArrowLeft, Check, LoaderCircle, X } from "../components/icons/ControlIcons";
 import {
   cancelSubscription,
   fetchMyProfile,
@@ -22,9 +25,9 @@ const PERIOD_NAMES = { monthly: "mensuel", annual: "annuel" } as const;
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
-const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: typeof Check }> = {
+const STATUS: Record<PaymentRecord["status"], { label: string; className: string; icon: ComponentType<{ className?: string; strokeWidth?: number; "aria-hidden"?: boolean | "true" | "false" }> }> = {
   success: { label: "Payé", className: "bg-lime/15 text-lime-deep", icon: Check },
-  pending: { label: "En attente", className: "bg-line text-ink-soft", icon: Clock },
+  pending: { label: "En attente", className: "bg-line text-ink-soft", icon: ClockIcon },
   failed: { label: "Échoué", className: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300", icon: X },
 };
 
@@ -94,8 +97,8 @@ export default function CompteAbonnementPage() {
       header={
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -123,8 +126,8 @@ export default function CompteAbonnementPage() {
               <p className="mt-1 font-head text-3xl font-bold">Forfait {PLAN_NAMES[running.plan]}</p>
               <p className="mt-2 text-[15px] text-white/80">
                 {cancelled
-                  ? `Tu as résilié ton abonnement. Tu gardes l'accès à ton forfait jusqu'au ${dateFr(running.current_period_end)}, puis ton compte repasse en Free.`
-                  : `Actif jusqu'au ${dateFr(running.current_period_end)}. Aucun prélèvement automatique : tu choisis toi-même quand renouveler.`}
+                  ? `Accès maintenu jusqu'au ${dateFr(running.current_period_end)}, puis retour au forfait Free.`
+                  : `Actif jusqu'au ${dateFr(running.current_period_end)}. Sans prélèvement automatique.`}
               </p>
             </>
           ) : (
@@ -132,7 +135,7 @@ export default function CompteAbonnementPage() {
               <p className="text-xs font-semibold uppercase tracking-wide text-lime">Forfait actuel</p>
               <p className="mt-1 font-head text-3xl font-bold">Free</p>
               <p className="mt-2 text-[15px] text-white/80">
-                Tu n'as pas d'abonnement en cours. Avec Pro ou Entreprise, on te prévient des appels d'offres qui te correspondent.
+                Aucun abonnement en cours.
               </p>
             </>
           )}
@@ -178,7 +181,7 @@ export default function CompteAbonnementPage() {
               <div role="alertdialog" aria-labelledby="cancel-title" aria-describedby="cancel-desc">
                 <h2 id="cancel-title" className="font-head text-lg font-bold text-ink">Confirmer la résiliation ?</h2>
                 <p id="cancel-desc" className="mt-1.5 text-sm leading-relaxed text-ink-soft">
-                  Tu gardes ton forfait {PLAN_NAMES[running.plan]} jusqu'au {dateFr(running.current_period_end)}. Ensuite, ton compte repasse en Free et tu ne reçois plus d'alertes. Tu pourras revenir sur ta décision tant que cette date n'est pas passée.
+                  Ton forfait {PLAN_NAMES[running.plan]} reste actif jusqu'au {dateFr(running.current_period_end)}, puis passe en Free. Annulable jusqu'à cette date.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <button

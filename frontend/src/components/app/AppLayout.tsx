@@ -1,10 +1,11 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles, Users } from "lucide-react";
-import type { MyProfile } from "../../lib/api";
+import { BellIcon, BookmarkIcon, EnvelopeIcon, GlobeIcon, RadarIcon, RocketIcon, TeamIcon, TrophyIcon } from "../icons/NavIcons";
+import { teamTabLabel, type MyProfile } from "../../lib/api";
+import { useUnreadMessages } from "../../lib/useUnreadMessages";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil", "messages"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -40,6 +41,7 @@ export default function AppLayout({
 }) {
   const navigate = useNavigate();
   const section = sectionOf(useLocation().pathname);
+  const unreadMessages = useUnreadMessages();
   // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
   const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || (tab === "mes-sources" && !section);
 
@@ -54,7 +56,7 @@ export default function AppLayout({
     // Les entreprises n'ont pas de page à part : /entreprises(/slug) va sous l'onglet Entreprises d'AOM World (06/10/2026, demande de Kevin).
     const path = /^\/entreprises(\/|$)/.test(href)
       ? `/app/monde${href}`
-      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|equipe|profil)(\/|$)/.test(href)
+      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|equipe|profil|messages)(\/|$)/.test(href)
         ? `/app${href}`
         : /^\/app(\/|$)/.test(href)
           ? href
@@ -65,37 +67,40 @@ export default function AppLayout({
     window.scrollTo({ top: 0 });
   }
 
+  // Trois familles repliables (19/10/2026, option A de Kevin) ; « Mon abonnement » n'est plus une ligne : c'est la pastille du forfait de la carte compte (subscriptionLink).
   const navGroups: NavItem[][] = [
     [
-      { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-      { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "pour-toi", label: "Appels d'offres", Icon: EnvelopeIcon, anim: "stamp", active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+      { key: "enregistres", label: "Favoris", Icon: BookmarkIcon, anim: "twinkle", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "projets", label: "AOM Projets", Icon: RocketIcon, anim: "launch", active: section === "projets", onClick: () => navigate("/app/projets") },
+      { key: "radar", label: "AOM Radar", Icon: RadarIcon, anim: "sweep", active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
-      { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-      { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-      { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-      { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
+      { key: "monde", label: "AOM World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
+      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, anim: "sway", active: section === "resultats", onClick: () => navigate("/app/resultats") },
     ],
     [
-      { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-      { key: "equipe", label: "Mon équipe", Icon: Users, active: section === "equipe", onClick: () => navigate("/app/equipe") },
-      { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
+      // « Messages » remplacé par « Alertes » (20/10/2026, demande de Kevin) : les discussions d'équipe sont dans Notifications (le menu du compte
+      // ne les propose plus depuis le même jour). « Alertes » ouvre la page de réglages /app/alertes (« Mes alertes »).
+      { key: "alertes", label: "Alertes", Icon: BellIcon, anim: "ring", active: section === "alertes", onClick: () => navigate("/app/alertes") },
+      { key: "equipe", label: teamTabLabel(me), Icon: TeamIcon, anim: "hop", active: section === "equipe", onClick: () => navigate("/app/equipe") },
     ],
   ];
 
   const bottomNav: BottomNavItem[] = [
-    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: EnvelopeIcon, anim: "stamp", active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     // Favoris déplacé dans la barre du haut (08/10/2026, demande de Kevin) : cette place accueille AOM Radar.
-    { key: "radar", label: "AOM Radar", short: "Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
-    { key: "projets", label: "AOM Projets", short: "Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-    { key: "monde", label: "AOM World", short: "World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+    { key: "radar", label: "AOM Radar", short: "Radar", Icon: RadarIcon, anim: "sweep", active: section === "radar", onClick: () => navigate("/app/radar") },
+    { key: "projets", label: "AOM Projets", short: "Projets", Icon: RocketIcon, anim: "launch", active: section === "projets", onClick: () => navigate("/app/projets") },
+    { key: "monde", label: "AOM World", short: "World", Icon: GlobeIcon, anim: "coin", active: inWorld, onClick: () => navigate("/app/monde") },
+    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, anim: "sway", active: section === "resultats", onClick: () => navigate("/app/resultats") },
   ];
 
   return (
     <Shell
       me={me}
       navGroups={navGroups}
+      subscriptionLink={{ active: section === "compte", onClick: () => navigate("/app/compte") }}
       bottomNav={bottomNav}
       search={{
         value: search,
@@ -114,11 +119,11 @@ export default function AppLayout({
                     ? "Rechercher une notification"
                     : "Rechercher un appel d'offres",
       }}
-      notifications={{ badge: alertBadge, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
+      notifications={{ badge: alertBadge + unreadMessages, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
       // Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la barre
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
-      mobileQuickAction={{ Icon: Bookmark, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
+      mobileQuickAction={{ Icon: BookmarkIcon, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
       modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: "/admin" } : undefined}
       onLogout={onLogout}
       onContainerClick={keepInApp}

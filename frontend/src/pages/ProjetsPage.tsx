@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
+import { TrendingUp } from "lucide-react";
+import { BuildingIcon, CalendarClockIcon, ExternalLinkIcon, FiltersIcon, RocketIcon, SearchIcon, TargetIcon } from "../components/icons/NavIcons";
+import { ChevronDown, LoaderCircle } from "../components/icons/ControlIcons";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -148,7 +150,7 @@ function ProjectShareButton({ aid, url, title, count }: { aid: string; url: stri
 function ProjectOpenButton({ aid, url, count }: { aid: string; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordProjectEvent(aid, "open")} className={BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <ExternalLinkIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
       <ProjectCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -341,7 +343,7 @@ function ProjectCard({ project }: { project: DevProject }) {
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {project.sector && <Tag2 icon={Building2}>{project.sector}</Tag2>}
+          {project.sector && <Tag2 icon={BuildingIcon}>{project.sector}</Tag2>}
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
             {phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
           </span>
@@ -493,7 +495,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       <div className={HERO_SECTION}>
         <div className="px-4 pb-3 pt-4 sm:px-5">
           <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-            <Rocket className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Projets
+            <RocketIcon className="h-4 w-4 text-lime" aria-hidden="true" /> AOM Projets
           </p>
           <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
           <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -510,7 +512,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
               // projets, puis le séparateur, puis les autres — voir plus bas).
               {
                 key: "pourToi",
-                icon: Target,
+                icon: TargetIcon,
                 value: stats?.profileMatch,
                 label: "pour toi",
                 short: "pour toi",
@@ -518,8 +520,8 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
                 urgent: false,
                 onClick: () => setSort("auto"),
               },
-              { key: "total", icon: Rocket, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
-              { key: "upcoming", icon: CalendarClock, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "total", icon: RocketIcon, value: stats?.total, label: "projets au total", short: "projets", active: false, urgent: false, onClick: () => {}, info: true },
+              { key: "upcoming", icon: CalendarClockIcon, value: stats?.upcoming, label: "pas encore démarrés", short: "à venir", active: false, urgent: false, onClick: () => {}, info: true },
             ]}
           />
         </div>
@@ -540,7 +542,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
               Filtres{[sector, publisher].filter(Boolean).length > 0 && ` (${[sector, publisher].filter(Boolean).length})`}
             </button>
 
@@ -595,7 +597,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       {query === undefined && (
         <label className="relative mt-6 block">
           <span className="sr-only">Rechercher un projet</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
           <input
             type="search"
             value={own}
@@ -613,7 +615,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
             {index === firstOutsideProfile && index > 0 && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Tu as vu tout ce qui correspond à ton profil</p>
-                <p className="mt-0.5 text-[13px] text-ink-soft">Voici les autres projets, hors de tes secteurs suivis.</p>
+                <p className="mt-0.5 text-[13px] text-ink-soft">Autres projets.</p>
               </div>
             )}
             <ProjectCard project={project} />
@@ -627,7 +629,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       )}
       {!loading && !error && items.length === 0 && (
         <p className="mt-6 rounded-xl border border-dashed border-line bg-white p-6 text-center text-ink-soft">
-          Aucun projet pour cette recherche. Les projets sont mis à jour chaque jour.
+          Aucun projet pour cette recherche.
         </p>
       )}
       {loading && items.length > 0 && (
@@ -637,9 +639,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       )}
       {hasMore && !error && <div ref={moreRef} className="h-px" aria-hidden="true" />}
       <p className="mt-6 text-xs leading-relaxed text-ink-soft">
-        Source : données ouvertes publiées par chaque organisme selon le standard IATI (International Aid Transparency Initiative), lues via d-portal.org. Les montants sont
-        indicatifs (convertis en euros) et peuvent couvrir un programme mondial, pas seulement la Guinée. Les phases sont estimées d'après les dates de début et de fin.
-        Vérifie toujours sur la fiche d'origine.
+        Source : données ouvertes IATI, via d-portal.org. Montants indicatifs en euros, parfois pour un programme mondial. Phases estimées d'après les dates.
       </p>
     </div>
   );

@@ -1,19 +1,26 @@
+import Logo from "../components/Logo";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Clock, LoaderCircle, Mail, UserMinus, Users, X } from "lucide-react";
+import { UserMinus } from "lucide-react";
+import { BuildingIcon, ClockIcon, MailIcon, TeamIcon } from "../components/icons/NavIcons";
+import { ArrowLeft, LoaderCircle, X } from "../components/icons/ControlIcons";
 import { Frame } from "../lib/embedded";
 import {
   TeamApiError,
   acceptInvitation,
   declineInvitation,
   fetchMyProfile,
+  fetchSubscription,
   fetchTeam,
   inviteTeamMember,
   leaveTeam,
   rememberNext,
   removeTeamMember,
   revokeTeamInvite,
+  teamTabLabel,
+  type MyProfile,
   type ReceivedInvitation,
+  type SubscriptionInfo,
   type TeamInviteInfo,
   type TeamMemberInfo,
   type TeamState,
@@ -23,7 +30,8 @@ import {
 // forfait. L'invité rejoint l'entreprise de l'admin et reçoit son forfait tant que l'abonnement de l'admin est actif.
 // Seul l'admin invite et retire ; un membre peut quitter l'équipe (il repart avec une fiche entreprise vide).
 
-const dateFr = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+const toDate = (value: string) => new Date(value.includes("T") ? value : value.replace(" ", "T") + "Z");
+const dateFr = (value: string) => toDate(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 const initials = (name: string) => name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 const card = "rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7";
 const ghostBtn = "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink disabled:opacity-60";
@@ -69,6 +77,86 @@ function SeatDots({ used, max }: { used: number; max: number }) {
   );
 }
 
+// Bandeau d'en-tête (19/10/2026, demande de Kevin ; forfait redessiné le même jour) : l'entreprise, puis un panneau
+// sombre (même langage que la carte du forfait choisi sur /abonnement) où le forfait partagé est l'information
+// principale et, pour l'administrateur, le nombre de jours restants. Il n'y a pas de prélèvement automatique : à la
+// date de fin, TOUS les membres retombent en Free. 7 jours ou moins (ou abonnement résilié) : chiffre orange et
+// rappel « Renouveler ». Le membre n'a pas accès aux données de paiement de l'administrateur : il voit le forfait et
+// qui le partage, sans date.
+const PLAN_NAME = { pro: "Pro", entreprise: "Entreprise" } as const;
+
+function TeamBanner({
+  profile,
+  plan,
+  isAdmin,
+  subscription,
+  sharedBy,
+}: {
+  profile: MyProfile | null;
+  plan: string;
+  isAdmin: boolean;
+  subscription: SubscriptionInfo | null;
+  sharedBy?: string;
+}) {
+  if (plan !== "pro" && plan !== "entreprise") return null;
+  const named = profile?.companyProfileComplete && profile.companyName ? profile.companyName : null;
+  const end = isAdmin && subscription && subscription.status !== "expired" ? toDate(subscription.current_period_end) : null;
+  const days = end ? Math.ceil((end.getTime() - Date.now()) / 86_400_000) : null;
+  const cancelled = subscription?.status === "cancelled";
+  const urgent = days !== null && days <= 7;
+  const warn = days !== null && (urgent || cancelled);
+  const endText = end ? dateFr(subscription!.current_period_end) : null;
+
+  return (
+    <section aria-label="Entreprise et forfait de l'équipe" className="rounded-2xl border border-line bg-white p-4 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-5">
+      <div className="flex items-center gap-3.5">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line bg-surface text-ink-soft">
+          {profile?.companyLogoUrl ? <img src={profile.companyLogoUrl} alt="" className="h-full w-full object-cover" /> : <BuildingIcon className="h-5 w-5" aria-hidden="true" />}
+        </span>
+        <div className="min-w-0">
+          <p className="break-words font-head text-xl font-bold leading-tight text-ink">{named ?? (isAdmin ? "Ton équipe" : "Équipe partagée")}</p>
+          <p className="text-sm text-ink-soft">{isAdmin ? "Tu es l'administrateur" : "Tu es membre de l'équipe"}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-col gap-4 rounded-xl bg-darker p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-lime">Forfait de l'équipe</p>
+          <p className="mt-1.5 font-head text-3xl font-bold leading-none">{PLAN_NAME[plan]}</p>
+          {!isAdmin && sharedBy && <p className="mt-2 text-sm text-white/70">Partagé par {sharedBy}</p>}
+        </div>
+        {days !== null && endText && (
+          <div className="border-t border-white/15 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0 sm:text-right">
+            <p className={`font-head text-3xl font-bold leading-none ${urgent ? "text-amber-300" : "text-white"}`}>
+              {days <= 0 ? "Dernier jour" : days}
+              {days > 0 && <>{" "}<span className="font-sans text-base font-semibold text-white/70">{days === 1 ? "jour" : "jours"}</span></>}
+            </p>
+            <p className="mt-2 text-sm text-white/70">
+              {cancelled ? "Résilié · l'équipe garde le forfait jusqu'au " : "Actif jusqu'au "}
+              <span className="font-semibold text-white">{endText}</span>
+            </p>
+          </div>
+        )}
+      </div>
+
+      {isAdmin && !named && (
+        <p className="mt-3 text-xs text-ink-soft">
+          <a href="/app/organisation" className="font-semibold text-ink underline">Donne un nom à ton entreprise</a>
+        </p>
+      )}
+
+      {isAdmin && warn && (
+        <div className="mt-3 flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-amber-900">À cette date, toute l'équipe repasse en Free.</p>
+          <a href={`/abonnement?plan=${plan}`} className="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] sm:w-auto">
+            Renouveler
+          </a>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamState) => void }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -106,7 +194,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
     <>
       {team.suspended && (
         <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Ton abonnement n'est plus actif : tes membres gardent leur place mais n'ont plus ton forfait. Dès que tu te réabonnes, ils le retrouvent.{" "}
+          Abonnement inactif : tes membres n'ont plus ton forfait jusqu'à ton réabonnement.{" "}
           <a href="/abonnement" className="font-semibold underline">Me réabonner</a>
         </p>
       )}
@@ -116,7 +204,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
           <div>
             <h2 className="font-head text-xl font-bold text-ink">Places de l'équipe</h2>
             <p className="mt-0.5 text-sm text-ink-soft">
-              {seats.max > 0 ? `${seats.used} place${seats.used > 1 ? "s" : ""} sur ${seats.max}, toi compris.` : "Aucune place tant que ton abonnement n'est pas actif."}
+              {seats.max > 0 ? `${seats.used} place${seats.used > 1 ? "s" : ""} sur ${seats.max}, toi compris.` : "Aucune place sans abonnement actif."}
             </p>
           </div>
           {seats.max > 0 && <SeatDots used={seats.used} max={seats.max} />}
@@ -142,7 +230,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
                 disabled={full || busy !== null || !email.trim()}
                 className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy === "invite" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-label="Chargement" /> : <Mail className="h-4 w-4" aria-hidden="true" />}
+                {busy === "invite" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-label="Chargement" /> : <MailIcon className="h-4 w-4" aria-hidden="true" />}
                 Envoyer l'invitation
               </button>
             </div>
@@ -151,7 +239,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
                 ? team.ownPlan === "pro"
                   ? "Toutes les places sont prises. Le forfait Entreprise offre 3 invités."
                   : "Toutes les places sont prises."
-                : "La personne reçoit un lien valable 7 jours. Elle doit se connecter (ou créer son compte) avec cette adresse."}
+                : "Lien valable 7 jours, à ouvrir avec cette adresse email."}
             </p>
           </form>
         )}
@@ -167,7 +255,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
             <Avatar name="Toi" />
             <div className="min-w-0 flex-1">
               <p className="font-semibold text-ink">Toi</p>
-              <p className="text-sm text-ink-soft">Administrateur · c'est ton abonnement qui fait vivre l'équipe</p>
+              <p className="text-sm text-ink-soft">Administrateur</p>
             </div>
           </li>
           {members.map((m) => (
@@ -186,7 +274,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold text-ink">{i.email}</p>
                 <p className="flex items-center gap-1 text-sm text-ink-soft">
-                  <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Invitation en attente · expire le {dateFr(i.expiresAt)}
+                  <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" /> Invitation en attente · expire le {dateFr(i.expiresAt)}
                 </p>
               </div>
               <button type="button" onClick={() => run(i.id, () => revokeTeamInvite(i.id))} disabled={busy !== null} className={ghostBtn}>
@@ -199,7 +287,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
       </section>
 
       <p className="px-1 text-sm text-ink-soft">
-        Ton équipe partage le profil de <a href="/app/organisation" className="font-semibold text-ink underline">ton entreprise</a> : seul toi peux le modifier. Si tu ne te réabonnes pas, chaque membre revient au forfait Free.
+        L'équipe partage le profil de <a href="/app/organisation" className="font-semibold text-ink underline">ton entreprise</a>, que toi seul peux modifier.
       </p>
     </>
   );
@@ -219,10 +307,9 @@ function MemberView({ team, onLeft }: { team: TeamState; onLeft: () => void }) {
         </div>
       </div>
       <p className="mt-4 text-sm text-ink-soft">
-        Tu bénéficies du forfait <strong className="text-ink">{team.plan === "entreprise" ? "Entreprise" : team.plan === "pro" ? "Pro" : "Free"}</strong> de l'équipe tant que l'abonnement de {adminName} est actif.
-        Le profil de l'entreprise est géré par {adminName}.
+        Forfait <strong className="text-ink">{team.plan === "entreprise" ? "Entreprise" : team.plan === "pro" ? "Pro" : "Free"}</strong> partagé par {adminName}, qui gère aussi le profil de l'entreprise.
       </p>
-      <p className="mt-2 text-sm text-ink-soft">Si tu quittes l'équipe, tu perds ce forfait et tu repars avec une fiche entreprise vide.</p>
+      <p className="mt-2 text-sm text-ink-soft">En quittant l'équipe, tu perds ce forfait.</p>
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <div className="mt-4">
         <ConfirmButton
@@ -311,11 +398,16 @@ function ReceivedInvitations({ list, onAccepted, onChange }: { list: ReceivedInv
 export default function EquipePage() {
   const navigate = useNavigate();
   const [team, setTeam] = useState<TeamState | null>(null);
+  const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function load() {
     try {
-      setTeam(await fetchTeam());
+      const next = await fetchTeam();
+      setTeam(next);
+      // L'administrateur voit jusqu'à quand son abonnement fait vivre l'équipe (sa propre ligne d'abonnement).
+      if (next.role === "admin") fetchSubscription().then(setSubscription).catch(() => undefined);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Impossible de charger ton équipe");
     }
@@ -331,6 +423,7 @@ export default function EquipePage() {
         navigate("/inscription", { replace: true });
         return;
       }
+      setProfile(profile);
       await load();
     })();
     return () => {
@@ -345,9 +438,9 @@ export default function EquipePage() {
       header={
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-              AOMakity<span className="text-lime">.</span>
-            </a>
+            <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
+          </a>
             <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Retour
@@ -358,9 +451,8 @@ export default function EquipePage() {
       mainClass="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:pt-12"
     >
       <div className="space-y-5">
-        <h1 className="font-head text-3xl font-bold text-ink">Mon équipe</h1>
-        <p className="text-ink-soft">Partage ton forfait avec les personnes de ton entreprise : elles profitent des mêmes fonctions que toi.</p>
-
+        <h1 className="break-words font-head text-3xl font-bold text-ink">{profile ? teamTabLabel(profile) : "Mon équipe"}</h1>
+        
         {!team && !error && (
           <div className="flex justify-center py-20">
             <LoaderCircle className="h-8 w-8 animate-spin text-lime" aria-label="Chargement" />
@@ -368,18 +460,21 @@ export default function EquipePage() {
         )}
         {error && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
+        {team?.role === "admin" && !team.suspended && <TeamBanner profile={profile} plan={team.ownPlan ?? "free"} isAdmin subscription={subscription} />}
+        {team?.role === "member" && <TeamBanner profile={profile} plan={team.plan ?? "free"} isAdmin={false} subscription={null} sharedBy={team.admin?.name} />}
+
         {team && team.role !== "member" && <ReceivedInvitations list={team.received ?? []} onAccepted={() => void load()} onChange={setTeam} />}
 
         {team?.role === "none" && (
           <section className={card}>
             <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-              <Users className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
+              <TeamIcon className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
               <li><strong className="text-ink">Pro</strong> : toi + 1 invité</li>
               <li><strong className="text-ink">Entreprise</strong> : toi + 3 invités</li>
             </ul>
-            <p className="mt-3 text-sm text-ink-soft">Chaque invité reçoit ton forfait sans payer de son côté. Si ton abonnement s'arrête, l'équipe revient au forfait Free.</p>
+            <p className="mt-3 text-sm text-ink-soft">Tes invités profitent de ton forfait sans payer.</p>
             <a href="/abonnement" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
               Voir les forfaits
             </a>

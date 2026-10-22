@@ -13,7 +13,9 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
   if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
 
   const [company, sectors, regions, marketTypes] = await Promise.all([
-    env.DB.prepare(`SELECT logo_key, name FROM companies WHERE id = ?`).bind(auth.companyId).first<{ logo_key: string | null; name: string | null }>(),
+    env.DB.prepare(`SELECT logo_key, name, profile_completed_at FROM companies WHERE id = ?`)
+      .bind(auth.companyId)
+      .first<{ logo_key: string | null; name: string | null; profile_completed_at: string | null }>(),
     env.DB.prepare(`SELECT sector FROM profile_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM profile_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
     env.DB.prepare(`SELECT market_type FROM user_market_types WHERE user_id = ?`).bind(auth.userId).all<{ market_type: string }>(),
@@ -26,6 +28,9 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
     avatarKey: user.avatar_key,
     companyLogoKey: company?.logo_key ?? null,
     companyName: company?.name ?? null,
+    // Tant que le formulaire « Mon entreprise » n'a pas été enregistré, le nom en base est provisoire (nom Google ou
+    // début de l'email) : le frontend ne l'affiche pas dans l'onglet « Équipe … » (19/10/2026).
+    companyProfileCompleted: company?.profile_completed_at != null,
     profile: {
       sectors: sectors.results.map((r) => r.sector),
       regions: regions.results.map((r) => r.region),

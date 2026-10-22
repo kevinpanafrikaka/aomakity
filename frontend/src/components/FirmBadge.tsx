@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "./icons/ControlIcons";
 import VerifiedBadge, { BADGE_LABEL, type BadgeTone } from "./icons/VerifiedBadge";
 
 // Badge d'une entreprise (13/10/2026) : bleu si la fiche est vérifiée par AOMakity, vert si l'entreprise gère elle-même

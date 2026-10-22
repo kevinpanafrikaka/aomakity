@@ -74,6 +74,7 @@ export interface UpdateAlertsRequest {
   reportInApp?: boolean; // rapport du jour dans la cloche
   followsInApp?: boolean; // sources et acheteurs suivis, dans la cloche
   remindersInApp?: boolean; // rappel d'échéance des favoris, dans la cloche
+  messagesPush?: boolean; // notifications de l'appareil pour les messages d'équipe (tous forfaits)
 }
 
 // Formulaire de profil complet (voir onboarding.ts et docs/formulaire-profil.md).

@@ -182,8 +182,8 @@ async function handleDgcmpBackfill(request: Request, env: Env): Promise<Response
 }
 
 export default {
-  // Les routes de rattrapage (_debug_backfill) ont été retirées le 30/09/2026 une fois les rattrapages terminés ; les fonctions
-  // restent dans backfill.ts si un nouveau rattrapage est nécessaire (à rebrancher temporairement, puis retirer).
+  // Les routes de rattrapage (_debug_backfill) ont été retirées le 30/09/2026 ; backfill.ts, devenu inutilisé, a été supprimé
+  // le 20/10/2026 (il reste dans l'historique git si un rattrapage d'images redevient nécessaire).
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/_relay/dgcmp" && request.method === "POST") {

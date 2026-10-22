@@ -58,8 +58,7 @@ export default function Sectors() {
           align="left"
         />
         <p className="mt-5 max-w-2xl text-left text-white/70">
-          Du BTP à la santé, en passant par l'agriculture et la finance. Quel que soit ton
-          domaine d'activité, AOMakity surveille les appels d'offres qui te concernent.
+          Chaque avis est classé par secteur et par type de marché : fournitures, travaux, services ou consultance.
         </p>
       </div>
 

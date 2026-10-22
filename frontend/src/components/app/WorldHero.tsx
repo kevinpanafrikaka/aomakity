@@ -1,4 +1,5 @@
-import { Building2, Globe, Rss, Store } from "lucide-react";
+import { Store } from "lucide-react";
+import { BuildingIcon, GlobeIcon, RssIcon } from "../icons/NavIcons";
 import { useNavigate } from "react-router-dom";
 import { HERO_SECTION, HeroTiles } from "./HeroParts";
 import { cardTitle } from "../../lib/greeting-cards";
@@ -24,13 +25,13 @@ function sourcesSentence(data: WorldData, seed: number): string {
   const followed = sources.filter((s) => s.following).length;
   const top = [...sources].sort((a, b) => b.tender_count - a.tender_count)[0];
   const variants = [
-    `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours. Touche-en une pour voir ce qu'elle publie.`,
+    `${plural(sources.length, "source", "sources")} suivies par AOMakity, dont ${live} avec des appels d'offres en cours.`,
   ];
   if (top && top.tender_count > 0) {
-    variants.push(`${top.name} publie le plus d'appels d'offres en ce moment (${top.tender_count} en cours). Touche-en une pour voir ce qu'elle publie.`);
+    variants.push(`${top.name} publie le plus d'appels d'offres en ce moment (${top.tender_count} en cours).`);
   }
   if (followed > 0) {
-    variants.push(`Tu suis ${plural(followed, "source", "sources")} sur ${sources.length}. Touche-en une pour voir le reste.`);
+    variants.push(`Tu suis ${plural(followed, "source", "sources")} sur ${sources.length}.`);
   }
   return pick(variants, seed);
 }
@@ -42,10 +43,10 @@ function acheteursSentence(data: WorldData, seed: number): string {
   const publics = buyers.filter((b) => b.kind === "public" && b.open_count > 0).length;
   const bailleurs = buyers.filter((b) => b.kind === "bailleur" && b.open_count > 0).length;
   const variants = [
-    `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours. Touche-en un pour voir ses avis et ses contacts.`,
+    `${plural(buyers.length, "émetteur", "émetteurs")}, dont ${live} avec des appels d'offres en cours.`,
   ];
   if (top && top.open_count > 0) {
-    variants.push(`${top.name} lance le plus d'appels d'offres en ce moment (${top.open_count} en cours). Touche-en un pour voir ses avis et ses contacts.`);
+    variants.push(`${top.name} lance le plus d'appels d'offres en ce moment (${top.open_count} en cours).`);
   }
   if (publics > 0 && bailleurs > 0) {
     variants.push(`${plural(publics, "institution publique", "institutions publiques")} et ${plural(bailleurs, "bailleur de fonds", "bailleurs de fonds")} financent les marchés en cours.`);
@@ -59,13 +60,13 @@ function entreprisesSentence(data: WorldData, seed: number): string {
   const internationale = firms.filter((f) => f.origin === "internationale").length;
   const nationale = firms.length - internationale;
   const variants = [
-    `${plural(companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public. Touche-en une pour voir sa fiche.`,
+    `${plural(companies, "entreprise enregistrée", "entreprises enregistrées")}, dont ${firms.length} ${firms.length > 1 ? "ont" : "a"} remporté un marché public.`,
   ];
   if (internationale > 0) {
-    variants.push(`${plural(internationale, "entreprise étrangère a déjà remporté", "entreprises étrangères ont déjà remporté")} un marché en Guinée. Touche-en une pour voir sa fiche.`);
+    variants.push(`${plural(internationale, "entreprise étrangère a déjà remporté", "entreprises étrangères ont déjà remporté")} un marché en Guinée.`);
   }
   if (nationale > 0 && internationale > 0) {
-    variants.push(`${plural(nationale, "entreprise guinéenne", "entreprises guinéennes")} ont une fiche sur AOMakity, contre ${plural(internationale, "étrangère", "étrangères")}. Touche-en une pour voir laquelle.`);
+    variants.push(`${plural(nationale, "attributaire guinéen", "attributaires guinéens")} et ${plural(internationale, "étranger", "étrangers")}.`);
   }
   return pick(variants, seed);
 }
@@ -184,7 +185,7 @@ export default function WorldHero({
       </svg>
       <div className="relative px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <Globe className="h-4 w-4 text-lime" aria-hidden="true" />
+          <GlobeIcon className="h-4 w-4 text-lime" aria-hidden="true" />
           <a href="/app/monde">AOMakity World</a>
         </p>
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{cardTitle(firstName, now.getHours(), now)}</h1>
@@ -193,8 +194,8 @@ export default function WorldHero({
       <div className="relative px-4 pb-4 sm:px-5">
         <HeroTiles
           tiles={[
-            { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
-            { key: "buyers", icon: Building2, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
+            { key: "sources", icon: RssIcon, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
+            { key: "buyers", icon: BuildingIcon, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
             { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />

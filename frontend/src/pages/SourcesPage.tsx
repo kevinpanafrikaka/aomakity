@@ -1,7 +1,9 @@
+import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import ShareSheet from "../components/ShareSheet";
-import { ExternalLink, LoaderCircle, Share2 } from "lucide-react";
+import { ExternalLinkIcon, ShareIcon } from "../components/icons/NavIcons";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import TenderItem from "../components/TenderItem";
 import { SourceAvatar } from "../components/SourceBadge";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -23,8 +25,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Mon espace
@@ -129,7 +131,7 @@ export function SourcesListPage({ hideTitle = false, query = "", preloaded = nul
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Nos sources</h1>
           <p className="mt-1.5 text-ink-soft">
-            AOMakity rassemble les appels d'offres publiés par ces organismes. Chacun a sa fiche, pour savoir d'où vient chaque annonce.
+            Les sites et organismes dont AOMakity collecte les appels d'offres.
           </p>
         </>
       )}
@@ -299,11 +301,11 @@ export function SourceDetailPage() {
           aria-label="Visiter le site"
           className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-line text-[15px] font-semibold text-ink hover:border-lime ${compact ? "h-10 w-10" : "min-h-11 px-4"}`}
         >
-          {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          {!compact && "Visiter le site"} <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
         </a>
       )}
       <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cette source" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
-        <Share2 className="h-4 w-4" aria-hidden="true" />
+        <ShareIcon className="h-4 w-4" aria-hidden="true" />
       </button>
     </>
   );

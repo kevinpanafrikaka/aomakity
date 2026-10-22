@@ -1,22 +1,9 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import Logo from "../components/Logo";
+import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  Building2,
-  Check,
-  Compass,
-  LoaderCircle,
-  MapPin,
-  Sparkles,
-  Tag,
-  SlidersHorizontal,
-  Target,
-  UserRound,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowUpRight, Compass, SlidersHorizontal, UserRound } from "lucide-react";
+import { BellIcon, BuildingIcon, PinIcon, SparklesIcon, TagIcon, TargetIcon } from "../components/icons/NavIcons";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "../components/icons/ControlIcons";
 import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
@@ -73,14 +60,14 @@ const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
 };
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: string }> = {
+const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>; title: string; text: string }> = {
   1: {
     icon: UserRound,
     title: "Faisons connaissance",
-    text: "Quelques informations pour que AOMakity te parle comme à un professionnel de ton métier.",
+    text: "Quelques informations sur toi et ton métier.",
   },
   2: {
-    icon: Target,
+    icon: TargetIcon,
     title: "Les bons appels d'offres, sans bruit",
     text: "Secteurs, régions, types de marché : on ne te montre que ce qui te concerne.",
   },
@@ -90,9 +77,9 @@ const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: 
     text: "Quelques précisions pour que AOMakity te connaisse un peu mieux.",
   },
   4: {
-    icon: Building2,
+    icon: BuildingIcon,
     title: "Ton entreprise sur AOMakity",
-    text: "Renseigne ton entreprise : ses identifiants officiels serviront à faire vérifier sa page. Tu peux aussi le faire plus tard.",
+    text: "Ses identifiants officiels servent à vérifier sa page. Facultatif.",
   },
 };
 
@@ -372,8 +359,8 @@ export default function ProfilPage() {
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <span className="font-head text-2xl font-bold text-white drop-shadow">
-            AOMakity<span className="text-lime">.</span>
+          <span className="inline-flex items-center drop-shadow">
+            <Logo tone="clair" className="h-8" />
           </span>
           <div>
             <div key={step} className="animate-step-in">
@@ -419,9 +406,9 @@ export default function ProfilPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
           <div className="relative flex h-full items-end justify-between px-5 pb-4">
-            <span className="font-head text-xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
+            <span className="inline-flex items-center">
+            <Logo tone="clair" className="h-7" />
+          </span>
             {step < 5 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 4</span>}
           </div>
         </div>
@@ -495,7 +482,7 @@ export default function ProfilPage() {
               <StepBadge n={2} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Que cherches-tu ?</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
-                Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
+                Pour te proposer les bons appels d'offres. Pro : alertes sur 3 secteurs et 2 régions.
               </p>
             </div>
             <ProfilePrefsFields
@@ -522,7 +509,7 @@ export default function ProfilPage() {
             <div>
               <StepBadge n={3} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour finir</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : une phrase sur ton activité, ton WhatsApp si tu veux, et comment tu nous as connus.</p>
+              <p className="mt-1.5 text-sm text-ink-soft">Ton activité, ton WhatsApp (facultatif) et comment tu nous as connus.</p>
             </div>
             <div>
               <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
@@ -567,7 +554,7 @@ export default function ProfilPage() {
               <StepBadge n={4} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Ton entreprise</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
-                Fais-tu partie d'une entreprise ou d'une organisation ? Tu pourras la compléter à tout moment dans « Mon entreprise ».
+                Fais-tu partie d'une entreprise ou d'une organisation ?
               </p>
             </div>
             <Choice
@@ -654,20 +641,20 @@ function PreviewItem({ tender }: { tender: TenderCard }) {
   return (
     <li className="flex gap-3 rounded-xl border border-line bg-white p-4">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lime/15">
-        <Building2 className="h-4 w-4 text-lime" aria-hidden="true" />
+        <BuildingIcon className="h-4 w-4 text-lime" aria-hidden="true" />
       </span>
       <div className="min-w-0">
         <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{tender.title}</p>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
           {tender.region && (
             <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3 w-3" aria-hidden="true" />
+              <PinIcon className="h-3 w-3" aria-hidden="true" />
               {tender.region}
             </span>
           )}
           {tender.procurement_type && (
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3 w-3" aria-hidden="true" />
+              <TagIcon className="h-3 w-3" aria-hidden="true" />
               {tender.procurement_type}
             </span>
           )}
@@ -706,13 +693,13 @@ function ProfileDone({
   if (plan === "pro") {
     lead = `Tes alertes portent sur ${sectors.slice(0, 3).join(", ")} et ${regions.slice(0, 2).join(", ")}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
   } else if (plan === "entreprise") {
-    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
+    lead = "Alertes instantanées, rapport quotidien et export CSV actifs sur tous tes secteurs et régions.";
   } else if (matchCount === null) {
-    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
+    lead = "Free : recherche et résumés illimités. Pro : un rapport chaque jour par email.";
   } else if (matchCount === 0) {
-    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
+    lead = "Aucun appel d'offres actif ne correspond encore à ton profil. Avec Pro, tu es prévenu dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Pro, tu reçois les nouveaux chaque jour par email.`;
   }
 
   return (
@@ -744,7 +731,7 @@ function ProfileDone({
             </>
           ) : (
             <p className="relative flex items-start gap-3 text-[16px] leading-relaxed text-white/90">
-              <Sparkles className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              <SparklesIcon className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
               {lead}
             </p>
           )}
@@ -807,7 +794,7 @@ function ProfileDone({
 
           <div className="mt-6 flex flex-col items-center gap-3">
             <Button href={continueHref ?? "/abonnement?plan=pro"} className="w-full gap-2 sm:w-auto sm:min-w-72">
-              <Bell className="h-4 w-4" aria-hidden="true" />
+              <BellIcon className="h-4 w-4" aria-hidden="true" />
               Activer mes alertes
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </Button>
@@ -818,14 +805,14 @@ function ProfileDone({
               <Compass className="h-4 w-4" aria-hidden="true" />
               Continuer avec Free
             </a>
-            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.</p>
+            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés pour le passage en Pro.</p>
           </div>
         </Reveal>
       ) : (
         <Reveal delay={450} className="mt-8 text-center">
           {plan === "pro" && sectors.length > 3 && (
             <p className="mx-auto mb-4 max-w-md text-sm text-ink-soft">
-              Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
+              {sectors.length} secteurs choisis : ton forfait en suit 3.
             </p>
           )}
           <Button href="/app" className="w-full gap-2 sm:w-auto sm:min-w-72">

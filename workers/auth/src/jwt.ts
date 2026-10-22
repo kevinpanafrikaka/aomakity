@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT } from "jose";
 import type { Env } from "./types";
 
 const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
@@ -20,19 +20,4 @@ export async function signAccessToken(env: Env, payload: AccessTokenPayload): Pr
     .setIssuedAt()
     .setExpirationTime(`${ACCESS_TOKEN_TTL_SECONDS}s`)
     .sign(secret);
-}
-
-export async function verifyAccessToken(env: Env, token: string): Promise<AccessTokenPayload | null> {
-  try {
-    const secret = new TextEncoder().encode(env.JWT_SECRET);
-    const { payload } = await jwtVerify(token, secret);
-    return {
-      sub: payload.sub as string,
-      companyId: payload.companyId as string,
-      plan: payload.plan as AccessTokenPayload["plan"],
-      isAdmin: payload.isAdmin === true,
-    };
-  } catch {
-    return null;
-  }
 }

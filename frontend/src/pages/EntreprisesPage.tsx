@@ -1,7 +1,10 @@
+import Logo from "../components/Logo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, SlidersHorizontal, Tag } from "lucide-react";
+import { Briefcase } from "lucide-react";
+import { ExternalLinkIcon, FiltersIcon, FlagIcon, ShareIcon, TagIcon } from "../components/icons/NavIcons";
+import { LoaderCircle } from "../components/icons/ControlIcons";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import FirmBadge from "../components/FirmBadge";
@@ -37,8 +40,8 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-surface">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
           <a href="/app" className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
             Mon espace
@@ -92,7 +95,7 @@ function ReportBox({ id }: { id: string }) {
     <div className="mt-2">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft hover:text-ink">
-          <Flag className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
+          <FlagIcon className="h-4 w-4" aria-hidden="true" /> Signaler une erreur
         </button>
       ) : (
         <div className="space-y-2">
@@ -264,7 +267,7 @@ export function FirmsListPage({
       {!hideTitle && (
         <>
           <h1 className="font-head text-3xl font-bold text-ink">Les entreprises</h1>
-          <p className="mt-1.5 text-ink-soft">Les entreprises enregistrées, d'après les inscriptions de Telemo et les avis d'attribution publiés. Les marchés remportés sont détaillés dans AOM Awards.</p>
+          <p className="mt-1.5 text-ink-soft">Les entreprises inscrites sur Telemo et les attributaires de marchés.</p>
         </>
       )}
       {!hideOriginButtons && (
@@ -296,7 +299,7 @@ export function FirmsListPage({
           aria-expanded={filtersOpen}
           className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:border-lime"
         >
-          <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+          <FiltersIcon className="h-4 w-4 text-lime" aria-hidden="true" />
           Filtres{activeCount > 0 && ` (${activeCount})`}
         </button>
         {filtersOpen && (
@@ -442,11 +445,11 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               <div className="mt-2 flex shrink-0 items-center gap-2 sm:mt-0">
                 {firm.website && (
                   <a href={firm.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
-                    Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Visiter le site <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
                   </a>
                 )}
                 <button type="button" onClick={() => setShareOpen(true)} aria-label={firm.managed_by === "owner" ? "Partager cette Page" : "Partager cette fiche"} className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <ShareIcon className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -467,13 +470,13 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               {registry.phone && <div><dt className="inline text-ink-soft">Téléphone : </dt><dd className="inline"><a href={`tel:${registry.phone.replace(/\s/g, "")}`} className="font-semibold text-ink underline underline-offset-2">{registry.phone}</a></dd></div>}
               {registry.address && <div><dt className="inline text-ink-soft">Adresse : </dt><dd className="inline text-ink">{registry.address}</dd></div>}
             </dl>
-            <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs de Telemo. Informations déclarées par l'entreprise.</p>
+            <p className="mt-1.5 text-xs text-ink-soft">Source : annuaire des fournisseurs Telemo.</p>
           </div>
         )}
         {firm.managed_by !== "owner" && firm.kind !== "personne" && (
           <div className="mx-4 mt-3 flex flex-col gap-3 rounded-xl border border-lime/40 bg-lime/10 p-3 sm:mx-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="min-w-0 flex-1 text-sm text-ink">
-              <strong>C'est ton entreprise ?</strong> Fais vérifier sa Page pour la gérer toi-même et afficher le badge vert.
+              <strong>C'est ton entreprise ?</strong> Fais vérifier sa Page.
             </p>
             <a
               href={`/app/organisation/verifier?${verifyQuery(firm, registry?.reg_number ?? null)}`}
@@ -497,7 +500,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
           </div>
         ) : (
           <div className="mt-2 border-t border-line px-4 py-3 text-sm text-ink-soft sm:px-5">
-            Aucun marché remporté connu pour l'instant — inscrite dans l'annuaire des fournisseurs, pas encore vue gagnante d'un avis d'attribution publié.
+            Aucun marché remporté connu.
           </div>
         )}
 
@@ -505,7 +508,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Secteurs remportés</h2>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Tag className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
+              <TagIcon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
               {stats.sectors.map((x) => (
                 <span key={x.label} className="rounded-full bg-surface px-3 py-1 text-xs font-semibold text-ink-soft">
                   {x.label} · {x.n}
@@ -518,7 +521,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
         {awards.length > 0 && (
           <div className="border-t border-line px-4 py-3 sm:px-5">
             <h2 className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">Marchés remportés</h2>
-            <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés par les émetteurs — à vérifier avant de t'en servir.</p>
+            <p className="mt-0.5 text-xs text-ink-soft">D'après les avis d'attribution publiés.</p>
           </div>
         )}
       </section>
@@ -558,7 +561,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
                   rel="noopener noreferrer"
                   className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
                 >
-                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLinkIcon className="h-4 w-4" aria-hidden="true" />
                 </a>
               )}
             </li>

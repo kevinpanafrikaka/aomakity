@@ -1,5 +1,5 @@
 import Button from "./Button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "./icons/ControlIcons";
 import { useSignedIn } from "../hooks/useSignedIn";
 
 export default function FinalCta() {

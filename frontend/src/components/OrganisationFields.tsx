@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, X } from "lucide-react";
-import { lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
+import { BuildingIcon } from "./icons/NavIcons";
+import { Check, X } from "./icons/ControlIcons";
+import { fetchMyProfile, lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
 import MultiDropdown from "./MultiDropdown";
+import Dropdown from "./app/Dropdown";
+import ImageUploader from "./ImageUploader";
 import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
 
 // Formulaire entreprise commun (13/10/2026) : « Mon entreprise », tunnel d'abonnement et étape d'inscription.
@@ -36,7 +39,20 @@ export default function OrganisationFields({
   const [matches, setMatches] = useState<CompanyMatch[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [logo, setLogo] = useState<string | null>(null);
   const seq = useRef(0);
+
+  // Le logo s'enregistre tout de suite (envoi direct), indépendamment du bouton « Enregistrer » du formulaire :
+  // on relit donc celui qui existe déjà pour l'afficher.
+  useEffect(() => {
+    let cancelled = false;
+    fetchMyProfile()
+      .then((profile) => !cancelled && setLogo(profile?.companyLogoUrl ?? null))
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Recherche dans l'annuaire Telemo, 450 ms après la dernière frappe (nom, RCCM ou NIF).
   useEffect(() => {
@@ -105,7 +121,7 @@ export default function OrganisationFields({
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
-            <p className="mt-0.5 text-xs text-ink-soft">Trouvées dans l'annuaire des fournisseurs de Telemo. Choisis la tienne pour remplir le formulaire.</p>
+            <p className="mt-0.5 text-xs text-ink-soft">Trouvées dans l'annuaire Telemo.</p>
             <ul className="mt-2 space-y-1.5">
               {matches.map((m) => (
                 <li key={m.regNumber}>
@@ -114,7 +130,7 @@ export default function OrganisationFields({
                     onClick={() => pick(m)}
                     className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-line bg-white px-3 py-2 text-left hover:border-lime"
                   >
-                    <Building2 className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
+                    <BuildingIcon className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{m.name}</span>
                       <span className="block truncate text-xs text-ink-soft">
@@ -135,23 +151,28 @@ export default function OrganisationFields({
       </div>
 
       <div className="sm:col-span-2">
+        <ImageUploader
+          inline
+          target="logo"
+          label="Logo de l'organisation"
+          hint="Image carrée de préférence (JPEG, PNG ou WebP). Elle sera recadrée au carré."
+          initial={<BuildingIcon className="h-7 w-7" aria-hidden="true" />}
+          url={logo}
+          onChange={setLogo}
+        />
+      </div>
+
+      <div className="sm:col-span-2">
         <Field id="orgType" label="Statut (forme juridique)">
-          <select id="orgType" value={org.orgType} onChange={(e) => set("orgType", e.target.value)} className={INPUT_CLASS}>
-            <option value="">Choisir</option>
-            {ORG_TYPES.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <Dropdown id="orgType" variant="form" label="Statut de l'organisation" placeholder="Choisir le statut" value={org.orgType} options={ORG_TYPES} onChange={(v) => set("orgType", v)} />
         </Field>
       </div>
 
-      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier de la liste est le principal ; si tu le décoches, le suivant le devient.">
+      <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Le premier choisi est le secteur principal.">
         <MultiDropdown
           id="orgSector"
           label="Secteurs d'activité de l'organisation"
-          placeholder="Choisir mes secteurs"
+          placeholder="Choisir"
           noun="secteurs"
           firstBadge="principal"
           compact
@@ -161,34 +182,30 @@ export default function OrganisationFields({
         />
       </Field>
       <Field id="orgSize" label="Nombre d'employés" optional={optional}>
-        <select id="orgSize" value={org.companySize} onChange={(e) => set("companySize", e.target.value)} className={INPUT_CLASS}>
-          <option value="">Choisir</option>
-          {COMPANY_SIZES.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <Dropdown id="orgSize" variant="form" label="Nombre d'employés" placeholder="Choisir" value={org.companySize} options={COMPANY_SIZES} onChange={(v) => set("companySize", v)} />
       </Field>
       <Field id="orgRegion" label="Région du siège" optional={optional}>
-        <select id="orgRegion" value={org.cityRegion} onChange={(e) => onChange({ ...org, cityRegion: e.target.value, city: "" })} className={INPUT_CLASS}>
-          <option value="">Choisir</option>
-          {REGIONS.map((r) => (
-            <option key={r} value={r}>
-              {r}
-            </option>
-          ))}
-        </select>
+        <Dropdown
+          id="orgRegion"
+          variant="form"
+          label="Région du siège"
+          placeholder="Choisir"
+          value={org.cityRegion}
+          options={REGIONS.map((r) => ({ value: r, label: r }))}
+          onChange={(v) => onChange({ ...org, cityRegion: v, city: "" })}
+        />
       </Field>
       <Field id="orgCity" label={org.cityRegion === "Conakry" ? "Commune du siège" : "Ville du siège"} optional={optional}>
-        <select id="orgCity" value={org.city} disabled={!org.cityRegion} onChange={(e) => set("city", e.target.value)} className={`${INPUT_CLASS} disabled:opacity-50`}>
-          <option value="">Choisir</option>
-          {cities.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <Dropdown
+          id="orgCity"
+          variant="form"
+          label={org.cityRegion === "Conakry" ? "Commune du siège" : "Ville du siège"}
+          placeholder={org.cityRegion ? "Choisir" : "Choisis d'abord la région"}
+          disabled={!org.cityRegion}
+          value={org.city}
+          options={cities.map((c) => ({ value: c, label: c }))}
+          onChange={(v) => set("city", v)}
+        />
       </Field>
 
       <p className="pt-2 text-xs font-bold uppercase tracking-wide text-ink-soft sm:col-span-2">Identifiants officiels</p>

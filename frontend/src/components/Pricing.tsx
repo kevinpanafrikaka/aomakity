@@ -28,10 +28,11 @@ const PLANS = [
     description: "Pour ne rater aucune opportunité",
     features: [
       "Tout Free",
-      "Rapport quotidien envoyé par email, à l'heure de ton choix",
+      "Rapport quotidien par email, à l'heure de ton choix",
       "3 secteurs suivis",
       "2 régions au choix",
       "Appels d'offres nationaux inclus",
+      "2 comptes : toi et un collègue",
     ],
     highlighted: true,
     annualDiscount: true,
@@ -47,6 +48,8 @@ const PLANS = [
       "Secteurs et régions illimités",
       "Alertes email instantanées",
       "Export CSV des appels d'offres",
+      "AOM Awards : résultats des marchés",
+      "Jusqu'à 4 comptes",
     ],
     highlighted: false,
     annualDiscount: true,
@@ -70,8 +73,7 @@ export default function Pricing() {
           align="left"
         />
         <p className="mt-5 max-w-2xl text-left text-white/70">
-          Commence gratuitement, puis passe à un forfait payant quand tu es prêt à ne plus
-          rater aucune opportunité.
+          Commence gratuitement. Passe à Pro ou Entreprise pour recevoir tes alertes.
         </p>
 
         <div className="mt-8 flex justify-center">
@@ -154,7 +156,7 @@ export default function Pricing() {
         <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/5 px-8 py-6 md:flex-row">
           <div>
             <h3 className="font-head text-lg font-semibold text-white">Besoin de plus ?</h3>
-            <p className="mt-1 text-sm text-white/60">Parlons de vos besoins spécifiques.</p>
+            <p className="mt-1 text-sm text-white/60">Pour les grandes organisations : parlons-en.</p>
           </div>
           <Button href="mailto:kevinkandet05@gmail.com" variant="secondary" className="shrink-0">
             Nous contacter

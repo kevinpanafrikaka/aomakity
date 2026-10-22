@@ -1,6 +1,8 @@
+import Logo from "../components/Logo";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CheckCircle2, LoaderCircle, MailX } from "lucide-react";
+import { MailX } from "lucide-react";
+import { CheckCircle2, LoaderCircle } from "../components/icons/ControlIcons";
 import { API_URL } from "../lib/api";
 
 // Page ouverte depuis le lien « Me désabonner » d'un email (rapport quotidien ou alerte instantanée). Aucune connexion : le jeton
@@ -40,8 +42,8 @@ export default function DesabonnementPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex items-center">
+            <Logo className="h-7" />
           </a>
         </div>
       </header>
@@ -52,7 +54,7 @@ export default function DesabonnementPage() {
               <MailX className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">Te désabonner ?</h1>
               <p className="mt-2 text-ink-soft">
-                Tu ne recevras plus {label.name} par email. Tu pourras le rétablir à tout moment depuis cette page ou depuis « Mes messages ».
+                Tu ne recevras plus {label.name} par email. Réactivable ici ou dans « Mes alertes ».
               </p>
               <button
                 type="button"
@@ -71,7 +73,7 @@ export default function DesabonnementPage() {
             <>
               <CheckCircle2 className="mx-auto h-9 w-9 text-lime" aria-hidden="true" />
               <h1 className="mt-3 font-head text-2xl font-bold text-ink">C'est fait</h1>
-              <p className="mt-2 text-ink-soft">Tu ne recevras plus le {label.short} par email. Ton compte et tes autres réglages ne changent pas.</p>
+              <p className="mt-2 text-ink-soft">Tu ne recevras plus le {label.short} par email.</p>
               <button
                 type="button"
                 onClick={() => change(true)}
@@ -94,9 +96,9 @@ export default function DesabonnementPage() {
           {step === "error" && (
             <>
               <h1 className="font-head text-2xl font-bold text-ink">Ce lien ne fonctionne pas</h1>
-              <p className="mt-2 text-ink-soft">Il est incomplet ou n'est plus valide. Tu peux régler tes emails depuis ton espace.</p>
+              <p className="mt-2 text-ink-soft">Lien incomplet ou expiré. Règle tes emails depuis ton espace.</p>
               <a href="/alertes" className="mt-6 inline-flex min-h-11 items-center rounded-lg bg-lime px-6 text-sm font-bold text-darker hover:opacity-90">
-                Mes messages
+                Mes alertes
               </a>
             </>
           )}

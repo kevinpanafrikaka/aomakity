@@ -1,9 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ExternalLink } from "lucide-react";
 import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderImagesPdfUrl, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
 import ShareSheet from "./ShareSheet";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
+import { ExternalLinkIcon } from "./icons/NavIcons";
 
 // Compteurs d'interaction : affichés seulement à partir de MIN_COUNT_DISPLAY (2).
 export function StatsRow({ stats }: { stats: TenderStats }) {
@@ -30,6 +30,7 @@ export function StatsRow({ stats }: { stats: TenderStats }) {
 export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { tenderId: string; saved: boolean; onChange: (saved: boolean) => void; bar?: boolean; count?: number }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
+  const [twinkles, setTwinkles] = useState(0); // l'étoile scintille à chaque enregistrement (pas au retrait)
 
   async function handleClick() {
     if (busy) return;
@@ -41,6 +42,7 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
         navigate("/inscription");
         return;
       }
+      if (result) setTwinkles((n) => n + 1);
       onChange(result);
     } catch {
       // échec réseau : l'état ne change pas
@@ -59,14 +61,18 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
         bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
-      <SavesIcon className="h-5 w-5 shrink-0" />
+      <span key={twinkles} data-anim="twinkle" className={`inline-flex shrink-0 ${twinkles > 0 ? "nav-ic-play" : ""}`}>
+        <SavesIcon className="h-5 w-5 shrink-0" />
+      </span>
       {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Favoris" />}
     </button>
   );
 }
 
-export function ShareButton({ tenderId, title, bar = false, count }: { tenderId: string; title: string; bar?: boolean; count?: number }) {
+export function ShareButton({ tenderId, title, bar = false, count, done = false }: { tenderId: string; title: string; bar?: boolean; count?: number; done?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [sharedNow, setSharedNow] = useState(false);
+  const isDone = done || sharedNow;
   const close = useCallback(() => setOpen(false), []);
   const url = `${window.location.origin}/ao/${encodeURIComponent(tenderId)}`;
 
@@ -76,14 +82,44 @@ export function ShareButton({ tenderId, title, bar = false, count }: { tenderId:
         type="button"
         onClick={() => setOpen(true)}
         aria-label={count === undefined ? undefined : `Partager${count >= MIN_COUNT_DISPLAY ? `, ${count} partages` : ""}`}
-        className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-ink-soft ${
+        className={`group relative inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold ${isDone ? DONE_CLASS : "text-ink-soft"} ${
           bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
         }`}
       >
-        <SharesIcon className="h-5 w-5 shrink-0" />
-        {count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
+        <DoneNote done={isDone} text="Déjà partagé">
+          <SharesIcon className="h-5 w-5 shrink-0" />
+          {count === undefined ? "Partager" : <CountLabel count={count} plural="Partages" />}
+        </DoneNote>
       </button>
-      <ShareSheet open={open} onClose={close} url={url} title={title} onShared={() => recordEvent(tenderId, "share")} />
+      <ShareSheet open={open} onClose={close} url={url} title={title} tenderId={tenderId} onShared={() => { setSharedNow(true); recordEvent(tenderId, "share"); }} />
+    </>
+  );
+}
+
+// Action déjà faite par la personne : icône et texte en vert, bulle « Déjà … » au survol ou au focus.
+const DONE_CLASS = "text-lime";
+
+function DoneBubble({ text }: { text: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-darker px-2 py-1 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20 group-hover:block group-focus-visible:block sm:group-hover:block"
+    >
+      {text}
+    </span>
+  );
+}
+
+function DoneNote({ done, text, children }: { done: boolean; text: string; children: ReactNode }) {
+  return (
+    <>
+      {children}
+      {done && (
+        <>
+          <DoneBubble text={text} />
+          <span className="sr-only">{`, ${text.toLowerCase()}`}</span>
+        </>
+      )}
     </>
   );
 }
@@ -93,32 +129,40 @@ function CountLabel({ count, plural }: { count: number; plural: string }) {
   return <span className="max-w-full truncate tabular-nums">{count >= MIN_COUNT_DISPLAY ? count : plural}</span>;
 }
 
-const BAR_BUTTON = "inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold text-ink-soft hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
+const BAR_BUTTON = "group relative inline-flex min-h-[3.75rem] min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-md px-0.5 text-[12px] font-semibold hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm";
 
-export function DownloadButton({ tenderId, count, images = false }: { tenderId: string; count?: number; images?: boolean }) {
+export function DownloadButton({ tenderId, count, images = false, done = false }: { tenderId: string; count?: number; images?: boolean; done?: boolean }) {
+  const [doneNow, setDoneNow] = useState(false);
+  const isDone = done || doneNow;
   return (
     <a
       href={images ? tenderImagesPdfUrl(tenderId) : tenderPdfUrl(tenderId)}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={() => recordEvent(tenderId, "download")}
-      aria-label={`Télécharger le PDF${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} téléchargements` : ""}`}
-      className={BAR_BUTTON}
+      onClick={() => { setDoneNow(true); recordEvent(tenderId, "download"); }}
+      aria-label={`Télécharger le PDF${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} téléchargements` : ""}${isDone ? ", déjà téléchargé" : ""}`}
+      className={`${BAR_BUTTON} ${isDone ? DONE_CLASS : "text-ink-soft"}`}
     >
-      <DownloadsIcon className="h-5 w-5 shrink-0" />
-      <CountLabel count={count ?? 0} plural="PDF" />
+      <DoneNote done={isDone} text="Déjà téléchargé">
+        <DownloadsIcon className="h-5 w-5 shrink-0" />
+        <CountLabel count={count ?? 0} plural="PDF" />
+      </DoneNote>
     </a>
   );
 }
 
-export function OpenButton({ tenderId, url, count }: { tenderId: string; url: string; count?: number }) {
+export function OpenButton({ tenderId, url, count, done = false }: { tenderId: string; url: string; count?: number; done?: boolean }) {
+  const [doneNow, setDoneNow] = useState(false);
+  const isDone = done || doneNow;
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordEvent(tenderId, "open")}
-      aria-label={`Voir l'annonce${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} ouvertures` : ""}`}
-      className={BAR_BUTTON}
+    <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => { setDoneNow(true); recordEvent(tenderId, "open"); }}
+      aria-label={`Voir l'annonce${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} ouvertures` : ""}${isDone ? ", déjà ouverte" : ""}`}
+      className={`${BAR_BUTTON} ${isDone ? DONE_CLASS : "text-ink-soft"}`}
     >
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <CountLabel count={count ?? 0} plural="Clics" />
+      <DoneNote done={isDone} text="Déjà ouverte">
+        <ExternalLinkIcon className="h-5 w-5 shrink-0" />
+        <CountLabel count={count ?? 0} plural="Clics" />
+      </DoneNote>
     </a>
   );
 }
