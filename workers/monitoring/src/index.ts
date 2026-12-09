@@ -3,6 +3,7 @@ import { getHealth, getEvents, getStats } from "./routes";
 import { runHealthChecks } from "./health-check";
 import { handleTailEvents } from "./tail-handler";
 import { checkTenderHealth } from "./tender-health";
+import { checkCollectionStall } from "./collection-stall";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
@@ -21,6 +22,14 @@ export default {
       return;
     }
     await runHealthChecks(env);
+    // Une fois par heure (premier passage du cron */5 de chaque heure) : la collecte est-elle arrêtée ?
+    if (new Date(event.scheduledTime).getUTCMinutes() < 5) {
+      try {
+        await checkCollectionStall(env);
+      } catch (err) {
+        console.log(JSON.stringify({ level: "error", worker: "monitoring", message: `collection-stall : ${String(err)}` }));
+      }
+    }
   },
 
   async tail(events: TraceItem[], env: Env): Promise<void> {
