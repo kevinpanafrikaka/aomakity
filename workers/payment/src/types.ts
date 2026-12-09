@@ -7,6 +7,15 @@ export interface Env {
   INTERNAL_SECRET: string;
   JWT_SECRET: string;
   FRONTEND_URL: string; // adresse du site, pour les pages de retour après paiement
+  // Chariow (09/12/2026). PAYMENT_PROVIDER choisit le fournisseur des NOUVEAUX paiements : "chapchappay" (défaut)
+  // ou "chariow". Les deux webhooks restent ouverts pour finir les paiements en cours lors de la bascule.
+  PAYMENT_PROVIDER?: string;
+  CHARIOW_API_KEY: string; // secret (wrangler secret put), clé sk_live_ avec checkout.write + sales.read
+  CHARIOW_WEBHOOK_SECRET: string; // secret (wrangler secret put), « whsec_… » du Pulse
+  CHARIOW_PRODUCT_PRO_MONTHLY?: string; // identifiants publics des 4 produits Chariow (pas secrets : wrangler.toml)
+  CHARIOW_PRODUCT_PRO_ANNUAL?: string;
+  CHARIOW_PRODUCT_ENTREPRISE_MONTHLY?: string;
+  CHARIOW_PRODUCT_ENTREPRISE_ANNUAL?: string;
 }
 
 export interface AuthedUser {
@@ -21,6 +30,7 @@ export type Period = "monthly" | "annual";
 export interface InitiateRequest {
   plan: Plan;
   period?: Period; // « monthly » par défaut
+  phone?: string; // Chariow : numéro à utiliser si le profil n'en a pas (mobile guinéen)
 }
 
 export interface TransactionRow {

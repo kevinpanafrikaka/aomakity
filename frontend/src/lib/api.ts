@@ -772,16 +772,26 @@ export async function lookupCompanies(q: string): Promise<CompanyMatch[]> {
   return data.companies ?? [];
 }
 
-// Crée la transaction chez ChapChapPay et renvoie l'adresse de sa page de paiement.
-export async function initiatePayment(plan: PaidPlan, period: Period): Promise<{ transactionId: string; paymentUrl: string }> {
+// Erreur d'API qui garde son code (ex. « phone_required ») pour que la page puisse réagir.
+export class ApiCodeError extends Error {
+  readonly code: string | undefined;
+  constructor(code: string | undefined, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+// Crée la transaction chez le fournisseur de paiement (ChapChapPay ou Chariow) et renvoie l'adresse de sa page de
+// paiement. `phone` : numéro Mobile Money saisi sur la page quand le profil n'en a pas (Chariow l'exige).
+export async function initiatePayment(plan: PaidPlan, period: Period, phone?: string): Promise<{ transactionId: string; paymentUrl: string }> {
   const response = await fetch(`${API_URL}/api/payment/initiate`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ plan, period }),
+    body: JSON.stringify(phone ? { plan, period, phone } : { plan, period }),
   });
   const data = await readJson<{ transactionId: string; paymentUrl: string }>(response);
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
   return { transactionId: data.transactionId, paymentUrl: data.paymentUrl };
 }
 

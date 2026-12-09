@@ -52,13 +52,21 @@ export async function listAdminUsers(env: Env): Promise<Response> {
   return Response.json({ ok: true, users: results });
 }
 
-// Appelé par payment pour l'email de confirmation de paiement : payment n'a pas accès à db-users.
+// Appelé par payment : email de confirmation de paiement, et coordonnées exigées par Chariow pour créer un paiement
+// (prénom, nom, téléphone). payment n'a pas accès à db-users.
 export async function getUserContact(env: Env, userId: string): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
+  const row = await env.DB.prepare(`SELECT email, first_name, last_name, whatsapp_number FROM users WHERE id = ?`)
     .bind(userId)
-    .first<{ email: string; first_name: string | null }>();
+    .first<{ email: string; first_name: string | null; last_name: string | null; whatsapp_number: string | null }>();
   if (!row) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
   // Premier mot seulement, comme partout où on salue l'utilisateur.
   const firstName = row.first_name?.trim().split(/\s+/)[0] || null;
-  return Response.json({ ok: true, email: row.email, firstName });
+  return Response.json({
+    ok: true,
+    email: row.email,
+    firstName,
+    fullFirstName: row.first_name?.trim() || null,
+    lastName: row.last_name?.trim() || null,
+    phone: row.whatsapp_number || null,
+  });
 }

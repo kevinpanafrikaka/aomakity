@@ -5,10 +5,19 @@ compatibility_date = "2026-09-24"
 [vars]
 # Adresse du site : les pages de retour après paiement en dépendent (initiate.ts).
 FRONTEND_URL = "https://frontend.makony.workers.dev"
+# Fournisseur des NOUVEAUX paiements : "chapchappay" tant que Chariow n'est pas prêt, puis "chariow" (09/12/2026).
+PAYMENT_PROVIDER = "chapchappay"
+# Identifiants publics des 4 produits Chariow (tableau de bord Chariow). Vides = forfait non vendable par Chariow.
+# La clé API et le secret du webhook sont des SECRETS : wrangler secret put CHARIOW_API_KEY / CHARIOW_WEBHOOK_SECRET.
+CHARIOW_PRODUCT_PRO_MONTHLY = ""
+CHARIOW_PRODUCT_PRO_ANNUAL = ""
+CHARIOW_PRODUCT_ENTREPRISE_MONTHLY = ""
+CHARIOW_PRODUCT_ENTREPRISE_ANNUAL = ""
 
 [triggers]
 # Expire chaque jour les abonnements dont la période est écoulée (subscription.ts).
-crons = ["0 3 * * *"]
+# + toutes les 15 min : rattrapage des paiements Chariow dont le webhook se serait perdu (chariow.ts).
+crons = ["0 3 * * *", "*/15 * * * *"]
 
 [[d1_databases]]
 binding = "DB"

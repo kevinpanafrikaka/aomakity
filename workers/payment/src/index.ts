@@ -3,6 +3,7 @@ import { authenticate } from "./auth-middleware";
 import { initiate } from "./initiate";
 import { getStatus } from "./status";
 import { handleWebhook } from "./webhook";
+import { handleChariowWebhook, reconcileChariow } from "./chariow";
 import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 import { listAdminSubscriptions } from "./admin";
@@ -19,6 +20,9 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/webhooks/chapchappay") {
       return handleWebhook(env, request);
+    }
+    if (request.method === "POST" && url.pathname === "/webhooks/chariow") {
+      return handleChariowWebhook(env, request);
     }
 
     // Onglet admin « Abonnements » — api-gateway a déjà vérifié l'admin en amont (voir admin-guard.ts), comme
@@ -56,7 +60,8 @@ export default {
       if (!auth) return unauthorized();
       const parsed = await parseJsonBody<InitiateRequest>(request);
       if (!parsed.ok) return parsed.response;
-      return initiate(env, auth, parsed.data);
+      const ip = clientIp(request);
+      return initiate(env, auth, parsed.data, ip === "unknown" ? null : ip);
     }
 
     if (request.method === "GET" && url.pathname === "/status") {
@@ -90,7 +95,13 @@ export default {
     return Response.json({ ok: false, error: { code: "not_found", message: "Route inconnue" } }, { status: 404 });
   },
 
-  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    // Toutes les 15 minutes : rattrapage des paiements Chariow dont le webhook ne serait pas arrivé.
+    if (controller.cron === "*/15 * * * *") {
+      const r = await reconcileChariow(env);
+      if (r.checked || r.expired) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage", ...r }));
+      return;
+    }
     const expired = await expireSubscriptions(env);
     const stale = await failStalePayments(env);
     console.log(JSON.stringify({ level: "info", worker: "payment", message: `Abonnements expirés : ${expired} ; paiements en attente clos : ${stale}` }));

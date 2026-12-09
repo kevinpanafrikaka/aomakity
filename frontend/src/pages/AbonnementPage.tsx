@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import equipeImage from "../assets/entreprise/equipe.webp";
 import {
+  ApiCodeError,
   checkPromoCode,
   fetchMyProfile,
   fetchOrganisation,
@@ -21,6 +22,7 @@ import {
 } from "../lib/api";
 import OrganisationFields from "../components/OrganisationFields";
 import PromoCodeCard from "../components/PromoCodeCard";
+import PhoneField from "../components/PhoneField";
 import { organisationProblem } from "../lib/organisation";
 
 // Tunnel d'abonnement : choix du forfait et de la durée, profil Organisation (Entreprise seulement, obligatoire
@@ -130,6 +132,9 @@ export default function AbonnementPage() {
   const [error, setError] = useState<string | null>(null);
   const [redeemed, setRedeemed] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
+  // Chariow exige un numéro de mobile : demandé ici seulement si le profil n'en a pas (erreur « phone_required »).
+  const [needPhone, setNeedPhone] = useState(false);
+  const [payPhone, setPayPhone] = useState("");
 
   function choose(nextPlan: PaidPlan, nextPeriod: Period) {
     setError(null);
@@ -224,7 +229,7 @@ export default function AbonnementPage() {
         await saveOrganisation(org, { forEntreprise: true });
         setOrgComplete(true);
       }
-      const { transactionId, paymentUrl } = await initiatePayment(plan, period);
+      const { transactionId, paymentUrl } = await initiatePayment(plan, period, needPhone ? payPhone : undefined);
       try {
         sessionStorage.setItem("makony:transaction", transactionId);
       } catch {
@@ -232,6 +237,7 @@ export default function AbonnementPage() {
       }
       window.location.assign(paymentUrl);
     } catch (err) {
+      if (err instanceof ApiCodeError && err.code === "phone_required") setNeedPhone(true);
       setError(err instanceof Error ? err.message : "Impossible de lancer le paiement. Réessaie dans un instant.");
       setBusy(false);
     }
@@ -477,6 +483,11 @@ export default function AbonnementPage() {
               </div>
             </dl>
 
+            {needPhone && !promoActive && (
+              <div className="mt-4">
+                <PhoneField value={payPhone} onChange={setPayPhone} label="Ton numéro Mobile Money" />
+              </div>
+            )}
             {error && (
               <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 {error}
