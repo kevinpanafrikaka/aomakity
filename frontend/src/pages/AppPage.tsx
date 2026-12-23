@@ -7,6 +7,7 @@ import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import ProjetsPage from "./ProjetsPage";
+import LaunchTrialBanner from "../components/app/LaunchTrialBanner";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
@@ -118,6 +119,15 @@ export default function AppPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [section]);
+
+  // Mois Entreprise offert activé par le bandeau : relire le profil pour que le forfait affiché suive.
+  const reloadMe = useCallback(() => {
+    fetchMyProfile()
+      .then((profile) => {
+        if (profile) setMe(profile);
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
@@ -458,6 +468,7 @@ export default function AppPage() {
       ) : (
         <>
       {tab === "mes-sources" && <WorldHeader active="mes-sources" compact onMySources={() => undefined} />}
+      {tab === "pour-toi" && <LaunchTrialBanner onActivated={reloadMe} />}
       {me.plan === "free" && bannerOpen && (
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />

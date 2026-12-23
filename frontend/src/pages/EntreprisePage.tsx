@@ -5,7 +5,7 @@ import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
@@ -75,6 +75,10 @@ export default function EntreprisePage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [pageState, setPageState] = useState<MyPageState | null>(null);
+  // Offre de lancement : tant que le profil Organisation empêche le mois Entreprise offert, on demande les champs du
+  // forfait Entreprise (RCCM, NIF, email pro, site, personne à facturer) ; l'essai démarre à l'enregistrement.
+  const [trialOffer, setTrialOffer] = useState(false);
+  const [trialStarted, setTrialStarted] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +94,9 @@ export default function EntreprisePage() {
         setMe(profile);
         setLogo(profile.companyLogoUrl);
         fetchMyPage().then((state) => !cancelled && setPageState(state)).catch(() => undefined);
+        fetchLaunchTrial()
+          .then((t) => !cancelled && setTrialOffer(t.status === "needs_organisation" || t.status === "eligible"))
+          .catch(() => undefined);
         const { form, complete } = await fetchOrganisation();
         if (cancelled) return;
         // Jamais enregistré : le nom en base est le nom provisoire de l'inscription (nom Google, début de l'email).
@@ -110,7 +117,8 @@ export default function EntreprisePage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaved(false);
-    const p = organisationProblem(org, me?.plan === "entreprise");
+    const strict = me?.plan === "entreprise" || trialOffer;
+    const p = organisationProblem(org, strict);
     if (p) {
       setError(p);
       return;
@@ -118,8 +126,20 @@ export default function EntreprisePage() {
     setError(null);
     setSaving(true);
     try {
-      await saveOrganisation(org, { forEntreprise: me?.plan === "entreprise" });
+      await saveOrganisation(org, { forEntreprise: strict });
       setSaved(true);
+      if (trialOffer) {
+        try {
+          const trial = await activateLaunchTrial();
+          if (trial.status === "active" && trial.trialEndsAt) {
+            setTrialStarted(trial.trialEndsAt);
+            setTrialOffer(false);
+            setMe((m) => (m ? { ...m, plan: "entreprise" } : m));
+          }
+        } catch {
+          // Organisation déjà utilisée (même RCCM ou NIF) ou offre fermée : le profil est enregistré quand même.
+        }
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
     } finally {
@@ -171,12 +191,14 @@ export default function EntreprisePage() {
             <form onSubmit={handleSave} noValidate className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
-                {me.plan === "entreprise"
+                {trialOffer
+                  ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Entreprise démarre dès l'enregistrement."
+                  : me.plan === "entreprise"
                   ? "Forfait Entreprise : RCCM, NIF, email professionnel et site web sont obligatoires."
                   : "Seuls le nom et le statut sont obligatoires. Les identifiants officiels serviront plus tard à faire vérifier ta Page."}
               </p>
               <div className="mt-5">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise"} />
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} />
               </div>
 
               {error && (
@@ -187,6 +209,12 @@ export default function EntreprisePage() {
               {saved && !error && (
                 <p role="status" className="mt-4 flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
                   <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Enregistré.
+                </p>
+              )}
+              {trialStarted && (
+                <p role="status" className="mt-3 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
+                  Ton mois du forfait Entreprise offert a commencé. Il dure jusqu'au{" "}
+                  {new Date(trialStarted).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}.
                 </p>
               )}
 

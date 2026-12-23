@@ -845,6 +845,41 @@ export async function redeemPromoCode(code: string): Promise<{ plan: PaidPlan; c
   return { plan: data.plan, currentPeriodEnd: data.currentPeriodEnd };
 }
 
+// Offre de lancement (23/12/2026) : un mois Entreprise offert, sans code, aux organisations inscrites pendant la
+// période de lancement (worker payment, launch-trial.ts). status dit quoi afficher.
+export type LaunchTrialStatus =
+  | "not_open"
+  | "closed"
+  | "eligible"
+  | "needs_email"
+  | "needs_organisation"
+  | "subscribed"
+  | "used"
+  | "active"
+  | "ended";
+
+export interface LaunchTrialInfo {
+  status: LaunchTrialStatus;
+  days: number;
+  startsOn: string | null;
+  endsOn: string | null;
+  trialEndsAt: string | null;
+}
+
+export async function fetchLaunchTrial(): Promise<LaunchTrialInfo> {
+  const response = await fetch(`${API_URL}/api/payment/launch-trial`, { credentials: "include" });
+  const data = await readJson<LaunchTrialInfo>(response);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
+  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
+}
+
+export async function activateLaunchTrial(): Promise<LaunchTrialInfo> {
+  const response = await fetch(`${API_URL}/api/payment/launch-trial/activate`, { method: "POST", credentials: "include" });
+  const data = await readJson<LaunchTrialInfo>(response);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
+  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
+}
+
 // Après connexion : retour vers la page qui avait demandé l'authentification (ex. /abonnement?plan=pro).
 const NEXT_KEY = "makony:next";
 

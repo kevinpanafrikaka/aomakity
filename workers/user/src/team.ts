@@ -9,8 +9,10 @@ import type { AuthedUser, Env } from "./types";
 
 export type Plan = "free" | "pro" | "entreprise";
 
-// Nombre de places, admin compris : Pro = l'admin + 1 invité, Entreprise = l'admin + 3.
-export const SEATS: Record<Plan, number> = { free: 0, pro: 2, entreprise: 4 };
+// Nombre de places, admin compris (décision de Kevin du 09/12/2026, avant : Pro 2 et Entreprise 4) : Pro = l'abonné
+// seul, Entreprise = l'admin + 2 invités. Une équipe Entreprise existante à 4 garde ses membres jusqu'au prochain
+// appel de syncTeam (renouvellement, expiration, nouvelle arrivée), qui retire alors les derniers arrivés.
+export const SEATS: Record<Plan, number> = { free: 0, pro: 1, entreprise: 3 };
 const RANK: Record<Plan, number> = { free: 0, pro: 1, entreprise: 2 };
 const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Pro", entreprise: "Entreprise" };
 
@@ -287,7 +289,7 @@ export async function inviteMember(env: Env, auth: AuthedUser, body: { email?: s
   if (await membershipOf(env, me.id)) return fail(403, "member_cannot_invite", "Seul l'administrateur de l'équipe peut inviter");
 
   const plan = asPlan(me.own_plan);
-  if (plan === "free") return fail(403, "plan_required", "Pour inviter quelqu'un, il faut le forfait Pro ou Entreprise");
+  if (plan !== "entreprise") return fail(403, "plan_required", "Pour inviter quelqu'un, il faut le forfait Entreprise (le forfait Pro est individuel)");
 
   const email = (body.email ?? "").trim().toLowerCase();
   if (email.length > 254 || !EMAIL_RE.test(email)) return fail(400, "invalid_email", "Adresse email invalide");

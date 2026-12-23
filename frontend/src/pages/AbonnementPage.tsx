@@ -46,7 +46,7 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
       { text: "3 secteurs et 2 régions suivis" },
       { text: "Rapport quotidien par email, à l'heure de ton choix" },
       { text: "Appels d'offres nationaux inclus" },
-      { text: "2 comptes : toi et un collègue" },
+      { text: "Compte individuel" },
     ],
   },
   entreprise: {
@@ -58,7 +58,7 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },
-      { text: "Jusqu'à 4 comptes : toi et 3 collègues" },
+      { text: "Jusqu'à 3 comptes : toi et 2 collègues" },
       { text: "Alertes WhatsApp", soon: true },
     ],
   },

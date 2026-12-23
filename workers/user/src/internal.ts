@@ -28,7 +28,18 @@ export async function isOrganisationComplete(env: Env, userId: string): Promise<
   const user = await env.DB.prepare(`SELECT company_id FROM users WHERE id = ?`).bind(userId).first<{ company_id: string }>();
   const organisation = user ? await readOrganisation(env, user.company_id) : null;
   const missing = missingForEntreprise(organisation);
-  return Response.json({ ok: true, complete: missing.length === 0, missing });
+  // Offre de lancement (23/12/2026) : payment limite le mois Entreprise offert à une fois par organisation. Clés
+  // normalisées (décision de Kevin) : majuscules, sans espaces, points, tirets ni barres obliques, pour que
+  // « GN.TCC.2024.B.04538 » et « gn tcc 2024 b 04538 » soient la même entreprise.
+  const key = (value: string | null | undefined) => (value ? value.toUpperCase().replace(/[\s.\-/]/g, "") || null : null);
+  return Response.json({
+    ok: true,
+    complete: missing.length === 0,
+    missing,
+    companyId: user?.company_id ?? null,
+    rccmKey: key(organisation?.registration_number),
+    nifKey: key(organisation?.nif),
+  });
 }
 
 // Appelé par payment via Service Binding avant d'initier un abonnement — CDC §5.1 : "mon

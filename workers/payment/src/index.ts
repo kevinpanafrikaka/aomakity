@@ -9,6 +9,7 @@ import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscrip
 import { listAdminSubscriptions } from "./admin";
 import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode, type CreatePromoBody } from "./promo";
 import { checkRateLimit, clientIp, tooManyRequests } from "./rate-limit";
+import { activateLaunchTrial, getLaunchTrial, sendTrialReminders } from "./launch-trial";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -86,6 +87,14 @@ export default {
       return url.pathname === "/cancel" ? cancelSubscription(env, auth) : resumeSubscription(env, auth);
     }
 
+    // Offre de lancement : mois Entreprise offert, sans code (launch-trial.ts).
+    if (url.pathname === "/launch-trial" || url.pathname === "/launch-trial/activate") {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      if (request.method === "GET" && url.pathname === "/launch-trial") return getLaunchTrial(env, auth);
+      if (request.method === "POST" && url.pathname === "/launch-trial/activate") return activateLaunchTrial(env, auth);
+    }
+
     if (request.method === "GET" && url.pathname === "/subscription") {
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
@@ -100,6 +109,11 @@ export default {
     if (controller.cron === "*/15 * * * *") {
       const r = await reconcileChariow(env);
       if (r.checked || r.expired) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage", ...r }));
+      return;
+    }
+    if (controller.cron === "0 8 * * *") {
+      const sent = await sendTrialReminders(env);
+      if (sent) console.log(JSON.stringify({ level: "info", worker: "payment", message: `Rappels de fin d'essai envoyés : ${sent}` }));
       return;
     }
     const expired = await expireSubscriptions(env);

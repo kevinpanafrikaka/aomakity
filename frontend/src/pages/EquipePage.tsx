@@ -19,7 +19,7 @@ import {
   type TeamState,
 } from "../lib/api";
 
-// « Mon équipe » (13/10/2026, décisions de Kevin) : l'abonné Pro (1 invité) ou Entreprise (3 invités) partage son
+// « Mon équipe » (13/10/2026, décisions de Kevin ; places revues le 09/12/2026) : l'abonné Entreprise (2 invités) partage son
 // forfait. L'invité rejoint l'entreprise de l'admin et reçoit son forfait tant que l'abonnement de l'admin est actif.
 // Seul l'admin invite et retire ; un membre peut quitter l'équipe (il repart avec une fiche entreprise vide).
 
@@ -149,7 +149,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
             <p className="mt-2 text-xs text-ink-soft">
               {full
                 ? team.ownPlan === "pro"
-                  ? "Toutes les places sont prises. Le forfait Entreprise offre 3 invités."
+                  ? "Le forfait Pro est individuel. Le forfait Entreprise permet d'inviter 2 collègues."
                   : "Toutes les places sont prises."
                 : "La personne reçoit un lien valable 7 jours. Elle doit se connecter (ou créer son compte) avec cette adresse."}
             </p>
@@ -376,8 +376,8 @@ export default function EquipePage() {
               <Users className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
-              <li><strong className="text-ink">Pro</strong> : toi + 1 invité</li>
-              <li><strong className="text-ink">Entreprise</strong> : toi + 3 invités</li>
+              <li><strong className="text-ink">Pro</strong> : toi seul</li>
+              <li><strong className="text-ink">Entreprise</strong> : toi + 2 invités</li>
             </ul>
             <p className="mt-3 text-sm text-ink-soft">Chaque invité reçoit ton forfait sans payer de son côté. Si ton abonnement s'arrête, l'équipe revient au forfait Free.</p>
             <a href="/abonnement" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">

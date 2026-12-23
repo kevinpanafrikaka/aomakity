@@ -16,6 +16,10 @@ export interface Env {
   CHARIOW_PRODUCT_PRO_ANNUAL?: string;
   CHARIOW_PRODUCT_ENTREPRISE_MONTHLY?: string;
   CHARIOW_PRODUCT_ENTREPRISE_ANNUAL?: string;
+  // Offre de lancement (launch-trial.ts) : période d'inscription donnant droit au mois Entreprise offert, AAAA-MM-JJ
+  // inclus, heure de Conakry (= UTC). Vides ou invalides = offre fermée.
+  LAUNCH_TRIAL_START?: string;
+  LAUNCH_TRIAL_END?: string;
 }
 
 export interface AuthedUser {
