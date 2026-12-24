@@ -1446,6 +1446,27 @@ export async function fetchAdminFirms(): Promise<AdminFirm[]> {
   return data.firms;
 }
 
+// Données collectées réservées à l'admin (24/12/2026, décision de Kevin) : mêmes réponses que /tenders/companies et
+// /tenders/awards avant leur masquage, lues par /api/admin/companies et /api/admin/awards.
+export async function fetchAdminCompanies(params: { origin?: "nationale" | "internationale"; q?: string; awards?: boolean; page?: number }): Promise<CompaniesResult> {
+  const search = new URLSearchParams({ page: String(params.page ?? 1) });
+  if (params.origin) search.set("origin", params.origin);
+  if (params.q) search.set("q", params.q);
+  if (params.awards) search.set("awards", "1");
+  const response = await fetch(`${API_URL}/api/admin/companies?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as CompaniesResult;
+}
+
+export async function fetchAdminAwards(page: number, q: string): Promise<{ items: AwardItem[]; total: number }> {
+  const search = new URLSearchParams({ page: String(page) });
+  if (q.trim()) search.set("q", q.trim());
+  const response = await fetch(`${API_URL}/api/admin/awards?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { awards: AwardItem[]; pagination: { total: number } };
+  return { items: data.awards ?? [], total: data.pagination.total };
+}
+
 export interface AdminBuyer {
   id: string;
   slug: string;

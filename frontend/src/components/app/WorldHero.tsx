@@ -73,7 +73,9 @@ function entreprisesSentence(data: WorldData, seed: number): string {
 function sentence(view: HeroView, data: WorldData, seed: number): string {
   const { sources, buyers, firms, openTotal } = data;
   if (view === "entreprises") {
-    if (!firms || !data.companies) return "Chargement de l'annuaire…";
+    if (!firms || data.companies === null) return "Chargement de l'annuaire…";
+    // Onglet vierge (24/12/2026) : les données collectées sont masquées, aucune Page entreprise publiée pour l'instant.
+    if (data.companies === 0) return "Bientôt, les entreprises créeront ici leur page : activités, références et contacts.";
     return entreprisesSentence(data, seed);
   }
   if (!sources || !buyers) return "Chargement de l'annuaire…";
@@ -83,7 +85,7 @@ function sentence(view: HeroView, data: WorldData, seed: number): string {
   const o = `${plural(open, "appel d'offres en cours", "appels d'offres en cours")}`;
   const s = plural(sources.length, "source", "sources");
   const b = plural(buyers.length, "émetteur", "émetteurs");
-  const f = data.companies ? plural(data.companies, "entreprise", "entreprises") : "des entreprises";
+  const f = data.companies ? plural(data.companies, "entreprise", "entreprises") : "bientôt des entreprises";
   const variants = [
     `Qui publie, qui lance, qui remporte : ${s}, ${b} et ${f} à portée de main.`,
     `${o}, publiés par ${s} et lancés par ${b}. Explore le marché guinéen.`,
@@ -195,7 +197,7 @@ export default function WorldHero({
           tiles={[
             { key: "sources", icon: Rss, value: data.sources?.length, label: "sources qui publient", short: "sources", active: view === "sources" || view === "accueil", urgent: false, onClick: () => navigate("/app/monde/sources") },
             { key: "buyers", icon: Building2, value: data.buyers?.length, label: "émetteurs", short: "émetteurs", active: view === "acheteurs", urgent: false, onClick: () => navigate("/app/monde/acheteurs") },
-            { key: "firms", icon: Store, value: data.companies ?? undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
+            { key: "firms", icon: Store, value: data.companies ?? undefined, valueText: data.companies === 0 ? "Bientôt" : undefined, label: "entreprises", short: "entreprises", active: view === "entreprises", urgent: false, onClick: () => navigate("/app/monde/entreprises") },
           ]}
         />
         {view === "entreprises" && originFilter && (

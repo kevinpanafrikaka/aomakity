@@ -6,6 +6,8 @@ import { type WorldView } from "../components/app/WorldHeader";
 import { BuyersListPage, KIND_FILTERS as BUYER_KIND_FILTERS } from "./AcheteursPage";
 import { FirmsListPage, FirmDetailPage, CATEGORY_FILTERS as FIRM_CATEGORY_FILTERS, ORIGIN_PILLS, type Category } from "./EntreprisesPage";
 import { Navigate } from "react-router-dom";
+import { Store } from "lucide-react";
+import ComingSoon from "../components/app/ComingSoon";
 import { SourcesListPage } from "./SourcesPage";
 import type { BuyerProfile, CompaniesResult } from "../lib/api";
 
@@ -67,14 +69,22 @@ export function MondePage({ query, firstName }: { onMySources: () => void; query
         view={view}
         data={data}
         firstName={firstName}
-        kindFilter={view === "acheteurs" ? buyerKindFilter : view === "entreprises" ? firmKindFilter : undefined}
-        originFilter={view === "entreprises" ? firmOriginFilter : undefined}
+        kindFilter={view === "acheteurs" ? buyerKindFilter : view === "entreprises" && data.companies !== 0 ? firmKindFilter : undefined}
+        originFilter={view === "entreprises" && data.companies !== 0 ? firmOriginFilter : undefined}
       />
       {(view === "accueil" || view === "sources") && <SourcesListPage hideTitle query={query} preloaded={data.sources} />}
       {view === "acheteurs" && (
         <BuyersListPage hideTitle query={query} preloaded={data.buyers} kind={buyerKind} onKindChange={setBuyerKind} hideKindButtons />
       )}
-      {view === "entreprises" && (
+      {view === "entreprises" && data.companies === 0 && (
+        <ComingSoon
+          Icon={Store}
+          title="Les pages des entreprises arrivent"
+          text="Chaque entreprise pourra créer sa page sur AOMakity et se présenter aux émetteurs."
+          points={["Activités, références et contacts publiés par l'entreprise elle-même", "Badge « vérifiée » après contrôle de l'immatriculation", "Les marchés remportés sur AOMakity affichés sur la page"]}
+        />
+      )}
+      {view === "entreprises" && data.companies !== 0 && (
         <FirmsListPage
           hideTitle
           query={query}

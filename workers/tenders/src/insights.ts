@@ -1,4 +1,4 @@
-import type { AuthedUser, Env } from "./types";
+import { collectedPublic, type AuthedUser, type Env } from "./types";
 import { attachStats } from "./stats";
 import { attachProjectStats } from "./project-stats";
 import { attachPlannedStats } from "./planned-stats";
@@ -29,9 +29,12 @@ function listParam(url: URL, name: string, max = 20): string[] {
 // Résultats : marchés attribués (qui a gagné, chez quel acheteur, pour quel montant).
 // Regroupés par avis (06/10/2026) : un avis à plusieurs lots (lot_label) est un seul marché avec plusieurs
 // gagnants, pas N cartes identiques — la pagination compte des avis, pas des lignes de la table awards.
-export async function listAwards(env: Env, url: URL, auth: AuthedUser | null): Promise<Response> {
+export async function listAwards(env: Env, url: URL, auth: AuthedUser | null, admin = false): Promise<Response> {
   const { page: p, offset } = page(url);
   const conditions = ["a.winner IS NOT NULL", "a.duplicate_of IS NULL"];
+  // AOM Awards vierge (24/12/2026, décision de Kevin) : les attributions collectées ne sont lisibles que par l'admin,
+  // en attendant les résultats publiés par les émetteurs sur AOMakity. Même forme de réponse, listes vides.
+  if (!admin && !collectedPublic(env)) conditions.push("0");
   const bindings: unknown[] = [];
   const q = likeParam(url);
   if (q) {

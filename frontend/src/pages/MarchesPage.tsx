@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
+import ComingSoon from "../components/app/ComingSoon";
 import { Building2, Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
 import {
   AccessError,
@@ -486,6 +487,19 @@ export function ResultatsPage({ query, firstName = null }: { query?: string; fir
   const handleFollowChange = useCallback((slug: string, following: boolean) => {
     setSources((prev) => prev?.map((src) => (src.slug === slug ? { ...src, following } : src)) ?? prev);
   }, []);
+  // AOM Awards vierge (24/12/2026) : aucune attribution publique et aucune recherche en cours → page d'attente.
+  if (!s.loading && !s.error && !s.denied && s.total === 0 && !s.q) {
+    return (
+      <Shell title="AOM Awards" intro="Les résultats des marchés publiés sur AOMakity.">
+        <ComingSoon
+          Icon={Trophy}
+          title="Les résultats des marchés arrivent"
+          text="Bientôt, les émetteurs publieront ici les résultats de leurs appels d'offres lancés sur AOMakity : qui a remporté quel marché, et pour quel montant."
+          points={["Résultats publiés directement par l'émetteur", "Le gagnant relié à sa page entreprise", "Une alerte quand un marché de ton secteur est attribué"]}
+        />
+      </Shell>
+    );
+  }
   if (s.denied) {
     return (
       <Shell title="AOM Awards" intro="Qui a remporté quel marché : les attributions publiées par les organismes, pour connaître les émetteurs, les concurrents et les prix pratiqués.">

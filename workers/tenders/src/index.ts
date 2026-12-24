@@ -17,6 +17,7 @@ import { listAwards, listPlanned, listProjects, getProjectTransactions } from ".
 import { recordPlannedEvent, togglePlannedSave } from "./planned-stats";
 import { recordProjectEvent, toggleProjectSave } from "./project-stats";
 import { getBuyerProfile, listBuyerProfiles, listFollowedBuyerSlugs, reportBuyer, toggleBuyerFollow } from "./buyers";
+import { collectedPublic } from "./types";
 import { getFirmProfile, listCompanies, listFirmProfiles, reportCompany } from "./firms";
 import { getAdminOverview, listAdminFirms, listAdminBuyers, listAdminReports } from "./admin";
 
@@ -36,6 +37,16 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "firms") {
       return listAdminFirms(env);
+    }
+    // Données collectées masquées au public (24/12/2026) : lisibles ici seulement, à des fins commerciales.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "awards") {
+      return listAwards(env, url, null, true);
+    }
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "companies") {
+      return listCompanies(env, url, true);
+    }
+    if (request.method === "GET" && segments.length === 3 && segments[0] === "admin" && segments[1] === "companies") {
+      return getFirmProfile(env, segments[2] as string, true);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "admin" && segments[1] === "buyers") {
       return listAdminBuyers(env);
@@ -113,6 +124,9 @@ export default {
       return toggleFollow(env, auth, segments[2] as string);
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "awards") {
+      // AOM Awards vierge (24/12/2026) : tant que les attributions collectées sont masquées, la liste est vide pour
+      // tout le monde, sans contrôle de forfait (sinon un compte Free verrait « réservé Entreprise » sur un espace vide).
+      if (!collectedPublic(env)) return listAwards(env, url, null);
       // Réservé au forfait Entreprise (décision de Kevin, 30/09/2026) : concurrents et prix pratiqués.
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
