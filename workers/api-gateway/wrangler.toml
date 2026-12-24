@@ -2,6 +2,10 @@ name = "api-gateway"
 main = "src/index.ts"
 compatibility_date = "2026-09-24"
 
+# Domaine personnalisé (24/12/2026) : api.aomakity.com, en plus de api-gateway.makony.workers.dev
+# qui reste actif jusqu'à la bascule du site (05/01/2027).
+routes = [{ pattern = "api.aomakity.com", custom_domain = true }]
+
 [[services]]
 binding = "AUTH"
 service = "auth"
@@ -35,10 +39,9 @@ binding = "AI_GATEWAY"
 service = "ai-gateway"
 
 [vars]
-# Origine de prod (URL Workers réelle tant que makony.paanahub.com n'a pas de DNS) + futur
-# domaine personnalisé + serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution
-# dynamique.
-ALLOWED_ORIGINS = "https://frontend.makony.workers.dev,https://makony.paanahub.com,http://localhost:5173"
+# Origines autorisées : site actuel (workers.dev), futur site app.aomakity.com (24/12/2026)
+# et serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution dynamique.
+ALLOWED_ORIGINS = "https://frontend.makony.workers.dev,https://app.aomakity.com,http://localhost:5173"
 
 [[tail_consumers]]
 service = "monitoring"

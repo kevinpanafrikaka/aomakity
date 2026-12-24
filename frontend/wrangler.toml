@@ -1,6 +1,10 @@
 name = "frontend"
 compatibility_date = "2026-09-24"
 
+# Domaine personnalisé (24/12/2026) : app.aomakity.com, en plus de frontend.makony.workers.dev
+# qui reste actif jusqu'à la bascule (05/01/2027).
+routes = [{ pattern = "app.aomakity.com", custom_domain = true }]
+
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
