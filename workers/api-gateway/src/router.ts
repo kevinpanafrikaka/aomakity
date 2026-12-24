@@ -31,6 +31,11 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   const claimMatch = /^\/api\/admin\/claims\/([0-9a-f-]{36})\/(document|decision)$/.exec(pathname);
   if (claimMatch) return { service: env.TENDERS, path: `/admin/claims/${claimMatch[1]}/${claimMatch[2]}`, requireAdmin: true };
 
+  // Espace émetteur (24/12/2026) : validation des organisations qui demandent à publier.
+  if (pathname === "/api/admin/issuer/orgs") return { service: env.ISSUER, path: "/admin/issuer/orgs", requireAdmin: true };
+  const issuerReview = /^\/api\/admin\/issuer\/orgs\/([0-9a-f-]{36})\/review$/.exec(pathname);
+  if (issuerReview) return { service: env.ISSUER, path: `/admin/issuer/orgs/${issuerReview[1]}/review`, requireAdmin: true };
+
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };
 
@@ -56,6 +61,11 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
   if (pathname === "/api/alerts/test") return { service: env.USER, path: "/alerts/test", requireAdmin: false };
   if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };
+
+  // Espace émetteur : le worker issuer vérifie lui-même la session (via user) et les droits sur chaque AO.
+  if (pathname === "/api/issuer" || pathname.startsWith("/api/issuer/")) {
+    return { service: env.ISSUER, path: pathname.slice("/api".length), requireAdmin: false };
+  }
 
   if (pathname === "/api/tenders" || pathname.startsWith("/api/tenders/")) {
     return { service: env.TENDERS, path: pathname.slice("/api".length), requireAdmin: false };

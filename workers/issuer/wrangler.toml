@@ -1,0 +1,49 @@
+# Espace émetteur (24/12/2026) : les organisations publient leurs AO sur AOMakity. 13e worker.
+# Joignable seulement par api-gateway (Service Binding) : pas d'adresse workers.dev publique.
+name = "issuer"
+main = "src/index.ts"
+compatibility_date = "2026-09-24"
+workers_dev = false
+
+[vars]
+# Adresse du site : lien « Voir l'annonce » des AO publiés (à passer sur https://app.aomakity.com à la bascule).
+FRONTEND_URL = "https://frontend.makony.workers.dev"
+
+# Base propre au worker : organisations émettrices, membres, AO rédigés.
+[[d1_databases]]
+binding = "DB"
+database_name = "db-issuer"
+database_id = "8356cd87-900b-4078-86ad-8feef424ffc6"
+
+# Base des AO : un AO publié y est inscrit comme ceux des autres sources (source src_aomakity).
+[[d1_databases]]
+binding = "TENDERS_DB"
+database_name = "db-tenders"
+database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
+
+# Documents des émetteurs (privé) : ao/<id>/document.pdf ; plus tard candidatures/.
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "aomakity-emetteurs"
+
+# Copie publique du document à la publication, au même endroit que les avis collectés (pdfs/src_aomakity/<id>.pdf).
+[[r2_buckets]]
+binding = "PDFS"
+bucket_name = "makony-pdfs"
+
+# Résumé IA, classement, alertes : la même chaîne que les avis collectés.
+[[queues.producers]]
+queue = "enrichment-queue"
+binding = "ENRICHMENT_QUEUE"
+
+# Identité de la personne connectée (cookie de session), sans partager JWT_SECRET.
+[[services]]
+binding = "USER"
+service = "user"
+
+[[tail_consumers]]
+service = "monitoring"
+
+[observability]
+enabled = true
+head_sampling_rate = 1

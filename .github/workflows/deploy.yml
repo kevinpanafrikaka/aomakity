@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [frontend, ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
+        target: [frontend, ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -53,6 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       makony: ${{ steps.set.outputs.makony }}
+      issuer: ${{ steps.set.outputs.issuer }}
       ef: ${{ steps.set.outputs.ef }}
       frontend: ${{ steps.set.outputs.frontend }}
     steps:
@@ -67,6 +68,7 @@ jobs:
             collector: 'workers/collector/**'
             enrichment: 'workers/enrichment/**'
             extractor: 'workers/extractor/**'
+            issuer: 'workers/issuer/**'
             monitoring: 'workers/monitoring/**'
             notification: 'workers/notification/**'
             ocr: 'workers/ocr/**'
@@ -93,11 +95,33 @@ jobs:
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "makony=" + JSON.stringify(makony) + "\n");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "ef=" + JSON.stringify(ef) + "\n");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "frontend=" + frontend + "\n");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "issuer=" + (deployAll || o.issuer === "true") + "\n");
           '
 
-  deploy-makony:
+  # Worker issuer (Espace émetteur, 24/12/2026) déployé AVANT les autres : api-gateway le référence par un Service
+  # Binding, et Cloudflare refuse de déployer une liaison vers un worker qui n'existe pas encore.
+  deploy-issuer:
     needs: [detect, verify]
-    if: ${{ needs.detect.outputs.makony != '[]' }}
+    if: ${{ needs.detect.outputs.issuer == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Déployer issuer
+        working-directory: workers/issuer
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
+        run: npx wrangler deploy
+
+  deploy-makony:
+    needs: [detect, verify, deploy-issuer]
+    # Lancé même si deploy-issuer a été sauté (issuer inchangé), mais pas s'il a échoué.
+    if: ${{ !cancelled() && needs.verify.result == 'success' && needs.deploy-issuer.result != 'failure' && needs.detect.outputs.makony != '[]' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

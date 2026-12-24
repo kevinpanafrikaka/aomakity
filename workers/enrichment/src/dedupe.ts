@@ -46,6 +46,9 @@ export async function markIfDuplicate(env: Env, tenderId: string): Promise<boole
     .bind(tenderId)
     .first<DedupeRow & { created_at: string; pdf_url: string | null }>();
   if (!me) return false;
+  // Un avis publié sur AOMakity par son émetteur n'est jamais masqué : c'est la version d'origine (24/12/2026).
+  // Les copies collectées ensuite ailleurs le reconnaissent comme carte conservée et sont masquées à sa place.
+  if (me.source === "src_aomakity") return false;
   const { results } = await env.DB.prepare(
     `SELECT id, source, title, deadline_at, pdf_url FROM tenders
      WHERE status = 'active' AND notice_type = 'opportunity' AND id != ? AND created_at >= datetime('now', '-150 days')

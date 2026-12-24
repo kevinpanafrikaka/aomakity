@@ -7,5 +7,6 @@ export interface Env {
   NOTIFICATION: Fetcher; // désabonnement depuis un email (route publique protégée par un jeton signé)
   COLLECTOR: Fetcher;
   AI_GATEWAY: Fetcher;
+  ISSUER: Fetcher; // Espace émetteur (24/12/2026)
   ALLOWED_ORIGINS: string;
 }

@@ -146,7 +146,9 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   }
 
   // Avis qui n'est pas un appel d'offres malgré son titre (attribution, liste restreinte, plan) : écarté et traité à part.
-  const kind = noticeKindFromText(text);
+  // Avis publié sur AOMakity par son émetteur (worker issuer, 24/12/2026) : c'est un appel d'offres par construction.
+  const declared = message.tenderId.startsWith("src_aomakity_");
+  const kind = declared ? null : noticeKindFromText(text);
   if (kind) {
     await env.DB.prepare(`UPDATE tenders SET notice_type = ?, status = 'excluded', source_text = ?, updated_at = datetime('now') WHERE id = ? AND notice_type = 'opportunity'`)
       .bind(kind, focusText(text, 100000), message.tenderId)
@@ -181,8 +183,10 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // est parfois la date des questions ou de l'ouverture des plis (vu le 01/10/2026 sur 12 AO sur 29) : la date lue dans le document passe donc
   // avant, et celle de la page ne sert que de repli quand le document n'en donne pas.
   const deadlineSql = message.tenderId.startsWith("src_224business_") ? "COALESCE(?, deadline_at)" : "COALESCE(deadline_at, ?)";
+  // Avis publié par l'émetteur sur AOMakity : la région, le secteur et le type qu'il a choisis priment sur l'IA (qui ne sert que de repli).
+  const keep = (col: string) => (declared ? `COALESCE(${col}, ?)` : `COALESCE(?, ${col})`);
   await env.DB.prepare(
-    `UPDATE tenders SET summary = ?, region = COALESCE(?, region), sector = COALESCE(?, sector), procurement_type = COALESCE(?, procurement_type), buyer = COALESCE(buyer, ?), deadline_at = ${deadlineSql}, source_text = COALESCE(?, source_text), enriched = 1, updated_at = datetime('now') WHERE id = ?`
+    `UPDATE tenders SET summary = ?, region = ${keep("region")}, sector = ${keep("sector")}, procurement_type = ${keep("procurement_type")}, buyer = COALESCE(buyer, ?), deadline_at = ${deadlineSql}, source_text = COALESCE(?, source_text), enriched = 1, updated_at = datetime('now') WHERE id = ?`
   )
     .bind(
       summary,

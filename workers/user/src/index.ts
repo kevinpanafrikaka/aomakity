@@ -122,6 +122,11 @@ export default {
     if (request.method === "GET" && url.pathname === "/internal/admin-check") {
       return Response.json({ ok: true, isAdmin: auth.isAdmin });
     }
+    // Identité de la session pour le worker issuer (24/12/2026), qui n'a pas JWT_SECRET : ne renvoie que les informations
+    // de la personne qui présente ce cookie, donc rien qu'elle ne sache déjà.
+    if (request.method === "GET" && url.pathname === "/internal/whoami") {
+      return Response.json({ ok: true, userId: auth.userId, isAdmin: auth.isAdmin });
+    }
 
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);
     if (request.method === "PUT" && url.pathname === "/users/me") {
