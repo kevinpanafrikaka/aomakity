@@ -7,7 +7,7 @@ workers_dev = false
 
 [vars]
 # Adresse du site : lien « Voir l'annonce » des AO publiés (à passer sur https://app.aomakity.com à la bascule).
-FRONTEND_URL = "https://frontend.makony.workers.dev"
+FRONTEND_URL = "https://app.aomakity.com"
 
 # Base propre au worker : organisations émettrices, membres, AO rédigés.
 [[d1_databases]]

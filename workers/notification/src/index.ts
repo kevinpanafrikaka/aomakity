@@ -62,7 +62,7 @@ export default {
       if (!email || !token || !/^[0-9a-f]{64}$/.test(token) || !adminName || !planLabel || !expiresAt) {
         return Response.json({ ok: false, error: { code: "bad_request", message: "email, token, adminName, planLabel et expiresAt requis" } }, { status: 400 });
       }
-      const link = `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}/equipe/invitation?token=${token}`;
+      const link = `${env.FRONTEND_URL ?? "https://app.aomakity.com"}/equipe/invitation?token=${token}`;
       const { subject, emailBody } = teamInviteEmailMessage(adminName.slice(0, 120), (companyName ?? "son entreprise").slice(0, 120), planLabel, link, expiresAt);
       await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
@@ -89,7 +89,7 @@ export default {
         .run();
       await pushToUser(env, userId, { title: title.slice(0, 200), body: body.slice(0, 500), url: `${path}`, tag: `team-${notificationId}` });
       if (email) {
-        const message = teamNoticeEmailMessage(title.slice(0, 200), body.slice(0, 500), `${env.FRONTEND_URL ?? "https://frontend.makony.workers.dev"}${path}`);
+        const message = teamNoticeEmailMessage(title.slice(0, 200), body.slice(0, 500), `${env.FRONTEND_URL ?? "https://app.aomakity.com"}${path}`);
         await sendEmail(env, user.email, message.subject, message.emailBody);
       }
       return Response.json({ ok: true });
@@ -149,7 +149,7 @@ export default {
       if (!email || !receipt.receiptNumber || !receipt.credits || !receipt.orgName || typeof receipt.amount !== "number") {
         return Response.json({ ok: false, error: { code: "bad_request", message: "Champs du reçu manquants" } }, { status: 400 });
       }
-      const { subject, emailBody } = creditReceiptEmailMessage(receipt, env.FRONTEND_URL ?? "https://frontend.makony.workers.dev");
+      const { subject, emailBody } = creditReceiptEmailMessage(receipt, env.FRONTEND_URL ?? "https://app.aomakity.com");
       await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }
