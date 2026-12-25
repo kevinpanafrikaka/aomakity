@@ -1,43 +1,260 @@
-import Nav from "../components/Nav";
-import Hero from "../components/Hero";
-import AboutUs from "../components/AboutUs";
-import HowItWorks from "../components/HowItWorks";
-import Regions from "../components/Regions";
-import Sectors from "../components/Sectors";
-import Sources from "../components/Sources";
-import Pricing from "../components/Pricing";
-import FinalCta from "../components/FinalCta";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { ArrowRight, Bell, FileUp, LoaderCircle, Search, Sparkles, X } from "lucide-react";
+import PublicNav from "../components/landing/PublicNav";
+import PublicTenderRow from "../components/landing/PublicTenderRow";
 import Footer from "../components/Footer";
-import Reveal from "../components/Reveal";
+import { SourceAvatar } from "../components/SourceBadge";
+import { useSignedIn } from "../hooks/useSignedIn";
+import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
 
-// Écran de présentation complet — ordre validé avec Kevin le 27/09/2026 (parcours de
-// conversion : accroche > crédibilité > mécanisme > preuves > fiabilité > offre). Fonds en
-// vert foncé (--color-darker) sur Comment ça marche / Secteurs / Tarifs / Footer ; le reste
-// reste clair — remplace l'alternance stricte précédente.
+// Accueil public refait le 25/12/2026 (décision de Kevin : plus de pile de sections sous le hero).
+// Le produit sert de vitrine : sous le hero, le vrai fil des derniers AO, filtrable sur place.
+// Tarifs, présentation et FAQ vivent sur leurs propres pages (/tarifs, /a-propos, /publier).
+
+const FEED_SIZE = 8;
+
 export default function LandingPage() {
+  const signedIn = useSignedIn();
+  const [draft, setDraft] = useState("");
+  const [query, setQuery] = useState("");
+  const [sector, setSector] = useState<string | null>(null);
+  const [sectors, setSectors] = useState<string[]>([]);
+  const [sources, setSources] = useState<SourceProfile[]>([]);
+  const [tenders, setTenders] = useState<TenderCard[] | null>(null);
+  const [total, setTotal] = useState<number | null>(null);
+  const [openTotal, setOpenTotal] = useState<number | null>(null);
+  const [error, setError] = useState(false);
+  const feedRef = useRef<HTMLElement>(null);
+  const seq = useRef(0);
+
+  useEffect(() => {
+    fetchSectors().then(setSectors).catch(() => undefined);
+    fetchSources().then(setSources).catch(() => undefined);
+    fetchTenders(1, 1).then((page) => setOpenTotal(page.total)).catch(() => undefined);
+  }, []);
+
+  // Fil : rechargé à chaque recherche ou changement de secteur. Une réponse périmée est ignorée.
+  useEffect(() => {
+    const id = ++seq.current;
+    setTenders(null);
+    setError(false);
+    fetchTenders(1, FEED_SIZE, sector ? { sectors: [sector], regions: [], marketTypes: [] } : undefined, undefined, {
+      q: query || undefined,
+      sort: "recent",
+    })
+      .then((page) => {
+        if (id !== seq.current) return;
+        setTenders(page.tenders);
+        setTotal(page.total);
+      })
+      .catch(() => id === seq.current && setError(true));
+  }, [query, sector]);
+
+  const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
+  const topSources = useMemo(
+    () => [...sources].sort((a, b) => b.tender_count - a.tender_count).slice(0, 8),
+    [sources]
+  );
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    setQuery(draft.trim());
+    feedRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const clearSearch = () => {
+    setDraft("");
+    setQuery("");
+  };
+
+  const allHref = `/appels-d-offres${query || sector ? `?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(sector ? { secteur: sector } : {}) })}` : ""}`;
+  const signupHref = signedIn ? "/app" : "/inscription";
+
   return (
-    <div className="landing-page min-h-screen bg-white">
-      <Nav />
-      <Hero />
-      <Reveal>
-        <AboutUs />
-      </Reveal>
-      <Reveal>
-        <HowItWorks />
-      </Reveal>
-      <Reveal>
-        <Regions />
-      </Reveal>
-      <Sectors />
-      <Reveal>
-        <Sources />
-      </Reveal>
-      <Reveal>
-        <Pricing />
-      </Reveal>
-      <Reveal>
-        <FinalCta />
-      </Reveal>
+    <div className="min-h-screen bg-[#f7f9f5]">
+      <PublicNav />
+
+      <main>
+        {/* Hero : titre, recherche, chiffres en direct. Fond uni sombre, sans photo (plus léger, plus net). */}
+        <section aria-labelledby="landing-title" className="relative overflow-hidden bg-darker pb-24 pt-14 sm:pt-20 lg:pb-28">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
+            style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
+          />
+          <div className="relative mx-auto max-w-[1280px] px-5 sm:px-6 lg:px-8">
+            <div className="max-w-3xl">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[13px] font-semibold text-white/80">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
+                </span>
+                {openTotal !== null ? `${openTotal} appels d'offres en cours` : "Appels d'offres en direct"}
+                {sources.length > 0 && ` · ${sources.length} sources`}
+              </p>
+              <h1
+                id="landing-title"
+                className="mt-5 font-head text-[clamp(2.25rem,5vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white [text-wrap:balance]"
+              >
+                Tous les <span className="italic text-lime-2">appels d'offres</span> de Guinée, au même endroit.
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
+                Marchés publics, ONG, bailleurs, entreprises minières : nous les collectons chaque heure, l'IA les résume, et tu
+                reçois ceux qui te concernent.
+              </p>
+
+              <form onSubmit={submit} role="search" className="mt-8 flex max-w-2xl gap-2 rounded-xl bg-white p-2 shadow-xl">
+                <label htmlFor="landing-search" className="sr-only">
+                  Rechercher un appel d'offres
+                </label>
+                <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
+                  <Search className="h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+                  <input
+                    id="landing-search"
+                    type="search"
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="Mot-clé, secteur ou émetteur"
+                    className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-ink-soft/70"
+                  />
+                </div>
+                <button type="submit" className="shrink-0 cursor-pointer rounded-lg bg-lime px-4 py-2.5 font-semibold text-ink hover:bg-lime-2 sm:px-6">
+                  Rechercher
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        {/* Le fil (colonne principale) et deux encarts (colonne de droite, sous le fil sur téléphone). */}
+        <div className="relative mx-auto -mt-14 grid max-w-[1280px] grid-cols-[minmax(0,1fr)] gap-6 px-5 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
+          <section ref={feedRef} aria-labelledby="feed-title" className="scroll-mt-24 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-6">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="feed-title" className="font-head text-2xl font-bold text-ink">
+                {query ? `Résultats pour « ${query} »` : "Publiés récemment"}
+              </h2>
+              {total !== null && tenders && (
+                <span className="text-sm text-ink-soft">
+                  {total} appel{total > 1 ? "s" : ""} d'offres
+                </span>
+              )}
+            </div>
+
+            {query && (
+              <button type="button" onClick={clearSearch} className="mt-2 inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-lime-deep hover:underline">
+                <X className="h-4 w-4" aria-hidden="true" />
+                Effacer la recherche
+              </button>
+            )}
+
+            {sectors.length > 0 && (
+              <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrer par secteur">
+                {[null, ...sectors].map((value) => {
+                  const active = sector === value;
+                  return (
+                    <button
+                      key={value ?? "all"}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSector(value)}
+                      className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
+                        active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-ink-soft hover:text-ink"
+                      }`}
+                    >
+                      {value ?? "Tous"}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="mt-5" aria-live="polite">
+              {error ? (
+                <p className="rounded-xl bg-surface p-6 text-center text-ink-soft">Impossible de charger les appels d'offres pour le moment.</p>
+              ) : tenders === null ? (
+                <div className="flex justify-center py-16">
+                  <LoaderCircle className="h-7 w-7 animate-spin text-lime" aria-label="Chargement" />
+                </div>
+              ) : tenders.length === 0 ? (
+                <p className="rounded-xl bg-surface p-6 text-center text-ink-soft">Aucun appel d'offres en cours ne correspond.</p>
+              ) : (
+                <ul className="grid gap-3">
+                  {tenders.map((tender) => (
+                    <PublicTenderRow key={tender.id} tender={tender} source={sourceById.get(tender.source)} />
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="mt-6 flex flex-col items-stretch gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-ink-soft">
+                {total !== null && total > FEED_SIZE ? `Encore ${total - FEED_SIZE} à découvrir.` : "Nouveaux appels d'offres chaque heure."}
+              </p>
+              <a href={allHref} className="inline-flex items-center justify-center gap-2 rounded bg-ink px-5 py-3 font-semibold text-white hover:bg-dark">
+                Voir tous les appels d'offres
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+          </section>
+
+          <aside className="grid content-start gap-6 lg:sticky lg:top-24">
+            <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
+                <Bell className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 font-head text-xl font-bold text-ink">Ne rate plus aucun appel d'offres</h2>
+              <ul className="mt-3 space-y-2 text-[15px] text-ink-soft">
+                <li className="flex gap-2">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
+                  Chaque avis résumé par l'IA en quelques lignes
+                </li>
+                <li className="flex gap-2">
+                  <Bell className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
+                  Un rapport chaque matin avec les AO de ton secteur
+                </li>
+              </ul>
+              <a href={signupHref} className="mt-5 flex items-center justify-center gap-2 rounded bg-lime px-5 py-3 font-semibold text-ink hover:bg-lime-2">
+                {signedIn ? "Ouvrir mon espace" : "Créer un compte gratuit"}
+              </a>
+              {!signedIn && <p className="mt-2 text-center text-[13px] text-ink-soft">Gratuit, sans carte bancaire.</p>}
+            </div>
+
+            <div className="rounded-2xl bg-darker p-6 text-white shadow-sm">
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-lime-2">
+                <FileUp className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 font-head text-xl font-bold">Vous publiez un appel d'offres&nbsp;?</h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-white/70">
+                Diffusez-le auprès des entreprises guinéennes, recevez les dossiers en ligne et laissez l'IA vous aider à les classer.
+              </p>
+              <a href="/publier" className="mt-5 inline-flex items-center gap-2 font-semibold text-lime-2 hover:underline">
+                Publier un AO
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
+
+            {topSources.length > 0 && (
+              <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+                <h2 className="text-sm font-bold uppercase tracking-wide text-ink-soft">Nos sources</h2>
+                <ul className="mt-4 flex flex-wrap gap-2">
+                  {topSources.map((source) => (
+                    <li key={source.id} title={source.name}>
+                      <a href={`/sources/${source.slug}`} aria-label={source.name}>
+                        <SourceAvatar source={source} size={40} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+                <a href="/sources" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-lime-deep hover:underline">
+                  Voir les {sources.length} sources
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </a>
+              </div>
+            )}
+          </aside>
+        </div>
+      </main>
+
       <Footer />
     </div>
   );

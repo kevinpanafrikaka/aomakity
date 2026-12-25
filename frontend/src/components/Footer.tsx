@@ -44,23 +44,13 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Produit</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">AOMakity</h3>
             <ul className="mt-4 space-y-3 text-sm text-white/60">
-              <li>
-                <a href="#comment-ca-marche" className="transition hover:text-white">
-                  Comment ça marche
-                </a>
-              </li>
-              <li>
-                <a href="#secteurs" className="transition hover:text-white">
-                  Secteurs
-                </a>
-              </li>
-              <li>
-                <a href="#tarifs" className="transition hover:text-white">
-                  Tarifs
-                </a>
-              </li>
+              <li><a href="/appels-d-offres" className="transition hover:text-white">Appels d'offres</a></li>
+              <li><a href="/publier" className="transition hover:text-white">Publier un AO</a></li>
+              <li><a href="/tarifs" className="transition hover:text-white">Tarifs</a></li>
+              <li><a href="/sources" className="transition hover:text-white">Sources</a></li>
+              <li><a href="/a-propos" className="transition hover:text-white">À propos</a></li>
             </ul>
           </div>
 
