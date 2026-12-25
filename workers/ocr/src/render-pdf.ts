@@ -1,5 +1,5 @@
 import puppeteer from "@cloudflare/puppeteer";
-// Ne dépend que du binding navigateur : ce module est aussi utilisé par ocr-render-ef (compte Efficience Globale).
+// Ne dépend que du binding navigateur.
 export interface BrowserEnv {
   BROWSER: Fetcher;
 }
@@ -19,7 +19,7 @@ interface RenderResult {
 
 // Conversion native (Buffer, nodejs_compat) : une boucle String.fromCharCode + btoa sur un PDF de plusieurs
 // centaines de Ko coûte assez de temps de calcul pour dépasser la limite CPU du plan Free (constaté sur
-// ocr-render-ef : "Worker exceeded CPU time limit").
+// ancien renfort ocr-render-ef : "Worker exceeded CPU time limit").
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return Buffer.from(buffer).toString("base64");
 }

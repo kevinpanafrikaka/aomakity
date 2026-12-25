@@ -2,8 +2,8 @@ name: Déployer sur Cloudflare
 
 # Détecte quels workers (ou le frontend) ont changé dans le dernier push sur master,
 # puis ne redéploie que ceux-là — avec le bon jeton Cloudflare selon le compte
-# (Makony pour les 12 workers + le frontend, Efficience Globale pour les 2 workers
-# de renfort IA). Voir CLAUDE.md pour le détail des comptes et du piège multi-compte.
+# (compte AOMakity pour tous les workers et le frontend ; les 2 workers de renfort
+# du compte Efficience Globale ont été retirés le 25/12/2026). Voir CLAUDE.md pour le détail des comptes et du piège multi-compte.
 on:
   push:
     branches: [master]
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [frontend, ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
+        target: [frontend, ai-gateway, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -54,7 +54,6 @@ jobs:
     outputs:
       makony: ${{ steps.set.outputs.makony }}
       issuer: ${{ steps.set.outputs.issuer }}
-      ef: ${{ steps.set.outputs.ef }}
       frontend: ${{ steps.set.outputs.frontend }}
     steps:
       - uses: actions/checkout@v4
@@ -75,8 +74,6 @@ jobs:
             payment: 'workers/payment/**'
             tenders: 'workers/tenders/**'
             user: 'workers/user/**'
-            ai-gateway-ef: 'workers/ai-gateway-ef/**'
-            ocr-render-ef: 'workers/ocr-render-ef/**'
             frontend: 'frontend/**'
       - id: set
         env:
@@ -87,13 +84,10 @@ jobs:
             const o = JSON.parse(process.env.FILTER_JSON);
             const deployAll = process.env.DEPLOY_ALL === "true";
             const makonyNames = ["ai-gateway","api-gateway","auth","collector","enrichment","extractor","monitoring","notification","ocr","payment","tenders","user"];
-            const efNames = ["ai-gateway-ef","ocr-render-ef"];
             const fs = require("fs");
             const makony = deployAll ? makonyNames : makonyNames.filter((n) => o[n] === "true");
-            const ef = deployAll ? efNames : efNames.filter((n) => o[n] === "true");
             const frontend = deployAll || o.frontend === "true";
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "makony=" + JSON.stringify(makony) + "\n");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, "ef=" + JSON.stringify(ef) + "\n");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "frontend=" + frontend + "\n");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "issuer=" + (deployAll || o.issuer === "true") + "\n");
           '
@@ -153,28 +147,6 @@ jobs:
             echo "::error::api-gateway répond $code après déploiement"
             exit 1
           fi
-
-  deploy-ef:
-    needs: [detect, verify]
-    if: ${{ needs.detect.outputs.ef != '[]' }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        worker: ${{ fromJSON(needs.detect.outputs.ef) }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Déployer ${{ matrix.worker }} (compte Efficience Globale)
-        working-directory: workers/${{ matrix.worker }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_EFFICIENCE }}
-        run: npx wrangler deploy
 
   deploy-frontend:
     needs: [detect, verify]

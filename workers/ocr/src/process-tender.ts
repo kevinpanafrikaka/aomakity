@@ -1,6 +1,5 @@
 import type { EnrichmentRequeueMessage, Env, OcrQueueMessage } from "./types";
 import { renderPdfPages } from "./render-pdf";
-import { remoteRenderConfigured, renderPdfPagesRemote } from "./remote-render";
 import { extractEmbeddedJpegs } from "./extract-images";
 import { ocrImage } from "./ai-gateway-client";
 import { MAX_PDF_PAGES, ocrImageWithContainer, ocrPdfWithContainer } from "./container-client";
@@ -17,28 +16,15 @@ const MAX_IMAGE_PAGES = 20;
 // le reste de ce qu'il lit lui-même.
 const MAX_QUEUE_TEXT = 60000;
 
-// Ordre des navigateurs : local (Makony) d'abord par défaut ; avec REMOTE_RENDER_FIRST=1, le quota d'Efficience Globale est
-// utilisé en premier (choix de Kevin le 30/09/2026, le quota de Makony étant saturé par les rattrapages). Si le premier
-// refuse (429, quota du jour), on essaie l'autre ; si les deux échouent, les deux erreurs sont relancées (index.ts s'en sert).
+// Navigateur local (Browser Rendering du compte AOMakity). Le renfort du compte Efficience Globale a été retiré le
+// 25/12/2026 (décision de Kevin) : en cas de refus (429, quota du jour), l'erreur remonte et la file réessaie plus tard.
 async function renderWithFallback(env: Env, pdfBytes: ArrayBuffer): Promise<Buffer[]> {
-  const remote = remoteRenderConfigured(env);
-  const remoteFirst = remote && env.REMOTE_RENDER_FIRST === "1";
-  const attempts: Array<[string, () => Promise<Buffer[]>]> = [
-    ["local", () => renderPdfPages(env, pdfBytes, FALLBACK_PAGES)],
-    ...(remote ? ([["renfort EF", () => renderPdfPagesRemote(env, pdfBytes, FALLBACK_PAGES)]] as Array<[string, () => Promise<Buffer[]>]>) : []),
-  ];
-  if (remoteFirst) attempts.reverse();
-
-  const errors: string[] = [];
-  for (const [name, run] of attempts) {
-    try {
-      return await run();
-    } catch (error) {
-      errors.push(String(error));
-      console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Navigateur ${name} refusé : ${error}` }));
-    }
+  try {
+    return await renderPdfPages(env, pdfBytes, FALLBACK_PAGES);
+  } catch (error) {
+    console.log(JSON.stringify({ level: "warn", worker: "ocr", message: `Navigateur local refusé : ${error}` }));
+    throw error;
   }
-  throw new Error(errors.join(" | "));
 }
 
 // Pages d'annonce déjà conservées en images (30/09/2026) : OCR direct, sans PDF ni navigateur. Jusqu'à MAX_IMAGE_PAGES pages.
