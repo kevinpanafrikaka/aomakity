@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [ai-gateway, ai-gateway-ef, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, ocr-render-ef, payment, tenders, user]
+        worker: [ai-gateway, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

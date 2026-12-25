@@ -56,8 +56,8 @@ export async function callDeepseek(env: Env, prompt: string, maxTokens = 1024): 
 const OCR_PROMPT =
   "Transcris intégralement et fidèlement tout le texte visible dans cette image, dans l'ordre de lecture naturel. Ne décris pas l'image, ne résume pas : reproduis le texte tel quel.";
 
-// OCR par le modèle vision de DeepSeek : dernier recours quand Workers AI (quota) et le renfort
-// Efficience Globale (licence Meta non acceptée sur ce compte) ne peuvent pas lire l'image.
+// OCR par le modèle vision de DeepSeek : dernier recours quand Workers AI (quota) ne peut pas lire l'image
+// (le renfort Efficience Globale a été retiré le 25/12/2026).
 // La doc officielle (api-docs.deepseek.com, vérifiée le 29/09/2026) indique que deepseek-flash accepte
 // des images en contenu "image_url" (URL ou data URL base64 : JPEG, PNG, GIF, WebP).
 export async function callDeepseekOcr(

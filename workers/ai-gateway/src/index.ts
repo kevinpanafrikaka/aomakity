@@ -7,7 +7,6 @@ import { DEEPSEEK_DAILY_NEURONS, deepseekNeuronsToday } from "./neuron-budget";
 import { extractPdfText } from "./extract-pdf";
 import { ocrImage } from "./ocr-image";
 import { isPlausibleExtractedText } from "./text-sanity";
-import { callRemoteGenerate, callRemoteOcr, remoteConfigured } from "./remote";
 import { parseJsonBody } from "./parse-json";
 import { listAdminUsage } from "./admin";
 
@@ -78,7 +77,7 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     }
   }
   // Ordre (03/10/2026) : DeepSeek V4 Flash sur Workers AI (même compte, plan payant) -> DeepSeek officiel (autre compte)
-  // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) -> Llama du renfort Efficience Globale (le conteneur Gemma a été supprimé le 03/10/2026).
+  // -> Llama 3.1 8B sur Workers AI (gratuit, qualité moindre) (le conteneur Gemma a été supprimé le 03/10/2026, le renfort Efficience Globale le 25/12/2026).
   // Plafond quotidien en neurones : au-delà, on passe au fournisseur suivant au lieu de faire facturer Cloudflare (neuron-budget.ts).
   const neuronsUsed = result ? 0 : await deepseekNeuronsToday(env).catch(() => 0);
   if (!result && neuronsUsed >= DEEPSEEK_DAILY_NEURONS) errors.push(`Workers AI DeepSeek non appelé : plafond du jour atteint (${Math.round(neuronsUsed)} neurones sur ${DEEPSEEK_DAILY_NEURONS})`);
@@ -100,13 +99,6 @@ async function handleGenerate(request: Request, env: Env): Promise<Response> {
     result = await callWorkersAI(env, body.prompt, maxTokens, "llama");
   } catch (err) {
     errors.push(`Workers AI Llama: ${String(err)}`);
-  }
-  if (!result && remoteConfigured(env)) {
-    try {
-      result = await callRemoteGenerate(env, body.prompt);
-    } catch (err) {
-      errors.push(`Renfort EF: ${String(err)}`);
-    }
   }
   if (!result) {
     return Response.json(
@@ -155,7 +147,7 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  // Ordre : Workers AI local, puis le renfort Efficience Globale, puis DeepSeek (payant, compte séparé).
+  // Ordre : Workers AI local, puis DeepSeek (payant, compte séparé). Renfort Efficience Globale retiré le 25/12/2026.
   // L'OCR par modèle vision est le plus gros consommateur du quota gratuit.
   const errors: string[] = [];
   // Les grandes images (pages scannées) ne passent pas par le modèle local : il exige le contenu en tableau d'octets, et
@@ -168,16 +160,6 @@ async function handleOcrImage(request: Request, env: Env): Promise<Response> {
       errors.push("Workers AI: réponse rejetée (lien markdown seul, probable hallucination)");
     } catch (err) {
       errors.push(`Workers AI: ${String(err).slice(0, 200)}`);
-    }
-  }
-
-  if (remoteConfigured(env)) {
-    try {
-      const text = await callRemoteOcr(env, body.imageBase64);
-      if (isPlausibleExtractedText(text)) return Response.json({ text, fallback: true });
-      errors.push("Renfort EF: réponse rejetée (lien markdown seul, probable hallucination)");
-    } catch (err) {
-      errors.push(`Renfort EF: ${String(err).slice(0, 200)}`);
     }
   }
 
