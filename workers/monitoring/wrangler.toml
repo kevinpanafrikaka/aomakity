@@ -1,5 +1,7 @@
 name = "monitoring"
 main = "src/index.ts"
+# Pas d'adresse *.makony.workers.dev publique (25/12/2026, règle de Kevin : seul api-gateway est joignable de dehors).
+workers_dev = false
 compatibility_date = "2026-09-24"
 
 [[d1_databases]]
@@ -22,6 +24,35 @@ database_id = "cb5503c0-b95f-4674-9f32-080ad8f482b7"
 [[services]]
 binding = "NOTIFICATION"
 service = "notification"
+
+# Contrôles de santé par liaison interne (25/12/2026) : les workers n'ont plus d'adresse workers.dev publique.
+[[services]]
+binding = "COLLECTOR"
+service = "collector"
+
+[[services]]
+binding = "AI_GATEWAY"
+service = "ai-gateway"
+
+[[services]]
+binding = "AUTH"
+service = "auth"
+
+[[services]]
+binding = "USER"
+service = "user"
+
+[[services]]
+binding = "TENDERS"
+service = "tenders"
+
+[[services]]
+binding = "API_GATEWAY"
+service = "api-gateway"
+
+[[services]]
+binding = "PAYMENT"
+service = "payment"
 
 [triggers]
 # */5 : contrôles de santé habituels. 0 8 * * * : rapport quotidien des AO sans date limite / sans résumé (05/10/2026).

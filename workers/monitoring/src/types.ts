@@ -4,6 +4,14 @@ export interface Env {
   DB_AI: D1Database;
   DB_TENDERS: D1Database; // lecture seule (05/10/2026) : rapport quotidien des AO sans date limite / sans résumé
   NOTIFICATION: Fetcher;
+  // Liaisons internes pour les contrôles de santé (25/12/2026).
+  COLLECTOR: Fetcher;
+  AI_GATEWAY: Fetcher;
+  AUTH: Fetcher;
+  USER: Fetcher;
+  TENDERS: Fetcher;
+  API_GATEWAY: Fetcher;
+  PAYMENT: Fetcher;
   ADMIN_ALERT_SECRET?: string; // secret partagé avec le worker notification
   EVOLUTION_API_URL: string;
   EVOLUTION_API_KEY: string;

@@ -1,5 +1,7 @@
 name = "enrichment"
 main = "src/index.ts"
+# Pas d'adresse *.makony.workers.dev publique (25/12/2026, règle de Kevin : seul api-gateway est joignable de dehors).
+workers_dev = false
 compatibility_date = "2026-09-24"
 
 [[d1_databases]]

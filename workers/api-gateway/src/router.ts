@@ -92,6 +92,12 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   // payment (corps brut et en-tête x-chariow-signature intacts : proxyRequest ne relit pas le corps). La signature est
   // vérifiée par payment. Appel serveur à serveur sans en-tête Origin, donc non bloqué par isForbiddenOrigin.
   if (pathname === "/webhooks/chariow") return { service: env.PAYMENT, path: "/webhooks/chariow", requireAdmin: false };
+  // Webhook ChapChapPay (25/12/2026) : même principe, payment n'a plus d'adresse workers.dev publique.
+  if (pathname === "/webhooks/chapchappay") return { service: env.PAYMENT, path: "/webhooks/chapchappay", requireAdmin: false };
+  // Relais DGCMP du téléphone de Kevin (25/12/2026) : routes de l'extractor, protégées par son secret RELAY_SECRET.
+  if (pathname === "/relay/dgcmp" || pathname === "/relay/dgcmp-backfill-list" || pathname === "/relay/dgcmp-backfill") {
+    return { service: env.EXTRACTOR, path: `/_${pathname.slice(1)}`, requireAdmin: false };
+  }
 
   return null;
 }

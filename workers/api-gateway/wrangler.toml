@@ -26,6 +26,11 @@ service = "tenders"
 binding = "PAYMENT"
 service = "payment"
 
+# Relais DGCMP du téléphone de Kevin (25/12/2026) : /relay/dgcmp* → routes /_relay/dgcmp* de l'extractor.
+[[services]]
+binding = "EXTRACTOR"
+service = "extractor"
+
 [[services]]
 binding = "NOTIFICATION"
 service = "notification"

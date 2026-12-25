@@ -2,14 +2,26 @@ import type { Env } from "./types";
 
 // Workers purement queue (extractor, ocr) n'ont pas de handler fetch — pas de sens à les
 // ping ici, leur santé n'est visible que via les erreurs captées par le Tail Worker.
-const HTTP_WORKERS = ["collector", "ai-gateway", "notification", "auth", "user", "tenders", "api-gateway", "payment"];
+// Depuis le 25/12/2026, appel par liaison interne (Service Binding) : les workers n'ont plus d'adresse workers.dev.
+function httpWorkers(env: Env): Array<[string, Fetcher]> {
+  return [
+    ["collector", env.COLLECTOR],
+    ["ai-gateway", env.AI_GATEWAY],
+    ["notification", env.NOTIFICATION],
+    ["auth", env.AUTH],
+    ["user", env.USER],
+    ["tenders", env.TENDERS],
+    ["api-gateway", env.API_GATEWAY],
+    ["payment", env.PAYMENT],
+  ];
+}
 
 export async function runHealthChecks(env: Env): Promise<void> {
   await Promise.all([
-    ...HTTP_WORKERS.map(async (workerName) => {
+    ...httpWorkers(env).map(async ([workerName, service]) => {
       const startedAt = Date.now();
       try {
-        await fetch(`https://${workerName}.makony.workers.dev/`, { method: "GET" });
+        await service.fetch("https://internal/", { method: "GET" });
         const latencyMs = Date.now() - startedAt;
         await upsertHealth(env, workerName, "up", latencyMs);
       } catch {
