@@ -1,9 +1,10 @@
 import { Mail, MapPin, Phone } from "lucide-react";
+import { useSiteSettings } from "../lib/siteSettings";
 
 // Pied de page du site public (refait le 25/12/2026 à la demande de Kevin) : logo officiel, présentation,
-// 4 réseaux sociaux, deux colonnes de liens, bloc Contact avec icônes, mention « Tous droits réservés ».
-// lucide-react ne fournit pas de logos de marques : SVG intégrés. Liens des réseaux : « # » tant que Kevin
-// n'a pas donné les adresses des comptes.
+// réseaux sociaux, deux colonnes de liens, bloc Contact avec icônes, mention « Tous droits réservés ».
+// lucide-react ne fournit pas de logos de marques : SVG intégrés. Réseaux, contact et présentation viennent des
+// réglages de l'admin (onglet « Site public ») : un réglage vide masque l'élément.
 
 function FacebookIcon() {
   return (
@@ -23,7 +24,15 @@ function LinkedinIcon() {
 
 function InstagramIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
       <rect x="3" y="3" width="18" height="18" rx="5" />
       <circle cx="12" cy="12" r="4" />
       <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
@@ -40,11 +49,14 @@ function TiktokIcon() {
 }
 
 const SOCIALS = [
-  { label: "Facebook", href: "#", icon: FacebookIcon },
-  { label: "LinkedIn", href: "#", icon: LinkedinIcon },
-  { label: "Instagram", href: "#", icon: InstagramIcon },
-  { label: "TikTok", href: "#", icon: TiktokIcon },
-];
+  { key: "facebook", label: "Facebook", icon: FacebookIcon },
+  { key: "linkedin", label: "LinkedIn", icon: LinkedinIcon },
+  { key: "instagram", label: "Instagram", icon: InstagramIcon },
+  { key: "tiktok", label: "TikTok", icon: TiktokIcon },
+] as const;
+
+const DEFAULT_TEXT =
+  "La plateforme des appels d'offres en Guinée. Marchés publics, ONG, bailleurs et entreprises privées : nous réunissons leurs avis, les résumons et les envoyons aux entreprises concernées.";
 
 const COLUMNS = [
   {
@@ -68,6 +80,9 @@ const COLUMNS = [
 
 export default function Footer() {
   const year = new Date().getFullYear();
+  const settings = useSiteSettings();
+  const socials = SOCIALS.filter((item) => settings?.[item.key]);
+  const phone = settings?.contact_phone;
 
   return (
     <footer className="bg-darker text-white">
@@ -76,22 +91,25 @@ export default function Footer() {
           <div className="sm:col-span-2 lg:col-span-1">
             <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
             <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/65">
-              La plateforme des appels d'offres en Guinée. Marchés publics, ONG, bailleurs et entreprises privées : nous
-              réunissons leurs avis, les résumons et les envoyons aux entreprises concernées.
+              {settings?.footer_text || DEFAULT_TEXT}
             </p>
-            <ul className="mt-6 flex gap-3">
-              {SOCIALS.map(({ label, href, icon: Icon }) => (
-                <li key={label}>
-                  <a
-                    href={href}
-                    aria-label={label}
-                    className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-lime hover:text-lime-2"
-                  >
-                    <Icon />
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {socials.length > 0 && (
+              <ul className="mt-6 flex gap-3">
+                {socials.map(({ key, label, icon: Icon }) => (
+                  <li key={key}>
+                    <a
+                      href={settings?.[key]}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={label}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-lime hover:text-lime-2"
+                    >
+                      <Icon />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           {COLUMNS.map((column) => (
@@ -112,21 +130,31 @@ export default function Footer() {
           <div>
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">Contact</h2>
             <ul className="mt-4 space-y-4 text-[15px] text-white/75">
-              <li className="flex items-start gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2"><Mail className="h-4 w-4" aria-hidden="true" /></span>
-                <a href="mailto:kevinkandet05@gmail.com" className="break-all pt-1 transition hover:text-white">
-                  kevinkandet05@gmail.com
-                </a>
-              </li>
+              {settings?.contact_email && (
+                <li className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <a href={`mailto:${settings.contact_email}`} className="break-all pt-1 transition hover:text-white">
+                    {settings.contact_email}
+                  </a>
+                </li>
+              )}
+              {phone && (
+                <li className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="transition hover:text-white">
+                    {phone}
+                  </a>
+                </li>
+              )}
               <li className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2"><Phone className="h-4 w-4" aria-hidden="true" /></span>
-                <a href="tel:+224629536227" className="transition hover:text-white">
-                  +224 629 536 227
-                </a>
-              </li>
-              <li className="flex items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2"><MapPin className="h-4 w-4" aria-hidden="true" /></span>
-                Conakry, Guinée
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {settings?.contact_city || "Conakry, Guinée"}
               </li>
             </ul>
           </div>

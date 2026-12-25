@@ -23,7 +23,7 @@ export default function LandingPage() {
   const [sources, setSources] = useState<SourceProfile[]>([]);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [heroTender, setHeroTender] = useState<TenderCard | null>(null);
+  const [heroTenders, setHeroTenders] = useState<TenderCard[]>([]);
   const [error, setError] = useState(false);
   const feedRef = useRef<HTMLElement>(null);
   const seq = useRef(0);
@@ -45,7 +45,12 @@ export default function LandingPage() {
       .then((page) => {
         if (id !== seq.current) return;
         setTenders(page.tenders);
-        if (!query && !sector) setHeroTender((current) => current ?? page.tenders.find((t) => t.summary || t.summary_details) ?? page.tenders[0] ?? null);
+        if (!query && !sector)
+          setHeroTenders((current) => {
+            if (current.length > 0) return current;
+            const withSummary = page.tenders.filter((t) => t.summary || t.summary_details);
+            return (withSummary.length > 0 ? withSummary : page.tenders).slice(0, 3);
+          });
         setTotal(page.total);
       })
       .catch(() => id === seq.current && setError(true));
@@ -117,7 +122,7 @@ export default function LandingPage() {
                 </button>
               </form>
             </div>
-            <HeroVisual tender={heroTender} source={heroTender ? sourceById.get(heroTender.source) : undefined} />
+            <HeroVisual tenders={heroTenders} sourceById={sourceById} />
           </div>
         </section>
 

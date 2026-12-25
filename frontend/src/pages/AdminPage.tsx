@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
 import { AlertTriangle, Banknote, FileText, Flag, Gift, Globe2, HeartPulse, MailWarning, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
+import SiteSettingsSection from "../components/app/SiteSettingsSection";
 import { HERO_SECTION, HeroTiles, type HeroTile } from "../components/app/HeroParts";
 import { cardTitle, buildAdminUsersSentence } from "../lib/greeting-cards";
 import {
@@ -1022,6 +1023,7 @@ export default function AdminPage() {
         <Route path="abonnements" element={<AbonnementsSection />} />
         <Route path="cout-ia" element={<CoutIaSection />} />
         <Route path="status" element={<StatusSection />} />
+        <Route path="site" element={<SiteSettingsSection />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     </AdminLayout>

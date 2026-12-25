@@ -1,9 +1,9 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { AlertTriangle, Banknote, Bot, Database, Flag, Globe2, LayoutGrid, Users, Activity } from "lucide-react";
+import { AlertTriangle, Banknote, Bot, Database, Flag, Globe2, LayoutGrid, Users, Activity, PanelBottom } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 
-export const ADMIN_SECTIONS = ["fiches", "donnees", "signalements", "sources", "utilisateurs", "abonnements", "cout-ia", "status"] as const;
+export const ADMIN_SECTIONS = ["fiches", "donnees", "signalements", "sources", "utilisateurs", "abonnements", "cout-ia", "status", "site"] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number] | "vue-ensemble";
 export function adminSectionOf(pathname: string): AdminSection {
   const first = /^\/admin\/([^/]+)/.exec(pathname)?.[1];
@@ -25,6 +25,7 @@ export default function AdminLayout({ me, onLogout, children }: { me: MyProfile;
       { key: "donnees", label: "Données collectées", Icon: Database, active: section === "donnees", onClick: () => navigate("/admin/donnees") },
       { key: "signalements", label: "Signalements", Icon: AlertTriangle, active: section === "signalements", onClick: () => navigate("/admin/signalements") },
       { key: "sources", label: "Sources", Icon: Globe2, active: section === "sources", onClick: () => navigate("/admin/sources") },
+      { key: "site", label: "Site public", Icon: PanelBottom, active: section === "site", onClick: () => navigate("/admin/site") },
     ],
     [
       { key: "utilisateurs", label: "Utilisateurs", Icon: Users, active: section === "utilisateurs", onClick: () => navigate("/admin/utilisateurs") },
