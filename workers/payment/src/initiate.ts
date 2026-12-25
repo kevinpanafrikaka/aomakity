@@ -3,7 +3,8 @@ import { PERIOD_LABELS, PLAN_PRICES } from "./plans";
 import { ChapChapPayError, createEcommerceOperation } from "./chapchappay-client";
 import { initiateChariow } from "./chariow";
 
-const CALLBACK_URL = "https://payment.makony.workers.dev/webhooks/chapchappay";
+// Passe par api-gateway depuis le 25/12/2026 : payment n'a plus d'adresse workers.dev publique.
+const CALLBACK_URL = "https://api.aomakity.com/webhooks/chapchappay";
 
 export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest, customerIp: string | null = null): Promise<Response> {
   if (body.plan !== "pro" && body.plan !== "entreprise") {
