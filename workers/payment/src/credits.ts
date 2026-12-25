@@ -3,7 +3,8 @@ import { ChariowError, createCheckout, type ChariowSale } from "./chariow-client
 import { guineanMobile } from "./chariow";
 
 // Achat de crédits de l'Espace émetteur par Chariow (décisions de Kevin du 25/12/2026).
-// Packs (prix de Kevin du 25/12/2026, 14 h 50) : 1 crédit = 250 000 GNF, 5 = 1 125 000 (−10 %), 10 = 2 000 000 (−20 %).
+// Packs (Kevin, 25/12/2026) : 1 crédit = 250 000 GNF, 2 = 475 000 (−5 %), 4 = 900 000 (−10 %). Pas de pack plus gros :
+// Chariow refuse tout prix au-dessus de 999 999 GNF (constaté par Kevin le 25/12/2026).
 // Lancement : −50 % sur tous les packs du 12/01 au 07/02/2027 (vars ISSUER_LAUNCH_*), vendus comme 3 produits Chariow « Lancement » distincts, retirés ensuite.
 // Chariow fixe le prix de chaque produit : les prix ci-dessous ne servent qu'à l'AFFICHAGE et doivent être les mêmes que
 // ceux des produits Chariow. Le montant enregistré est celui de la vente Chariow.
@@ -12,12 +13,12 @@ import { guineanMobile } from "./chariow";
 // worker issuer, reçu envoyé). Si le versement échoue (issuer indisponible), la commande reste « paid » et le cron de
 // rattrapage réessaie : issuer refuse de créditer deux fois la même commande.
 
-export type Pack = 1 | 5 | 10;
+export type Pack = 1 | 2 | 4;
 // launchPrice : prix du produit Chariow « Lancement », écrit en clair (un arrondi peut s'écarter de la moitié exacte).
 export const PACKS: Record<Pack, { credits: number; price: number; launchPrice: number }> = {
   1: { credits: 1, price: 250_000, launchPrice: 125_000 },
-  5: { credits: 5, price: 1_125_000, launchPrice: 565_000 },
-  10: { credits: 10, price: 2_000_000, launchPrice: 1_000_000 },
+  2: { credits: 2, price: 475_000, launchPrice: 240_000 },
+  4: { credits: 4, price: 900_000, launchPrice: 450_000 },
 };
 
 interface CreditOrderRow {
@@ -63,8 +64,8 @@ export function launchActive(env: Env, now = Date.now()): boolean {
 
 function productFor(env: Env, pack: Pack, launch: boolean): string | null {
   const id = launch
-    ? { 1: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_1, 5: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_5, 10: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_10 }[pack]
-    : { 1: env.CHARIOW_PRODUCT_CREDITS_1, 5: env.CHARIOW_PRODUCT_CREDITS_5, 10: env.CHARIOW_PRODUCT_CREDITS_10 }[pack];
+    ? { 1: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_1, 2: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_2, 4: env.CHARIOW_PRODUCT_CREDITS_LAUNCH_4 }[pack]
+    : { 1: env.CHARIOW_PRODUCT_CREDITS_1, 2: env.CHARIOW_PRODUCT_CREDITS_2, 4: env.CHARIOW_PRODUCT_CREDITS_4 }[pack];
   return id?.trim() ? id.trim() : null;
 }
 
@@ -100,7 +101,7 @@ export function listPacks(env: Env): Response {
 // POST /credits/initiate {pack, phone?} : ouvre la page de paiement Chariow pour un pack.
 export async function initiateCredits(env: Env, auth: AuthedUser, body: { pack?: unknown; phone?: string }, customerIp: string | null): Promise<Response> {
   const pack = Number(body.pack) as Pack;
-  if (!(pack in PACKS)) return fail(400, "invalid_pack", "Pack inconnu (1, 5 ou 10 crédits).");
+  if (!(pack in PACKS)) return fail(400, "invalid_pack", "Pack inconnu (1, 2 ou 4 crédits).");
 
   const org = await issuerOrg(env, auth.userId);
   if (!org) return fail(404, "no_organisation", "Crée d'abord ton organisation émettrice.");

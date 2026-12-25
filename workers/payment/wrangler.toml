@@ -19,14 +19,14 @@ LAUNCH_TRIAL_START = "2027-01-12"
 LAUNCH_TRIAL_END = "2027-02-07"
 # Crédits de l'Espace émetteur (décisions de Kevin du 25/12/2026, credits.ts) : identifiants publics des 6 produits
 # Chariow, à créer par Kevin avec EXACTEMENT ces prix (le code ne fait qu'afficher les mêmes) :
-#   1 crédit 200 000 GNF, 5 crédits 900 000 GNF, 10 crédits 1 600 000 GNF ;
-#   « Lancement » : 1 crédit 100 000 GNF, 5 crédits 450 000 GNF, 10 crédits 800 000 GNF (vendus du 12/01 au 07/02/2027).
-CHARIOW_PRODUCT_CREDITS_1 = ""
-CHARIOW_PRODUCT_CREDITS_5 = ""
-CHARIOW_PRODUCT_CREDITS_10 = ""
-CHARIOW_PRODUCT_CREDITS_LAUNCH_1 = ""
-CHARIOW_PRODUCT_CREDITS_LAUNCH_5 = ""
-CHARIOW_PRODUCT_CREDITS_LAUNCH_10 = ""
+#   1 crédit 250 000 GNF, 2 crédits 475 000 GNF, 4 crédits 900 000 GNF ;
+#   « −50 % » : 1 crédit 125 000 GNF, 2 crédits 240 000 GNF, 4 crédits 450 000 GNF (vendus du 12/01 au 07/02/2027).
+CHARIOW_PRODUCT_CREDITS_1 = "prd_xolqnpbt"
+CHARIOW_PRODUCT_CREDITS_2 = "prd_on23s3bb"
+CHARIOW_PRODUCT_CREDITS_4 = "prd_0o781mt4"
+CHARIOW_PRODUCT_CREDITS_LAUNCH_1 = "prd_vt079ro8"
+CHARIOW_PRODUCT_CREDITS_LAUNCH_2 = "prd_w43rcx5w"
+CHARIOW_PRODUCT_CREDITS_LAUNCH_4 = "prd_we7komjk"
 ISSUER_LAUNCH_START = "2027-01-12"
 ISSUER_LAUNCH_END = "2027-02-07"
 
