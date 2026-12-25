@@ -172,7 +172,7 @@ ${row("Date du paiement", fmtDate(receipt.paidAt))}
 ${row("Référence", ref)}
 ${row("Montant payé", amount, true)}
 </table>
-<p style="margin:24px 0;"><a href="https://frontend.makony.workers.dev/app" style="display:inline-block;padding:13px 26px;background:#7cb342;color:#16211a;font-weight:700;text-decoration:none;border-radius:4px;">Ouvrir AOMakity</a></p>
+<p style="margin:24px 0;"><a href="https://app.aomakity.com/app" style="display:inline-block;padding:13px 26px;background:#7cb342;color:#16211a;font-weight:700;text-decoration:none;border-radius:4px;">Ouvrir AOMakity</a></p>
 <p style="margin:0;font-size:13px;color:#55654f;">Ce message sert de reçu de paiement. Garde-le si tu en as besoin pour ta comptabilité. Si tu n'es pas à l'origine de ce paiement, réponds à cet email.</p>
 </div>`;
 

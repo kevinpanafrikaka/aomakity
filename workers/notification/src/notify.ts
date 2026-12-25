@@ -14,7 +14,7 @@ export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, ki
   let headers: Record<string, string> | undefined;
   if (kind === "new") {
     // Nouveau format de l'alerte instantanée (30/09/2026) : carte unique, raison de l'alerte, lien de désabonnement en un clic.
-    const appUrl = env.FRONTEND_URL ?? "https://frontend.makony.workers.dev";
+    const appUrl = env.FRONTEND_URL ?? "https://app.aomakity.com";
     const unsub = await unsubscribeUrl(env, appUrl, user.id, "instant");
     const reasons = [
       tender.sector && tender.region
@@ -25,7 +25,7 @@ export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, ki
     ({ subject, emailBody } = instantAlertMessage({
       firstName: user.first_name?.trim().split(/\s+/)[0] || null,
       appUrl,
-      apiUrl: env.API_URL ?? "https://api-gateway.makony.workers.dev",
+      apiUrl: env.API_URL ?? "https://api.aomakity.com",
       unsubscribeUrl: unsub,
       reasons,
       tender: {

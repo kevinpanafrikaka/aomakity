@@ -18,7 +18,7 @@ service = "notification"
 [vars]
 # URL Workers réelle tant que makony.paanahub.com n'a pas de DNS — utilisée pour construire
 # le lien de réinitialisation de mot de passe envoyé par email (voir forgot-password.ts).
-FRONTEND_URL = "https://frontend.makony.workers.dev"
+FRONTEND_URL = "https://app.aomakity.com"
 
 [[tail_consumers]]
 service = "monitoring"

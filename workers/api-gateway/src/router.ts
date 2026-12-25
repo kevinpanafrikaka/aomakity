@@ -88,5 +88,10 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/payment/credits/order") return { service: env.PAYMENT, path: "/credits/order", requireAdmin: false };
   if (pathname === "/api/payment/credits/orders") return { service: env.PAYMENT, path: "/credits/orders", requireAdmin: false };
 
+  // Webhook Chariow (25/12/2026) : le Pulse appelle https://api.aomakity.com/webhooks/chariow, transmis tel quel à
+  // payment (corps brut et en-tête x-chariow-signature intacts : proxyRequest ne relit pas le corps). La signature est
+  // vérifiée par payment. Appel serveur à serveur sans en-tête Origin, donc non bloqué par isForbiddenOrigin.
+  if (pathname === "/webhooks/chariow") return { service: env.PAYMENT, path: "/webhooks/chariow", requireAdmin: false };
+
   return null;
 }

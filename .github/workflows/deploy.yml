@@ -147,7 +147,7 @@ jobs:
         if: matrix.worker == 'api-gateway'
         run: |
           sleep 5
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://api-gateway.makony.workers.dev/)
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://api.aomakity.com/)
           echo "HTTP $code"
           if [ "$code" -ge 500 ]; then
             echo "::error::api-gateway répond $code après déploiement"
@@ -225,9 +225,9 @@ jobs:
       - name: Vérifier par un appel réel
         run: |
           sleep 5
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://frontend.makony.workers.dev/)
+          code=$(curl -s -o /dev/null -w "%{http_code}" https://app.aomakity.com/)
           echo "HTTP $code"
           if [ "$code" != "200" ]; then
-            echo "::error::frontend.makony.workers.dev répond $code après déploiement"
+            echo "::error::app.aomakity.com répond $code après déploiement"
             exit 1
           fi

@@ -83,12 +83,12 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   if (tenders.length === 0) return;
 
   // Nouveau format du rapport quotidien (30/09/2026) : urgences d'abord, résumés courts avec « Voir plus », désabonnement en un clic.
-  const appUrl = env.FRONTEND_URL ?? "https://frontend.makony.workers.dev";
+  const appUrl = env.FRONTEND_URL ?? "https://app.aomakity.com";
   const unsub = await unsubscribeUrl(env, appUrl, user.id, "digest");
   const { subject, emailBody } = dailyReportMessage({
     firstName: user.first_name?.trim().split(/\s+/)[0] || null,
     appUrl,
-    apiUrl: env.API_URL ?? "https://api-gateway.makony.workers.dev",
+    apiUrl: env.API_URL ?? "https://api.aomakity.com",
     unsubscribeUrl: unsub,
     sectors,
     regions,

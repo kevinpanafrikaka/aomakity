@@ -16,8 +16,8 @@ export interface ReportTender {
 
 export interface ReportInput {
   firstName: string | null;
-  appUrl: string; // ex. https://frontend.makony.workers.dev
-  apiUrl: string; // ex. https://api-gateway.makony.workers.dev
+  appUrl: string; // ex. https://app.aomakity.com
+  apiUrl: string; // ex. https://api.aomakity.com
   tenders: ReportTender[];
   sectors: string[];
   regions: string[];
