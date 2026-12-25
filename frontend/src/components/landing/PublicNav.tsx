@@ -43,8 +43,8 @@ export default function PublicNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
-        <a href="/" aria-label="AOMakity, accueil" className="shrink-0 font-head text-2xl font-bold tracking-tight text-ink">
-          AOMakity<span className="text-lime">.</span>
+        <a href="/" aria-label="AOMakity, accueil" className="shrink-0">
+          <img src="/brand/logo-sombre.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
         </a>
 
         <nav aria-label="Navigation principale" className="hidden items-center gap-7 text-[15px] font-semibold text-ink-soft lg:flex">

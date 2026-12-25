@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Bell, FileUp, LoaderCircle, Search, Sparkles, X } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import PublicTenderRow from "../components/landing/PublicTenderRow";
+import HeroVisual from "../components/landing/HeroVisual";
 import Footer from "../components/Footer";
 import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -22,6 +23,7 @@ export default function LandingPage() {
   const [sources, setSources] = useState<SourceProfile[]>([]);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  const [heroTender, setHeroTender] = useState<TenderCard | null>(null);
   const [error, setError] = useState(false);
   const feedRef = useRef<HTMLElement>(null);
   const seq = useRef(0);
@@ -43,6 +45,7 @@ export default function LandingPage() {
       .then((page) => {
         if (id !== seq.current) return;
         setTenders(page.tenders);
+        if (!query && !sector) setHeroTender((current) => current ?? page.tenders.find((t) => t.summary || t.summary_details) ?? page.tenders[0] ?? null);
         setTotal(page.total);
       })
       .catch(() => id === seq.current && setError(true));
@@ -80,7 +83,7 @@ export default function LandingPage() {
             className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
             style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
           />
-          <div className="relative mx-auto max-w-[1280px] px-5 sm:px-6 lg:px-8">
+          <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-8">
             <div className="max-w-3xl">
 
               <h1
@@ -114,6 +117,7 @@ export default function LandingPage() {
                 </button>
               </form>
             </div>
+            <HeroVisual tender={heroTender} source={heroTender ? sourceById.get(heroTender.source) : undefined} />
           </div>
         </section>
 
