@@ -1,4 +1,5 @@
 import { BrowserRouter, Navigate, Routes, Route, useParams } from "react-router-dom";
+import ComingSoonPublicPage from "./pages/ComingSoonPublicPage";
 import LandingPage from "./pages/LandingPage";
 import InscriptionPage from "./pages/InscriptionPage";
 import ConditionsPage from "./pages/ConditionsPage";
@@ -65,6 +66,12 @@ function App() {
         {/* Ancien lien de réinitialisation (emails déjà envoyés) : la réinitialisation se fait maintenant
             par code dans la page de connexion. */}
         <Route path="/reinitialiser-mot-de-passe" element={<Navigate to="/inscription" replace />} />
+        {/* Pages publiques liées par l'accueil mais pas encore construites (25/12/2026) : page d'attente. */}
+        <Route path="/a-propos" element={<ComingSoonPublicPage title="À propos" />} />
+        <Route path="/appels-d-offres" element={<ComingSoonPublicPage title="Appels d'offres" />} />
+        <Route path="/publier" element={<ComingSoonPublicPage title="Publier un appel d'offres" />} />
+        <Route path="/tarifs" element={<ComingSoonPublicPage title="Tarifs" />} />
+        <Route path="*" element={<ComingSoonPublicPage />} />
       </Routes>
     </BrowserRouter>
   );
