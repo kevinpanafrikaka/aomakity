@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type PaymentReceipt } from "./templates";
+import { creditReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt } from "./templates";
 import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
@@ -138,6 +138,19 @@ export default {
         return Response.json({ ok: false, error: { code: "bad_request", message: "Champs du reçu manquants" } }, { status: 400 });
       }
       await sendPaymentConfirmationEmail(env, email, receipt);
+      return Response.json({ ok: true });
+    }
+
+    // Reçu d'un achat de crédits de l'Espace émetteur (worker payment, 25/12/2026).
+    if (url.pathname === "/send-credit-receipt") {
+      const parsed = await parseJsonBody<CreditReceipt & { email?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, ...receipt } = parsed.data;
+      if (!email || !receipt.receiptNumber || !receipt.credits || !receipt.orgName || typeof receipt.amount !== "number") {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "Champs du reçu manquants" } }, { status: 400 });
+      }
+      const { subject, emailBody } = creditReceiptEmailMessage(receipt, env.FRONTEND_URL ?? "https://frontend.makony.workers.dev");
+      await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }
 

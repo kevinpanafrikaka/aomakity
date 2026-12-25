@@ -2,6 +2,7 @@ import type { Env, Period, Plan, TransactionRow } from "./types";
 import { activateSubscription, sendReceipt } from "./activate";
 import { verifySignature } from "./hmac";
 import { ChariowError, createCheckout, getSale, type ChariowSale } from "./chariow-client";
+import { applyCreditSale, findCreditOrder } from "./credits";
 
 // Paiement par Chariow (09/12/2026). Principe, en trois idées :
 // 1. Le webhook (« Pulse ») ne sert que de SONNETTE : il nous dit « la vente sal_… a bougé ». On ne croit pas son
@@ -127,6 +128,12 @@ export async function handleChariowWebhook(env: Env, request: Request): Promise<
         ? await env.DB.prepare(`SELECT * FROM transactions WHERE provider = 'chariow' AND id = ?`).bind(metaId).first<TransactionRow>()
         : null);
     if (!transaction) {
+      // Pas un abonnement : peut-être un achat de crédits de l'Espace émetteur (credits.ts).
+      const order = await findCreditOrder(env, saleId, payload.sale?.custom_metadata?.credit_order_id);
+      if (order) {
+        if (order.status === "credited") return Response.json({ ok: true });
+        return Response.json({ ok: true, outcome: await applyCreditSale(env, order, await getSale(env, saleId)) });
+      }
       // Vente faite hors d'AOMakity (autre produit de la boutique, test manuel…) : rien à faire.
       log("warn", "Pulse pour une vente inconnue", { saleId, event });
       return Response.json({ ok: true, ignored: true });

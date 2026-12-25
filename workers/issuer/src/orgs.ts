@@ -1,5 +1,6 @@
 import { fail, ok, readJson, text } from "./http";
 import { ORG_KINDS } from "./lists";
+import { usableCredits } from "./credits";
 import type { Env, OrgKind, OrgRow, Viewer } from "./types";
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -12,18 +13,21 @@ interface OrgInput {
   website?: unknown;
   city?: unknown;
   description?: unknown;
+  address?: unknown;
+  nif?: unknown;
 }
 
-// Organisation de la personne connectée (null si elle n'est émettrice de rien), avec son rôle.
-export async function orgOf(env: Env, userId: string): Promise<(OrgRow & { role: "admin" | "editor" }) | null> {
-  return env.DB.prepare(
-    `SELECT o.*, m.role FROM issuer_members m JOIN issuer_orgs o ON o.id = m.org_id WHERE m.user_id = ?`
-  )
+// Organisation de la personne connectée (null si elle n'est émettrice de rien).
+// Décision de Kevin (25/12/2026) : UN compte par organisation, sans rôles ni invitations. Si plusieurs personnes
+// publient pour l'organisation, elles partagent ce compte. La table issuer_members garde une seule ligne par organisation
+// (sa colonne role n'est plus lue).
+export async function orgOf(env: Env, userId: string): Promise<OrgRow | null> {
+  return env.DB.prepare(`SELECT o.* FROM issuer_members m JOIN issuer_orgs o ON o.id = m.org_id WHERE m.user_id = ?`)
     .bind(userId)
-    .first<OrgRow & { role: "admin" | "editor" }>();
+    .first<OrgRow>();
 }
 
-function publicOrg(org: OrgRow & { role?: string }) {
+function publicOrg(org: OrgRow) {
   return {
     id: org.id,
     name: org.name,
@@ -33,10 +37,13 @@ function publicOrg(org: OrgRow & { role?: string }) {
     website: org.website,
     city: org.city,
     description: org.description,
+    address: org.address,
+    nif: org.nif,
     status: org.status,
     reviewNote: org.status === "rejected" || org.status === "suspended" ? org.review_note : null,
     linkedToBuyer: org.buyer_id !== null,
-    role: org.role ?? null,
+    credits: usableCredits(org),
+    creditsExpireAt: usableCredits(org) > 0 ? org.credits_expire_at : null,
     createdAt: org.created_at,
   };
 }
@@ -67,6 +74,9 @@ function validate(input: OrgInput, partial: boolean): { ok: true; values: Record
   if (input.phone !== undefined) values.phone = text(input.phone, 40);
   if (input.city !== undefined) values.city = text(input.city, 80);
   if (input.description !== undefined) values.description = text(input.description, 1000);
+  // Coordonnées de facturation : figurent sur le reçu des achats de crédits.
+  if (input.address !== undefined) values.address = text(input.address, 300);
+  if (input.nif !== undefined) values.nif = text(input.nif, 40)?.toUpperCase() ?? null;
   return { ok: true, values };
 }
 
@@ -86,20 +96,19 @@ export async function createOrg(request: Request, env: Env, viewer: Viewer): Pro
   const id = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO issuer_orgs (id, name, kind, email, phone, website, city, description, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(id, v.name, v.kind, v.email, v.phone ?? null, v.website ?? null, v.city ?? null, v.description ?? null, viewer.userId),
+      `INSERT INTO issuer_orgs (id, name, kind, email, phone, website, city, description, address, nif, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    ).bind(id, v.name, v.kind, v.email, v.phone ?? null, v.website ?? null, v.city ?? null, v.description ?? null, v.address ?? null, v.nif ?? null, viewer.userId),
     env.DB.prepare(`INSERT INTO issuer_members (org_id, user_id, role) VALUES (?, ?, 'admin')`).bind(id, viewer.userId),
   ]);
   const org = await orgOf(env, viewer.userId);
   return ok({ organisation: org ? publicOrg(org) : null }, 201);
 }
 
-// Modification par l'administrateur de l'organisation. Le nom et le type ne changent plus une fois l'organisation validée
+// Modification par le compte de l'organisation. Le nom et le type ne changent plus une fois l'organisation validée
 // (ils ont été vérifiés) : il faut alors passer par AOMakity.
 export async function updateOrg(request: Request, env: Env, viewer: Viewer): Promise<Response> {
   const org = await orgOf(env, viewer.userId);
   if (!org) return fail(404, "no_organisation", "Ce compte n'est rattaché à aucune organisation émettrice.");
-  if (org.role !== "admin") return fail(403, "not_org_admin", "Seul l'administrateur de l'organisation peut la modifier.");
   const parsed = await readJson<OrgInput>(request);
   if (!parsed.ok) return parsed.response;
   if (org.status === "approved" && (parsed.data.name !== undefined || parsed.data.kind !== undefined)) {

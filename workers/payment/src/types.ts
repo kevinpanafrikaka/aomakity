@@ -20,6 +20,17 @@ export interface Env {
   // inclus, heure de Conakry (= UTC). Vides ou invalides = offre fermée.
   LAUNCH_TRIAL_START?: string;
   LAUNCH_TRIAL_END?: string;
+  // Crédits de l'Espace émetteur (25/12/2026, credits.ts) : worker issuer (solde des organisations) et 6 produits Chariow
+  // (packs de 1, 5 et 10 crédits au prix normal, et les mêmes à −50 % pendant la période de lancement ISSUER_LAUNCH_*).
+  ISSUER: Fetcher;
+  CHARIOW_PRODUCT_CREDITS_1?: string;
+  CHARIOW_PRODUCT_CREDITS_5?: string;
+  CHARIOW_PRODUCT_CREDITS_10?: string;
+  CHARIOW_PRODUCT_CREDITS_LAUNCH_1?: string;
+  CHARIOW_PRODUCT_CREDITS_LAUNCH_5?: string;
+  CHARIOW_PRODUCT_CREDITS_LAUNCH_10?: string;
+  ISSUER_LAUNCH_START?: string;
+  ISSUER_LAUNCH_END?: string;
 }
 
 export interface AuthedUser {

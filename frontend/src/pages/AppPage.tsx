@@ -13,7 +13,6 @@ import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
-import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
@@ -448,7 +447,8 @@ export default function AppPage() {
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
             <Route path="organisation/verifier" element={<VerifierPage />} />
-            <Route path="equipe" element={<EquipePage />} />
+            {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
+            <Route path="equipe" element={<Navigate to="/app/compte" replace />} />
             <Route path="profil" element={<MonProfilPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>

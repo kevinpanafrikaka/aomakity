@@ -1,8 +1,9 @@
 import { fail, ok, readJson, text } from "./http";
 import { PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
+import { debit, expireOrg, MAX_PUBLICATION_DAYS, publicationDays, notEnough, quote, refund, toMs, tooLong, usableCredits } from "./credits";
 import { orgOf } from "./orgs";
 import { publishToFeed, updateFeedTender } from "./publish";
-import type { Env, IssuerTenderRow, Viewer } from "./types";
+import type { Env, IssuerTenderRow, OrgRow, Viewer } from "./types";
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 Mo
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -35,6 +36,7 @@ function view(t: IssuerTenderRow) {
     status: t.status,
     tenderId: t.tender_id,
     publishedAt: t.published_at,
+    creditsPaid: t.credits_paid,
     createdAt: t.created_at,
     updatedAt: t.updated_at,
   };
@@ -95,12 +97,12 @@ function readFields(input: TenderInput): { ok: true; values: Record<string, stri
   return { ok: true, values };
 }
 
-async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
+async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
   const org = await orgOf(env, viewer.userId);
   if (!org) return { ok: false, response: fail(404, "no_organisation", "Ce compte n'est rattaché à aucune organisation émettrice.") };
   const tender = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ? AND org_id = ?`).bind(id, org.id).first<IssuerTenderRow>();
   if (!tender) return { ok: false, response: fail(404, "not_found", "Appel d'offres introuvable.") };
-  return { ok: true, tender, orgStatus: org.status, orgName: org.name, buyerId: org.buyer_id };
+  return { ok: true, tender, org, orgStatus: org.status, orgName: org.name, buyerId: org.buyer_id };
 }
 
 export async function listMyTenders(env: Env, viewer: Viewer): Promise<Response> {
@@ -167,9 +169,32 @@ export async function updateTender(request: Request, env: Env, viewer: Viewer, i
   }
   const entries = Object.entries(values);
   if (entries.length === 0) return ok({ tender: view(tender) });
-  await env.DB.prepare(`UPDATE issuer_tenders SET ${entries.map(([k]) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`)
-    .bind(...entries.map(([, v]) => v), id)
-    .run();
+
+  // Report d'un AO publié : on paie la différence entre les crédits de la nouvelle durée (comptée depuis la publication)
+  // et ceux déjà payés. Le débit passe avant l'enregistrement ; si l'enregistrement échoue, les crédits sont rendus.
+  let extraCredits = 0;
+  if (tender.status === "published" && values.deadline_at && values.deadline_at !== tender.deadline_at && tender.published_at) {
+    const q = quote(toMs(tender.published_at), values.deadline_at, tender.credits_paid);
+    if (q.tooLong) return tooLong();
+    if (q.toPay > 0) {
+      await expireOrg(env, loaded.org.id);
+      if (!(await debit(env, loaded.org.id, q.toPay, "extend", id))) {
+        const fresh = await env.DB.prepare(`SELECT credits, credits_expire_at FROM issuer_orgs WHERE id = ?`).bind(loaded.org.id).first<OrgRow>();
+        return notEnough(q.toPay, fresh ? usableCredits(fresh) : 0);
+      }
+      extraCredits = q.toPay;
+      values.credits_paid = String(q.total);
+    }
+  }
+  const keys = Object.keys(values);
+  try {
+    await env.DB.prepare(`UPDATE issuer_tenders SET ${keys.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`)
+      .bind(...keys.map((k) => (k === "credits_paid" ? Number(values[k]) : values[k])), id)
+      .run();
+  } catch (err) {
+    if (extraCredits) await refund(env, loaded.org.id, extraCredits, id, "report non enregistré");
+    throw err;
+  }
   const updated = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   if (updated.status === "published" && updated.tender_id) await updateFeedTender(env, updated, loaded.orgName);
   return ok({ tender: view(updated) });
@@ -240,7 +265,8 @@ export function missingForPublish(t: IssuerTenderRow, now = new Date()): string[
   else {
     const deadline = new Date(t.deadline_at.replace(" ", "T") + ":00Z").getTime();
     if (deadline < now.getTime() + 24 * 3600 * 1000) missing.push("deadlineTooSoon");
-    if (deadline > now.getTime() + 730 * 24 * 3600 * 1000) missing.push("deadlineTooFar");
+    // Durée maximale d'une publication : MAX_PUBLICATION_DAYS (4 crédits), comptée à partir d'aujourd'hui.
+    if (publicationDays(now.getTime(), t.deadline_at) > MAX_PUBLICATION_DAYS) missing.push("deadlineTooFar");
   }
   return missing;
 }
@@ -254,24 +280,38 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   const missing = missingForPublish(tender);
   if (missing.length) return fail(400, "incomplete", "Il manque des informations avant de publier.", { missing });
 
-  // Réservation atomique : deux clics simultanés ne publient pas deux fois.
+  // Coût : 1 crédit par tranche de 15 jours entre maintenant et la date limite (quote). Débit d'abord : sans crédits, rien n'est publié.
+  const q = quote(Date.now(), tender.deadline_at!, 0);
+  if (q.tooLong) return tooLong();
+  await expireOrg(env, loaded.org.id);
+  if (!(await debit(env, loaded.org.id, q.total, "publish", id))) {
+    const fresh = await env.DB.prepare(`SELECT credits, credits_expire_at FROM issuer_orgs WHERE id = ?`).bind(loaded.org.id).first<OrgRow>();
+    return notEnough(q.total, fresh ? usableCredits(fresh) : 0);
+  }
+
+  // Réservation atomique : deux clics simultanés ne publient pas deux fois (le second rend ses crédits).
   const tenderId = `src_aomakity_${tender.id}`;
   const claim = await env.DB.prepare(
-    `UPDATE issuer_tenders SET status = 'published', tender_id = ?, published_at = datetime('now'), updated_at = datetime('now') WHERE id = ? AND status = 'draft'`
+    `UPDATE issuer_tenders SET status = 'published', tender_id = ?, published_at = datetime('now'), credits_paid = ?, updated_at = datetime('now')
+     WHERE id = ? AND status = 'draft'`
   )
-    .bind(tenderId, id)
+    .bind(tenderId, q.total, id)
     .run();
-  if (!claim.meta.changes) return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
+  if (!claim.meta.changes) {
+    await refund(env, loaded.org.id, q.total, id, "publication en double");
+    return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
+  }
   const published = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   try {
     await publishToFeed(env, published, loaded.orgName, loaded.buyerId);
   } catch (err) {
-    // Échec : on revient au brouillon pour permettre un nouvel essai (la ligne du fil n'existe pas encore, ou sera écrasée par INSERT OR REPLACE).
-    await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL WHERE id = ?`).bind(id).run();
+    // Échec chez nous : retour au brouillon et crédits rendus, pour permettre un nouvel essai.
+    await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL, credits_paid = 0 WHERE id = ?`).bind(id).run();
+    await refund(env, loaded.org.id, q.total, id, "publication échouée");
     console.log(JSON.stringify({ level: "error", worker: "issuer", tender: id, message: `publication : ${String(err)}` }));
-    return fail(502, "publish_failed", "La publication a échoué. Réessaie dans un instant.");
+    return fail(502, "publish_failed", "La publication a échoué. Tes crédits ont été rendus. Réessaie dans un instant.");
   }
-  return ok({ tender: view(published), url: `${env.FRONTEND_URL}/ao/${tenderId}` });
+  return ok({ tender: view(published), creditsUsed: q.total, url: `${env.FRONTEND_URL}/ao/${tenderId}` });
 }
 
 // Clôture (l'émetteur arrête l'appel avant ou après la date) ou annulation. La carte du fil disparaît (status du fil).
@@ -283,4 +323,17 @@ export async function endTender(env: Env, viewer: Viewer, id: string, status: "c
   const updated = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   await updateFeedTender(env, updated, loaded.orgName);
   return ok({ tender: view(updated) });
+}
+
+// GET /issuer/tenders/:id/quote?deadlineAt=… : crédits nécessaires pour publier (brouillon) ou reporter (publié) avec cette
+// date limite, et solde disponible. Sert au site à afficher « Cette publication coûte 2 crédits » avant le clic.
+export async function quoteTender(env: Env, viewer: Viewer, id: string, url: URL): Promise<Response> {
+  const loaded = await loadOwned(env, viewer, id);
+  if (!loaded.ok) return loaded.response;
+  const { tender, org } = loaded;
+  const deadline = parseDeadline(url.searchParams.get("deadlineAt")) ?? tender.deadline_at;
+  if (!deadline) return fail(400, "invalid_deadline", "Indique une date limite.");
+  const published = tender.status === "published" && tender.published_at;
+  const q = quote(published ? toMs(tender.published_at!) : Date.now(), deadline, published ? tender.credits_paid : 0);
+  return ok({ ...q, maxDays: MAX_PUBLICATION_DAYS, have: usableCredits(org) });
 }

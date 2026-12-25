@@ -10,6 +10,8 @@ import { listAdminSubscriptions } from "./admin";
 import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode, type CreatePromoBody } from "./promo";
 import { checkRateLimit, clientIp, tooManyRequests } from "./rate-limit";
 import { activateLaunchTrial, getLaunchTrial, sendTrialReminders } from "./launch-trial";
+import { getCreditOrder, initiateCredits, listCreditOrders, listPacks, reconcileCredits, sendCreditReminders } from "./credits";
+import { getSale } from "./chariow-client";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -95,6 +97,25 @@ export default {
       if (request.method === "POST" && url.pathname === "/launch-trial/activate") return activateLaunchTrial(env, auth);
     }
 
+    // Crédits de l'Espace émetteur (25/12/2026, credits.ts). La liste des packs est publique (prix affichés).
+    if (request.method === "GET" && url.pathname === "/credits/packs") return listPacks(env);
+    if (url.pathname.startsWith("/credits/")) {
+      const auth = await authenticate(request, env);
+      if (!auth) return unauthorized();
+      if (request.method === "POST" && url.pathname === "/credits/initiate") {
+        const parsed = await parseJsonBody<{ pack?: unknown; phone?: string }>(request);
+        if (!parsed.ok) return parsed.response;
+        const ip = clientIp(request);
+        return initiateCredits(env, auth, parsed.data, ip === "unknown" ? null : ip);
+      }
+      if (request.method === "GET" && url.pathname === "/credits/order") {
+        const id = url.searchParams.get("id");
+        if (!id) return Response.json({ ok: false, error: { code: "bad_request", message: "id requis" } }, { status: 400 });
+        return getCreditOrder(env, auth, id);
+      }
+      if (request.method === "GET" && url.pathname === "/credits/orders") return listCreditOrders(env, auth);
+    }
+
     if (request.method === "GET" && url.pathname === "/subscription") {
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
@@ -109,11 +130,19 @@ export default {
     if (controller.cron === "*/15 * * * *") {
       const r = await reconcileChariow(env);
       if (r.checked || r.expired) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage", ...r }));
+      const c = await reconcileCredits(env, getSale);
+      if (c.checked) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage des crédits émetteur", ...c }));
       return;
     }
     if (controller.cron === "0 8 * * *") {
       const sent = await sendTrialReminders(env);
       if (sent) console.log(JSON.stringify({ level: "info", worker: "payment", message: `Rappels de fin d'essai envoyés : ${sent}` }));
+      try {
+        const credits = await sendCreditReminders(env);
+        if (credits) console.log(JSON.stringify({ level: "info", worker: "payment", message: `Rappels d'expiration des crédits envoyés : ${credits}` }));
+      } catch (err) {
+        console.log(JSON.stringify({ level: "error", worker: "payment", message: `Rappels des crédits : ${String(err)}` }));
+      }
       return;
     }
     const expired = await expireSubscriptions(env);

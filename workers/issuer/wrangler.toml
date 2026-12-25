@@ -41,6 +41,10 @@ binding = "ENRICHMENT_QUEUE"
 binding = "USER"
 service = "user"
 
+# Chaque jour à 2 h : remise à zéro des soldes de crédits expirés (credits.ts).
+[triggers]
+crons = ["0 2 * * *"]
+
 [[tail_consumers]]
 service = "monitoring"
 

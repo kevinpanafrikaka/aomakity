@@ -51,14 +51,13 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
   },
   entreprise: {
     name: "Entreprise",
-    tagline: "Pour les équipes qui répondent à beaucoup d'appels d'offres",
+    tagline: "Pour les entreprises qui répondent à beaucoup d'appels d'offres",
     monthly: 159000,
     annual: 1749000,
     features: [
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },
-      { text: "Jusqu'à 3 comptes : toi et 2 collègues" },
       { text: "Alertes WhatsApp", soon: true },
     ],
   },
@@ -82,7 +81,7 @@ const SIDE: Record<PaidPlan, { src: string; title: React.ReactNode; text: string
         Les opportunités <span className="italic text-lime">dès leur publication</span>
       </>
     ),
-    text: "Alertes instantanées, secteurs et régions illimités : pour les équipes qui répondent à beaucoup d'appels d'offres.",
+    text: "Alertes instantanées, secteurs et régions illimités : pour les entreprises qui répondent à beaucoup d'appels d'offres.",
   },
 };
 

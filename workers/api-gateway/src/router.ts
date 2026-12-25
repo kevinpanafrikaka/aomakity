@@ -82,6 +82,11 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/payment/status") return { service: env.PAYMENT, path: "/status", requireAdmin: false };
   if (pathname === "/api/payment/launch-trial") return { service: env.PAYMENT, path: "/launch-trial", requireAdmin: false };
   if (pathname === "/api/payment/launch-trial/activate") return { service: env.PAYMENT, path: "/launch-trial/activate", requireAdmin: false };
+  // Crédits de l'Espace émetteur (25/12/2026) : packs (public), achat, état d'une commande, historique des reçus.
+  if (pathname === "/api/payment/credits/packs") return { service: env.PAYMENT, path: "/credits/packs", requireAdmin: false };
+  if (pathname === "/api/payment/credits/initiate") return { service: env.PAYMENT, path: "/credits/initiate", requireAdmin: false };
+  if (pathname === "/api/payment/credits/order") return { service: env.PAYMENT, path: "/credits/order", requireAdmin: false };
+  if (pathname === "/api/payment/credits/orders") return { service: env.PAYMENT, path: "/credits/orders", requireAdmin: false };
 
   return null;
 }

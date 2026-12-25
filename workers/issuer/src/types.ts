@@ -32,6 +32,11 @@ export interface OrgRow {
   created_by: string;
   created_at: string;
   reviewed_at: string | null;
+  credits: number;
+  credits_expire_at: string | null;
+  credits_reminded: string | null;
+  address: string | null;
+  nif: string | null;
 }
 
 export interface IssuerTenderRow {
@@ -53,6 +58,7 @@ export interface IssuerTenderRow {
   status: TenderStatus;
   tender_id: string | null;
   published_at: string | null;
+  credits_paid: number;
   created_at: string;
   updated_at: string;
 }
