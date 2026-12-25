@@ -29,6 +29,10 @@ export interface Env {
   CHARIOW_PRODUCT_CREDITS_LAUNCH_1?: string;
   CHARIOW_PRODUCT_CREDITS_LAUNCH_2?: string;
   CHARIOW_PRODUCT_CREDITS_LAUNCH_4?: string;
+  // Code de réduction Chariow appliqué au seul pack « 1 crédit » (hors lancement), pour un paiement de test à petit prix
+  // (25/12/2026). Secret posé dans le tableau de bord Cloudflare, à SUPPRIMER après le test. Si le code est épuisé ou
+  // refusé, le paiement est rouvert sans réduction (credits.ts), donc un oubli ne bloque pas les achats.
+  CHARIOW_TEST_DISCOUNT_CODE?: string;
   ISSUER_LAUNCH_START?: string;
   ISSUER_LAUNCH_END?: string;
 }

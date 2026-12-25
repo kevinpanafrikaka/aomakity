@@ -64,6 +64,7 @@ export interface CheckoutInput {
   redirectUrl: string;
   metadata: Record<string, string>; // renvoyé par Chariow dans le webhook (sale.custom_metadata)
   customerIp: string | null;
+  discountCode?: string; // code de réduction Chariow (facultatif), lié à un produit dans le tableau de bord Chariow
 }
 
 export interface CheckoutResult {
@@ -84,6 +85,7 @@ export async function createCheckout(env: Env, input: CheckoutInput): Promise<Ch
     custom_metadata: input.metadata,
   };
   if (input.customerIp) body.customer_ip = input.customerIp;
+  if (input.discountCode) body.discount_code = input.discountCode;
 
   const json = (await call(env, "/checkout", { method: "POST", body: JSON.stringify(body) })) as {
     data?: { step?: string; purchase?: { id?: string } | null; payment?: { checkout_url?: string | null } | null; amount?: unknown };
