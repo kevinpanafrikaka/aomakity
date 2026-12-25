@@ -3,8 +3,8 @@ import { ChariowError, createCheckout, type ChariowSale } from "./chariow-client
 import { guineanMobile } from "./chariow";
 
 // Achat de crédits de l'Espace émetteur par Chariow (décisions de Kevin du 25/12/2026).
-// Packs : 1 crédit = 200 000 GNF, 5 = 900 000 (−10 %), 10 = 1 600 000 (−20 %). Lancement : −50 % sur tous les packs du
-// 12/01 au 07/02/2027 (vars ISSUER_LAUNCH_*), vendus comme 3 produits Chariow « Lancement » distincts, retirés ensuite.
+// Packs (prix de Kevin du 25/12/2026, 14 h 50) : 1 crédit = 250 000 GNF, 5 = 1 125 000 (−10 %), 10 = 2 000 000 (−20 %).
+// Lancement : −50 % sur tous les packs du 12/01 au 07/02/2027 (vars ISSUER_LAUNCH_*), vendus comme 3 produits Chariow « Lancement » distincts, retirés ensuite.
 // Chariow fixe le prix de chaque produit : les prix ci-dessous ne servent qu'à l'AFFICHAGE et doivent être les mêmes que
 // ceux des produits Chariow. Le montant enregistré est celui de la vente Chariow.
 //
@@ -13,10 +13,11 @@ import { guineanMobile } from "./chariow";
 // rattrapage réessaie : issuer refuse de créditer deux fois la même commande.
 
 export type Pack = 1 | 5 | 10;
-export const PACKS: Record<Pack, { credits: number; price: number }> = {
-  1: { credits: 1, price: 200_000 },
-  5: { credits: 5, price: 900_000 },
-  10: { credits: 10, price: 1_600_000 },
+// launchPrice : prix du produit Chariow « Lancement », écrit en clair (un arrondi peut s'écarter de la moitié exacte).
+export const PACKS: Record<Pack, { credits: number; price: number; launchPrice: number }> = {
+  1: { credits: 1, price: 250_000, launchPrice: 125_000 },
+  5: { credits: 5, price: 1_125_000, launchPrice: 562_500 },
+  10: { credits: 10, price: 2_000_000, launchPrice: 1_000_000 },
 };
 
 interface CreditOrderRow {
@@ -79,13 +80,13 @@ export function listPacks(env: Env): Response {
   const launch = launchActive(env);
   const packs = (Object.keys(PACKS) as unknown as Pack[]).map((key) => {
     const pack = Number(key) as Pack;
-    const { credits, price } = PACKS[pack];
+    const { credits, price, launchPrice } = PACKS[pack];
     return {
       pack,
       credits,
-      price: launch ? price / 2 : price,
+      price: launch ? launchPrice : price,
       regularPrice: price,
-      unitPrice: Math.round((launch ? price / 2 : price) / credits),
+      unitPrice: Math.round((launch ? launchPrice : price) / credits),
       available: productFor(env, pack, launch) !== null && !!env.CHARIOW_API_KEY,
     };
   });
@@ -121,11 +122,11 @@ export async function initiateCredits(env: Env, auth: AuthedUser, body: { pack?:
   if (!phone) return fail(400, "phone_required", "Indique ton numéro de mobile guinéen (9 chiffres, commence par 6) pour payer par Mobile Money.");
 
   const orderId = crypto.randomUUID();
-  const { credits, price } = PACKS[pack];
+  const { credits, price, launchPrice } = PACKS[pack];
   await env.DB.prepare(
     `INSERT INTO credit_orders (id, user_id, org_id, pack, launch, credits, product_id, amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(orderId, auth.userId, org.id, pack, launch ? 1 : 0, credits, productId, launch ? price / 2 : price)
+    .bind(orderId, auth.userId, org.id, pack, launch ? 1 : 0, credits, productId, launch ? launchPrice : price)
     .run();
 
   try {
