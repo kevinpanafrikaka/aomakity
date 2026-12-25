@@ -3,6 +3,9 @@ compatibility_date = "2026-09-24"
 
 # Domaine personnalisé (24/12/2026) : app.aomakity.com, en plus de frontend.makony.workers.dev
 # qui reste actif jusqu'à la bascule (05/01/2027).
+# Le build lit VITE_API_URL (= https://api.aomakity.com depuis le 25/12/2026) et VITE_GOOGLE_CLIENT_ID
+# (client « AOMakity » du projet Google Cloud aomakity, créé le 25/12/2026) dans les secrets GitHub.
+# Le même ID client doit être posé dans le secret GOOGLE_CLIENT_ID du worker auth.
 routes = [{ pattern = "app.aomakity.com", custom_domain = true }]
 
 [assets]
