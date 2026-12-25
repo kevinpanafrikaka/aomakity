@@ -22,7 +22,6 @@ export default function LandingPage() {
   const [sources, setSources] = useState<SourceProfile[]>([]);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
-  const [openTotal, setOpenTotal] = useState<number | null>(null);
   const [error, setError] = useState(false);
   const feedRef = useRef<HTMLElement>(null);
   const seq = useRef(0);
@@ -30,7 +29,6 @@ export default function LandingPage() {
   useEffect(() => {
     fetchSectors().then(setSectors).catch(() => undefined);
     fetchSources().then(setSources).catch(() => undefined);
-    fetchTenders(1, 1).then((page) => setOpenTotal(page.total)).catch(() => undefined);
   }, []);
 
   // Fil : rechargé à chaque recherche ou changement de secteur. Une réponse périmée est ignorée.
@@ -84,23 +82,16 @@ export default function LandingPage() {
           />
           <div className="relative mx-auto max-w-[1280px] px-5 sm:px-6 lg:px-8">
             <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 rounded-full border border-white/15 px-3 py-1 text-[13px] font-semibold text-white/80">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-lime" />
-                </span>
-                {openTotal !== null ? `${openTotal} appels d'offres en cours` : "Appels d'offres en direct"}
-                {sources.length > 0 && ` · ${sources.length} sources`}
-              </p>
+
               <h1
                 id="landing-title"
-                className="mt-5 font-head text-[clamp(2.25rem,5vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white [text-wrap:balance]"
+                className="font-head text-[clamp(2.25rem,5vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white [text-wrap:balance]"
               >
                 Tous les <span className="italic text-lime-2">appels d'offres</span> de Guinée, au même endroit.
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
-                Marchés publics, ONG, bailleurs, entreprises minières : nous les collectons chaque heure, l'IA les résume, et tu
-                reçois ceux qui te concernent.
+                Marchés publics, ONG, bailleurs, entreprises minières : nous les collectons, l'IA les résume, et tu reçois ceux
+                qui te concernent.
               </p>
 
               <form onSubmit={submit} role="search" className="mt-8 flex max-w-2xl gap-2 rounded-xl bg-white p-2 shadow-xl">
@@ -188,7 +179,7 @@ export default function LandingPage() {
 
             <div className="mt-6 flex flex-col items-stretch gap-3 border-t border-line pt-5 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-ink-soft">
-                {total !== null && total > FEED_SIZE ? `Encore ${total - FEED_SIZE} à découvrir.` : "Nouveaux appels d'offres chaque heure."}
+                {total !== null && total > FEED_SIZE ? `Encore ${total - FEED_SIZE} à découvrir.` : "De nouveaux appels d'offres arrivent chaque jour."}
               </p>
               <a href={allHref} className="inline-flex items-center justify-center gap-2 rounded bg-ink px-5 py-3 font-semibold text-white hover:bg-dark">
                 Voir tous les appels d'offres
@@ -199,10 +190,12 @@ export default function LandingPage() {
 
           <aside className="grid content-start gap-6 lg:sticky lg:top-24">
             <div className="rounded-2xl border border-line bg-white p-6 shadow-sm">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
-                <Bell className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-4 font-head text-xl font-bold text-ink">Ne rate plus aucun appel d'offres</h2>
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
+                  <Bell className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-head text-xl font-bold leading-tight text-ink">Ne rate plus aucun appel d'offres</h2>
+              </div>
               <ul className="mt-3 space-y-2 text-[15px] text-ink-soft">
                 <li className="flex gap-2">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
@@ -210,22 +203,24 @@ export default function LandingPage() {
                 </li>
                 <li className="flex gap-2">
                   <Bell className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
-                  Un rapport chaque matin avec les AO de ton secteur
+                  Un rapport quotidien des AO de ton secteur, avec le forfait Pro
                 </li>
               </ul>
               <a href={signupHref} className="mt-5 flex items-center justify-center gap-2 rounded bg-lime px-5 py-3 font-semibold text-ink hover:bg-lime-2">
                 {signedIn ? "Ouvrir mon espace" : "Créer un compte gratuit"}
               </a>
-              {!signedIn && <p className="mt-2 text-center text-[13px] text-ink-soft">Gratuit, sans carte bancaire.</p>}
             </div>
 
             <div className="rounded-2xl bg-darker p-6 text-white shadow-sm">
-              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-lime-2">
-                <FileUp className="h-5 w-5" aria-hidden="true" />
-              </span>
-              <h2 className="mt-4 font-head text-xl font-bold">Vous publiez un appel d'offres&nbsp;?</h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-white/70">
-                Diffusez-le auprès des entreprises guinéennes, recevez les dossiers en ligne et laissez l'IA vous aider à les classer.
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-lime-2">
+                  <FileUp className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h2 className="font-head text-xl font-bold leading-tight">Vous publiez un appel d'offres&nbsp;?</h2>
+              </div>
+              <p className="mt-3 text-[15px] leading-relaxed text-white/75">
+                Touchez directement les entreprises qui suivent votre secteur. Votre avis est mis en ligne, résumé et envoyé
+                aux bons destinataires dès sa publication. Vous ne payez que la durée de diffusion.
               </p>
               <a href="/publier" className="mt-5 inline-flex items-center gap-2 font-semibold text-lime-2 hover:underline">
                 Publier un AO

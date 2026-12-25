@@ -3,13 +3,13 @@ import { useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useSignedIn } from "../../hooks/useSignedIn";
 
-// Barre du haut du site public (plan validé par Kevin le 25/12/2026) : 4 liens + « Se connecter » + « Créer un compte ».
+// Barre du haut du site public (plan validé par Kevin le 25/12/2026 ; « À propos » en premier, demande de Kevin) : 4 liens + « Se connecter » + « Créer un compte ».
 // « Publier un AO » plutôt que « Émetteurs » : ce mot désigne déjà l'annuaire des organismes dans AOM World.
 export const PUBLIC_LINKS = [
+  { href: "/a-propos", label: "À propos" },
   { href: "/appels-d-offres", label: "Appels d'offres" },
   { href: "/publier", label: "Publier un AO" },
   { href: "/tarifs", label: "Tarifs" },
-  { href: "/a-propos", label: "À propos" },
 ];
 
 export default function PublicNav() {
