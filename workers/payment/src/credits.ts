@@ -16,7 +16,7 @@ export type Pack = 1 | 5 | 10;
 // launchPrice : prix du produit Chariow « Lancement », écrit en clair (un arrondi peut s'écarter de la moitié exacte).
 export const PACKS: Record<Pack, { credits: number; price: number; launchPrice: number }> = {
   1: { credits: 1, price: 250_000, launchPrice: 125_000 },
-  5: { credits: 5, price: 1_125_000, launchPrice: 562_500 },
+  5: { credits: 5, price: 1_125_000, launchPrice: 565_000 },
   10: { credits: 10, price: 2_000_000, launchPrice: 1_000_000 },
 };
 
