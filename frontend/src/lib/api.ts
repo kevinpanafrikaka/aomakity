@@ -32,6 +32,14 @@ export async function fetchSourceCount(): Promise<number> {
   return (await fetchSources()).length;
 }
 
+// Liste des secteurs proposés au filtre (accueil public).
+export async function fetchSectors(): Promise<string[]> {
+  const response = await fetch(`${API_URL}/api/tenders/sectors`);
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { sectors: string[] };
+  return data.sectors;
+}
+
 export async function fetchSectorCount(): Promise<number> {
   const response = await fetch(`${API_URL}/api/tenders/sectors`);
   if (!response.ok) throw new Error(`API ${response.status}`);

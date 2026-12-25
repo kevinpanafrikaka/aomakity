@@ -23,6 +23,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (adminCompany) return { service: env.TENDERS, path: `/admin/companies/${adminCompany[1]}`, requireAdmin: true };
   if (pathname === "/api/admin/buyers") return { service: env.TENDERS, path: "/admin/buyers", requireAdmin: true };
   if (pathname === "/api/admin/reports") return { service: env.TENDERS, path: "/admin/reports", requireAdmin: true };
+  if (pathname === "/api/admin/site-settings") return { service: env.USER, path: "/admin/site-settings", requireAdmin: true };
   if (pathname === "/api/admin/users") return { service: env.USER, path: "/admin/users", requireAdmin: true };
   if (pathname === "/api/admin/subscriptions") return { service: env.PAYMENT, path: "/admin/subscriptions", requireAdmin: true };
   if (pathname === "/api/admin/usage") return { service: env.AI_GATEWAY, path: "/admin/usage", requireAdmin: true };
@@ -51,6 +52,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
 
   if (pathname === "/api/inbox" || pathname === "/api/inbox/read" || pathname === "/api/inbox/read-all") return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/push/key" || pathname === "/api/push/subscribe" || pathname === "/api/push/unsubscribe") return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
+  if (pathname === "/api/site-settings") return { service: env.USER, path: "/site-settings", requireAdmin: false };
   if (pathname === "/api/users/me") return { service: env.USER, path: "/users/me", requireAdmin: false };
   if (pathname === "/api/users/me/avatar") return { service: env.USER, path: "/users/me/avatar", requireAdmin: false };
   if (pathname === "/api/company/logo") return { service: env.USER, path: "/company/logo", requireAdmin: false };

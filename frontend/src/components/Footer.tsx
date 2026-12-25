@@ -1,8 +1,14 @@
-// lucide-react ne fournit pas de logos de marques (Facebook/LinkedIn) — SVG inline à la place
-// d'une dépendance supplémentaire (ex: react-icons).
+import { Mail, MapPin, Phone } from "lucide-react";
+import { useSiteSettings } from "../lib/siteSettings";
+
+// Pied de page du site public (refait le 25/12/2026 à la demande de Kevin) : logo officiel, présentation,
+// réseaux sociaux, deux colonnes de liens, bloc Contact avec icônes, mention « Tous droits réservés ».
+// lucide-react ne fournit pas de logos de marques : SVG intégrés. Réseaux, contact et présentation viennent des
+// réglages de l'admin (onglet « Site public ») : un réglage vide masque l'élément.
+
 function FacebookIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M13.5 21v-7.5h2.5l.5-3h-3V8.5c0-.9.25-1.5 1.5-1.5H16.5V4.3c-.3-.04-1.15-.13-2.2-.13-2.2 0-3.7 1.35-3.7 3.8v2.1H8v3h2.6V21h2.9Z" />
     </svg>
   );
@@ -10,80 +16,153 @@ function FacebookIcon() {
 
 function LinkedinIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
       <path d="M6.94 8.5H4.06V19.5H6.94V8.5ZM5.5 4C4.5 4 3.75 4.75 3.75 5.7C3.75 6.63 4.5 7.4 5.48 7.4H5.5C6.52 7.4 7.25 6.63 7.25 5.7C7.23 4.75 6.52 4 5.5 4ZM19.5 13.35C19.5 10.45 17.96 9.1 15.91 9.1C14.26 9.1 13.52 10 13.11 10.63V9.35H10.22C10.26 10.26 10.22 19.5 10.22 19.5H13.11V13.9C13.11 13.6 13.13 13.3 13.22 13.09C13.46 12.5 14 11.89 14.9 11.89C16.09 11.89 16.61 12.79 16.61 14.11V19.5H19.5V13.35Z" />
     </svg>
   );
 }
 
-// Liens Facebook/LinkedIn en attente des vraies URLs (Kevin doit les fournir) — placeholders
-// "#" à remplacer dès qu'il les communique.
+function InstagramIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1.1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function TiktokIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M16.6 3h-3.1v12.2a2.8 2.8 0 1 1-2.8-2.8c.3 0 .6 0 .9.1V9.3a6 6 0 1 0 5 5.9V9.1a7.4 7.4 0 0 0 4.4 1.4V7.4A4.4 4.4 0 0 1 16.6 3Z" />
+    </svg>
+  );
+}
+
+const SOCIALS = [
+  { key: "facebook", label: "Facebook", icon: FacebookIcon },
+  { key: "linkedin", label: "LinkedIn", icon: LinkedinIcon },
+  { key: "instagram", label: "Instagram", icon: InstagramIcon },
+  { key: "tiktok", label: "TikTok", icon: TiktokIcon },
+] as const;
+
+const DEFAULT_TEXT =
+  "La plateforme des appels d'offres en Guinée. Marchés publics, ONG, bailleurs et entreprises privées : nous réunissons leurs avis, les résumons et les envoyons aux entreprises concernées.";
+
+const COLUMNS = [
+  {
+    title: "AOMakity",
+    links: [
+      { href: "/a-propos", label: "À propos" },
+      { href: "/appels-d-offres", label: "Appels d'offres" },
+      { href: "/publier", label: "Publier un AO" },
+      { href: "/tarifs", label: "Tarifs" },
+    ],
+  },
+  {
+    title: "Explorer",
+    links: [
+      { href: "/sources", label: "Sources" },
+      { href: "/acheteurs", label: "Émetteurs" },
+      { href: "/a-venir", label: "Marchés à venir" },
+    ],
+  },
+];
+
 export default function Footer() {
   const year = new Date().getFullYear();
+  const settings = useSiteSettings();
+  const socials = SOCIALS.filter((item) => settings?.[item.key]);
+  const phone = settings?.contact_phone;
 
   return (
-    <footer className="border-t border-white/10 bg-darker">
-      <div className="mx-auto max-w-[1600px] px-6 lg:px-10 2xl:px-14 py-16">
-        <div className="grid gap-10 md:grid-cols-[2fr_1fr_1fr]">
-          <div>
-            <span className="font-head text-2xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
-            <p className="mt-4 max-w-sm text-sm text-white/60">
-              AOMakity centralise les appels d'offres publics et privés en Guinée et t'alerte dès
-              qu'une opportunité correspond à ton activité.
+    <footer className="bg-darker text-white">
+      <div className="mx-auto max-w-[1280px] px-5 pb-8 pt-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
+            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/65">
+              {settings?.footer_text || DEFAULT_TEXT}
             </p>
-            <div className="mt-6 flex gap-4">
-              <a href="#" aria-label="Facebook" className="text-white/60 transition hover:text-white">
-                <FacebookIcon />
-              </a>
-              <a href="#" aria-label="LinkedIn" className="text-white/60 transition hover:text-white">
-                <LinkedinIcon />
-              </a>
-            </div>
+            {socials.length > 0 && (
+              <ul className="mt-6 flex gap-3">
+                {socials.map(({ key, label, icon: Icon }) => (
+                  <li key={key}>
+                    <a
+                      href={settings?.[key]}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={label}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/70 transition hover:border-lime hover:text-lime-2"
+                    >
+                      <Icon />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
-          <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Produit</h3>
-            <ul className="mt-4 space-y-3 text-sm text-white/60">
-              <li>
-                <a href="#comment-ca-marche" className="transition hover:text-white">
-                  Comment ça marche
-                </a>
-              </li>
-              <li>
-                <a href="#secteurs" className="transition hover:text-white">
-                  Secteurs
-                </a>
-              </li>
-              <li>
-                <a href="#tarifs" className="transition hover:text-white">
-                  Tarifs
-                </a>
-              </li>
-            </ul>
-          </div>
+          {COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={column.title}>
+              <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">{column.title}</h2>
+              <ul className="mt-4 space-y-3 text-[15px] text-white/75">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <a href={link.href} className="transition hover:text-white">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
 
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">Contact</h3>
-            <ul className="mt-4 space-y-3 text-sm text-white/60">
-              <li>
-                <a href="mailto:kevinkandet05@gmail.com" className="transition hover:text-white">
-                  kevinkandet05@gmail.com
-                </a>
-              </li>
-              <li>
-                <a href="tel:+224629536227" className="transition hover:text-white">
-                  +224 629 536 227
-                </a>
+            <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">Contact</h2>
+            <ul className="mt-4 space-y-4 text-[15px] text-white/75">
+              {settings?.contact_email && (
+                <li className="flex items-start gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <a href={`mailto:${settings.contact_email}`} className="break-all pt-1 transition hover:text-white">
+                    {settings.contact_email}
+                  </a>
+                </li>
+              )}
+              {phone && (
+                <li className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                    <Phone className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <a href={`tel:${phone.replace(/[^0-9+]/g, "")}`} className="transition hover:text-white">
+                    {phone}
+                  </a>
+                </li>
+              )}
+              <li className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                </span>
+                {settings?.contact_city || "Conakry, Guinée"}
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
-          <span>© {year} AOMakity</span>
-          <div className="flex gap-6">
+        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
+          <span>© {year} AOMakity. Tous droits réservés.</span>
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <a href="/mentions-legales" className="transition hover:text-white">
               Mentions légales
             </a>

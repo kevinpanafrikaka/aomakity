@@ -1,4 +1,5 @@
 import type { Env, ProfileFormRequest, SetPlanRequest, UpdateAlertsRequest, UpdateCompanyRequest, UpdateOrganisationRequest, UpdateProfileRequest } from "./types";
+import { getSiteSettings, updateSiteSettings } from "./site-settings";
 import { authenticate } from "./auth-middleware";
 import { getProfile, updateProfile } from "./profile";
 import { getCompany, updateCompany } from "./company";
@@ -65,6 +66,10 @@ export default {
     if (request.method === "GET" && url.pathname === "/admin/users") {
       return listAdminUsers(env);
     }
+
+    // Réglages du site public (pied de page) : lecture publique, écriture par l'admin (vérifié par api-gateway).
+    if (request.method === "GET" && url.pathname === "/site-settings") return getSiteSettings(env);
+    if (request.method === "PUT" && url.pathname === "/admin/site-settings") return updateSiteSettings(request, env);
 
     // Lecture publique des images de profil (adresses non devinables, voir media.ts).
     if (request.method === "GET" && url.pathname.startsWith("/media/")) {
