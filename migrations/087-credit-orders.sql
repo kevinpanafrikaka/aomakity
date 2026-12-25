@@ -1,5 +1,5 @@
 -- Achat de crédits émetteur par Chariow (25/12/2026). db-payments.
--- Une commande = un pack (1, 5 ou 10 crédits), au prix normal ou au prix de lancement (−50 % du 12/01 au 07/02/2027).
+-- Une commande = un pack (1, 5 ou 10 crédits ; 1, 2 ou 4 depuis la migration 088), au prix normal ou au prix de lancement (−50 % du 12/01 au 07/02/2027).
 -- Le prix réel est celui de la vente Chariow (recopié à la confirmation). À la confirmation, le worker payment demande
 -- au worker issuer de créditer l'organisation (idempotent : issuer_credit_ledger.order_id unique), puis envoie le reçu.
 CREATE TABLE IF NOT EXISTS credit_orders (
