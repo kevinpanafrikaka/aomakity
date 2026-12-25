@@ -2,6 +2,11 @@ name = "tenders"
 main = "src/index.ts"
 compatibility_date = "2026-09-24"
 
+# Données collectées (attributaires, inscrits Telemo, attributions) : "0" = masquées au public, lisibles par /admin/*
+# seulement (24/12/2026, décision de Kevin). "1" pour les republier.
+[vars]
+COLLECTED_PUBLIC = "0"
+
 [[d1_databases]]
 binding = "DB"
 database_name = "db-tenders"

@@ -772,16 +772,26 @@ export async function lookupCompanies(q: string): Promise<CompanyMatch[]> {
   return data.companies ?? [];
 }
 
-// Crée la transaction chez ChapChapPay et renvoie l'adresse de sa page de paiement.
-export async function initiatePayment(plan: PaidPlan, period: Period): Promise<{ transactionId: string; paymentUrl: string }> {
+// Erreur d'API qui garde son code (ex. « phone_required ») pour que la page puisse réagir.
+export class ApiCodeError extends Error {
+  readonly code: string | undefined;
+  constructor(code: string | undefined, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+// Crée la transaction chez le fournisseur de paiement (ChapChapPay ou Chariow) et renvoie l'adresse de sa page de
+// paiement. `phone` : numéro Mobile Money saisi sur la page quand le profil n'en a pas (Chariow l'exige).
+export async function initiatePayment(plan: PaidPlan, period: Period, phone?: string): Promise<{ transactionId: string; paymentUrl: string }> {
   const response = await fetch(`${API_URL}/api/payment/initiate`, {
     method: "POST",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ plan, period }),
+    body: JSON.stringify(phone ? { plan, period, phone } : { plan, period }),
   });
   const data = await readJson<{ transactionId: string; paymentUrl: string }>(response);
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
   return { transactionId: data.transactionId, paymentUrl: data.paymentUrl };
 }
 
@@ -833,6 +843,41 @@ export async function redeemPromoCode(code: string): Promise<{ plan: PaidPlan; c
   const data = await readJson<{ plan: PaidPlan; currentPeriodEnd: string }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   return { plan: data.plan, currentPeriodEnd: data.currentPeriodEnd };
+}
+
+// Offre de lancement (23/12/2026) : un mois Entreprise offert, sans code, aux organisations inscrites pendant la
+// période de lancement (worker payment, launch-trial.ts). status dit quoi afficher.
+export type LaunchTrialStatus =
+  | "not_open"
+  | "closed"
+  | "eligible"
+  | "needs_email"
+  | "needs_organisation"
+  | "subscribed"
+  | "used"
+  | "active"
+  | "ended";
+
+export interface LaunchTrialInfo {
+  status: LaunchTrialStatus;
+  days: number;
+  startsOn: string | null;
+  endsOn: string | null;
+  trialEndsAt: string | null;
+}
+
+export async function fetchLaunchTrial(): Promise<LaunchTrialInfo> {
+  const response = await fetch(`${API_URL}/api/payment/launch-trial`, { credentials: "include" });
+  const data = await readJson<LaunchTrialInfo>(response);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
+  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
+}
+
+export async function activateLaunchTrial(): Promise<LaunchTrialInfo> {
+  const response = await fetch(`${API_URL}/api/payment/launch-trial/activate`, { method: "POST", credentials: "include" });
+  const data = await readJson<LaunchTrialInfo>(response);
+  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
+  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
 }
 
 // Après connexion : retour vers la page qui avait demandé l'authentification (ex. /abonnement?plan=pro).
@@ -1399,6 +1444,27 @@ export async function fetchAdminFirms(): Promise<AdminFirm[]> {
   if (!response.ok) throw new Error(`API ${response.status}`);
   const data = (await response.json()) as { ok: boolean; firms: AdminFirm[] };
   return data.firms;
+}
+
+// Données collectées réservées à l'admin (24/12/2026, décision de Kevin) : mêmes réponses que /tenders/companies et
+// /tenders/awards avant leur masquage, lues par /api/admin/companies et /api/admin/awards.
+export async function fetchAdminCompanies(params: { origin?: "nationale" | "internationale"; q?: string; awards?: boolean; page?: number }): Promise<CompaniesResult> {
+  const search = new URLSearchParams({ page: String(params.page ?? 1) });
+  if (params.origin) search.set("origin", params.origin);
+  if (params.q) search.set("q", params.q);
+  if (params.awards) search.set("awards", "1");
+  const response = await fetch(`${API_URL}/api/admin/companies?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  return (await response.json()) as CompaniesResult;
+}
+
+export async function fetchAdminAwards(page: number, q: string): Promise<{ items: AwardItem[]; total: number }> {
+  const search = new URLSearchParams({ page: String(page) });
+  if (q.trim()) search.set("q", q.trim());
+  const response = await fetch(`${API_URL}/api/admin/awards?${search.toString()}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const data = (await response.json()) as { awards: AwardItem[]; pagination: { total: number } };
+  return { items: data.awards ?? [], total: data.pagination.total };
 }
 
 export interface AdminBuyer {

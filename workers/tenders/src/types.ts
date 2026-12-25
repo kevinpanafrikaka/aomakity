@@ -5,7 +5,13 @@ export interface Env {
   JWT_SECRET: string;
   NOTIFICATION: Fetcher; // envoi du code de vérification d'une Page (voir page-claims.ts)
   PAGE_CLAIM_SECRET: string; // secret dédié partagé avec notification (route /send-page-claim-code)
+  // « 1 » = les données collectées (attributaires, inscrits Telemo, attributions) redeviennent publiques. Par défaut masquées
+  // (24/12/2026, décision de Kevin) : seules les Pages reprises par leur entreprise (managed_by = 'owner') sont publiques ;
+  // le reste n'est lisible que par les routes /admin/*.
+  COLLECTED_PUBLIC?: string;
 }
+
+export const collectedPublic = (env: Env) => env.COLLECTED_PUBLIC === "1";
 
 export interface AuthedUser {
   userId: string;

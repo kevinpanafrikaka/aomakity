@@ -1,10 +1,11 @@
 import type { AuthedUser, Env, InitiateRequest } from "./types";
 import { PERIOD_LABELS, PLAN_PRICES } from "./plans";
 import { ChapChapPayError, createEcommerceOperation } from "./chapchappay-client";
+import { initiateChariow } from "./chariow";
 
 const CALLBACK_URL = "https://payment.makony.workers.dev/webhooks/chapchappay";
 
-export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest): Promise<Response> {
+export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest, customerIp: string | null = null): Promise<Response> {
   if (body.plan !== "pro" && body.plan !== "entreprise") {
     return Response.json({ ok: false, error: { code: "bad_request", message: "plan doit être 'pro' ou 'entreprise'" } }, { status: 400 });
   }
@@ -39,6 +40,11 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
   const period = body.period ?? "monthly";
   if (period !== "monthly" && period !== "annual") {
     return Response.json({ ok: false, error: { code: "bad_request", message: "period doit être 'monthly' ou 'annual'" } }, { status: 400 });
+  }
+
+  // Bascule Chariow (09/12/2026) : le prix est celui du produit Chariow, pas PLAN_PRICES.
+  if (env.PAYMENT_PROVIDER === "chariow") {
+    return initiateChariow(env, auth.userId, auth.companyId, body.plan, period, body.phone, customerIp);
   }
 
   const amount = PLAN_PRICES[body.plan][period];

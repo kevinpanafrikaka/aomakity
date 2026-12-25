@@ -15,6 +15,10 @@ import {
   fetchAdminOverview,
   fetchAdminPromoCodes,
   fetchAdminReports,
+  fetchAdminCompanies,
+  fetchAdminAwards,
+  type CompaniesResult,
+  type AwardItem,
   fetchAdminSources,
   fetchAdminStats,
   fetchAdminSubscriptions,
@@ -386,6 +390,107 @@ function FichesSection() {
           />
         )}
       </section>
+    </div>
+  );
+}
+
+// Données collectées (24/12/2026, décision de Kevin) : entreprises (attributaires + inscrits Telemo) et attributions,
+// masquées au public et gardées ici à des fins commerciales (prospection). Coordonnées : ne pas les republier.
+function DonneesSection() {
+  const [view, setView] = useState<"companies" | "awards">("companies");
+  const [origin, setOrigin] = useState<"nationale" | "internationale">("nationale");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [companies, setCompanies] = useState<CompaniesResult | null>(null);
+  const [awards, setAwards] = useState<{ items: AwardItem[]; total: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setError(null);
+    const timer = setTimeout(() => {
+      const query = q.trim().length >= 2 ? q.trim() : "";
+      const job =
+        view === "companies"
+          ? fetchAdminCompanies({ origin, q: query, page }).then((r) => !cancelled && setCompanies(r))
+          : fetchAdminAwards(page, query).then((r) => !cancelled && setAwards(r));
+      job.catch(() => !cancelled && setError("Impossible de charger les données."));
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [view, origin, q, page]);
+
+  const total = view === "companies" ? companies?.pagination.total ?? 0 : awards?.total ?? 0;
+  const pageSize = view === "companies" ? companies?.pagination.pageSize ?? 30 : 20;
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const pill = (active: boolean) =>
+    `rounded-full px-3 py-1.5 text-sm font-semibold ${active ? "bg-ink text-white" : "bg-surface text-ink-soft hover:text-ink"}`;
+  const money = (n: number | null, c: string | null) => (n == null ? "—" : `${n.toLocaleString("fr-FR")} ${c ?? ""}`);
+
+  return (
+    <div className="space-y-4">
+      <SectionTitle>Données collectées</SectionTitle>
+      <p className="text-sm text-ink-soft">Masquées au public depuis le 24/12/2026. Usage interne et prospection seulement : les coordonnées ne doivent pas être republiées.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={pill(view === "companies")} onClick={() => { setView("companies"); setPage(1); }}>Entreprises</button>
+        <button type="button" className={pill(view === "awards")} onClick={() => { setView("awards"); setPage(1); }}>Attributions</button>
+        {view === "companies" && (
+          <>
+            <span className="mx-1 h-5 w-px bg-line" aria-hidden="true" />
+            <button type="button" className={pill(origin === "nationale")} onClick={() => { setOrigin("nationale"); setPage(1); }}>Nationales</button>
+            <button type="button" className={pill(origin === "internationale")} onClick={() => { setOrigin("internationale"); setPage(1); }}>Internationales</button>
+          </>
+        )}
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setPage(1); }}
+          placeholder={view === "companies" ? "Nom ou n° d'immatriculation" : "Gagnant, émetteur ou objet"}
+          className="ml-auto w-full rounded-lg border border-line bg-white px-3 py-2 text-sm sm:w-72"
+        />
+      </div>
+      {error && <ErrorBox message={error} />}
+      <p className="text-sm text-ink-soft">{total.toLocaleString("fr-FR")} résultat{total > 1 ? "s" : ""}</p>
+      {view === "companies" && companies && (
+        <DataTable
+          rows={companies.companies}
+          rowKey={(r) => r.id}
+          empty="Aucune entreprise."
+          columns={[
+            { key: "name", label: "Nom", render: (r) => <span className="block max-w-xs whitespace-normal font-semibold">{r.name}</span> },
+            { key: "kind", label: "Type", render: (r) => r.kind },
+            { key: "reg", label: "Immatriculation", render: (r) => r.reg_number ?? "—" },
+            { key: "city", label: "Ville", render: (r) => r.city ?? "—" },
+            { key: "phone", label: "Téléphone", render: (r) => (r.phone ? <a className="text-lime-deep underline" href={`tel:${r.phone}`}>{r.phone}</a> : "—") },
+            { key: "address", label: "Adresse", render: (r) => <span className="block max-w-xs whitespace-normal">{r.address ?? "—"}</span> },
+            { key: "awards", label: "Marchés", render: (r) => r.awards_count || "—" },
+            { key: "owner", label: "Page", render: (r) => (r.managed_by === "owner" ? <Badge tone="ok">Reprise</Badge> : <Badge>Collectée</Badge>) },
+          ]}
+        />
+      )}
+      {view === "awards" && awards && (
+        <DataTable
+          rows={awards.items}
+          rowKey={(r) => r.notice_id}
+          empty="Aucune attribution."
+          columns={[
+            { key: "winner", label: "Gagnant(s)", render: (r) => <span className="block max-w-xs whitespace-normal font-semibold">{r.lots.map((l) => (l.lot_label ? `${l.lot_label} : ${l.winner}` : l.winner)).join(" · ")}</span> },
+            { key: "amount", label: "Montant", render: (r) => r.lots.map((l) => money(l.amount, l.currency)).join(" · ") },
+            { key: "object", label: "Objet", render: (r) => <span className="block max-w-sm whitespace-normal">{r.object}</span> },
+            { key: "buyer", label: "Émetteur", render: (r) => <span className="block max-w-xs whitespace-normal">{r.buyer ?? "—"}</span> },
+            { key: "date", label: "Date", render: (r) => fmt(r.lots[0]?.awarded_at ?? r.published_at) },
+            { key: "pdf", label: "Avis", render: (r) => (r.source_url ? <a className="text-lime-deep underline" href={r.source_url} target="_blank" rel="noreferrer">Ouvrir</a> : "—") },
+          ]}
+        />
+      )}
+      {pages > 1 && (
+        <div className="flex items-center justify-center gap-3 text-sm">
+          <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded-lg border border-line px-3 py-1.5 disabled:opacity-40">Précédent</button>
+          <span>Page {page} / {pages}</span>
+          <button type="button" disabled={page >= pages} onClick={() => setPage((p) => p + 1)} className="rounded-lg border border-line px-3 py-1.5 disabled:opacity-40">Suivant</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -911,6 +1016,7 @@ export default function AdminPage() {
         <Route path="" element={<OverviewSection />} />
         <Route path="fiches" element={<FichesSection />} />
         <Route path="signalements" element={<SignalementsSection />} />
+        <Route path="donnees" element={<DonneesSection />} />
         <Route path="sources" element={<SourcesSection />} />
         <Route path="utilisateurs" element={<UtilisateursSection firstName={me.firstName} />} />
         <Route path="abonnements" element={<AbonnementsSection />} />

@@ -17,6 +17,10 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/sources") return { service: env.COLLECTOR, path: "/sources", requireAdmin: true };
   if (pathname === "/api/admin/overview") return { service: env.TENDERS, path: "/admin/overview", requireAdmin: true };
   if (pathname === "/api/admin/firms") return { service: env.TENDERS, path: "/admin/firms", requireAdmin: true };
+  if (pathname === "/api/admin/awards") return { service: env.TENDERS, path: "/admin/awards", requireAdmin: true };
+  if (pathname === "/api/admin/companies") return { service: env.TENDERS, path: "/admin/companies", requireAdmin: true };
+  const adminCompany = /^\/api\/admin\/companies\/([a-z0-9-]{1,80})$/.exec(pathname);
+  if (adminCompany) return { service: env.TENDERS, path: `/admin/companies/${adminCompany[1]}`, requireAdmin: true };
   if (pathname === "/api/admin/buyers") return { service: env.TENDERS, path: "/admin/buyers", requireAdmin: true };
   if (pathname === "/api/admin/reports") return { service: env.TENDERS, path: "/admin/reports", requireAdmin: true };
   if (pathname === "/api/admin/users") return { service: env.USER, path: "/admin/users", requireAdmin: true };
@@ -26,6 +30,11 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/claims") return { service: env.TENDERS, path: "/admin/claims", requireAdmin: true };
   const claimMatch = /^\/api\/admin\/claims\/([0-9a-f-]{36})\/(document|decision)$/.exec(pathname);
   if (claimMatch) return { service: env.TENDERS, path: `/admin/claims/${claimMatch[1]}/${claimMatch[2]}`, requireAdmin: true };
+
+  // Espace émetteur (24/12/2026) : validation des organisations qui demandent à publier.
+  if (pathname === "/api/admin/issuer/orgs") return { service: env.ISSUER, path: "/admin/issuer/orgs", requireAdmin: true };
+  const issuerReview = /^\/api\/admin\/issuer\/orgs\/([0-9a-f-]{36})\/review$/.exec(pathname);
+  if (issuerReview) return { service: env.ISSUER, path: `/admin/issuer/orgs/${issuerReview[1]}/review`, requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };
@@ -53,6 +62,11 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/alerts/test") return { service: env.USER, path: "/alerts/test", requireAdmin: false };
   if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };
 
+  // Espace émetteur : le worker issuer vérifie lui-même la session (via user) et les droits sur chaque AO.
+  if (pathname === "/api/issuer" || pathname.startsWith("/api/issuer/")) {
+    return { service: env.ISSUER, path: pathname.slice("/api".length), requireAdmin: false };
+  }
+
   if (pathname === "/api/tenders" || pathname.startsWith("/api/tenders/")) {
     return { service: env.TENDERS, path: pathname.slice("/api".length), requireAdmin: false };
   }
@@ -66,6 +80,13 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/payment/resume") return { service: env.PAYMENT, path: "/resume", requireAdmin: false };
   if (pathname === "/api/payment/subscription") return { service: env.PAYMENT, path: "/subscription", requireAdmin: false };
   if (pathname === "/api/payment/status") return { service: env.PAYMENT, path: "/status", requireAdmin: false };
+  if (pathname === "/api/payment/launch-trial") return { service: env.PAYMENT, path: "/launch-trial", requireAdmin: false };
+  if (pathname === "/api/payment/launch-trial/activate") return { service: env.PAYMENT, path: "/launch-trial/activate", requireAdmin: false };
+  // Crédits de l'Espace émetteur (25/12/2026) : packs (public), achat, état d'une commande, historique des reçus.
+  if (pathname === "/api/payment/credits/packs") return { service: env.PAYMENT, path: "/credits/packs", requireAdmin: false };
+  if (pathname === "/api/payment/credits/initiate") return { service: env.PAYMENT, path: "/credits/initiate", requireAdmin: false };
+  if (pathname === "/api/payment/credits/order") return { service: env.PAYMENT, path: "/credits/order", requireAdmin: false };
+  if (pathname === "/api/payment/credits/orders") return { service: env.PAYMENT, path: "/credits/orders", requireAdmin: false };
 
   return null;
 }

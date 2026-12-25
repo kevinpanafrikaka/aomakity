@@ -28,7 +28,18 @@ export async function isOrganisationComplete(env: Env, userId: string): Promise<
   const user = await env.DB.prepare(`SELECT company_id FROM users WHERE id = ?`).bind(userId).first<{ company_id: string }>();
   const organisation = user ? await readOrganisation(env, user.company_id) : null;
   const missing = missingForEntreprise(organisation);
-  return Response.json({ ok: true, complete: missing.length === 0, missing });
+  // Offre de lancement (23/12/2026) : payment limite le mois Entreprise offert à une fois par organisation. Clés
+  // normalisées (décision de Kevin) : majuscules, sans espaces, points, tirets ni barres obliques, pour que
+  // « GN.TCC.2024.B.04538 » et « gn tcc 2024 b 04538 » soient la même entreprise.
+  const key = (value: string | null | undefined) => (value ? value.toUpperCase().replace(/[\s.\-/]/g, "") || null : null);
+  return Response.json({
+    ok: true,
+    complete: missing.length === 0,
+    missing,
+    companyId: user?.company_id ?? null,
+    rccmKey: key(organisation?.registration_number),
+    nifKey: key(organisation?.nif),
+  });
 }
 
 // Appelé par payment via Service Binding avant d'initier un abonnement — CDC §5.1 : "mon
@@ -52,13 +63,21 @@ export async function listAdminUsers(env: Env): Promise<Response> {
   return Response.json({ ok: true, users: results });
 }
 
-// Appelé par payment pour l'email de confirmation de paiement : payment n'a pas accès à db-users.
+// Appelé par payment : email de confirmation de paiement, et coordonnées exigées par Chariow pour créer un paiement
+// (prénom, nom, téléphone). payment n'a pas accès à db-users.
 export async function getUserContact(env: Env, userId: string): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT email, first_name FROM users WHERE id = ?`)
+  const row = await env.DB.prepare(`SELECT email, first_name, last_name, whatsapp_number FROM users WHERE id = ?`)
     .bind(userId)
-    .first<{ email: string; first_name: string | null }>();
+    .first<{ email: string; first_name: string | null; last_name: string | null; whatsapp_number: string | null }>();
   if (!row) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
   // Premier mot seulement, comme partout où on salue l'utilisateur.
   const firstName = row.first_name?.trim().split(/\s+/)[0] || null;
-  return Response.json({ ok: true, email: row.email, firstName });
+  return Response.json({
+    ok: true,
+    email: row.email,
+    firstName,
+    fullFirstName: row.first_name?.trim() || null,
+    lastName: row.last_name?.trim() || null,
+    phone: row.whatsapp_number || null,
+  });
 }

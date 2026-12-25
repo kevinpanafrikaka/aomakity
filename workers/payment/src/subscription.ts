@@ -103,7 +103,7 @@ export async function expireSubscriptions(env: Env): Promise<number> {
 export async function failStalePayments(env: Env): Promise<number> {
   const result = await env.DB.prepare(
     `UPDATE transactions SET status = 'failed', updated_at = datetime('now')
-     WHERE status = 'pending' AND created_at < datetime('now', '-24 hours')`
+     WHERE status = 'pending' AND provider = 'chapchappay' AND created_at < datetime('now', '-24 hours')`
   ).run();
   return result.meta.changes ?? 0;
 }

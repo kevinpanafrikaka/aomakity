@@ -1,4 +1,4 @@
-import type { Env } from "./types";
+import { collectedPublic, type Env } from "./types";
 
 // Fiches publiques des entreprises (02/10/2026, migration 044) : les attributaires des marchés publics. Créées en
 // brouillon par enrichment/src/firm-name.ts à chaque avis d'attribution lu, publiées à la main par Kevin après
@@ -15,8 +15,13 @@ const PROFILE_FIELDS = `f.id, f.slug, f.name, f.kind, f.origin, f.description, f
   (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
   (SELECT MAX(COALESCE(a.awarded_at, a.created_at)) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS latest_award_at`;
 
-export async function listFirmProfiles(env: Env): Promise<Response> {
-  const { results } = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.profile_public = 1 ORDER BY awards_count DESC, f.name`).all();
+// Visibilité (24/12/2026, décision de Kevin) : sauf COLLECTED_PUBLIC = "1" ou appel admin, seules les Pages reprises par
+// leur entreprise sont publiques ; les fiches collectées (attributaires, inscrits Telemo) restent en base pour l'admin.
+const showCollected = (env: Env, admin: boolean) => admin || collectedPublic(env);
+const firmScope = (env: Env, admin: boolean, alias = "f") => (showCollected(env, admin) ? "" : ` AND ${alias}.managed_by = 'owner'`);
+
+export async function listFirmProfiles(env: Env, admin = false): Promise<Response> {
+  const { results } = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.profile_public = 1${firmScope(env, admin)} ORDER BY awards_count DESC, f.name`).all();
   return Response.json({ ok: true, firms: results });
 }
 
@@ -34,17 +39,19 @@ const REGISTRY_KIND = `CASE
 // entreprises aient une fiche sans exception ») : reg_key est déjà une clé unique par source (regKey() côté
 // collecteur, alnum majuscule) — on la réutilise telle quelle en minuscule comme identifiant d'URL, sans
 // migration ni nouvelle colonne. getFirmProfile sait résoudre ce slug en repli quand il n'existe pas dans firms.
-const BASE = `WITH base AS (
+const base = (env: Env, admin: boolean) => `WITH base AS (
   SELECT f.id AS id, f.slug AS slug, f.name AS name, f.kind AS kind, f.origin AS origin, f.logo_url AS logo_url, f.accent_color AS accent_color, f.initials AS initials,
          f.verified AS verified, f.managed_by AS managed_by, (SELECT COUNT(*) FROM awards a WHERE a.firm_id = f.id AND a.duplicate_of IS NULL) AS awards_count,
          r.reg_number AS reg_number, r.city AS city, r.address AS address, r.phone AS phone, r.registered_year AS registered_year
-    FROM firms f LEFT JOIN company_registry r ON r.firm_id = f.id WHERE f.profile_public = 1 AND f.origin = ?
+    FROM firms f LEFT JOIN company_registry r ON r.firm_id = f.id WHERE f.profile_public = 1${firmScope(env, admin)} AND f.origin = ?
   UNION ALL
   SELECT r.id, lower(r.reg_key), r.name, ${REGISTRY_KIND}, 'nationale', NULL, NULL, NULL, 0, 'makony', 0, r.reg_number, r.city, r.address, r.phone, r.registered_year
-    FROM company_registry r WHERE r.firm_id IS NULL AND ? = 'nationale'
+    FROM company_registry r WHERE r.firm_id IS NULL AND ? = 'nationale'${showCollected(env, admin) ? "" : " AND 0"}
 )`;
 
-export async function listCompanies(env: Env, url: URL): Promise<Response> {
+export async function listCompanies(env: Env, url: URL, admin = false): Promise<Response> {
+  const BASE = base(env, admin);
+  const all = showCollected(env, admin);
   const origin = url.searchParams.get("origin") === "internationale" ? "internationale" : "nationale";
   const kind = url.searchParams.get("kind") ?? "";
   const city = (url.searchParams.get("city") ?? "").slice(0, 60);
@@ -80,11 +87,11 @@ export async function listCompanies(env: Env, url: URL): Promise<Response> {
       .all(),
     env.DB.prepare(`${BASE} SELECT COUNT(*) AS n FROM base ${where(filters)}`).bind(origin, origin, ...bind).first<{ n: number }>(),
     env.DB.prepare(`${BASE} SELECT kind, COUNT(*) AS n FROM base ${where(common)} GROUP BY kind`).bind(origin, origin, ...commonBind).all<{ kind: string; n: number }>(),
-    env.DB.prepare(`SELECT city AS name, COUNT(*) AS n FROM company_registry WHERE city IS NOT NULL GROUP BY city ORDER BY n DESC LIMIT 12`).all(),
+    env.DB.prepare(`SELECT city AS name, COUNT(*) AS n FROM company_registry WHERE city IS NOT NULL${all ? "" : " AND 0"} GROUP BY city ORDER BY n DESC LIMIT 12`).all(),
     env.DB.prepare(
-      `SELECT (SELECT COUNT(*) FROM firms WHERE profile_public = 1 AND origin = 'nationale') + (SELECT COUNT(*) FROM company_registry WHERE firm_id IS NULL) AS n`
+      `SELECT (SELECT COUNT(*) FROM firms f WHERE profile_public = 1${firmScope(env, admin)} AND origin = 'nationale') + (SELECT COUNT(*) FROM company_registry WHERE firm_id IS NULL${all ? "" : " AND 0"}) AS n`
     ).first<{ n: number }>(),
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM firms WHERE profile_public = 1 AND origin = 'internationale'`).first<{ n: number }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM firms f WHERE profile_public = 1${firmScope(env, admin)} AND origin = 'internationale'`).first<{ n: number }>(),
   ]);
   return Response.json({
     ok: true,
@@ -105,10 +112,15 @@ function guessRegistryKind(name: string): "groupement" | "association" | "public
   return "entreprise";
 }
 
-export async function getFirmProfile(env: Env, slug: string): Promise<Response> {
+export async function getFirmProfile(env: Env, slug: string, admin = false): Promise<Response> {
   if (!SLUG.test(slug)) return notFound();
-  const firm = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.slug = ? AND f.profile_public = 1`).bind(slug).first<{ id: string } & Record<string, unknown>>();
-  if (!firm) return getRegistryOnlyProfile(env, slug);
+  const firm = await env.DB.prepare(`SELECT ${PROFILE_FIELDS} FROM firms f WHERE f.slug = ? AND f.profile_public = 1${firmScope(env, admin)}`).bind(slug).first<{ id: string } & Record<string, unknown>>();
+  if (!firm) return showCollected(env, admin) ? getRegistryOnlyProfile(env, slug) : notFound();
+  // Les attributions sont des données collectées : masquées aussi sur une Page reprise (AOM Awards vierge).
+  if (!showCollected(env, admin)) {
+    const registry = await env.DB.prepare(`SELECT reg_number, city, registered_year FROM company_registry WHERE firm_id = ? LIMIT 1`).bind(firm.id).first();
+    return Response.json({ ok: true, firm: { ...firm, awards_count: 0, latest_award_at: null }, registry: registry ?? null, stats: { sectors: [] }, awards: [] });
+  }
 
   const [registry, sectors, awards] = await Promise.all([
     env.DB.prepare(`SELECT reg_number, city, address, phone, registered_year FROM company_registry WHERE firm_id = ? LIMIT 1`).bind(firm.id).first(),

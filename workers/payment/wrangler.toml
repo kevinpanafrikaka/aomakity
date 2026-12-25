@@ -5,10 +5,36 @@ compatibility_date = "2026-09-24"
 [vars]
 # Adresse du site : les pages de retour après paiement en dépendent (initiate.ts).
 FRONTEND_URL = "https://frontend.makony.workers.dev"
+# Fournisseur des NOUVEAUX paiements : "chapchappay" tant que Chariow n'est pas prêt, puis "chariow" (09/12/2026).
+PAYMENT_PROVIDER = "chapchappay"
+# Identifiants publics des 4 produits Chariow (tableau de bord Chariow). Vides = forfait non vendable par Chariow.
+# La clé API et le secret du webhook sont des SECRETS : wrangler secret put CHARIOW_API_KEY / CHARIOW_WEBHOOK_SECRET.
+CHARIOW_PRODUCT_PRO_MONTHLY = ""
+CHARIOW_PRODUCT_PRO_ANNUAL = ""
+CHARIOW_PRODUCT_ENTREPRISE_MONTHLY = ""
+CHARIOW_PRODUCT_ENTREPRISE_ANNUAL = ""
+# Offre de lancement (décision de Kevin du 23/12/2026) : 1 mois Entreprise offert aux organisations inscrites
+# pendant cette période (dates incluses, heure de Conakry). Voir launch-trial.ts.
+LAUNCH_TRIAL_START = "2027-01-12"
+LAUNCH_TRIAL_END = "2027-02-07"
+# Crédits de l'Espace émetteur (décisions de Kevin du 25/12/2026, credits.ts) : identifiants publics des 6 produits
+# Chariow, à créer par Kevin avec EXACTEMENT ces prix (le code ne fait qu'afficher les mêmes) :
+#   1 crédit 200 000 GNF, 5 crédits 900 000 GNF, 10 crédits 1 600 000 GNF ;
+#   « Lancement » : 1 crédit 100 000 GNF, 5 crédits 450 000 GNF, 10 crédits 800 000 GNF (vendus du 12/01 au 07/02/2027).
+CHARIOW_PRODUCT_CREDITS_1 = ""
+CHARIOW_PRODUCT_CREDITS_5 = ""
+CHARIOW_PRODUCT_CREDITS_10 = ""
+CHARIOW_PRODUCT_CREDITS_LAUNCH_1 = ""
+CHARIOW_PRODUCT_CREDITS_LAUNCH_5 = ""
+CHARIOW_PRODUCT_CREDITS_LAUNCH_10 = ""
+ISSUER_LAUNCH_START = "2027-01-12"
+ISSUER_LAUNCH_END = "2027-02-07"
 
 [triggers]
 # Expire chaque jour les abonnements dont la période est écoulée (subscription.ts).
-crons = ["0 3 * * *"]
+# + toutes les 15 min : rattrapage des paiements Chariow dont le webhook se serait perdu (chariow.ts).
+# + 8 h : rappels J-7, J-3 et J-1 avant la fin du mois Entreprise offert (launch-trial.ts).
+crons = ["0 3 * * *", "*/15 * * * *", "0 8 * * *"]
 
 [[d1_databases]]
 binding = "DB"
@@ -22,6 +48,11 @@ service = "user"
 [[services]]
 binding = "NOTIFICATION"
 service = "notification"
+
+# Espace émetteur : solde de crédits des organisations (routes /internal/* du worker issuer).
+[[services]]
+binding = "ISSUER"
+service = "issuer"
 
 [[tail_consumers]]
 service = "monitoring"

@@ -53,7 +53,7 @@ function App() {
         <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/equipe/invitation" element={<InvitationPage />} />
-        <Route path="/equipe" element={<Navigate to="/app/equipe" replace />} />
+        <Route path="/equipe" element={<Navigate to="/app/compte" replace />} />
         <Route path="/alertes" element={<Navigate to="/app/alertes" replace />} />
         <Route path="/abonnement" element={<AbonnementPage />} />
         <Route path="/compte" element={<Navigate to="/app/compte" replace />} />

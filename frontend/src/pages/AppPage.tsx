@@ -7,12 +7,12 @@ import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import ProjetsPage from "./ProjetsPage";
+import LaunchTrialBanner from "../components/app/LaunchTrialBanner";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
 import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
-import EquipePage from "./EquipePage";
 import MonProfilPage from "./MonProfilPage";
 import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
@@ -118,6 +118,15 @@ export default function AppPage() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [section]);
+
+  // Mois Entreprise offert activé par le bandeau : relire le profil pour que le forfait affiché suive.
+  const reloadMe = useCallback(() => {
+    fetchMyProfile()
+      .then((profile) => {
+        if (profile) setMe(profile);
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
@@ -438,7 +447,8 @@ export default function AppPage() {
             <Route path="compte" element={<CompteAbonnementPage />} />
             <Route path="organisation" element={<EntreprisePage />} />
             <Route path="organisation/verifier" element={<VerifierPage />} />
-            <Route path="equipe" element={<EquipePage />} />
+            {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
+            <Route path="equipe" element={<Navigate to="/app/compte" replace />} />
             <Route path="profil" element={<MonProfilPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>
@@ -458,6 +468,7 @@ export default function AppPage() {
       ) : (
         <>
       {tab === "mes-sources" && <WorldHeader active="mes-sources" compact onMySources={() => undefined} />}
+      {tab === "pour-toi" && <LaunchTrialBanner onActivated={reloadMe} />}
       {me.plan === "free" && bannerOpen && (
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />
