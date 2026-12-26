@@ -25,13 +25,10 @@ jobs:
   # Garde-fou (17/10/2026) : GitHub n'autorise pas la protection de `master` sur un dépôt privé en offre gratuite, donc un push direct
   # peut toujours arriver. Ici, rien n'est déployé tant que le site se construit et que les 14 workers passent le contrôle de types
   # (mêmes contrôles que check.yml). Un code cassé ne part donc jamais en production, quel que soit l'auteur du push.
+  # Une seule tâche (26/12/2026, minutes GitHub Actions comptées) au lieu d'une par worker.
   verify:
-    name: Contrôle avant déploiement (${{ matrix.target }})
+    name: Contrôle avant déploiement
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        target: [frontend, ai-gateway, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, payment, tenders, user]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -41,13 +38,10 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Contrôle de types et build des 3 espaces (site, app, admin)
-        if: matrix.target == 'frontend'
         working-directory: frontend
         run: pnpm run build:all
-      - name: Contrôle de types du worker
-        if: matrix.target != 'frontend'
-        working-directory: workers/${{ matrix.target }}
-        run: pnpm exec tsc --noEmit
+      - name: Contrôle de types des workers
+        run: bash scripts/check-workers.sh
 
   detect:
     runs-on: ubuntu-latest
@@ -117,10 +111,6 @@ jobs:
     # Lancé même si deploy-issuer a été sauté (issuer inchangé), mais pas s'il a échoué.
     if: ${{ !cancelled() && needs.verify.result == 'success' && needs.deploy-issuer.result != 'failure' && needs.detect.outputs.makony != '[]' }}
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        worker: ${{ fromJSON(needs.detect.outputs.makony) }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -129,16 +119,25 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Déployer ${{ matrix.worker }}
-        working-directory: workers/${{ matrix.worker }}
+      # Les workers changés sont déployés l'un après l'autre dans une seule tâche (26/12/2026 : chaque tâche
+      # GitHub est arrondie à la minute supérieure). Un échec n'arrête pas les suivants ; la tâche échoue à la fin.
+      - name: Déployer les workers changés
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
-        run: npx wrangler deploy
+          WORKERS: ${{ needs.detect.outputs.makony }}
+        run: |
+          failed=""
+          for w in $(echo "$WORKERS" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0,"utf8")).join(" "))'); do
+            echo "::group::Déployer $w"
+            if ! (cd "workers/$w" && npx wrangler deploy); then failed="$failed $w"; fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then echo "::error::Échec du déploiement :$failed"; exit 1; fi
       # api-gateway est la seule façade publique parmi les workers (les autres ne
       # répondent qu'aux appels internes entre workers) : seul son déploiement vaut la
       # peine d'être vérifié par un appel réel (règle de CLAUDE.md).
       - name: Vérifier api-gateway par un appel réel
-        if: matrix.worker == 'api-gateway'
+        if: contains(needs.detect.outputs.makony, '"api-gateway"')
         run: |
           sleep 5
           code=$(curl -s -o /dev/null -w "%{http_code}" https://api.aomakity.com/)
