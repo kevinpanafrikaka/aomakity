@@ -473,7 +473,7 @@ export default function ProfilPage() {
 
           <div className={step === 1 || step === 2 ? "mt-5 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
             <div key={step} className="animate-step-in">
-        {step === 0 && <SpaceChoice onChoose={chooseSpace} />}
+        {step === 0 && <SpaceChoice initial={space} onChoose={chooseSpace} />}
 
         {step === 6 && <IssuerDone />}
 
@@ -842,7 +842,8 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
 
 // Écran 0 « Que veux-tu faire ? » (26/12/2026, décision de Kevin) : deux grandes cartes. Sauté quand le bouton du site
 // a déjà indiqué l'espace (?espace=…).
-function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
+function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (space: Space) => void }) {
+  const [picked, setPicked] = useState<Space | null>(initial);
   const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[] }[] = [
     {
       space: "soumissionnaire",
@@ -868,15 +869,20 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
         <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Que veux-tu faire sur AOMakity ?</h1>
       </div>
       <p className="mt-2 text-sm text-ink-soft">Choisis ce qui te correspond. Tu pourras ajouter l'autre usage plus tard.</p>
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Que veux-tu faire sur AOMakity ?" className="mt-6 grid gap-4 sm:grid-cols-2">
         {cards.map((card) => {
           const dark = card.space === "emetteur";
+          const on = picked === card.space;
           return (
             <button
               key={card.space}
               type="button"
-              onClick={() => onChoose(card.space)}
+              role="radio"
+              aria-checked={on}
+              onClick={() => setPicked(card.space)}
               className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl text-left transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/40 active:translate-y-0 ${
+                on ? "ring-[3px] ring-lime ring-offset-2" : ""
+              } ${
                 dark
                   ? "bg-[#16211A] text-white shadow-[0_10px_30px_rgba(22,33,26,0.25)] hover:shadow-[0_14px_36px_rgba(22,33,26,0.35)]"
                   : "border border-line bg-white text-ink shadow-[0_2px_24px_rgba(22,33,26,0.06)] hover:border-lime hover:shadow-[0_10px_30px_rgba(22,33,26,0.10)]"
@@ -888,7 +894,14 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
                     <card.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <span className={`flex-1 text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
-                  <ArrowRight className={`h-5 w-5 shrink-0 transition-transform duration-150 group-hover:translate-x-1 ${dark ? "text-lime" : "text-[#4F7A22]"}`} aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                      on ? "border-lime bg-lime text-[#16211A]" : dark ? "border-white/40" : "border-line"
+                    }`}
+                  >
+                    {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
                 </span>
                 <span className="mt-4 font-head text-xl font-bold leading-snug">{card.title}</span>
                 <span className={`mt-1.5 text-sm ${dark ? "text-white/70" : "text-ink-soft"}`}>{card.text}</span>
@@ -905,6 +918,10 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
           );
         })}
       </div>
+      <button type="button" disabled={!picked} onClick={() => picked && onChoose(picked)} className={`mt-6 ${SUBMIT_CLASS}`}>
+        Continuer
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </button>
     </div>
   );
 }
