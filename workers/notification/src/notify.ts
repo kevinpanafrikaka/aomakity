@@ -21,11 +21,9 @@ export async function notifyUser(env: Env, user: MatchedUser, tender: Tender, ki
         ? `Secteur suivi : ${tender.sector} · ${
             tender.region === "National"
               ? "marché national"
-              : tender.region === "International"
-                ? "marché international"
-                : tender.region
-                  ? `région ${tender.region}`
-                  : "lieu non précisé"
+              : tender.region
+                ? `région ${tender.region}`
+                : "lieu non précisé"
           }`
         : null,
     ].filter((r): r is string => !!r);

@@ -31,7 +31,7 @@ function regionClause(plan: "pro" | "entreprise", regions: string[]): { sql: str
   if (plan === "pro") return { sql: "region = 'Conakry'", params: [] };
   if (regions.length === 0) return { sql: "1 = 1", params: [] };
   return {
-    sql: `(region IS NULL OR region IN ('National', 'International') OR region IN (${regions.map(() => "?").join(",")}))`,
+    sql: `(region IS NULL OR region = 'National' OR region IN (${regions.map(() => "?").join(",")}))`,
     params: regions,
   };
 }
