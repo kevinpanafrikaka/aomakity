@@ -1,15 +1,14 @@
+import LegalLayout, { type LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, CONTACT_PHONE } from "../lib/contact";
-import Footer from "../components/Footer";
-import { appHref } from "../lib/urls";
 
 // Première version des conditions d'utilisation, rédigée à partir du fonctionnement réel de
 // AOMakity (voir CLAUDE.md). À faire relire par un juriste avant lancement commercial : les points
 // laissés à la décision de Kevin (remboursement, résiliation, éditeur légal, droit applicable)
 // reposent sur des choix par défaut. Volontairement sans tirets dans le texte affiché.
 
-const SECTIONS: { title: string; paragraphs: string[] }[] = [
+const SECTIONS: LegalSection[] = [
   {
-    title: "1. Objet",
+    title: "Objet",
     paragraphs: [
       "Les présentes conditions encadrent l'utilisation de AOMakity, une plateforme qui rassemble les appels d'offres publiés en Guinée, les résume grâce à l'intelligence artificielle et t'alerte lorsqu'une opportunité te concerne.",
       "AOMakity permet aussi à des organisations (les « émetteurs ») de publier leurs propres appels d'offres et de recevoir les candidatures en ligne. Ces services ouvrent progressivement : les règles qui les concernent s'appliquent dès leur ouverture.",
@@ -17,7 +16,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "2. Les appels d'offres affichés",
+    title: "Les appels d'offres affichés",
     paragraphs: [
       "AOMakity collecte des appels d'offres auprès de sources publiques (sites officiels, plateformes d'avis, bailleurs de fonds, presse), puis les affiche avec un résumé, une région, un secteur et une date limite. Ces informations te font gagner du temps, mais elles ne remplacent pas le document original.",
       "Les résumés, les régions, les secteurs et les dates sont produits automatiquement. Ils peuvent contenir des erreurs ou des omissions. Avant de préparer une offre, vérifie toujours les conditions, les pièces exigées et la date limite dans le document officiel.",
@@ -25,7 +24,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "3. Ton compte",
+    title: "Ton compte",
     paragraphs: [
       "Tu t'engages à fournir une adresse email valide et à garder ton mot de passe confidentiel. Tu es responsable de l'activité effectuée depuis ton compte.",
       "Un abonnement ou un compte émetteur correspond à un seul compte. Si plusieurs personnes d'une même organisation l'utilisent, le titulaire du compte reste responsable de leur activité.",
@@ -34,7 +33,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "4. Forfaits et paiement",
+    title: "Forfaits et paiement",
     paragraphs: [
       "AOMakity propose un forfait Gratuit et deux forfaits payants : Nakry, qui alerte sur les appels d'offres situés à Conakry, et Nimba, qui alerte sur ceux de toute la Guinée. Ils sont payables en francs guinéens, au mois ou pour une durée longue (12 mois pour Nakry, 6 mois pour Nimba). Le contenu et le prix de chaque forfait sont ceux affichés sur la page des tarifs au moment du paiement.",
       "Il n'y a pas de prélèvement automatique : à la fin de la période payée, ton compte repasse au forfait Gratuit, sauf si tu paies une nouvelle période. Un nouveau paiement du même forfait s'ajoute à la fin de la période en cours.",
@@ -45,7 +44,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "5. Alertes et notifications",
+    title: "Alertes et notifications",
     paragraphs: [
       "Avec un forfait payant, AOMakity t'envoie des alertes par email, dans l'application et sur ton appareil si tu l'as autorisé, lorsqu'un appel d'offres correspond aux secteurs que tu suis et à la zone de ton forfait.",
       "Une alerte n'est pas garantie : elle dépend de la disponibilité des sources, de la qualité de leurs données et de la classification automatique. Ne compte pas sur AOMakity comme seule source de veille.",
@@ -53,7 +52,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "6. Publier un appel d'offres (émetteurs)",
+    title: "Publier un appel d'offres (émetteurs)",
     paragraphs: [
       "Avant sa première publication, une organisation émettrice est vérifiée par AOMakity. Nous pouvons refuser une organisation, retirer un avis ou suspendre un compte émetteur en cas de faux avis, d'information trompeuse ou de contenu illégal.",
       "Publier un appel d'offres se paie en crédits : un crédit couvre 15 jours de publication, et un avis peut rester en ligne 60 jours au plus. Repousser la date limite coûte les crédits correspondant aux jours ajoutés.",
@@ -62,7 +61,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "7. Candidater en ligne",
+    title: "Candidater en ligne",
     paragraphs: [
       "Pour un appel d'offres publié sur AOMakity par un émetteur, les candidatures se déposent uniquement sur AOMakity. Le dépôt est réservé aux comptes ayant un forfait payant (Nakry ou Nimba).",
       "L'émetteur fixe la liste des pièces à fournir. Tu reçois un accusé de réception horodaté. Tu peux remplacer tes pièces jusqu'à la date limite ; ensuite ton dossier est verrouillé.",
@@ -71,7 +70,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "8. Tes données personnelles",
+    title: "Tes données personnelles",
     paragraphs: [
       "Nous collectons les données nécessaires au service : ton adresse email, ton mot de passe (conservé sous forme d'empreinte irréversible, que personne ne peut relire), les informations de profil ou d'organisation que tu renseignes (dont le RCCM et le NIF pour les entreprises), tes préférences d'alerte, l'historique de tes paiements et, si tu candidates, les pièces de ton dossier.",
       "Ces données servent à gérer ton compte, à t'envoyer les alertes et les messages liés au service, à traiter tes paiements, à transmettre tes candidatures et à améliorer AOMakity. Elles sont traitées par nos prestataires techniques (hébergement, paiement, envoi d'emails, intelligence artificielle) uniquement pour fournir le service. Nous ne vendons pas tes données.",
@@ -79,26 +78,26 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     ],
   },
   {
-    title: "9. Utilisation acceptable",
+    title: "Utilisation acceptable",
     paragraphs: [
       "Tu t'interdis d'extraire massivement le contenu de AOMakity par des moyens automatisés, de revendre l'accès au service, de perturber son fonctionnement ou de chercher à contourner ses protections.",
       "Les appels d'offres restent la propriété de leurs éditeurs. AOMakity ne revendique aucun droit sur leur contenu original, mais protège son propre travail de sélection, de résumé et de présentation.",
     ],
   },
   {
-    title: "10. Responsabilité",
+    title: "Responsabilité",
     paragraphs: [
       "AOMakity est fourni en l'état. Dans les limites permises par la loi, AOMakity ne peut pas être tenu responsable des décisions prises à partir des informations affichées, d'une opportunité manquée, d'une erreur dans un résumé ou un pré-classement, ni d'une interruption temporaire du service.",
     ],
   },
   {
-    title: "11. Modification des conditions",
+    title: "Modification des conditions",
     paragraphs: [
       "Nous pouvons mettre à jour ces conditions. La date de dernière mise à jour figure en haut de cette page. Les changements importants te sont annoncés à l'avance. Continuer à utiliser AOMakity après une mise à jour vaut acceptation de la nouvelle version.",
     ],
   },
   {
-    title: "12. Droit applicable et contact",
+    title: "Droit applicable et contact",
     paragraphs: [
       "Ces conditions sont soumises au droit guinéen. En cas de litige, nous chercherons d'abord une solution amiable avant toute action devant les tribunaux compétents de Guinée.",
       `Pour toute question, écris à ${CONTACT_EMAIL} ou appelle le ${CONTACT_PHONE}.`,
@@ -108,29 +107,20 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
 
 export default function ConditionsPage() {
   return (
-    <div className="min-h-screen bg-white">
-      <main className="mx-auto max-w-3xl px-6 py-16">
-        <a href={appHref("/inscription")} className="text-sm font-semibold text-ink-soft hover:text-ink">
-          ← Retour
-        </a>
-
-        <h1 className="mt-8 font-head text-3xl font-bold text-ink">Conditions d'utilisation</h1>
-        <p className="mt-2 text-sm text-ink-soft">Dernière mise à jour : 26 décembre 2026</p>
-
-        <div className="mt-10 space-y-10">
-          {SECTIONS.map((section) => (
-            <section key={section.title}>
-              <h2 className="font-head text-xl font-semibold text-ink">{section.title}</h2>
-              <div className="mt-3 space-y-3 leading-relaxed text-ink-soft">
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </div>
+    <LegalLayout
+      path="/conditions"
+      title="Conditions d'utilisation"
+      updated="26 décembre 2026"
+      intro="Les règles qui s'appliquent quand tu utilises AOMakity : ton compte, les forfaits, les alertes, la publication et le dépôt des candidatures."
+      summary={
+        <ul className="list-disc space-y-1.5 pl-5">
+          <li>Les résumés sont faits par l'IA : vérifie toujours le document officiel avant de déposer une offre.</li>
+          <li>Pas de prélèvement automatique : tu paies chaque période, sans remboursement une fois payée.</li>
+          <li>Les crédits émetteurs sont valables 12 mois et ne sont pas remboursables.</li>
+          <li>Tes données servent seulement à faire fonctionner le service. Nous ne les vendons pas.</li>
+        </ul>
+      }
+      sections={SECTIONS}
+    />
   );
 }

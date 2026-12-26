@@ -1,11 +1,10 @@
+import LegalLayout, { type LegalSection } from "../components/LegalLayout";
 import { CONTACT_EMAIL, CONTACT_PHONE } from "../lib/contact";
-import Footer from "../components/Footer";
-import { siteHref } from "../lib/urls";
 
 // Mentions légales sans nom ni coordonnées personnelles (décision de Kevin du 26/12/2026).
 // À compléter (raison sociale, RCCM, NIF, directeur de la publication) dès l'immatriculation
 // de la société. À faire relire par un juriste. Volontairement sans tirets dans le texte affiché.
-const SECTIONS: { title: string; paragraphs: string[] }[] = [
+const SECTIONS: LegalSection[] = [
   {
     title: "Éditeur du site",
     paragraphs: [
@@ -52,29 +51,12 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
 
 export default function MentionsLegalesPage() {
   return (
-    <div className="min-h-screen bg-white">
-      <main className="mx-auto max-w-3xl px-6 py-16">
-        <a href={siteHref("/")} className="text-sm font-semibold text-ink-soft hover:text-ink">
-          ← Retour à l'accueil
-        </a>
-
-        <h1 className="mt-8 font-head text-3xl font-bold text-ink">Mentions légales</h1>
-        <p className="mt-2 text-sm text-ink-soft">Dernière mise à jour : 26 décembre 2026</p>
-
-        <div className="mt-10 space-y-10">
-          {SECTIONS.map((section) => (
-            <section key={section.title}>
-              <h2 className="font-head text-xl font-semibold text-ink">{section.title}</h2>
-              <div className="mt-3 space-y-3 leading-relaxed text-ink-soft">
-                {section.paragraphs.map((paragraph) => (
-                  <p key={paragraph}>{paragraph}</p>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </div>
+    <LegalLayout
+      path="/mentions-legales"
+      title="Mentions légales"
+      updated="26 décembre 2026"
+      intro="Qui édite AOMakity, où le site est hébergé et d'où viennent les informations affichées."
+      sections={SECTIONS}
+    />
   );
 }
