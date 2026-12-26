@@ -12,6 +12,8 @@
 //     ces routes ne sont donc pas joignables depuis Internet.
 //   /admin/issuer/orgs            GET (?status=pending…)          — requireAdmin côté api-gateway
 //   /admin/issuer/orgs/:id/review POST {decision, note, buyerSlug}  — requireAdmin côté api-gateway
+//   /admin/issuer/orgs/:id/document GET (document de vérification, privé) — requireAdmin côté api-gateway
+//   /issuer/organisation/verify/email | /code | /document  POST (vérification, voir verification.ts)
 import { whoami } from "./auth";
 import { fail, ok } from "./http";
 import { ORG_KINDS, PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
@@ -31,6 +33,7 @@ import {
   updateTender,
 } from "./tenders";
 import type { Env } from "./types";
+import { adminDocument, confirmEmailCode, sendEmailCode, submitDocument } from "./verification";
 
 const ID = /^[0-9a-f]{16}$/;
 
@@ -44,6 +47,7 @@ export default {
     if (parts[0] === "admin" && parts[1] === "issuer" && parts[2] === "orgs") {
       if (method === "GET" && parts.length === 3) return adminListOrgs(env, url);
       if (method === "POST" && parts.length === 5 && parts[4] === "review" && parts[3]) return adminReviewOrg(request, env, parts[3]);
+      if (method === "GET" && parts.length === 5 && parts[4] === "document" && parts[3]) return adminDocument(env, parts[3]);
       return fail(404, "not_found", "Route inconnue");
     }
 
@@ -61,6 +65,13 @@ export default {
       if (method === "GET") return getMyOrg(env, viewer);
       if (method === "POST") return createOrg(request, env, viewer);
       if (method === "PUT") return updateOrg(request, env, viewer);
+    }
+
+    // Vérification de l'organisation (26/12/2026) : code à l'email professionnel, ou documents.
+    if (parts[1] === "organisation" && parts[2] === "verify" && parts.length === 4 && method === "POST") {
+      if (parts[3] === "email") return sendEmailCode(request, env, viewer);
+      if (parts[3] === "code") return confirmEmailCode(request, env, viewer);
+      if (parts[3] === "document") return submitDocument(request, env, viewer);
     }
 
     if (parts[1] === "credits" && parts.length === 2 && method === "GET") {

@@ -27,7 +27,16 @@ export async function orgOf(env: Env, userId: string): Promise<OrgRow | null> {
     .first<OrgRow>();
 }
 
-function publicOrg(org: OrgRow) {
+// État de la vérification vu par l'organisation : todo (rien envoyé), review (examen manuel en cours), verified,
+// rejected (motif dans reviewNote, peut refaire une demande), suspended.
+export function verificationState(org: OrgRow): "todo" | "review" | "verified" | "rejected" | "suspended" {
+  if (org.status === "approved") return "verified";
+  if (org.status === "rejected") return "rejected";
+  if (org.status === "suspended") return "suspended";
+  return org.verify_submitted_at ? "review" : "todo";
+}
+
+export function publicOrg(org: OrgRow) {
   return {
     id: org.id,
     name: org.name,
@@ -45,6 +54,15 @@ function publicOrg(org: OrgRow) {
     credits: usableCredits(org),
     creditsExpireAt: usableCredits(org) > 0 ? org.credits_expire_at : null,
     createdAt: org.created_at,
+    verification: {
+      state: verificationState(org),
+      method: org.verify_method,
+      submittedAt: org.verify_submitted_at,
+      verifiedAt: org.verified_at,
+      email: org.verify_email_confirmed ? org.verify_email : null,
+      regNumber: org.verify_reg_number,
+      hasDocument: org.verify_doc_key !== null,
+    },
   };
 }
 
@@ -136,10 +154,36 @@ export async function adminListOrgs(env: Env, url: URL): Promise<Response> {
   const where = status && ["pending", "approved", "rejected", "suspended"].includes(status) ? "WHERE o.status = ?" : "";
   const statement = env.DB.prepare(
     `SELECT o.*, (SELECT COUNT(*) FROM issuer_tenders t WHERE t.org_id = o.id AND t.status <> 'draft') AS published_count
-     FROM issuer_orgs o ${where} ORDER BY CASE o.status WHEN 'pending' THEN 0 ELSE 1 END, o.created_at DESC LIMIT 200`
+     FROM issuer_orgs o ${where} ORDER BY CASE WHEN o.status = 'pending' AND o.verify_submitted_at IS NOT NULL THEN 0 WHEN o.status = 'pending' THEN 1 ELSE 2 END, COALESCE(o.verify_submitted_at, o.created_at) DESC LIMIT 200`
   );
   const { results } = await (where ? statement.bind(status) : statement).all<OrgRow & { published_count: number }>();
-  return ok({ organisations: results });
+  // Jamais l'empreinte du code ni ses compteurs vers l'admin.
+  const organisations = results.map((o) => ({
+    id: o.id,
+    name: o.name,
+    kind: o.kind,
+    email: o.email,
+    phone: o.phone,
+    website: o.website,
+    city: o.city,
+    nif: o.nif,
+    status: o.status,
+    reviewNote: o.review_note,
+    createdBy: o.created_by,
+    createdAt: o.created_at,
+    reviewedAt: o.reviewed_at,
+    publishedCount: o.published_count,
+    verification: {
+      state: verificationState(o),
+      method: o.verify_method,
+      submittedAt: o.verify_submitted_at,
+      verifiedAt: o.verified_at,
+      email: o.verify_email_confirmed ? o.verify_email : null,
+      regNumber: o.verify_reg_number,
+      hasDocument: o.verify_doc_key !== null,
+    },
+  }));
+  return ok({ organisations });
 }
 
 interface ReviewInput {
@@ -169,9 +213,11 @@ export async function adminReviewOrg(request: Request, env: Env, orgId: string):
     buyerId = buyer.id;
   }
   await env.DB.prepare(
-    `UPDATE issuer_orgs SET status = ?, review_note = ?, buyer_id = ?, reviewed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
+    `UPDATE issuer_orgs SET status = ?, review_note = ?, buyer_id = ?, reviewed_at = datetime('now'),
+       verified_at = CASE WHEN ? = 'approved' THEN COALESCE(verified_at, datetime('now')) ELSE verified_at END,
+       verify_submitted_at = CASE WHEN ? = 'rejected' THEN NULL ELSE verify_submitted_at END, updated_at = datetime('now') WHERE id = ?`
   )
-    .bind(status, note, buyerId, org.id)
+    .bind(status, note, buyerId, status, status, org.id)
     .run();
   return ok({ id: org.id, status, buyerId });
 }

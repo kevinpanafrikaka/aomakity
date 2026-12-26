@@ -927,7 +927,7 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
 }
 
 // Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (documents
-// RCCM/NIF ou code envoyé à l'email professionnel) arrive à l'étape suivante. Texte volontairement sans promesse de date.
+// RCCM/NIF ou code envoyé à l'email professionnel) se fait dans /app/emetteur (étape 2, 26/12/2026).
 function IssuerDone() {
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
@@ -942,14 +942,14 @@ function IssuerDone() {
       <div className="mt-5 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
         <p className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
-          La vérification ouvre très bientôt dans ton espace « Mon entreprise ».
+          C'est rapide : avec une adresse sur le domaine de ton site officiel, la vérification est immédiate.
         </p>
       </div>
       <a
-        href="/app"
+        href="/app/emetteur"
         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
       >
-        Découvrir les appels d'offres en attendant
+        Faire vérifier mon organisation
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </a>
     </div>

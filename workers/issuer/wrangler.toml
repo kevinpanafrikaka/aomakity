@@ -41,6 +41,11 @@ binding = "ENRICHMENT_QUEUE"
 binding = "USER"
 service = "user"
 
+# Code de vérification envoyé à l'email professionnel de l'organisation (verification.ts).
+[[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
 # Chaque jour à 2 h : remise à zéro des soldes de crédits expirés (credits.ts).
 [triggers]
 crons = ["0 2 * * *"]

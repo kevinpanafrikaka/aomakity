@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { creditReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt } from "./templates";
+import { creditReceiptEmailMessage, pageClaimEmailMessage, issuerCodeEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt } from "./templates";
 import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
@@ -110,6 +110,22 @@ export default {
       await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }
+    // Code de vérification d'une organisation émettrice (26/12/2026). Appelé seulement par le worker issuer, par
+    // liaison interne : ce worker n'a pas d'adresse publique (workers_dev = false) et api-gateway ne lui transmet que
+    // /unsubscribe, donc cette route n'est pas joignable depuis Internet (même principe que /internal/* du worker
+    // issuer). Si ce worker redevient public un jour, il faudra lui ajouter un secret.
+    if (request.method === "POST" && url.pathname === "/internal/send-issuer-code") {
+      const parsed = await parseJsonBody<{ email?: string; code?: string; orgName?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, code, orgName } = parsed.data;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !code || !/^\d{6}$/.test(code) || !orgName) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, code et orgName requis" } }, { status: 400 });
+      }
+      const { subject, emailBody } = issuerCodeEmailMessage(code, orgName.slice(0, 160));
+      await sendEmail(env, email, subject, emailBody);
+      return Response.json({ ok: true });
+    }
+
     // Garde explicite sur INTERNAL_SECRET (05/10/2026, audit) : sans elle, un secret non posé (undefined)
     // aurait laissé passer l'en-tête littéral "Bearer undefined".
     if (!env.INTERNAL_SECRET || request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {

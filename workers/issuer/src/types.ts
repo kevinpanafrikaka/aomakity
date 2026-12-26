@@ -5,6 +5,7 @@ export interface Env {
   PDFS: R2Bucket; // makony-pdfs (documents publics des AO)
   ENRICHMENT_QUEUE: Queue;
   USER: Fetcher;
+  NOTIFICATION: Fetcher; // envoi du code de vérification de l'email professionnel
   FRONTEND_URL: string;
 }
 
@@ -37,6 +38,20 @@ export interface OrgRow {
   credits_reminded: string | null;
   address: string | null;
   nif: string | null;
+  // Vérification (migration 094)
+  verify_method: "email" | "document" | null;
+  verify_submitted_at: string | null;
+  verified_at: string | null;
+  verify_email: string | null;
+  verify_email_confirmed: number;
+  verify_code_hash: string | null;
+  verify_code_expires: string | null;
+  verify_code_attempts: number;
+  verify_codes_day: string | null;
+  verify_codes_sent: number;
+  verify_doc_key: string | null;
+  verify_doc_type: string | null;
+  verify_reg_number: string | null;
 }
 
 export interface IssuerTenderRow {
