@@ -3,6 +3,7 @@ import { ArrowRight, BellRing, Building2, FileSearch, HandHeart, Link2, MapPin, 
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
+import RotatingWord from "../components/landing/RotatingWord";
 import SourcesOrbit from "../components/landing/SourcesOrbit";
 import { SourceAvatar } from "../components/SourceBadge";
 import { fetchSources, fetchTenderCount, type SourceProfile } from "../lib/api";
@@ -54,6 +55,10 @@ const PROMISES = [
   },
 ];
 
+// Mot qui change dans le titre de la carte finale (26/12/2026) : tous au masculin pluriel, pour s'accorder avec
+// « guinéens ». Liste proposée à Kevin, à confirmer.
+const AUDIENCE_WORDS = ["professionnels", "entrepreneurs", "consultants", "fournisseurs", "prestataires"];
+
 const AUDIENCES = [
   { icon: Building2, title: "Entreprises et consultants", text: "Les appels d'offres de ton secteur, chaque jour." },
   { icon: HandHeart, title: "ONG et associations", text: "Les appels à projets des bailleurs et des agences." },
@@ -94,10 +99,9 @@ export default function AboutPage() {
         <section aria-labelledby="about-title" className="relative overflow-hidden bg-darker pb-16 pt-14 sm:pb-20 sm:pt-20">
           <div className="relative mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-10 xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
             <div>
-            <p className="text-sm font-bold uppercase tracking-[0.14em] text-lime-2">À propos</p>
             <h1
               id="about-title"
-              className="font-head mt-4 max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] lg:text-[clamp(2.5rem,3.5vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
+              className="font-head max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] lg:text-[clamp(2.5rem,3.5vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
             >
               Les appels d'offres de Guinée sont partout. <span className="italic text-lime-2">Nous les rassemblons.</span>
             </h1>
@@ -187,7 +191,7 @@ export default function AboutPage() {
         </section>
 
         {/* Conçu à Conakry : sans nom ni photo (règle de Kevin). */}
-        <section aria-labelledby="about-made" className="mx-auto max-w-[1600px] px-5 py-14 sm:px-6 sm:py-20 lg:px-10 2xl:px-14">
+        <section aria-label="Conçu pour les professionnels guinéens" className="mx-auto max-w-[1600px] px-5 py-14 sm:px-6 sm:py-20 lg:px-10 2xl:px-14">
           <div className="relative overflow-hidden rounded-3xl bg-darker text-white">
             <div
               aria-hidden="true"
@@ -200,8 +204,8 @@ export default function AboutPage() {
                   <MapPin className="h-4 w-4" aria-hidden="true" />
                   Conakry, Guinée
                 </p>
-                <h2 id="about-made" className="font-head mt-5 text-3xl font-bold leading-tight sm:text-[2.6rem]">
-                  Conçu à Conakry, <span className="italic text-lime-2">pour les professionnels guinéens.</span>
+                <h2 aria-label="Conçu pour les professionnels guinéens." className="font-head mt-5 text-3xl font-bold leading-tight sm:text-[2.6rem]">
+                  Conçu pour les <RotatingWord words={AUDIENCE_WORDS} className="italic text-lime-2" /> guinéens.
                 </h2>
                 <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/75">
                   Un seul endroit pour suivre les appels d'offres du pays, sans courir après chaque site.
