@@ -123,7 +123,7 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
                 href={appHref(signedIn ? "/app" : "/inscription")}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-darker px-6 font-semibold text-white transition hover:bg-ink"
               >
-                {signedIn ? "Ouvrir mon espace" : "Créer mon compte émetteur"}
+                {signedIn ? "Ouvrir mon espace" : "Créer mon compte"}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
