@@ -6,6 +6,7 @@ export function basicsProblem(b: OrganisationBasics): string | null {
   if (b.nature === "entreprise" && !b.orgType) return "Choisis la forme juridique de ton entreprise.";
   if (!b.name.trim()) return b.nature === "independant" ? "Indique le nom sous lequel tu travailles." : "Indique le nom de ton organisation.";
   if (!b.cityRegion || !b.city) return "Choisis la région, puis la ville du siège.";
+  if (!b.certified) return "Coche la case pour certifier les informations de ton organisation.";
   return null;
 }
 

@@ -78,21 +78,24 @@ export function parseBasics(body: unknown): OrganisationBasics | string {
   const name = text(b.name, 120);
   if (!name) return "Indique le nom de ton organisation";
   if (typeof b.cityRegion !== "string" || typeof b.city !== "string" || !CITIES[b.cityRegion]?.includes(b.city)) return "Choisis la région, puis la ville du siège";
+  // Attestation obligatoire (26/12/2026, décision de Kevin) : la personne engage sa responsabilité.
+  if (b.certified !== true) return "Coche la case pour certifier les informations de ton organisation";
   return { name, nature, orgType, cityRegion: b.cityRegion, city: b.city };
 }
 
-export function basicsStatement(env: Env, companyId: string, o: OrganisationBasics): D1PreparedStatement {
+export function basicsStatement(env: Env, companyId: string, userId: string, o: OrganisationBasics): D1PreparedStatement {
   return env.DB.prepare(
     `UPDATE companies SET name = ?, nature = ?, org_type = ?, region = ?, city_region = ?, city = ?,
+       certified_at = datetime('now'), certified_by = ?,
        profile_completed_at = COALESCE(profile_completed_at, datetime('now')) WHERE id = ?`
-  ).bind(o.name, o.nature, o.orgType, o.cityRegion, o.cityRegion, o.city, companyId);
+  ).bind(o.name, o.nature, o.orgType, o.cityRegion, o.cityRegion, o.city, userId, companyId);
 }
 
 // Écran unique des comptes créés avant le 26/12/2026 : seulement l'organisation (le reste du profil existe déjà).
 export async function saveBasics(env: Env, auth: AuthedUser, body: unknown): Promise<Response> {
   const basics = parseBasics(body);
   if (typeof basics === "string") return bad(basics);
-  await basicsStatement(env, auth.companyId, basics).run();
+  await basicsStatement(env, auth.companyId, auth.userId, basics).run();
   return getOrganisation(env, auth);
 }
 
