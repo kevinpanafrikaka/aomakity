@@ -45,6 +45,10 @@ export const ORG_TYPES = [
   "association",
   "autre",
 ];
+// Nature de l'organisation (26/12/2026, décision de Kevin : « un compte = une entreprise »). La forme juridique
+// OHADA (ORG_TYPES) n'est demandée que pour « entreprise » : une ONG, un organisme public ou un groupement n'en ont pas.
+export const NATURES = ["entreprise", "independant", "ong", "public", "groupement"];
+
 export const COMPANY_SIZES = ["1-5", "6-20", "21-50", "51-200", "200+"];
 
 // « Ville » = préfecture (stable, non touchée par la réforme communale de 2024) ; Conakry, qui est une seule

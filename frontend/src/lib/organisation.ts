@@ -1,10 +1,20 @@
-import type { OrganisationForm } from "./api";
+import type { OrganisationBasics, OrganisationForm } from "./api";
+
+// Inscription (26/12/2026) : nature, forme OHADA pour une entreprise, nom et siège.
+export function basicsProblem(b: OrganisationBasics): string | null {
+  if (!b.nature) return "Choisis le type de ton organisation.";
+  if (b.nature === "entreprise" && !b.orgType) return "Choisis la forme juridique de ton entreprise.";
+  if (!b.name.trim()) return b.nature === "independant" ? "Indique le nom sous lequel tu travailles." : "Indique le nom de ton organisation.";
+  if (!b.cityRegion || !b.city) return "Choisis la région, puis la ville du siège.";
+  return null;
+}
 
 // Mêmes règles que le serveur (workers/user/src/organisation.ts) : nom et statut toujours obligatoires ; pour le
 // forfait Entreprise, aussi secteur, ville, taille, personne à facturer, RCCM, NIF, email professionnel et site web.
 export function organisationProblem(org: OrganisationForm, forEntreprise: boolean): string | null {
   if (!org.name.trim()) return "Indique le nom de ton organisation.";
-  if (!org.orgType) return "Choisis le statut (forme juridique) de ton organisation.";
+  if (!org.nature) return "Choisis le type de ton organisation.";
+  if (org.nature === "entreprise" && !org.orgType) return "Choisis la forme juridique de ton entreprise.";
   if (org.cityRegion && !org.city) return "Choisis la ville du siège.";
   const rccm = org.registrationNumber.trim();
   if (rccm && (rccm.length < 6 || !/\d/.test(rccm))) return "Vérifie le numéro RCCM.";

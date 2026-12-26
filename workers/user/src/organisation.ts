@@ -1,9 +1,10 @@
 import type { AuthedUser, Env, UpdateOrganisationRequest } from "./types";
-import { CITIES, COMPANY_SIZES, ORG_TYPES, SECTORS } from "./profile-options";
+import { CITIES, COMPANY_SIZES, NATURES, ORG_TYPES, SECTORS } from "./profile-options";
 
 interface OrganisationRow {
   id: string;
   name: string;
+  nature: string | null; // entreprise | independant | ong | public | groupement (migration 090)
   org_type: string | null;
   sector: string | null; // secteur principal = premier de `sectors`
   sectors: string | null; // tableau JSON ordonné (3 au plus), migration 081
@@ -18,7 +19,7 @@ interface OrganisationRow {
   profile_completed_at: string | null;
 }
 
-const COLUMNS = `id, name, org_type, sector, sectors, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
+const COLUMNS = `id, name, nature, org_type, sector, sectors, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -37,7 +38,7 @@ export function missingForEntreprise(o: OrganisationRow | null): string[] {
   if (!o) return ["organisation"];
   const missing: string[] = [];
   if (!o.profile_completed_at) missing.push("name");
-  if (!o.org_type) missing.push("orgType");
+  if (needsLegalForm(o.nature) && !o.org_type) missing.push("orgType");
   if (!o.sector) missing.push("sector");
   if (!o.city_region || !o.city) missing.push("city");
   if (!o.company_size) missing.push("companySize");
@@ -47,6 +48,52 @@ export function missingForEntreprise(o: OrganisationRow | null): string[] {
   if (!o.pro_email) missing.push("proEmail");
   if (!o.website) missing.push("website");
   return missing;
+}
+
+// La forme juridique OHADA ne concerne que les entreprises (nature inconnue = ancien compte : on la demande encore).
+function needsLegalForm(nature: string | null): boolean {
+  return nature === null || nature === "entreprise";
+}
+
+// Ce que chaque compte donne à l'inscription (26/12/2026, « un compte = une entreprise ») : nature, forme OHADA si
+// c'est une entreprise, nom et siège. Utilisé par le formulaire d'inscription et par l'écran unique des anciens comptes.
+export interface OrganisationBasics {
+  name: string;
+  nature: string;
+  orgType: string | null;
+  cityRegion: string;
+  city: string;
+}
+
+export function parseBasics(body: unknown): OrganisationBasics | string {
+  if (!body || typeof body !== "object") return "Décris ton organisation";
+  const b = body as Record<string, unknown>;
+  const nature = typeof b.nature === "string" && NATURES.includes(b.nature) ? b.nature : null;
+  if (!nature) return "Choisis le type de ton organisation";
+  let orgType: string | null = null;
+  if (nature === "entreprise") {
+    if (typeof b.orgType !== "string" || !ORG_TYPES.includes(b.orgType) || b.orgType === "association") return "Choisis la forme juridique de ton entreprise";
+    orgType = b.orgType;
+  }
+  const name = text(b.name, 120);
+  if (!name) return "Indique le nom de ton organisation";
+  if (typeof b.cityRegion !== "string" || typeof b.city !== "string" || !CITIES[b.cityRegion]?.includes(b.city)) return "Choisis la région, puis la ville du siège";
+  return { name, nature, orgType, cityRegion: b.cityRegion, city: b.city };
+}
+
+export function basicsStatement(env: Env, companyId: string, o: OrganisationBasics): D1PreparedStatement {
+  return env.DB.prepare(
+    `UPDATE companies SET name = ?, nature = ?, org_type = ?, region = ?, city_region = ?, city = ?,
+       profile_completed_at = COALESCE(profile_completed_at, datetime('now')) WHERE id = ?`
+  ).bind(o.name, o.nature, o.orgType, o.cityRegion, o.cityRegion, o.city, companyId);
+}
+
+// Écran unique des comptes créés avant le 26/12/2026 : seulement l'organisation (le reste du profil existe déjà).
+export async function saveBasics(env: Env, auth: AuthedUser, body: unknown): Promise<Response> {
+  const basics = parseBasics(body);
+  if (typeof basics === "string") return bad(basics);
+  await basicsStatement(env, auth.companyId, basics).run();
+  return getOrganisation(env, auth);
 }
 
 // Secteurs d'une organisation en tableau : `sectors` (JSON) si présent, sinon l'ancien secteur unique.
@@ -123,7 +170,19 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
 
   const name = text(body.name, 120);
   if (!name) return bad("Nom de l'organisation requis");
-  if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Statut (forme juridique) invalide");
+  // Nature : envoyée par le formulaire, sinon celle déjà enregistrée (anciens clients).
+  let nature: string | null;
+  if (body.nature !== undefined) {
+    if (typeof body.nature !== "string" || !NATURES.includes(body.nature)) return bad("Type d'organisation invalide");
+    nature = body.nature;
+  } else {
+    nature = (await readOrganisation(env, auth.companyId))?.nature ?? null;
+  }
+  let orgType: string | null = null;
+  if (needsLegalForm(nature)) {
+    if (!body.orgType || !ORG_TYPES.includes(body.orgType)) return bad("Statut (forme juridique) invalide");
+    orgType = body.orgType;
+  }
 
   // Plusieurs secteurs (sans limite : les doublons sont écartés, donc 13 au plus ; le premier est le principal) ; l'ancien champ `sector` seul reste accepté.
   const rawSectors: unknown = body.sectors !== undefined ? body.sectors : body.sector ? [body.sector] : [];
@@ -163,10 +222,10 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   }
 
   await env.DB.prepare(
-    `UPDATE companies SET name = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?,
+    `UPDATE companies SET name = ?, nature = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?,
        registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
   )
-    .bind(name, body.orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
+    .bind(name, nature, orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
     .run();
 
   return getOrganisation(env, auth);

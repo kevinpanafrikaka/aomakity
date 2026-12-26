@@ -12,22 +12,18 @@ import {
   MapPin,
   Sparkles,
   Tag,
-  SlidersHorizontal,
   Target,
-  UserRound,
   type LucideIcon,
 } from "lucide-react";
-import step1Image from "../assets/profil/step1.webp";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
-import OrganisationFields from "../components/OrganisationFields";
+import OrganisationBasicsFields from "../components/OrganisationBasicsFields";
 import Button from "../components/Button";
 import {
-  EMPTY_ORGANISATION,
+  EMPTY_BASICS,
   fetchMatchCount,
-  fetchOrganisation,
-  saveOrganisation,
+  saveOrganisationBasics,
   fetchTenders,
   fetchSourceCount,
   fetchTenderCount,
@@ -35,7 +31,7 @@ import {
   submitProfile,
   takeNext,
   type MyProfile,
-  type OrganisationForm,
+  type OrganisationBasics,
   type Plan,
   type TenderCard,
   type ProfileForm,
@@ -44,17 +40,18 @@ import {
   JOB_ROLES,
   REFERRAL_SOURCES,
   REGIONS,
-  USAGE_MODES,
   type Option,
 } from "../lib/profileOptions";
-import { organisationProblem } from "../lib/organisation";
-import { phoneProblem } from "../lib/phone";
-import PhoneField from "../components/PhoneField";
+import { basicsProblem } from "../lib/organisation";
 import ProfilePrefsFields from "../components/ProfilePrefsFields";
 import Dropdown from "../components/app/Dropdown";
 
-// Formulaire de profil en trois écrans, puis « Ton entreprise » (13/10/2026, facultative : bouton Passer), puis
-// annonce de fin selon le forfait (docs/formulaire-profil.md et docs/annonces-onboarding.md). Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
+// Formulaire d'inscription en deux écrans (26/12/2026, décision de Kevin : « un compte = une entreprise ») :
+// 1. « Ton entreprise et toi » : nature, forme OHADA (entreprise), nom, siège, puis prénom, nom, fonction ;
+// 2. « Ce que tu cherches » : secteurs, régions, types de marché, origine (facultative) ;
+// puis annonce de fin selon le forfait (docs/annonces-onboarding.md). Usage, description et WhatsApp ne sont plus
+// demandés ici (WhatsApp : « Mon profil » ; Chariow demande le numéro au paiement). RCCM, NIF, effectif… : « Mon
+// entreprise ». Compte créé avant cette date sans organisation décrite : l'écran 1 seul, réduit à l'organisation. Toutes les valeurs sont revalidées côté serveur (workers/user/src/onboarding.ts).
 
 export const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
@@ -63,43 +60,26 @@ const SUBMIT_CLASS =
 
 // Photo du volet gauche (desktop) et du bandeau (mobile) par étape ; l'écran de fin reprend la vue de nuit.
 // `focus` = point d'intérêt (visages) pour le recadrage du bandeau mobile, qui n'affiche qu'une bande.
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 5;
 const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
-  1: { src: step1Image, focus: "50% 30%" },
+  1: { src: dirigeantImage, focus: "50% 22%" },
   2: { src: step2Image, focus: "50% 32%" },
-  3: { src: step3Image, focus: "50% 40%" },
-  4: { src: dirigeantImage, focus: "50% 22%" },
   5: { src: step3Image, focus: "50% 40%" },
 };
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<1 | 2 | 3 | 4, { icon: LucideIcon; title: string; text: string }> = {
+const STEP_INFO: Record<1 | 2, { icon: LucideIcon; title: string; text: string }> = {
   1: {
-    icon: UserRound,
-    title: "Faisons connaissance",
-    text: "Quelques informations pour que AOMakity te parle comme à un professionnel de ton métier.",
+    icon: Building2,
+    title: "AOMakity travaille pour des organisations",
+    text: "Entreprise, indépendant, ONG, organisme public ou groupement : dis-nous qui tu représentes. RCCM, NIF et le reste peuvent attendre.",
   },
   2: {
     icon: Target,
     title: "Les bons appels d'offres, sans bruit",
     text: "Secteurs, régions, types de marché : on ne te montre que ce qui te concerne.",
   },
-  3: {
-    icon: SlidersHorizontal,
-    title: "Presque terminé",
-    text: "Quelques précisions pour que AOMakity te connaisse un peu mieux.",
-  },
-  4: {
-    icon: Building2,
-    title: "Ton entreprise sur AOMakity",
-    text: "Renseigne ton entreprise : ses identifiants officiels serviront à faire vérifier sa page. Tu peux aussi le faire plus tard.",
-  },
 };
-
-const HAS_ORG_OPTIONS: Option[] = [
-  { value: "oui", label: "Oui, je la renseigne maintenant" },
-  { value: "non", label: "Non, je n'ai pas d'entreprise" },
-];
 
 const EMPTY: ProfileForm = {
   firstName: "",
@@ -114,8 +94,6 @@ const EMPTY: ProfileForm = {
   whatsappNumber: "",
   referralSource: "",
 };
-
-const FREE_DESCRIPTION_MAX = 150;
 
 export function Fieldset({ legend, hint, children }: { legend: string; hint?: string; children: ReactNode }) {
   return (
@@ -177,10 +155,10 @@ function ErrorMessage({ message }: { message: string | null }) {
 }
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
-function StepBadge({ n }: { n: 1 | 2 | 3 | 4 }) {
+function StepBadge({ n }: { n: 1 | 2 }) {
   const Icon = STEP_INFO[n].icon;
   return (
-    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
+    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
       <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
     </span>
   );
@@ -191,8 +169,9 @@ export default function ProfilPage() {
   const [me, setMe] = useState<MyProfile | null>(null);
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<Step>(1);
-  const [hasOrg, setHasOrg] = useState("");
-  const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
+  const [basics, setBasics] = useState<OrganisationBasics>(EMPTY_BASICS);
+  // Compte créé avant le 26/12/2026 : profil déjà rempli, seule l'organisation manque (une seule fois).
+  const [companyOnly, setCompanyOnly] = useState(false);
   const [form, setForm] = useState<ProfileForm>(EMPTY);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -244,7 +223,9 @@ export default function ProfilPage() {
         setMe(profile);
         // Prénom et nom déjà connus (compte Google) : le formulaire est prérempli, la personne peut les corriger.
         setForm((f) => ({ ...f, firstName: f.firstName || profile.fullFirstName || "", lastName: f.lastName || profile.lastName || "" }));
-        if (profile.profileCompleted) {
+        if (profile.profileCompleted && !profile.companyReady) {
+          setCompanyOnly(true);
+        } else if (profile.profileCompleted) {
           setStep(5);
           void loadCount(profile.sectors, profile.regions, profile.marketTypes);
         }
@@ -263,19 +244,16 @@ export default function ProfilPage() {
 
   function validate(current: number): string | null {
     if (current === 1) {
+      const org = basicsProblem(basics);
+      if (org) return org;
+      if (companyOnly) return null;
       if (!form.firstName.trim() || !form.lastName.trim()) return "Ton prénom et ton nom sont nécessaires pour continuer.";
       if (!form.jobRole) return "Choisis ta fonction.";
-      if (!form.usageMode) return "Dis-nous pourquoi tu utilises AOMakity.";
     }
     if (current === 2) {
       if (form.sectors.length === 0) return "Choisis au moins un secteur.";
       if (!form.allRegions && form.regions.length === 0) return "Choisis au moins une région ou « Toute la Guinée ».";
       if (form.marketTypes.length === 0) return "Choisis au moins un type de marché.";
-    }
-    if (current === 3) {
-      const phone = phoneProblem(form.whatsappNumber);
-      if (phone) return `Numéro WhatsApp : ${phone}`;
-      if (!form.referralSource) return "Dis-nous comment tu as connu AOMakity.";
     }
     return null;
   }
@@ -288,60 +266,37 @@ export default function ProfilPage() {
       return;
     }
     setError(null);
-    if (step < 3) {
-      setStep((step + 1) as 2 | 3);
+    if (companyOnly) {
+      setSaving(true);
+      try {
+        await saveOrganisationBasics(basics);
+        navigate(takeNext() ?? "/app", { replace: true });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Impossible d'enregistrer ton organisation. Réessaie dans un instant.");
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
+    if (step === 1) {
+      setStep(2);
       window.scrollTo({ top: 0 });
       return;
     }
     setSaving(true);
     try {
-      await submitProfile(form);
-      // Récupère ET efface la destination mémorisée (le bouton de l'annonce de fin s'en sert) ; un retour en arrière
-      // depuis l'étape entreprise repasse ici, où takeNext() ne renverrait plus rien : on garde la première valeur.
+      await submitProfile(form, basics);
+      // Récupère ET efface la destination mémorisée (le bouton de l'annonce de fin s'en sert).
       const next = takeNext();
       if (next) setContinueHref(next);
       const regions = form.allRegions ? REGIONS : form.regions;
       await loadCount(form.sectors, regions, form.marketTypes);
       const refreshed = await fetchMyProfile();
       setMe(refreshed ?? me);
-      // Entreprise déjà renseignée (ex. retour en arrière) : on la montre telle quelle.
-      const existing = await fetchOrganisation().catch(() => null);
-      if (existing?.complete) {
-        setOrg(existing.form);
-        setHasOrg("oui");
-      }
-      setStep(4);
+      setStep(5);
       window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  function finishOnboarding() {
-    setError(null);
-    setStep(5);
-    window.scrollTo({ top: 0 });
-  }
-
-  async function handleOrganisation(e: FormEvent) {
-    e.preventDefault();
-    if (hasOrg !== "oui") {
-      finishOnboarding();
-      return;
-    }
-    const problem = organisationProblem(org, false);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-    setSaving(true);
-    try {
-      await saveOrganisation(org);
-      finishOnboarding();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Impossible d'enregistrer ton entreprise. Réessaie dans un instant.");
     } finally {
       setSaving(false);
     }
@@ -361,28 +316,28 @@ export default function ProfilPage() {
     <div className="flex min-h-screen bg-white">
       {/* Volet gauche (desktop) : identité + message de l'étape */}
       <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
-        {([1, 2, 3, 4] as const).map((n) => (
+        {([1, 2, 5] as const).map((n) => (
           <img
             key={n}
             src={STEP_IMAGES[n].src}
             alt=""
             fetchPriority={n === 1 ? "high" : undefined}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${(step === 5 ? 3 : step) === n ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${step === n ? "opacity-100" : "opacity-0"}`}
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <span className="font-head text-2xl font-bold text-white drop-shadow">
-            AOMakity<span className="text-lime">.</span>
-          </span>
+          <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-8 w-auto self-start drop-shadow" />
           <div>
             <div key={step} className="animate-step-in">
               {info ? (
                 <>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
-                    <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
-                  </span>
-                  <h2 className="mt-5 font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
+                      <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
+                    </span>
+                    <h2 className="font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                  </div>
                   <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/80">{info.text}</p>
                 </>
               ) : (
@@ -409,31 +364,20 @@ export default function ProfilPage() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col bg-[#fafbf8]">
-        {/* Bandeau mobile : garde l'identité visuelle quand le volet gauche disparaît */}
-        <div className="relative h-40 overflow-hidden lg:hidden">
-          <img
-            src={STEP_IMAGES[step].src}
-            alt=""
-            style={{ objectPosition: STEP_IMAGES[step].focus }}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
-          <div className="relative flex h-full items-end justify-between px-5 pb-4">
-            <span className="font-head text-xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
-            {step < 5 && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 4</span>}
-          </div>
+        {/* Téléphone : barre sombre avec le logo (comme la page de connexion), plus de photo qui prend la place. */}
+        <div className="flex h-14 items-center justify-between bg-darker px-5 lg:hidden">
+          <img src="/brand/logo-blanc.png" alt="AOMakity" width={130} height={26} className="h-6 w-auto" />
+          {step < 5 && !companyOnly && <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Étape {step} sur 2</span>}
         </div>
 
-        <main className="mx-auto w-full max-w-lg flex-1 px-5 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12">
-          <div className="min-h-11">
-            {step > 1 && step < 5 && (
+        <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
+          <div className={step === 2 ? "min-h-11" : ""}>
+            {step === 2 && (
               <button
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setStep((step - 1) as 1 | 2 | 3);
+                  setStep(1);
                 }}
                 className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
               >
@@ -443,47 +387,89 @@ export default function ProfilPage() {
             )}
           </div>
 
-          {step < 5 && (
-            <div className="mt-2" role="progressbar" aria-valuemin={1} aria-valuemax={4} aria-valuenow={step} aria-label={`Étape ${step} sur 4`}>
-              <p className="hidden text-xs font-semibold uppercase tracking-wide text-ink-soft lg:block">Étape {step} sur 4</p>
-              <div className="mt-2 flex gap-1.5">
-                {[1, 2, 3, 4].map((n) => (
-                  <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
-                ))}
-              </div>
-            </div>
+          {step < 5 && !companyOnly && (
+            // Deux étapes nommées : on sait d'emblée ce qui reste à faire.
+            <ol className="mt-1 grid grid-cols-2 gap-3" aria-label={`Étape ${step} sur 2`}>
+              {(["Ton organisation", "Ce que tu cherches"] as const).map((label, i) => {
+                const n = i + 1;
+                const done = n < step;
+                const current = n === step;
+                return (
+                  <li key={label} aria-current={current ? "step" : undefined}>
+                    <span className={`block h-1.5 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
+                    <span className={`mt-2 flex items-center gap-1.5 text-[13px] font-semibold ${current ? "text-ink" : "text-ink-soft"}`}>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
+                          done ? "bg-lime text-ink" : current ? "bg-ink text-white" : "bg-line text-ink-soft"
+                        }`}
+                      >
+                        {done ? <Check className="h-3 w-3" aria-hidden="true" /> : n}
+                      </span>
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           )}
 
-          <div className={step < 5 ? "mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
+          <div className={step < 5 ? "mt-5 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
             <div key={step} className="animate-step-in">
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
-              <StepBadge n={1} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Qui es-tu ?</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Quelques informations pour personnaliser AOMakity.</p>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label htmlFor="firstName" className="text-sm font-semibold text-ink">Prénom</label>
-                <input id="firstName" autoComplete="given-name" maxLength={60} value={form.firstName} onChange={(e) => update("firstName", e.target.value)} className={`${INPUT_CLASS} mt-1.5`} />
+              <div className="flex items-center gap-3">
+                <StepBadge n={1} />
+                <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">
+                  {companyOnly ? "Décris ton organisation" : "Ton entreprise et toi"}
+                </h1>
               </div>
-              <div>
-                <label htmlFor="lastName" className="text-sm font-semibold text-ink">Nom</label>
-                <input id="lastName" autoComplete="family-name" maxLength={60} value={form.lastName} onChange={(e) => update("lastName", e.target.value)} className={`${INPUT_CLASS} mt-1.5`} />
-              </div>
+              <p className="mt-2 text-sm text-ink-soft">
+                {companyOnly
+                  ? "AOMakity s'adresse aux organisations : dis-nous qui tu représentes. Une minute, une seule fois."
+                  : "Une minute. RCCM, NIF et le reste pourront attendre « Mon entreprise »."}
+              </p>
             </div>
-            <Fieldset legend="Quelle est ta fonction ?">
-              <Dropdown variant="form" label="Ta fonction" placeholder="Choisir ma fonction" value={form.jobRole} options={JOB_ROLES} onChange={(v) => update("jobRole", v)} />
-            </Fieldset>
-            <Fieldset legend="Tu utilises AOMakity pour…">
-              <Dropdown variant="form" label="Ton usage d'AOMakity" placeholder="Choisir ce que je cherche" value={form.usageMode} options={USAGE_MODES} onChange={(v) => update("usageMode", v)} />
-            </Fieldset>
+            <OrganisationBasicsFields
+              value={basics}
+              onChange={(next) => {
+                setError(null);
+                setBasics(next);
+              }}
+              personName={`${form.firstName || me?.fullFirstName || ""} ${form.lastName || me?.lastName || ""}`}
+            />
+            {!companyOnly && (
+              <div className="space-y-4 border-t border-line pt-5">
+                <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">Toi</p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="firstName" className="text-sm font-semibold text-ink">Ton prénom</label>
+                    <input id="firstName" autoComplete="given-name" maxLength={60} value={form.firstName} onChange={(e) => update("firstName", e.target.value)} className={`${INPUT_CLASS} mt-1.5`} />
+                  </div>
+                  <div>
+                    <label htmlFor="lastName" className="text-sm font-semibold text-ink">Ton nom</label>
+                    <input id="lastName" autoComplete="family-name" maxLength={60} value={form.lastName} onChange={(e) => update("lastName", e.target.value)} className={`${INPUT_CLASS} mt-1.5`} />
+                  </div>
+                </div>
+                <Fieldset legend="Ta fonction">
+                  <Dropdown variant="form" label="Ta fonction" placeholder="Choisir ma fonction" value={form.jobRole} options={JOB_ROLES} onChange={(v) => update("jobRole", v)} />
+                </Fieldset>
+              </div>
+            )}
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
-              <button type="submit" className={SUBMIT_CLASS}>
-                Continuer
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
+                {saving ? (
+                  <>
+                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    Enregistrement
+                  </>
+                ) : (
+                  <>
+                    {companyOnly ? "Enregistrer" : "Continuer"}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
               </button>
             </div>
           </form>
@@ -492,9 +478,11 @@ export default function ProfilPage() {
         {step === 2 && (
           <form onSubmit={handleNext} className="space-y-7" noValidate>
             <div>
-              <StepBadge n={2} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Que cherches-tu ?</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">
+              <div className="flex items-center gap-3">
+                <StepBadge n={2} />
+                <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ce que tu cherches</h1>
+              </div>
+              <p className="mt-2 text-sm text-ink-soft">
                 Tes choix servent à te proposer les bons appels d'offres. Avec Nakry, tes alertes portent sur les appels d'offres de Conakry ; avec Nimba, sur toute la Guinée.
               </p>
             </div>
@@ -507,39 +495,7 @@ export default function ProfilPage() {
               onRegions={(all, v) => setForm((f) => ({ ...f, allRegions: all, regions: v }))}
               onMarketTypes={(v) => update("marketTypes", v)}
             />
-            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-              <ErrorMessage message={error} />
-              <button type="submit" className={SUBMIT_CLASS}>
-                Continuer
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-          </form>
-        )}
-
-        {step === 3 && (
-          <form onSubmit={handleNext} className="space-y-6" noValidate>
-            <div>
-              <StepBadge n={3} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Pour finir</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">Dernière étape : une phrase sur ton activité, ton WhatsApp si tu veux, et comment tu nous as connus.</p>
-            </div>
-            <div>
-              <label htmlFor="freeDescription" className="text-sm font-semibold text-ink">
-                En une phrase, que fais-tu ou vends-tu ? <span className="font-normal text-ink-soft">(facultatif)</span>
-              </label>
-              <input
-                id="freeDescription"
-                maxLength={FREE_DESCRIPTION_MAX}
-                value={form.freeDescription}
-                onChange={(e) => update("freeDescription", e.target.value)}
-                placeholder="Ex. : je fournis du matériel informatique aux administrations"
-                className={`${INPUT_CLASS} mt-1.5`}
-              />
-              <p className="mt-1 text-right text-xs text-ink-soft">{form.freeDescription.length}/{FREE_DESCRIPTION_MAX}</p>
-            </div>
-            <PhoneField value={form.whatsappNumber} onChange={(v) => update("whatsappNumber", v)} />
-            <Fieldset legend="Comment as-tu connu AOMakity ?">
+            <Fieldset legend="Comment as-tu connu AOMakity ? (facultatif)">
               <Dropdown variant="form" label="Comment as-tu connu AOMakity ?" placeholder="Choisir" value={form.referralSource} options={REFERRAL_SOURCES} onChange={(v) => update("referralSource", v)} />
             </Fieldset>
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
@@ -552,7 +508,7 @@ export default function ProfilPage() {
                   </>
                 ) : (
                   <>
-                    Continuer
+                    Terminer
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}
@@ -561,56 +517,6 @@ export default function ProfilPage() {
           </form>
         )}
 
-        {step === 4 && (
-          <form onSubmit={handleOrganisation} className="space-y-6" noValidate>
-            <div>
-              <StepBadge n={4} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Ton entreprise</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">
-                Fais-tu partie d'une entreprise ou d'une organisation ? Tu pourras la compléter à tout moment dans « Mon entreprise ».
-              </p>
-            </div>
-            <Choice
-              options={HAS_ORG_OPTIONS}
-              value={hasOrg}
-              onChange={(v) => {
-                setError(null);
-                setHasOrg(v);
-              }}
-            />
-            {hasOrg === "oui" && (
-              <div className="border-t border-line pt-6">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} />
-              </div>
-            )}
-            <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-              <ErrorMessage message={error} />
-              <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
-                {saving ? (
-                  <>
-                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Enregistrement
-                  </>
-                ) : hasOrg === "oui" ? (
-                  "Enregistrer et terminer"
-                ) : hasOrg === "non" ? (
-                  "Terminer"
-                ) : (
-                  "Passer cette étape"
-                )}
-              </button>
-              {hasOrg === "oui" && (
-                <button
-                  type="button"
-                  onClick={finishOnboarding}
-                  className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-md px-4 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
-                >
-                  Passer cette étape
-                </button>
-              )}
-            </div>
-          </form>
-        )}
             </div>
 
         {step === 5 && (

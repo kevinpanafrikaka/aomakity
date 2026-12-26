@@ -9,6 +9,8 @@ import {
 } from "./profile-options";
 import { getProfile } from "./profile";
 import { normalizeWhatsapp } from "./phone";
+import { basicsStatement, parseBasics } from "./organisation";
+import { liveCompany } from "./team";
 
 
 function bad(message: string): Response {
@@ -27,16 +29,24 @@ function subset(values: unknown, allowed: string[]): string[] | null {
   return unique.every((v): v is string => typeof v === "string" && allowed.includes(v)) ? unique : null;
 }
 
-// Formulaire de profil en trois écrans (docs/formulaire-profil.md) : enregistré en une seule fois pour ne jamais
-// laisser un profil à moitié rempli. Toute la validation se fait ici — le frontend n'est qu'une commodité.
+// Formulaire d'inscription (26/12/2026, « un compte = une entreprise ») : l'organisation (nature, forme OHADA, nom,
+// siège) et la personne, puis ce qu'elle cherche. Enregistré en une seule fois pour ne jamais laisser un profil à
+// moitié rempli. Toute la validation se fait ici — le frontend n'est qu'une commodité.
 export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFormRequest): Promise<Response> {
   const firstName = cleanText(body.firstName, 60);
   const lastName = cleanText(body.lastName, 60);
   if (!firstName || !lastName) return bad("Prénom et nom requis");
 
   if (!JOB_ROLES.includes(body.jobRole)) return bad("Fonction invalide");
-  if (!USAGE_MODES.includes(body.usageMode)) return bad("Usage invalide");
-  if (!REFERRAL_SOURCES.includes(body.referralSource)) return bad("Origine invalide");
+  // Usage et origine : facultatifs depuis le 26/12/2026.
+  const usageMode = body.usageMode ? body.usageMode : null;
+  if (usageMode !== null && !USAGE_MODES.includes(usageMode)) return bad("Usage invalide");
+  const referralSource = body.referralSource ? body.referralSource : null;
+  if (referralSource !== null && !REFERRAL_SOURCES.includes(referralSource)) return bad("Origine invalide");
+
+  // Organisation : envoyée par l'inscription ; absente quand « Mon profil » modifie seulement la personne.
+  const organisation = body.organisation === undefined ? null : parseBasics(body.organisation);
+  if (typeof organisation === "string") return bad(organisation);
 
   const sectors = subset(body.sectors, SECTORS);
   if (!sectors || sectors.length === 0) return bad("Choisis au moins un secteur");
@@ -59,16 +69,28 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
     if (!whatsapp) return bad("Numéro WhatsApp invalide : en Guinée, un mobile compte 9 chiffres et commence par 6");
   }
 
+  // Un membre d'une équipe (fonction masquée depuis le 25/12/2026) ne modifie pas l'entreprise de son administrateur.
+  const live = await liveCompany(env, auth);
   const uid = auth.userId;
   await env.DB.batch([
     env.DB.prepare(
-      `UPDATE users SET first_name = ?, last_name = ?, full_name = ?, job_role = ?, usage_mode = ?,
-         free_description = ?, whatsapp_number = COALESCE(?, whatsapp_number),
-         referral_source = ?, profile_completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
+      // Champ absent de la requête = valeur gardée (l'inscription ne les envoie plus) ; présent et vide = effacé
+      // (« Mon profil »).
+      `UPDATE users SET first_name = ?, last_name = ?, full_name = ?, job_role = ?,
+         usage_mode = CASE WHEN ? THEN ? ELSE usage_mode END,
+         free_description = CASE WHEN ? THEN ? ELSE free_description END,
+         whatsapp_number = CASE WHEN ? THEN ? ELSE whatsapp_number END,
+         referral_source = CASE WHEN ? THEN ? ELSE referral_source END,
+         profile_completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
     ).bind(
-      firstName, lastName, `${firstName} ${lastName}`, body.jobRole, body.usageMode,
-      freeDescription, whatsapp, body.referralSource, uid
+      firstName, lastName, `${firstName} ${lastName}`, body.jobRole,
+      body.usageMode !== undefined ? 1 : 0, usageMode,
+      body.freeDescription !== undefined ? 1 : 0, freeDescription,
+      body.whatsappNumber !== undefined ? 1 : 0, whatsapp,
+      body.referralSource !== undefined ? 1 : 0, referralSource,
+      uid
     ),
+    ...(live.isMember || !organisation ? [] : [basicsStatement(env, live.auth.companyId, organisation)]),
     env.DB.prepare(`DELETE FROM profile_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM profile_regions WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM user_market_types WHERE user_id = ?`).bind(uid),
