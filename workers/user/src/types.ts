@@ -102,6 +102,8 @@ export interface UpdateOrganisationRequest {
   cityRegion?: string;
   city?: string;
   companySize?: string;
+  foundedYear?: number | string | null;
+  socialLinks?: Record<string, string> | null;
   registrationNumber?: string | null;
   nif?: string | null;
   proEmail?: string | null;

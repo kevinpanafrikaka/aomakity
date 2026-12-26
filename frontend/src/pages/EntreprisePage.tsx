@@ -6,7 +6,7 @@ import ImageUploader from "../components/ImageUploader";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
 import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
-import { organisationProblem } from "../lib/organisation";
+import { organisationCompletion, organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
 // après coup — jusqu'ici ce formulaire n'existait que dans le tunnel d'abonnement (/abonnement), caché une fois
@@ -154,8 +154,8 @@ export default function EntreprisePage() {
       header={
         <header className="border-b border-line bg-white">
           <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-5">
-            <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-              AOMakity<span className="text-lime">.</span>
+            <a href="/app" aria-label="AOMakity, retour à mon espace">
+              <img src="/brand/logo-sombre.png" alt="AOMakity" className="h-7 w-auto" />
             </a>
             <a href="/app" className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -177,6 +177,8 @@ export default function EntreprisePage() {
 
         {ready && me && (
           <>
+            <CompletionCard {...organisationCompletion(org, Boolean(logo))} />
+
             <ImageUploader
               target="logo"
               label="Logo de ton entreprise"
@@ -198,7 +200,7 @@ export default function EntreprisePage() {
                   : "Seuls le nom et le statut sont obligatoires. Les identifiants officiels serviront plus tard à faire vérifier ta Page."}
               </p>
               <div className="mt-5">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} />
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} extended />
               </div>
 
               {error && (
@@ -236,5 +238,30 @@ export default function EntreprisePage() {
           </>
         )}
     </Frame>
+  );
+}
+
+// « Fiche complète à X % » (26/12/2026) : ce qui manque est listé (3 éléments au plus) pour guider sans tout imposer.
+function CompletionCard({ percent, missing }: { percent: number; missing: string[] }) {
+  const shown = missing.slice(0, 3);
+  const rest = missing.length - shown.length;
+  return (
+    <section aria-label="Progression de la fiche" className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-6">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="font-head text-lg font-bold text-ink">{percent === 100 ? "Ta fiche est complète" : `Fiche complète à ${percent} %`}</p>
+        <span className="text-sm font-semibold text-[#4F7A22]">{percent} %</span>
+      </div>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Fiche complète">
+        <div className="h-full rounded-full bg-lime transition-[width] duration-300" style={{ width: `${percent}%` }} />
+      </div>
+      {missing.length > 0 ? (
+        <p className="mt-3 text-sm text-ink-soft">
+          Il manque {shown.join(", ")}
+          {rest > 0 ? ` et ${rest} autre${rest > 1 ? "s" : ""} élément${rest > 1 ? "s" : ""}` : ""}. Une fiche complète inspire confiance aux émetteurs et prépare le forfait Nimba.
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-ink-soft">Tout est renseigné. Pense à la mettre à jour si quelque chose change.</p>
+      )}
+    </section>
   );
 }

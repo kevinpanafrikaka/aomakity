@@ -22,6 +22,9 @@ export function organisationProblem(org: OrganisationForm, forEntreprise: boolea
   const nif = org.nif.replace(/[\s.-]/g, "");
   if (nif && !/^[A-Za-z0-9]{7,20}$/.test(nif)) return "Le NIF doit faire 7 à 20 lettres ou chiffres.";
   if (org.proEmail.trim() && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(org.proEmail.trim())) return "Vérifie l'email professionnel.";
+  const year = org.foundedYear.trim();
+  const thisYear = new Date().getFullYear();
+  if (year && (!/^\d{4}$/.test(year) || Number(year) < 1900 || Number(year) > thisYear)) return `L'année de création doit être entre 1900 et ${thisYear}.`;
   if (forEntreprise) {
     if (org.sectors.length === 0) return "Choisis au moins un secteur d'activité.";
     if (!org.cityRegion || !org.city) return "Choisis la région, puis la ville du siège.";
@@ -33,4 +36,26 @@ export function organisationProblem(org: OrganisationForm, forEntreprise: boolea
     if (!org.billingName.trim()) return "Indique le nom de la personne à facturer.";
   }
   return null;
+}
+
+// Barre « Fiche complète à X % » de « Mon entreprise » (26/12/2026). Chaque élément pèse pareil ; la forme juridique
+// ne compte que pour une entreprise. Le logo est compté à part par la page (il n'est pas dans le formulaire).
+export function organisationCompletion(org: OrganisationForm, hasLogo: boolean): { percent: number; missing: string[] } {
+  const items: [boolean, string][] = [
+    [org.name.trim().length > 0, "le nom"],
+    [org.nature !== "", "le type d'organisation"],
+    ...(org.nature === "entreprise" ? ([[org.orgType !== "", "la forme juridique"]] as [boolean, string][]) : []),
+    [org.sectors.length > 0, "les secteurs d'activité"],
+    [org.city !== "", "le siège"],
+    [org.companySize !== "", "le nombre d'employés"],
+    [org.foundedYear.trim() !== "", "l'année de création"],
+    [org.registrationNumber.trim() !== "", "le RCCM"],
+    [org.nif.trim() !== "", "le NIF"],
+    [org.proEmail.trim() !== "", "l'email professionnel"],
+    [org.website.trim() !== "", "le site web"],
+    [Object.values(org.socialLinks).some((v) => v.trim() !== ""), "un réseau social"],
+    [hasLogo, "le logo"],
+  ];
+  const done = items.filter(([ok]) => ok).length;
+  return { percent: Math.round((done / items.length) * 100), missing: items.filter(([ok]) => !ok).map(([, label]) => label) };
 }

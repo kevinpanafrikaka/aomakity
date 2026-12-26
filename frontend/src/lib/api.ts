@@ -727,6 +727,8 @@ export interface OrganisationForm {
   cityRegion: string;
   city: string;
   companySize: string;
+  foundedYear: string; // année de création, saisie en texte (vide = inconnue)
+  socialLinks: Record<string, string>; // facebook, linkedin, x, instagram
   registrationNumber: string;
   nif: string;
   proEmail: string;
@@ -742,6 +744,8 @@ export const EMPTY_ORGANISATION: OrganisationForm = {
   cityRegion: "",
   city: "",
   companySize: "",
+  foundedYear: "",
+  socialLinks: {},
   registrationNumber: "",
   nif: "",
   proEmail: "",
@@ -762,6 +766,8 @@ interface OrganisationRow {
   city_region: string | null;
   city: string | null;
   company_size: string | null;
+  founded_year?: number | null;
+  social_links?: Record<string, string> | null;
   registration_number: string | null;
   nif: string | null;
   pro_email: string | null;
@@ -788,6 +794,8 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; entrepri
       cityRegion: o.city_region ?? "",
       city: o.city ?? "",
       companySize: o.company_size ?? "",
+      foundedYear: o.founded_year ? String(o.founded_year) : "",
+      socialLinks: o.social_links ?? {},
       registrationNumber: o.registration_number ?? "",
       nif: o.nif ?? "",
       proEmail: o.pro_email ?? "",
@@ -813,6 +821,8 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
       cityRegion: blankToNull(form.cityRegion),
       city: blankToNull(form.city),
       companySize: blankToNull(form.companySize),
+      foundedYear: blankToNull(form.foundedYear),
+      socialLinks: Object.fromEntries(Object.entries(form.socialLinks).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])),
       registrationNumber: blankToNull(form.registrationNumber),
       nif: blankToNull(form.nif),
       proEmail: blankToNull(form.proEmail),
