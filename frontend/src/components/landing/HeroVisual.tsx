@@ -42,7 +42,7 @@ export default function HeroVisual({
   return (
     <div
       aria-hidden="true"
-      className="relative hidden select-none lg:block"
+      className="relative hidden select-none xl:block"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >

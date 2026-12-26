@@ -95,13 +95,13 @@ export default function LandingPage() {
             className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
             style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
           />
-          <div className="relative mx-auto grid max-w-[1600px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(400px,480px)] xl:grid-cols-[minmax(0,1fr)_480px] 2xl:grid-cols-[minmax(0,1fr)_560px] lg:px-10 2xl:px-14">
+          <div className="relative mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-6 xl:grid-cols-[minmax(0,1fr)_480px] 2xl:grid-cols-[minmax(0,1fr)_560px] lg:px-10 2xl:px-14">
             <div className="max-w-3xl">
 
               <h1
                 id="landing-title"
                 aria-label="Tous les appels d'offres de Guinée, au même endroit."
-                className="font-head text-[clamp(2.25rem,4.4vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
+                className="font-head text-[clamp(2rem,4.4vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
               >
                 <span aria-hidden="true">Tous les </span>
                 <RotatingWord className="text-[0.88em] italic text-lime-2 sm:text-[1em]" />
@@ -127,8 +127,13 @@ export default function LandingPage() {
                     className="min-w-0 flex-1 bg-transparent py-2.5 text-base text-ink outline-none placeholder:text-ink-soft/70"
                   />
                 </div>
-                <button type="submit" className="shrink-0 cursor-pointer rounded-lg bg-lime px-4 py-2.5 font-semibold text-ink hover:bg-lime-2 sm:px-6">
-                  Rechercher
+                <button
+                  type="submit"
+                  aria-label="Rechercher"
+                  className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg bg-lime px-3.5 py-2.5 font-semibold text-ink hover:bg-lime-2 min-[400px]:px-4 sm:px-6"
+                >
+                  <Search className="h-5 w-5 min-[400px]:hidden" aria-hidden="true" />
+                  <span className="hidden min-[400px]:inline">Rechercher</span>
                 </button>
               </form>
             </div>
@@ -167,7 +172,7 @@ export default function LandingPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSector(value)}
-                      className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold lg:px-3 lg:py-1 lg:text-[13px] ${
+                      className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-2 text-sm font-semibold lg:px-3 lg:py-1 lg:text-[13px] ${
                         active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-ink-soft hover:text-ink"
                       }`}
                     >
@@ -188,7 +193,7 @@ export default function LandingPage() {
               ) : tenders.length === 0 ? (
                 <p className="rounded-xl bg-surface p-6 text-center text-ink-soft">Aucun appel d'offres en cours ne correspond.</p>
               ) : (
-                <ul className="grid gap-3">
+                <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
                   {tenders.map((tender) => (
                     <PublicTenderRow key={tender.id} tender={tender} source={sourceById.get(tender.source)} />
                   ))}
@@ -241,7 +246,7 @@ export default function LandingPage() {
                 Touchez directement les entreprises qui suivent votre secteur. Votre avis est mis en ligne, résumé et envoyé
                 aux bons destinataires dès sa publication. Vous ne payez que la durée de diffusion.
               </p>
-              <a href={siteHref("/publier")} className="mt-5 inline-flex items-center gap-2 font-semibold text-lime-2 hover:underline">
+              <a href={siteHref("/publier")} className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-lime-2 hover:underline">
                 Publier un AO
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>

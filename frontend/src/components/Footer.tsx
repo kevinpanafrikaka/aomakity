@@ -116,10 +116,10 @@ export default function Footer() {
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title}>
               <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">{column.title}</h2>
-              <ul className="mt-4 space-y-3 text-[15px] text-white/75">
+              <ul className="mt-3 text-[15px] text-white/75">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <a href={link.href} className="transition hover:text-white">
+                    <a href={link.href} className="inline-block py-1.5 transition hover:text-white">
                       {link.label}
                     </a>
                   </li>
@@ -163,11 +163,11 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
           <span>© {year} AOMakity. Tous droits réservés.</span>
-          <div className="flex flex-wrap gap-x-6 gap-y-2">
-            <a href="/mentions-legales" className="transition hover:text-white">
+          <div className="flex flex-wrap gap-x-6">
+            <a href="/mentions-legales" className="inline-block py-1.5 transition hover:text-white">
               Mentions légales
             </a>
-            <a href="/conditions" className="transition hover:text-white">
+            <a href="/conditions" className="inline-block py-1.5 transition hover:text-white">
               Conditions d'utilisation
             </a>
           </div>
