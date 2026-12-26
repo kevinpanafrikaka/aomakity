@@ -14,16 +14,6 @@ import { fetchSources, fetchTender, parseSummaryDetails, recordEvent, rememberNe
 // seuls leurs intitulés s'affichent, au-dessus de lignes grises floutées. Après inscription ou connexion, la personne
 // revient sur cet AO dans son espace. L'ouverture compte comme une vue.
 
-// Lignes grises floutées qui figurent le texte caché (aucun vrai contenu dans la page).
-function Hidden({ lines }: { lines: number }) {
-  return (
-    <span aria-hidden="true" className="mt-2 block space-y-2 blur-[3px]">
-      {Array.from({ length: lines }, (_, i) => (
-        <span key={i} className="block h-3 rounded bg-[#dfe6dc]" style={{ width: `${[92, 78, 85, 64][i % 4]}%` }} />
-      ))}
-    </span>
-  );
-}
 
 function Chip({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
   return (
@@ -177,15 +167,24 @@ export default function TenderPage() {
 
       {/* Partie verrouillée : intitulés visibles, contenu caché. */}
       <section aria-labelledby="locked-title" className="relative mt-6">
-        <div className="space-y-5 select-none">
+        {/* Rubriques fermées : intitulé + « Voir plus » qui mène à l'inscription (aucun contenu dans la page). */}
+        <ul className="divide-y divide-line rounded-xl border border-line">
           {lockedLabels.map((label) => (
-            <div key={label}>
-              <p className="text-sm font-bold text-lime-deep">{label}</p>
-              <Hidden lines={2} />
-            </div>
+            <li key={label}>
+              <a
+                href="/inscription"
+                onClick={goSignUp}
+                className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 hover:bg-[#f3f6ef]"
+              >
+                <span className="text-[15px] font-bold text-lime-deep">{label}</span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-ink-soft">
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" /> Voir plus
+                </span>
+              </a>
+            </li>
           ))}
-        </div>
-        <div className="mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_-24px_40px_8px_#fff] sm:p-6">
+        </ul>
+        <div className="mt-6 rounded-2xl border border-line bg-white p-5 sm:p-6">
           <h2 id="locked-title" className="flex items-center gap-2 font-head text-xl font-bold text-ink">
             <Lock className="h-5 w-5 text-lime" aria-hidden="true" />
             Voir tout l'avis
