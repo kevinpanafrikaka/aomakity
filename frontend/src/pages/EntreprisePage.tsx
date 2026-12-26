@@ -192,9 +192,9 @@ export default function EntreprisePage() {
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
                 {trialOffer
-                  ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Entreprise démarre dès l'enregistrement."
+                  ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Nimba démarre dès l'enregistrement."
                   : me.plan === "entreprise"
-                  ? "Forfait Entreprise : RCCM, NIF, email professionnel et site web sont obligatoires."
+                  ? "Forfait Nimba : RCCM, NIF, email professionnel et site web sont obligatoires."
                   : "Seuls le nom et le statut sont obligatoires. Les identifiants officiels serviront plus tard à faire vérifier ta Page."}
               </p>
               <div className="mt-5">
@@ -213,7 +213,7 @@ export default function EntreprisePage() {
               )}
               {trialStarted && (
                 <p role="status" className="mt-3 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                  Ton mois du forfait Entreprise offert a commencé. Il dure jusqu'au{" "}
+                  Ton mois du forfait Nimba offert a commencé. Il dure jusqu'au{" "}
                   {new Date(trialStarted).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}.
                 </p>
               )}

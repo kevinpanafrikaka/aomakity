@@ -32,7 +32,7 @@ const STEPS = [
   {
     icon: BellRing,
     title: "On te prévient",
-    text: "Avec un forfait Pro ou Entreprise, tu reçois les avis de tes secteurs et de tes régions par email, dans l'application et sur ton téléphone.",
+    text: "Avec un forfait Nakry ou Nimba, tu reçois les avis de tes secteurs et de tes régions par email, dans l'application et sur ton téléphone.",
   },
 ];
 

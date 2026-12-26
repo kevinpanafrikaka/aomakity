@@ -38,23 +38,24 @@ type Feature = { text: string; soon?: boolean };
 
 const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; annual: number; features: Feature[] }> = {
   pro: {
-    name: "Pro",
-    tagline: "Pour ne rien rater dans tes secteurs",
-    monthly: 79000,
-    annual: 869000,
+    name: "Nakry",
+    tagline: "Les appels d'offres de Conakry",
+    monthly: 55000,
+    annual: 605000,
     features: [
-      { text: "3 secteurs et 2 régions suivis" },
+      { text: "Alertes pour les appels d'offres situés à Conakry" },
+      { text: "Secteurs illimités" },
       { text: "Rapport quotidien par email, à l'heure de ton choix" },
-      { text: "Appels d'offres nationaux inclus" },
       { text: "Compte individuel" },
     ],
   },
   entreprise: {
-    name: "Entreprise",
-    tagline: "Pour les entreprises qui répondent à beaucoup d'appels d'offres",
-    monthly: 159000,
-    annual: 1749000,
+    name: "Nimba",
+    tagline: "Toute la Guinée et l'international",
+    monthly: 110000,
+    annual: 1210000,
     features: [
+      { text: "Alertes pour toute la Guinée, l'international et les avis sans lieu précis" },
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },
@@ -455,7 +456,7 @@ export default function AbonnementPage() {
           {plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Le forfait Entreprise est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <p className="mt-1 text-sm text-ink-soft">Le forfait Nimba est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise />
               </div>

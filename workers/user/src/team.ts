@@ -71,8 +71,7 @@ async function notifyUser(env: Env, userId: string, title: string, body: string,
 }
 
 // Recalcule users.plan à partir de own_plan et seat_plan. Seule fonction qui écrit users.plan.
-// Au passage à Pro, le formulaire de profil a pu enregistrer tous les choix dans alert_sectors / alert_regions (sans
-// limite en Free) : on n'active que 3 secteurs et 2 régions — les premiers choisis ; le profil garde tout.
+// Depuis le 26/12/2026, plus de rognage des secteurs / régions au passage à Pro (Nakry) : illimités pour tous.
 export async function recomputePlan(env: Env, userId: string): Promise<Plan | null> {
   const row = await env.DB.prepare(`SELECT plan, own_plan, seat_plan FROM users WHERE id = ?`)
     .bind(userId)
@@ -82,18 +81,6 @@ export async function recomputePlan(env: Env, userId: string): Promise<Plan | nu
   const next = bestPlan(asPlan(row.own_plan), row.seat_plan ? asPlan(row.seat_plan) : null);
   if (next !== row.plan) {
     await env.DB.prepare(`UPDATE users SET plan = ?, updated_at = datetime('now') WHERE id = ?`).bind(next, userId).run();
-  }
-  if (next === "pro") {
-    await env.DB.batch([
-      env.DB.prepare(
-        `DELETE FROM alert_sectors WHERE user_id = ? AND rowid NOT IN
-           (SELECT rowid FROM alert_sectors WHERE user_id = ? ORDER BY rowid LIMIT 3)`
-      ).bind(userId, userId),
-      env.DB.prepare(
-        `DELETE FROM alert_regions WHERE user_id = ? AND rowid NOT IN
-           (SELECT rowid FROM alert_regions WHERE user_id = ? ORDER BY rowid LIMIT 2)`
-      ).bind(userId, userId),
-    ]);
   }
   return next;
 }

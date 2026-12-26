@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { planName } from "../lib/planNames";
 import { Navigate, Routes, Route } from "react-router-dom";
 import { appHref, leaveTo, siteHref } from "../lib/urls";
 import { AlertTriangle, Banknote, FileText, Flag, Gift, Globe2, HeartPulse, MailWarning, ShieldCheck, Users as UsersIcon } from "lucide-react";
@@ -668,7 +669,7 @@ function UtilisateursSection({ firstName }: { firstName: string | null }) {
           columns={[
             { key: "name", label: "Nom", render: (r) => [r.first_name, r.last_name].filter(Boolean).join(" ") || "—" },
             { key: "email", label: "Email", render: (r) => r.email },
-            { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+            { key: "plan", label: "Forfait", render: (r) => <span>{planName(r.plan)}</span> },
             {
               key: "state",
               label: "État",
@@ -745,8 +746,8 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
             onChange={(e) => setPlan(e.target.value as "pro" | "entreprise")}
             className="rounded-lg border border-line bg-white px-2 py-1.5 text-ink focus:border-lime focus:outline-none"
           >
-            <option value="entreprise">Entreprise</option>
-            <option value="pro">Pro</option>
+            <option value="entreprise">Nimba (entreprise)</option>
+            <option value="pro">Nakry (pro)</option>
           </select>
         </label>
         <label className="text-sm">
@@ -815,7 +816,7 @@ function PromoCodesSection({ emails }: { emails: Map<string, string> }) {
           empty="Aucun code créé."
           columns={[
             { key: "code", label: "Code", render: (r) => <code className="font-mono font-bold">{r.code}</code> },
-            { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+            { key: "plan", label: "Forfait", render: (r) => <span>{planName(r.plan)}</span> },
             { key: "duration", label: "Accès", render: (r) => (r.ends_at ? `jusqu'au ${fmt(r.ends_at)}` : `${r.duration_days} j`) },
             { key: "note", label: "Note", render: (r) => r.note ?? "—" },
             {
@@ -873,7 +874,7 @@ function AbonnementsSection() {
               empty="Aucun abonnement."
               columns={[
                 { key: "user", label: "Compte", render: (r) => emails.get(r.user_id) ?? r.user_id },
-                { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+                { key: "plan", label: "Forfait", render: (r) => <span>{planName(r.plan)}</span> },
                 {
                   key: "status",
                   label: "État",
@@ -891,7 +892,7 @@ function AbonnementsSection() {
               empty="Aucune transaction."
               columns={[
                 { key: "user", label: "Compte", render: (r) => emails.get(r.user_id) ?? r.user_id },
-                { key: "plan", label: "Forfait", render: (r) => <span className="capitalize">{r.plan}</span> },
+                { key: "plan", label: "Forfait", render: (r) => <span>{planName(r.plan)}</span> },
                 { key: "amount", label: "Montant", render: (r) => `${r.amount.toLocaleString("fr-FR")} ${r.currency}` },
                 {
                   key: "status",

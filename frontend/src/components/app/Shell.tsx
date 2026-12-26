@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { planName } from "../../lib/planNames";
 import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
@@ -300,7 +301,7 @@ export default function Shell({
                 </span>
                 {me.plan === "entreprise" && me.companyName && me.firstName && (
                   <span className="block truncate text-xs text-ink-soft">
-                    {me.firstName} · <span className="capitalize">{me.plan}</span>
+                    {me.firstName} · {planName(me.plan)}
                   </span>
                 )}
               </span>

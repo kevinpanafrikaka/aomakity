@@ -32,7 +32,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "4. Forfaits et paiement",
     paragraphs: [
-      "AOMakity propose un forfait gratuit et des forfaits payants (Pro et Entreprise), facturés en francs guinéens, au mois ou à l'année. Le contenu et le prix de chaque forfait sont ceux affichés sur la page des tarifs au moment de ta souscription.",
+      "AOMakity propose un forfait gratuit et des forfaits payants (Nakry et Nimba), facturés en francs guinéens, au mois ou à l'année. Le contenu et le prix de chaque forfait sont ceux affichés sur la page des tarifs au moment de ta souscription.",
       "Le paiement est traité par un prestataire de paiement externe. AOMakity ne conserve pas tes données de carte ou de paiement mobile.",
       "Tu peux résilier ton abonnement à tout moment. L'accès au forfait reste actif jusqu'à la fin de la période déjà payée. Les sommes versées ne sont pas remboursables, sauf erreur de facturation de notre part.",
       "Nous pouvons faire évoluer les prix et le contenu des forfaits. Toute modification s'applique à ta prochaine période de facturation et te sera annoncée à l'avance.",
@@ -41,7 +41,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "5. Alertes et notifications",
     paragraphs: [
-      "Selon ton forfait, AOMakity peut t'envoyer des alertes par email, et par WhatsApp pour le forfait Entreprise, lorsqu'un appel d'offres correspond à la fois aux secteurs et aux régions que tu suis. Les appels d'offres d'envergure nationale sont rattachés à tous les abonnés qui suivent le secteur concerné.",
+      "Selon ton forfait, AOMakity peut t'envoyer des alertes par email, et par WhatsApp pour le forfait Nimba, lorsqu'un appel d'offres correspond à la fois aux secteurs et aux régions que tu suis. Les appels d'offres d'envergure nationale sont rattachés à tous les abonnés qui suivent le secteur concerné.",
       "Une alerte n'est pas garantie : elle dépend de la disponibilité des sources, de la qualité de leurs données et de la classification automatique. Ne compte pas sur AOMakity comme seule source de veille.",
     ],
   },

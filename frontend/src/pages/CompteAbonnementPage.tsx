@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PLAN_NAMES as PLAN_NAME_MAP } from "../lib/planNames";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
 import { ArrowLeft, Check, CircleAlert, Clock, LoaderCircle, Receipt, X } from "lucide-react";
@@ -16,7 +17,7 @@ import {
 // « Mon abonnement » : état du forfait, résiliation (l'accès reste actif jusqu'à la fin de la période payée —
 // il n'y a aucun prélèvement automatique) et historique des paiements.
 
-const PLAN_NAMES = { pro: "Pro", entreprise: "Entreprise" } as const;
+const PLAN_NAMES = { pro: PLAN_NAME_MAP.pro, entreprise: PLAN_NAME_MAP.entreprise } as const;
 const PERIOD_NAMES = { monthly: "mensuel", annual: "annuel" } as const;
 
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
@@ -132,7 +133,7 @@ export default function CompteAbonnementPage() {
               <p className="text-xs font-semibold uppercase tracking-wide text-lime">Forfait actuel</p>
               <p className="mt-1 font-head text-3xl font-bold">Free</p>
               <p className="mt-2 text-[15px] text-white/80">
-                Tu n'as pas d'abonnement en cours. Avec Pro ou Entreprise, on te prévient des appels d'offres qui te correspondent.
+                Tu n'as pas d'abonnement en cours. Avec Nakry ou Nimba, on te prévient des appels d'offres qui te correspondent.
               </p>
             </>
           )}

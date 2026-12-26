@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PLAN_NAMES as PLAN_NAME_MAP } from "../lib/planNames";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import Button from "../components/Button";
@@ -12,7 +13,7 @@ const MAX_POLLS = 30;
 type View = "checking" | "success" | "failed" | "unknown";
 
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
-const PLAN_NAMES = { pro: "Pro", entreprise: "Entreprise" } as const;
+const PLAN_NAMES = { pro: PLAN_NAME_MAP.pro, entreprise: PLAN_NAME_MAP.entreprise } as const;
 
 export default function PaiementRetourPage() {
   const navigate = useNavigate();

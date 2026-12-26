@@ -1,10 +1,10 @@
 import type { Period, Plan } from "./types";
 
-// Prix verrouillés (voir Cahier des Charges §"Pricing" et CLAUDE.md). Le mensuel est volontairement
-// au-dessus du chiffre rond (75 000 pour Pro) pour couvrir commissions et taxes ; l'annuel offre un mois.
+// Prix décidés par Kevin le 26/12/2026 : Nakry (pro) 55 000, Nimba (entreprise) 110 000 GNF par mois ; l'annuel offre un mois.
+
 export const PLAN_PRICES: Record<Plan, Record<Period, number>> = {
-  pro: { monthly: 79000, annual: 869000 },
-  entreprise: { monthly: 159000, annual: 1749000 },
+  pro: { monthly: 55000, annual: 605000 },
+  entreprise: { monthly: 110000, annual: 1210000 }, // annuel Nimba : au-dessus de la limite Chariow (999 999), décision de Kevin attendue
 };
 
 export const PERIOD_DAYS: Record<Period, number> = { monthly: 30, annual: 365 };
