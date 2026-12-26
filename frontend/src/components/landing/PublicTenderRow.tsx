@@ -48,7 +48,7 @@ export default function PublicTenderRow({ tender, source }: { tender: TenderCard
         {meta.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-soft">
             {meta.map(({ icon: Icon, text }) => (
-              <span key={text} className="inline-flex min-w-0 items-center gap-1.5">
+              <span key={text} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                 <Icon className="h-3.5 w-3.5 shrink-0 text-lime" aria-hidden="true" />
                 <span className="truncate">{text}</span>
               </span>
