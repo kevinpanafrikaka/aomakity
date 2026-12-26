@@ -37,8 +37,8 @@ export default function PublicTenderRow({ tender, source }: { tender: TenderCard
         <div className="flex items-center gap-2 text-[13px] text-ink-soft">
           {source && <SourceAvatar source={source} size={22} />}
           <span className="truncate font-semibold text-ink">{source?.name ?? "Source"}</span>
-          {published && <span className="shrink-0">· {published}</span>}
-          <span className="ml-auto hidden sm:block">
+          {published && <span className="hidden shrink-0 min-[400px]:inline">· {published}</span>}
+          <span className="ml-auto shrink-0">
             <Countdown deadline={tender.deadline_at} />
           </span>
         </div>
@@ -53,11 +53,6 @@ export default function PublicTenderRow({ tender, source }: { tender: TenderCard
                 <span className="truncate">{text}</span>
               </span>
             ))}
-          </div>
-        )}
-        {tender.deadline_at && (
-          <div className="mt-3 sm:hidden">
-            <Countdown deadline={tender.deadline_at} />
           </div>
         )}
       </a>
