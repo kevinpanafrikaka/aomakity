@@ -15,6 +15,11 @@ import { appHref, siteHref } from "../lib/urls";
 
 const FEED_SIZE = 8;
 
+// Libellés courts des pastilles de secteur (le secteur complet reste envoyé à l'API).
+const SHORT_SECTOR: Record<string, string> = {
+  "ONG & Coopération internationale": "ONG & Coopération",
+};
+
 export default function LandingPage() {
   const signedIn = useSignedIn();
   const [draft, setDraft] = useState("");
@@ -149,7 +154,7 @@ export default function LandingPage() {
             )}
 
             {sectors.length > 0 && (
-              <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label="Filtrer par secteur">
+              <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0 lg:gap-1.5" role="group" aria-label="Filtrer par secteur">
                 {[null, ...sectors].map((value) => {
                   const active = sector === value;
                   return (
@@ -158,11 +163,11 @@ export default function LandingPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => setSector(value)}
-                      className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold ${
+                      className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm font-semibold lg:px-3 lg:py-1 lg:text-[13px] ${
                         active ? "border-ink bg-ink text-white" : "border-line bg-white text-ink-soft hover:border-ink-soft hover:text-ink"
                       }`}
                     >
-                      {value ?? "Tous"}
+                      {value ? (SHORT_SECTOR[value] ?? value) : "Tous"}
                     </button>
                   );
                 })}
