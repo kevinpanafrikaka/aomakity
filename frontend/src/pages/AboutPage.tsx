@@ -5,7 +5,6 @@ import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
 import RotatingWord from "../components/landing/RotatingWord";
 import SourcesOrbit from "../components/landing/SourcesOrbit";
-import { SourceAvatar } from "../components/SourceBadge";
 import { fetchSources, fetchTenderCount, type SourceProfile } from "../lib/api";
 import { appHref, siteHref } from "../lib/urls";
 
@@ -109,17 +108,10 @@ export default function AboutPage() {
               Sites officiels, journaux, bailleurs, ONG, entreprises minières : les avis sont publiés à des dizaines d'endroits,
               souvent en PDF scannés. AOMakity les réunit au même endroit et te signale ceux qui te concernent.
             </p>
-            {/* Téléphone et tablette : une rangée de logos à la place du visuel. */}
+            {/* Téléphone et tablette : le même cercle animé, en plus petit (demande de Kevin, 26/12/2026). */}
             {sourceList.length > 0 && (
-              <div className="mt-7 flex items-center gap-3 lg:hidden" aria-hidden="true">
-                <div className="flex -space-x-2.5">
-                  {sourceList.slice(0, 6).map((source) => (
-                    <span key={source.id} className="rounded-full ring-2 ring-darker">
-                      <SourceAvatar source={source} size={36} />
-                    </span>
-                  ))}
-                </div>
-                {sources !== null && sources > 6 && <span className="text-sm font-semibold text-white/70">+{sources - 6} sources</span>}
+              <div className="mt-10 lg:hidden">
+                <SourcesOrbit sources={sourceList} compact />
               </div>
             )}
             </div>

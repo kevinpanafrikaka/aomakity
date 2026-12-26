@@ -76,15 +76,15 @@ function Ring({
   );
 }
 
-export default function SourcesOrbit({ sources }: { sources: SourceProfile[] }) {
+export default function SourcesOrbit({ sources, compact = false }: { sources: SourceProfile[]; compact?: boolean }) {
   const inner = sources.slice(0, INNER.length);
   const outer = sources.slice(INNER.length, INNER.length + OUTER.length);
   return (
-    <div aria-hidden="true" className="relative mx-auto aspect-square w-full max-w-[460px] [container-type:inline-size]">
+    <div aria-hidden="true" className={`relative mx-auto aspect-square w-full [container-type:inline-size] ${compact ? "max-w-[320px]" : "max-w-[460px]"}`}>
       <div className="absolute inset-[18%] rounded-full border border-dashed border-white/15" />
       <div className="absolute inset-[2%] rounded-full border border-white/[0.07]" />
-      <Ring spots={OUTER} sources={outer} size={46} spin="orbit-spin-slow" delay={0.4} />
-      <Ring spots={INNER} sources={inner} size={58} spin="orbit-spin" delay={0} />
+      <Ring spots={OUTER} sources={outer} size={compact ? 34 : 46} spin="orbit-spin-slow" delay={0.4} />
+      <Ring spots={INNER} sources={inner} size={compact ? 42 : 58} spin="orbit-spin" delay={0} />
       <div className="absolute left-1/2 top-1/2 h-[26%] w-[26%] -translate-x-1/2 -translate-y-1/2">
         <span className="orbit-wave absolute inset-0 rounded-full border-2 border-lime/60" />
         <span className="orbit-wave absolute inset-0 rounded-full border-2 border-lime/60" style={{ animationDelay: "1.5s" }} />
