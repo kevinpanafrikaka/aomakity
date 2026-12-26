@@ -224,6 +224,18 @@ h3 {
   animation: hero-fade 450ms ease-out;
 }
 
+/* Barres du pré-classement (page Publier un AO) : elles se remplissent à l'arrivée. */
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.publish-bar {
+  transform-origin: left;
+  animation: bar-grow 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
 /* Mot qui change dans le titre de l'accueil (RotatingWord). */
 @keyframes word-in {
   from {
@@ -268,7 +280,8 @@ h3 {
     transition: none;
   }
   .hero-in,
-  .hero-fade {
+  .hero-fade,
+  .publish-bar {
     animation: none;
     opacity: 1;
   }
