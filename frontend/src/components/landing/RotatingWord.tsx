@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 
-// Mot qui change dans le titre de l'accueil (décision de Kevin, 26/12/2026).
-// Tous les mots sont empilés dans la même case : la case prend la taille du plus
-// long, donc le titre ne saute pas quand le mot change. Seul le mot affiché est
-// visible ; les lecteurs d'écran lisent le titre complet porté par le <h1>.
+// Mot qui change dans le titre de l'accueil (décision de Kevin, 26/12/2026 : 3 mots courts,
+// pour que le titre tienne sur 2 lignes sur ordinateur).
+// Les lecteurs d'écran lisent le titre complet porté par le <h1> (aria-label).
 const WORDS = [
   "appels d'offres",
   "marchés publics",
-  "avis à manifestation d'intérêt",
-  "financements de projets",
+  "appels à projets",
 ];
 const DELAY_MS = 2800;
 
@@ -25,18 +23,11 @@ export default function RotatingWord({ className = "" }: { className?: string })
     return () => window.clearInterval(id);
   }, []);
 
+  // Seul le mot affiché est rendu : les 3 mots ont presque la même longueur, donc le titre
+  // ne bouge presque pas, et il n'y a pas de grand espace vide après un mot plus court.
   return (
-    <span className={`grid ${className}`} aria-hidden="true">
-      {WORDS.map((word, i) => (
-        <span
-          key={word}
-          className={`[grid-area:1/1] transition-[opacity,transform] duration-500 ease-out ${
-            i === index ? "translate-y-0 opacity-100" : i === (index + WORDS.length - 1) % WORDS.length ? "-translate-y-3 opacity-0" : "translate-y-3 opacity-0"
-          }`}
-        >
-          {word}
-        </span>
-      ))}
+    <span key={index} className={`hero-fade inline-block ${className}`} aria-hidden="true">
+      {WORDS[index]}
     </span>
   );
 }
