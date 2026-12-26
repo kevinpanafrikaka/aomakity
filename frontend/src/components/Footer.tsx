@@ -64,7 +64,7 @@ const COLUMNS = [
     title: "AOMakity",
     links: [
       { href: siteHref("/a-propos"), label: "À propos" },
-      { href: siteHref("/appels-d-offres"), label: "Appels d'offres" },
+      { href: siteHref("/appels-d-offres"), label: "Trouver un AO" },
       { href: siteHref("/publier"), label: "Publier un AO" },
       { href: siteHref("/tarifs"), label: "Tarifs" },
     ],

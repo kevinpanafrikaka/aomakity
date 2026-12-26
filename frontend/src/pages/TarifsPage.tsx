@@ -1,3 +1,4 @@
+import RotatingWord from "../components/landing/RotatingWord";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -127,7 +128,10 @@ const HERO: Record<Audience, { title: ReactNode; lead: string; photo: string; ca
   soumissionnaires: {
     title: (
       <>
-        Lisez gratuitement. <span className="italic text-lime-2 sm:block">Payez pour ne rien rater.</span>
+        Lisez gratuitement.{" "}
+        <span className="sm:block">
+          Payez pour <RotatingWord reserve className="italic text-lime-2" words={["ne rien rater.", "être alerté le premier.", "postuler en ligne."]} />
+        </span>
       </>
     ),
     lead: "Tous les appels d'offres restent en lecture libre. Un forfait vous prévient dès qu'un avis vous concerne et vous permet de déposer votre offre sur AOMakity.",
@@ -140,7 +144,10 @@ const HERO: Record<Audience, { title: ReactNode; lead: string; photo: string; ca
   emetteurs: {
     title: (
       <>
-        Publiez vos appels d'offres. <span className="italic text-lime-2 sm:block">Payez à la durée.</span>
+        Publiez vos appels d'offres.{" "}
+        <span className="sm:block">
+          Payez <RotatingWord reserve className="italic text-lime-2" words={["à la durée.", "sans abonnement.", "pour le temps utile."]} />
+        </span>
       </>
     ),
     lead: "Publiez votre appel d'offres, recevez les candidatures en ligne, payez seulement la durée de publication.",
@@ -410,7 +417,9 @@ export default function TarifsPage() {
             <div className="lg:col-start-1 lg:row-start-1">
               <h1
                 id="tarifs-title"
-                className="font-head max-w-3xl text-[clamp(2rem,4.4vw,3.6rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white"
+                key={audience}
+                aria-label={audience === "emetteurs" ? "Publiez vos appels d'offres. Payez à la durée." : "Lisez gratuitement. Payez pour ne rien rater."}
+                className="font-head max-w-4xl text-[clamp(2rem,4.4vw,3.6rem)] font-bold leading-[1.06] tracking-[-0.03em] text-white"
               >
                 {hero.title}
               </h1>
