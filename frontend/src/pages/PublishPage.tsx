@@ -3,18 +3,17 @@ import type { CSSProperties, ReactNode } from "react";
 import {
   ArrowRight,
   BellRing,
-  Check,
   ChevronDown,
   FileUp,
   Gavel,
   Inbox,
-  Megaphone,
   Search,
   Share2,
   Sparkles,
   Trophy,
 } from "lucide-react";
 import PublishVisual, { RANKING } from "../components/landing/PublishVisual";
+import PricingSection from "../components/landing/PublishPricing";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -46,20 +45,6 @@ const CHANNELS = [
   { icon: Share2, title: "Le partage", text: "Un lien à transmettre par WhatsApp ou par email à vos fournisseurs habituels." },
 ];
 
-const PERKS = [
-  "Pas d'abonnement : vous payez quand vous publiez.",
-  "1 crédit = 15 jours en ligne, jusqu'à 4 crédits pour 60 jours.",
-  "Analyse des dossiers incluse, sans frais en plus.",
-  "Crédits valables 12 mois, prolongés à chaque achat.",
-  "Paiement Mobile Money, reçu au nom de votre organisation.",
-];
-
-const PACKS = [
-  { credits: 1, price: 250_000, launch: 125_000, note: "Un AO de 15 jours" },
-  { credits: 2, price: 475_000, launch: 240_000, note: "Un AO de 30 jours · −5 %" },
-  { credits: 4, price: 900_000, launch: 450_000, note: "Un AO de 60 jours · −10 %" },
-];
-
 const FAQ = [
   {
     q: "Qui peut publier ?",
@@ -79,14 +64,12 @@ const FAQ = [
   },
 ];
 
-const gnf = (value: number) => `${value.toLocaleString("fr-FR")} GNF`;
 const WRAP = "mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14";
 
-function SectionTitle({ id, kicker, children, center = false }: { id: string; kicker: string; children: ReactNode; center?: boolean }) {
+function SectionTitle({ id, children, center = false }: { id: string; children: ReactNode; center?: boolean }) {
   return (
     <div className={center ? "mx-auto max-w-3xl text-center" : "max-w-3xl"}>
-      <p className="text-sm font-bold uppercase tracking-[0.14em] text-lime-deep">{kicker}</p>
-      <h2 id={id} className="font-head mt-3 text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
+      <h2 id={id} className="font-head text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.1] tracking-[-0.02em] text-ink">
         {children}
       </h2>
     </div>
@@ -156,7 +139,7 @@ export default function PublishPage() {
 
         {/* 2. Le parcours en 5 étapes numérotées. */}
         <section aria-labelledby="publish-steps" className={`py-16 sm:py-24 ${WRAP}`}>
-          <SectionTitle id="publish-steps" kicker="La plateforme" center>
+          <SectionTitle id="publish-steps" center>
             Tout votre appel d'offres, au même endroit.
           </SectionTitle>
           <ol className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
@@ -209,7 +192,7 @@ export default function PublishPage() {
               </div>
             </div>
             <div className="order-1 lg:order-2">
-              <SectionTitle id="publish-ai" kicker="Analyse assistée par l'IA">
+              <SectionTitle id="publish-ai">
                 Les meilleurs dossiers, en haut de la liste.
               </SectionTitle>
               <ol className="mt-8 space-y-6">
@@ -223,16 +206,13 @@ export default function PublishPage() {
                   </li>
                 ))}
               </ol>
-              <p className="mt-8 border-l-4 border-lime pl-4 text-[15px] leading-relaxed text-ink-soft">
-                La grille d'évaluation est fixée à la publication et affichée aux candidats. Personne n'est noté avant les autres.
-              </p>
             </div>
           </div>
         </section>
 
         {/* 4. Diffusion. */}
         <section aria-labelledby="publish-reach" className={`py-16 sm:py-24 ${WRAP}`}>
-          <SectionTitle id="publish-reach" kicker="Diffusion" center>
+          <SectionTitle id="publish-reach" center>
             Votre avis, là où sont les entreprises.
           </SectionTitle>
           <ul className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-3">
@@ -248,55 +228,12 @@ export default function PublishPage() {
           </ul>
         </section>
 
-        {/* 5. Tarifs : « Payez pour publier », avantages à gauche, packs à droite. */}
-        <section id="tarifs" aria-labelledby="publish-prices" className="scroll-mt-20 bg-darker text-white">
-          <div className={`grid grid-cols-[minmax(0,1fr)] gap-12 py-16 sm:py-24 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16 ${WRAP}`}>
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.14em] text-lime-2">Tarifs</p>
-              <h2 id="publish-prices" className="font-head mt-3 text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.1] tracking-[-0.02em]">
-                Payez pour publier. Rien de plus.
-              </h2>
-              <p className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-lime px-5 py-3 font-head text-2xl font-bold text-darker">
-                1 crédit = 15 jours
-              </p>
-              <ul className="mt-7 space-y-3">
-                {PERKS.map((perk) => (
-                  <li key={perk} className="flex gap-3 text-[15.5px] leading-relaxed text-white/80">
-                    <Check className="mt-1 h-4 w-4 shrink-0 text-lime-2" aria-hidden="true" />
-                    {perk}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <p className="inline-flex items-center gap-2 rounded-full bg-amber-300 px-3 py-1 text-sm font-bold text-darker">
-                <Megaphone className="h-4 w-4" aria-hidden="true" />
-                Lancement : −50 % du 12 janvier au 7 février 2027
-              </p>
-              <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-3">
-                {PACKS.map(({ credits, price, launch, note }) => (
-                  <li
-                    key={credits}
-                    className={`flex flex-col rounded-3xl p-6 ${credits === 2 ? "bg-white text-ink ring-4 ring-lime" : "bg-white/[0.06] ring-1 ring-white/10"}`}
-                  >
-                    <p className="font-head text-2xl font-bold">
-                      {credits} crédit{credits > 1 ? "s" : ""}
-                    </p>
-                    <p className={`mt-1 text-sm ${credits === 2 ? "text-ink-soft" : "text-white/60"}`}>{note}</p>
-                    <p className={`mt-6 text-sm line-through ${credits === 2 ? "text-ink-soft" : "text-white/50"}`}>{gnf(price)}</p>
-                    <p className={`font-head text-[1.7rem] font-bold leading-tight ${credits === 2 ? "text-lime-deep" : "text-lime-2"}`}>{gnf(launch)}</p>
-                    <p className={`mt-1 text-xs ${credits === 2 ? "text-ink-soft" : "text-white/50"}`}>prix de lancement</p>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-4 text-sm text-white/60">Crédits non remboursables, même en cas d'annulation.</p>
-            </div>
-          </div>
-        </section>
+        {/* 5. Tarifs : simulateur (durée → crédits → prix) et packs en forme de tickets. */}
+        <PricingSection />
 
         {/* 6. Questions fréquentes. */}
         <section aria-labelledby="publish-faq" className={`py-16 sm:py-24 ${WRAP}`}>
-          <SectionTitle id="publish-faq" kicker="Questions fréquentes" center>
+          <SectionTitle id="publish-faq" center>
             Vos questions, nos réponses.
           </SectionTitle>
           <ul className="mx-auto mt-10 max-w-3xl space-y-3">
