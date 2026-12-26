@@ -235,6 +235,16 @@ export default function AppelsOffresPage() {
               ))}
             </dl>
 
+            <ClosingSoon
+              compact
+              tenders={closingSoon}
+              sources={sourceById}
+              onSeeAll={() => {
+                setSort("deadline");
+                listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+            />
+
             <p className="mt-6 hidden items-center gap-2 text-sm text-white/60 sm:flex">
               <span className="flex -space-x-1.5">
                 {sources.filter((x) => x.logo_url).slice(0, 5).map((x) => (
