@@ -13,7 +13,7 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
   if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
 
   const [company, sectors, regions, marketTypes] = await Promise.all([
-    env.DB.prepare(`SELECT logo_key, name, nature FROM companies WHERE id = ?`).bind(auth.companyId).first<{ logo_key: string | null; name: string | null; nature: string | null }>(),
+    env.DB.prepare(`SELECT logo_key, cover_key, name, nature FROM companies WHERE id = ?`).bind(auth.companyId).first<{ logo_key: string | null; cover_key: string | null; name: string | null; nature: string | null }>(),
     env.DB.prepare(`SELECT sector FROM profile_sectors WHERE user_id = ?`).bind(auth.userId).all<{ sector: string }>(),
     env.DB.prepare(`SELECT region FROM profile_regions WHERE user_id = ?`).bind(auth.userId).all<{ region: string }>(),
     env.DB.prepare(`SELECT market_type FROM user_market_types WHERE user_id = ?`).bind(auth.userId).all<{ market_type: string }>(),
@@ -25,6 +25,7 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
     profileCompleted: user.profile_completed_at !== null,
     avatarKey: user.avatar_key,
     companyLogoKey: company?.logo_key ?? null,
+    companyCoverKey: company?.cover_key ?? null,
     companyName: company?.name ?? null,
     // Organisation décrite (nature connue) : sinon l'app demande de la décrire une fois (26/12/2026).
     companyReady: company?.nature != null,

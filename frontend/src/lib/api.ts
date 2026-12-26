@@ -162,6 +162,7 @@ export interface MyProfile {
   marketTypes: string[];
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
+  companyCoverUrl: string | null; // image de couverture de « Mon entreprise »
   companyName: string | null; // nom de l'organisation (profil Organisation)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
   // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
@@ -204,6 +205,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
     companyLogoKey?: string | null;
+    companyCoverKey?: string | null;
     companyName?: string | null;
     isAdmin?: boolean;
     error?: { message: string };
@@ -224,6 +226,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     marketTypes: data.profile?.marketTypes ?? [],
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
+    companyCoverUrl: mediaUrl(data.companyCoverKey),
     companyName: data.companyName?.trim() || null,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
@@ -692,8 +695,10 @@ export async function estimateWeeklyVolume(sectors: string[], regions: string[])
 }
 
 // Envoi d'une image déjà redimensionnée (voir lib/image.ts). `target` : photo de profil ou logo d'entreprise.
-export async function uploadProfileImage(target: "avatar" | "logo", image: Blob): Promise<string> {
-  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+const IMAGE_PATHS = { avatar: "/api/users/me/avatar", logo: "/api/company/logo", cover: "/api/company/cover" } as const;
+
+export async function uploadProfileImage(target: "avatar" | "logo" | "cover", image: Blob): Promise<string> {
+  const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, {
     method: "POST",
     credentials: "include",
@@ -705,8 +710,8 @@ export async function uploadProfileImage(target: "avatar" | "logo", image: Blob)
   return mediaUrl(data.key) as string;
 }
 
-export async function deleteProfileImage(target: "avatar" | "logo"): Promise<void> {
-  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+export async function deleteProfileImage(target: "avatar" | "logo" | "cover"): Promise<void> {
+  const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, { method: "DELETE", credentials: "include" });
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }
@@ -727,6 +732,8 @@ export interface OrganisationForm {
   cityRegion: string;
   city: string;
   companySize: string;
+  foundedYear: string; // année de création, saisie en texte (vide = inconnue)
+  socialLinks: Record<string, string>; // facebook, linkedin, x, instagram
   registrationNumber: string;
   nif: string;
   proEmail: string;
@@ -742,6 +749,8 @@ export const EMPTY_ORGANISATION: OrganisationForm = {
   cityRegion: "",
   city: "",
   companySize: "",
+  foundedYear: "",
+  socialLinks: {},
   registrationNumber: "",
   nif: "",
   proEmail: "",
@@ -762,6 +771,8 @@ interface OrganisationRow {
   city_region: string | null;
   city: string | null;
   company_size: string | null;
+  founded_year?: number | null;
+  social_links?: Record<string, string> | null;
   registration_number: string | null;
   nif: string | null;
   pro_email: string | null;
@@ -788,6 +799,8 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; entrepri
       cityRegion: o.city_region ?? "",
       city: o.city ?? "",
       companySize: o.company_size ?? "",
+      foundedYear: o.founded_year ? String(o.founded_year) : "",
+      socialLinks: o.social_links ?? {},
       registrationNumber: o.registration_number ?? "",
       nif: o.nif ?? "",
       proEmail: o.pro_email ?? "",
@@ -813,6 +826,8 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
       cityRegion: blankToNull(form.cityRegion),
       city: blankToNull(form.city),
       companySize: blankToNull(form.companySize),
+      foundedYear: blankToNull(form.foundedYear),
+      socialLinks: Object.fromEntries(Object.entries(form.socialLinks).filter(([, v]) => v.trim()).map(([k, v]) => [k, v.trim()])),
       registrationNumber: blankToNull(form.registrationNumber),
       nif: blankToNull(form.nif),
       proEmail: blankToNull(form.proEmail),

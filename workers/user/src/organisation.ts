@@ -1,5 +1,5 @@
 import type { AuthedUser, Env, UpdateOrganisationRequest } from "./types";
-import { CITIES, COMPANY_SIZES, NATURES, ORG_TYPES, SECTORS } from "./profile-options";
+import { CITIES, COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SECTORS } from "./profile-options";
 
 interface OrganisationRow {
   id: string;
@@ -11,6 +11,8 @@ interface OrganisationRow {
   city_region: string | null;
   city: string | null;
   company_size: string | null;
+  founded_year: number | null; // migration 090
+  social_links: string | null; // JSON {facebook, linkedin, x, instagram}, migration 090
   registration_number: string | null;
   nif: string | null;
   pro_email: string | null;
@@ -19,7 +21,7 @@ interface OrganisationRow {
   profile_completed_at: string | null;
 }
 
-const COLUMNS = `id, name, nature, org_type, sector, sectors, city_region, city, company_size, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
+const COLUMNS = `id, name, nature, org_type, sector, sectors, city_region, city, company_size, founded_year, social_links, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -121,7 +123,7 @@ export async function getOrganisation(env: Env, auth: AuthedUser): Promise<Respo
   }
   return Response.json({
     ok: true,
-    organisation: { ...organisation, sectors: sectorsOf(organisation) },
+    organisation: { ...organisation, sectors: sectorsOf(organisation), social_links: socialOf(organisation.social_links) },
     complete: organisation.profile_completed_at !== null,
     entrepriseReady: missingForEntreprise(organisation).length === 0,
   });
@@ -165,6 +167,48 @@ function normalizeWebsite(value: unknown): string | null | "invalid" {
   }
 }
 
+// Réseaux sociaux (26/12/2026) : une adresse par réseau, vérifiée sur le nom de domaine du réseau.
+const SOCIAL_HOSTS: Record<string, string[]> = {
+  facebook: ["facebook.com", "fb.com"],
+  linkedin: ["linkedin.com"],
+  x: ["x.com", "twitter.com"],
+  instagram: ["instagram.com"],
+};
+type SocialLinks = Record<string, string>;
+
+function socialOf(raw: string | null): SocialLinks {
+  if (!raw) return {};
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return v && typeof v === "object" && !Array.isArray(v) ? (v as SocialLinks) : {};
+  } catch {
+    return {};
+  }
+}
+
+function normalizeSocial(value: unknown): SocialLinks | "invalid" {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "invalid";
+  const out: SocialLinks = {};
+  for (const [network, raw] of Object.entries(value as Record<string, unknown>)) {
+    const hosts = SOCIAL_HOSTS[network];
+    if (!hosts) return "invalid";
+    if (raw === null || raw === undefined || raw === "") continue;
+    const url = normalizeWebsite(raw);
+    if (!url || url === "invalid") return "invalid";
+    const host = new URL(url).hostname.replace(/^(www|m|web|mobile)\./, "");
+    if (!hosts.some((h) => host === h || host.endsWith(`.${h}`))) return "invalid";
+    out[network] = url;
+  }
+  return out;
+}
+
+// Année de création : entre 1900 et l'année en cours.
+function normalizeYear(value: unknown): number | null | "invalid" {
+  if (value === undefined || value === null || value === "") return null;
+  const n = typeof value === "number" ? value : Number(String(value).trim());
+  return Number.isInteger(n) && n >= 1900 && n <= new Date().getUTCFullYear() ? n : "invalid";
+}
+
 // Profil Organisation, ouvert à tous les forfaits (13/10/2026). Toujours obligatoires : nom et statut. Le reste
 // est facultatif, sauf pour le forfait Entreprise (forfait actuel, ou demandé au moment de payer : forEntreprise).
 // C'est payment qui refuse d'initier un abonnement Entreprise tant que ces champs manquent (/internal/organisation-complete).
@@ -192,8 +236,27 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   if (!Array.isArray(rawSectors) || !rawSectors.every((v) => typeof v === "string" && SECTORS.includes(v))) return bad("Secteur invalide");
   const sectors = [...new Set(rawSectors as string[])];
   const sector = sectors[0] ?? null;
-  const companySize = body.companySize ? (COMPANY_SIZES.includes(body.companySize) ? body.companySize : undefined) : null;
+  const companySize = body.companySize
+    ? COMPANY_SIZES.includes(body.companySize) || LEGACY_COMPANY_SIZES.includes(body.companySize)
+      ? body.companySize
+      : undefined
+    : null;
   if (companySize === undefined) return bad("Nombre d'employés invalide");
+
+  // Champs ajoutés le 26/12/2026 : absents d'une requête (ancien formulaire) = valeur déjà enregistrée gardée.
+  const existing = body.foundedYear === undefined || body.socialLinks === undefined ? await readOrganisation(env, auth.companyId) : null;
+  let foundedYear: number | null = existing?.founded_year ?? null;
+  if (body.foundedYear !== undefined) {
+    const y = normalizeYear(body.foundedYear);
+    if (y === "invalid") return bad(`Année de création invalide (entre 1900 et ${new Date().getUTCFullYear()})`);
+    foundedYear = y;
+  }
+  let socialJson: string | null = existing?.social_links ?? null;
+  if (body.socialLinks !== undefined) {
+    const links = body.socialLinks === null ? {} : normalizeSocial(body.socialLinks);
+    if (links === "invalid") return bad("Lien de réseau social invalide (il doit mener au bon réseau)");
+    socialJson = Object.keys(links).length > 0 ? JSON.stringify(links) : null;
+  }
 
   let cityRegion: string | null = null;
   let city: string | null = null;
@@ -225,10 +288,10 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   }
 
   await env.DB.prepare(
-    `UPDATE companies SET name = ?, nature = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?,
+    `UPDATE companies SET name = ?, nature = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?, founded_year = ?, social_links = ?,
        registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
   )
-    .bind(name, nature, orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, rccm, nif, proEmail, website, billingName, auth.companyId)
+    .bind(name, nature, orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, foundedYear, socialJson, rccm, nif, proEmail, website, billingName, auth.companyId)
     .run();
 
   return getOrganisation(env, auth);

@@ -49,7 +49,10 @@ export const ORG_TYPES = [
 // OHADA (ORG_TYPES) n'est demandée que pour « entreprise » : une ONG, un organisme public ou un groupement n'en ont pas.
 export const NATURES = ["entreprise", "independant", "ong", "public", "groupement"];
 
-export const COMPANY_SIZES = ["1-5", "6-20", "21-50", "51-200", "200+"];
+// Effectif en tranches (26/12/2026, décision de Kevin). Les anciennes tranches restent acceptées pour les fiches
+// déjà remplies (affichées telles quelles jusqu'au prochain choix).
+export const COMPANY_SIZES = ["1", "2-10", "11-50", "51-200", "200+"];
+export const LEGACY_COMPANY_SIZES = ["1-5", "6-20", "21-50"];
 
 // « Ville » = préfecture (stable, non touchée par la réforme communale de 2024) ; Conakry, qui est une seule
 // préfecture, est détaillé par communes (liste arrêtée par Kevin le 29/09/2026).

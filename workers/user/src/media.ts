@@ -5,7 +5,7 @@ import type { AuthedUser, Env } from "./types";
 // d'après les premiers octets (jamais le Content-Type annoncé). Pas de SVG (peut contenir du script).
 const MAX_BYTES = 512 * 1024;
 
-type Target = "avatar" | "logo";
+type Target = "avatar" | "logo" | "cover";
 
 function detectImage(bytes: Uint8Array): { ext: "png" | "jpg" | "webp"; type: string } | null {
   if (bytes.length > 12 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { ext: "png", type: "image/png" };
@@ -31,9 +31,9 @@ function randomId(): string {
 
 // Table, colonne et dossier selon la cible : l'avatar appartient à l'utilisateur, le logo à son entreprise.
 function locate(auth: AuthedUser, target: Target) {
-  return target === "avatar"
-    ? { table: "users", column: "avatar_key", id: auth.userId, folder: `avatars/users/${auth.userId}` }
-    : { table: "companies", column: "logo_key", id: auth.companyId, folder: `avatars/companies/${auth.companyId}` };
+  if (target === "avatar") return { table: "users", column: "avatar_key", id: auth.userId, folder: `avatars/users/${auth.userId}` };
+  // Logo et image de couverture (26/12/2026) appartiennent à l'entreprise, dans le même dossier.
+  return { table: "companies", column: target === "cover" ? "cover_key" : "logo_key", id: auth.companyId, folder: `avatars/companies/${auth.companyId}` };
 }
 
 export async function uploadImage(request: Request, env: Env, auth: AuthedUser, target: Target): Promise<Response> {

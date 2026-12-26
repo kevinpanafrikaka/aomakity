@@ -101,10 +101,25 @@ export const NATURES: Option[] = [
 // Formes juridiques proposées à une entreprise (l'association est devenue une nature à part entière).
 export const ENTREPRISE_FORMS: Option[] = ORG_TYPES.filter((o) => o.value !== "association");
 
+// Effectif en tranches (26/12/2026, décision de Kevin).
 export const COMPANY_SIZES: Option[] = [
-  { value: "1-5", label: "1 à 5" },
-  { value: "6-20", label: "6 à 20" },
-  { value: "21-50", label: "21 à 50" },
+  { value: "1", label: "1 personne" },
+  { value: "2-10", label: "2 à 10" },
+  { value: "11-50", label: "11 à 50" },
   { value: "51-200", label: "51 à 200" },
   { value: "200+", label: "Plus de 200" },
 ];
+// Anciennes tranches, encore possibles sur des fiches remplies avant le 26/12/2026.
+export const LEGACY_COMPANY_SIZES: Option[] = [
+  { value: "1-5", label: "1 à 5" },
+  { value: "6-20", label: "6 à 20" },
+  { value: "21-50", label: "21 à 50" },
+];
+
+// Réseaux sociaux proposés dans « Mon entreprise ».
+export const SOCIAL_NETWORKS = [
+  { key: "facebook", label: "Facebook", placeholder: "facebook.com/ton-entreprise" },
+  { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/company/ton-entreprise" },
+  { key: "x", label: "X (Twitter)", placeholder: "x.com/ton-entreprise" },
+  { key: "instagram", label: "Instagram", placeholder: "instagram.com/ton-entreprise" },
+] as const;
