@@ -74,8 +74,7 @@ export default function LegalLayout({
       <main>
         <section aria-labelledby="legal-title" className="bg-darker pb-24 pt-12 sm:pb-28 sm:pt-16">
           <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-10">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-lime-2">Informations légales</p>
-            <h1 id="legal-title" className="mt-3 font-head text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white">
+            <h1 id="legal-title" className="font-head text-[clamp(2rem,4vw,3.25rem)] font-bold leading-[1.1] tracking-[-0.02em] text-white">
               {title}
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">{intro}</p>
