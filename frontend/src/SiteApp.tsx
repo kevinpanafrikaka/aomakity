@@ -1,0 +1,35 @@
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import LandingPage from "./pages/LandingPage";
+import ComingSoonPublicPage from "./pages/ComingSoonPublicPage";
+import ConditionsPage from "./pages/ConditionsPage";
+import MentionsLegalesPage from "./pages/MentionsLegalesPage";
+import LeaveTo from "./components/LeaveTo";
+import { appHref } from "./lib/urls";
+
+// Espace « site » (aomakity.com) : accueil et pages publiques. Tout le reste vit sur app.aomakity.com.
+// Adresses de l'application tapées ou reçues sur aomakity.com (ex. /ao/123, /inscription) : renvoyées vers l'app.
+const APP_PATHS =
+  /^\/(app|inscription|profil|ao|sources|acheteurs|entreprises|resultats|a-venir|abonnement|paiement|compte|alertes|equipe|photos|organisation|desabonnement|reinitialiser-mot-de-passe|admin)(\/|$)/;
+
+function NotFoundOrApp() {
+  const { pathname } = useLocation();
+  return APP_PATHS.test(pathname) ? <LeaveTo base={appHref} /> : <ComingSoonPublicPage />;
+}
+
+export default function SiteApp() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        {/* Pages publiques pas encore construites (25/12/2026) : page d'attente. */}
+        <Route path="/a-propos" element={<ComingSoonPublicPage title="À propos" />} />
+        <Route path="/appels-d-offres" element={<ComingSoonPublicPage title="Appels d'offres" />} />
+        <Route path="/publier" element={<ComingSoonPublicPage title="Publier un appel d'offres" />} />
+        <Route path="/tarifs" element={<ComingSoonPublicPage title="Tarifs" />} />
+        <Route path="/conditions" element={<ConditionsPage />} />
+        <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
+        <Route path="*" element={<NotFoundOrApp />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

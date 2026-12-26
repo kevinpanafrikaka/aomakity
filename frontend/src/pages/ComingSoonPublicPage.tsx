@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
+import { siteHref } from "../lib/urls";
 
 // Page d'attente des pages publiques pas encore construites (À propos, Appels d'offres, Publier un AO, Tarifs) et
 // des adresses inconnues (25/12/2026) : l'accueil public les lie déjà ; sans cette page, elles s'affichaient vides.
@@ -15,7 +16,7 @@ export default function ComingSoonPublicPage({ title }: { title?: string }) {
             ? "Cette page arrive très bientôt. En attendant, retrouve les derniers appels d'offres sur l'accueil."
             : "Cette adresse n'existe pas ou n'existe plus."}
         </p>
-        <a href="/" className="mt-8 inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-3 font-semibold text-white">
+        <a href={siteHref("/")} className="mt-8 inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-3 font-semibold text-white">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Retour à l'accueil
         </a>

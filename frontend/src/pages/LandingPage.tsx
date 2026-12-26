@@ -7,6 +7,7 @@ import Footer from "../components/Footer";
 import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
 import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
+import { appHref, siteHref } from "../lib/urls";
 
 // Accueil public refait le 25/12/2026 (décision de Kevin : plus de pile de sections sous le hero).
 // Le produit sert de vitrine : sous le hero, le vrai fil des derniers AO, filtrable sur place.
@@ -73,8 +74,8 @@ export default function LandingPage() {
     setQuery("");
   };
 
-  const allHref = `/appels-d-offres${query || sector ? `?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(sector ? { secteur: sector } : {}) })}` : ""}`;
-  const signupHref = signedIn ? "/app" : "/inscription";
+  const allHref = siteHref(`/appels-d-offres${query || sector ? `?${new URLSearchParams({ ...(query ? { q: query } : {}), ...(sector ? { secteur: sector } : {}) })}` : ""}`);
+  const signupHref = appHref(signedIn ? "/app" : "/inscription");
 
   return (
     <div className="min-h-screen bg-[#f7f9f5]">
@@ -231,7 +232,7 @@ export default function LandingPage() {
                 Touchez directement les entreprises qui suivent votre secteur. Votre avis est mis en ligne, résumé et envoyé
                 aux bons destinataires dès sa publication. Vous ne payez que la durée de diffusion.
               </p>
-              <a href="/publier" className="mt-5 inline-flex items-center gap-2 font-semibold text-lime-2 hover:underline">
+              <a href={siteHref("/publier")} className="mt-5 inline-flex items-center gap-2 font-semibold text-lime-2 hover:underline">
                 Publier un AO
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -243,13 +244,13 @@ export default function LandingPage() {
                 <ul className="mt-4 flex flex-wrap gap-2">
                   {topSources.map((source) => (
                     <li key={source.id} title={source.name}>
-                      <a href={`/sources/${source.slug}`} aria-label={source.name}>
+                      <a href={appHref(`/sources/${source.slug}`)} aria-label={source.name}>
                         <SourceAvatar source={source} size={40} />
                       </a>
                     </li>
                   ))}
                 </ul>
-                <a href="/sources" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-lime-deep hover:underline">
+                <a href={appHref("/sources")} className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-lime-deep hover:underline">
                   Voir les {sources.length} sources
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </a>

@@ -40,10 +40,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Contrôle de types et build du site
+      - name: Contrôle de types et build des 3 espaces (site, app, admin)
         if: matrix.target == 'frontend'
         working-directory: frontend
-        run: pnpm run build
+        run: pnpm run build:all
       - name: Contrôle de types du worker
         if: matrix.target != 'frontend'
         working-directory: workers/${{ matrix.target }}
@@ -172,9 +172,9 @@ jobs:
           fi
           echo "VITE_API_URL=$VITE_API_URL" > .env
           echo "VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID" >> .env
-      - name: Build
+      - name: Build des 3 espaces (app → dist, site → dist-site, admin → dist-admin)
         working-directory: frontend
-        run: pnpm run build
+        run: pnpm run build:all
       - name: Vérifier que le build contient les vraies valeurs de prod
         working-directory: frontend
         env:
@@ -189,14 +189,32 @@ jobs:
             echo "::error::dist/assets/index-*.js ne contient pas apps.googleusercontent.com — build invalide, abandon du déploiement."
             exit 1
           fi
+          # Site public et admin : ils appellent aussi l'API (la connexion Google, elle, ne se fait que sur l'app).
+          for out in dist-site dist-admin; do
+            if ! grep -q "$host" $out/assets/index-*.js; then
+              echo "::error::$out/assets/index-*.js ne contient pas $host — build invalide, abandon du déploiement."
+              exit 1
+            fi
+          done
       - name: Déployer
         working-directory: frontend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
-        run: npx wrangler deploy
+        run: |
+          npx wrangler deploy
+          npx wrangler deploy -c wrangler.site.toml
+          npx wrangler deploy -c wrangler.admin.toml
       - name: Vérifier par un appel réel
         run: |
           sleep 5
+          for url in https://aomakity.com/ https://admin.aomakity.com/; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$url")
+            echo "$url → HTTP $code"
+            if [ "$code" != "200" ]; then
+              echo "::error::$url répond $code après déploiement"
+              exit 1
+            fi
+          done
           code=$(curl -s -o /dev/null -w "%{http_code}" https://app.aomakity.com/)
           echo "HTTP $code"
           if [ "$code" != "200" ]; then

@@ -2,6 +2,7 @@ import { Building2, MapPin, Tag } from "lucide-react";
 import Countdown from "../Countdown";
 import { SourceAvatar } from "../SourceBadge";
 import type { SourceProfile, TenderCard } from "../../lib/api";
+import { appHref } from "../../lib/urls";
 
 // Ligne d'AO de l'accueil public : version légère de la carte de l'app (pas de boutons Enregistrer / Partager,
 // qui demandent un compte). Toute la ligne mène à la fiche publique /ao/:id.
@@ -30,7 +31,7 @@ export default function PublicTenderRow({ tender, source }: { tender: TenderCard
   return (
     <li>
       <a
-        href={`/ao/${encodeURIComponent(tender.id)}`}
+        href={appHref(`/ao/${encodeURIComponent(tender.id)}`)}
         className="group block rounded-xl border border-line bg-white p-4 transition hover:border-lime hover:shadow-[0_6px_24px_-12px_rgba(31,42,34,0.35)] sm:p-5"
       >
         <div className="flex items-center gap-2 text-[13px] text-ink-soft">

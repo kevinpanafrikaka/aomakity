@@ -2,6 +2,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
+import { adminHref } from "../../lib/urls";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
 export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil"] as const;
@@ -118,7 +119,7 @@ export default function AppLayout({
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
       mobileQuickAction={{ Icon: Bookmark, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
-      modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: "/admin" } : undefined}
+      modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: adminHref("/admin") } : undefined}
       onLogout={onLogout}
       onContainerClick={keepInApp}
       right={right}

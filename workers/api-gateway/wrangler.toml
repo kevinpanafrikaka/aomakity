@@ -50,7 +50,7 @@ service = "ai-gateway"
 [vars]
 # Origines autorisées : site actuel (workers.dev), futur site app.aomakity.com (24/12/2026)
 # et serveur dev Vite (localhost:5173) — voir cors.ts pour la résolution dynamique.
-ALLOWED_ORIGINS = "https://frontend.makony.workers.dev,https://app.aomakity.com,http://localhost:5173"
+ALLOWED_ORIGINS = "https://frontend.makony.workers.dev,https://app.aomakity.com,https://aomakity.com,https://www.aomakity.com,https://admin.aomakity.com,http://localhost:5173"
 
 [[tail_consumers]]
 service = "monitoring"
