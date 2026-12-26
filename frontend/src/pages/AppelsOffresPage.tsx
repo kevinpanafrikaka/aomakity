@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Bell, FileUp, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Bell, FileUp, Timer, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import PublicTenderRow from "../components/landing/PublicTenderRow";
 import Footer from "../components/Footer";
+import Countdown from "../components/Countdown";
+import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
 import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
 import { MARKET_TYPES, REGIONS } from "../lib/profileOptions";
@@ -48,6 +50,7 @@ export default function AppelsOffresPage() {
   const [sectors, setSectors] = useState<string[]>([]);
   const [sources, setSources] = useState<SourceProfile[]>([]);
   const [openTotal, setOpenTotal] = useState<number | null>(null);
+  const [closingSoon, setClosingSoon] = useState<TenderCard[]>([]);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -61,6 +64,10 @@ export default function AppelsOffresPage() {
     fetchSectors().then(setSectors).catch(() => undefined);
     fetchSources().then(setSources).catch(() => undefined);
     fetchTenders(1, 1).then((p) => setOpenTotal(p.total)).catch(() => undefined);
+    // Les 3 AO dont la date limite est la plus proche (tous secteurs), pour l'encart du haut.
+    fetchTenders(1, 6, undefined, undefined, { sort: "deadline" })
+      .then((p) => setClosingSoon(p.tenders.filter((t) => t.deadline_at).slice(0, 3)))
+      .catch(() => undefined);
   }, []);
 
   const filters = useMemo(
@@ -140,7 +147,8 @@ export default function AppelsOffresPage() {
 
       <main>
         <section aria-labelledby="ao-title" className="bg-darker pb-24 pt-12 sm:pt-16">
-          <div className="mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14">
+          <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
+            <div>
             <h1 id="ao-title" className="font-head text-[clamp(2rem,4.4vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white">
               Appels d'offres <span className="italic text-lime-2">en cours</span>
             </h1>
@@ -179,6 +187,53 @@ export default function AppelsOffresPage() {
                 <span className="hidden min-[400px]:inline">Rechercher</span>
               </button>
             </form>
+            </div>
+
+            {/* Ordinateur : les AO qui se terminent le plus tôt (décision de Kevin, 26/12/2026). */}
+            {closingSoon.length > 0 && (
+              <aside aria-labelledby="closing-title" className="hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 xl:block">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 id="closing-title" className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-white/80">
+                    <Timer className="h-4 w-4 text-lime-2" aria-hidden="true" />
+                    Clôturent bientôt
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSort("deadline");
+                      listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className="cursor-pointer text-sm font-semibold text-lime-2 hover:underline"
+                  >
+                    Tout voir
+                  </button>
+                </div>
+                <ul className="mt-4 grid gap-2.5">
+                  {closingSoon.map((t) => {
+                    const src = sourceById.get(t.source);
+                    return (
+                      <li key={t.id}>
+                        <a
+                          href={appHref(`/ao/${encodeURIComponent(t.id)}`)}
+                          className="group block rounded-xl bg-white p-3.5 transition hover:shadow-[0_6px_24px_-12px_rgba(0,0,0,0.6)]"
+                        >
+                          <div className="flex items-center gap-2 text-[12px] text-ink-soft">
+                            {src && <SourceAvatar source={src} size={18} />}
+                            <span className="truncate font-semibold text-ink">{src?.name ?? "Source"}</span>
+                            <span className="ml-auto shrink-0">
+                              <Countdown deadline={t.deadline_at} />
+                            </span>
+                          </div>
+                          <p className="mt-1.5 line-clamp-2 text-[15px] font-bold leading-snug text-ink group-hover:text-lime-deep">
+                            {t.display_title || t.title}
+                          </p>
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </aside>
+            )}
           </div>
         </section>
 
