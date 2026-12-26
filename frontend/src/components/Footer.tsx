@@ -87,7 +87,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-darker text-white">
-      <div className="mx-auto max-w-[1280px] px-5 pb-8 pt-14 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1600px] px-5 pb-8 pt-14 sm:px-6 lg:px-10 2xl:px-14">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
           <div className="sm:col-span-2 lg:col-span-1">
             <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />

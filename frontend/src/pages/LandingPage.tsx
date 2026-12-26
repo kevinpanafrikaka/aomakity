@@ -94,7 +94,7 @@ export default function LandingPage() {
             className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
             style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
           />
-          <div className="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-8">
+          <div className="relative mx-auto grid max-w-[1600px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:px-10 2xl:px-14">
             <div className="max-w-3xl">
 
               <h1
@@ -133,7 +133,7 @@ export default function LandingPage() {
         </section>
 
         {/* Le fil (colonne principale) et deux encarts (colonne de droite, sous le fil sur téléphone). */}
-        <div className="relative mx-auto -mt-14 grid max-w-[1280px] grid-cols-[minmax(0,1fr)] gap-6 px-5 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
+        <div className="relative mx-auto -mt-14 grid max-w-[1600px] grid-cols-[minmax(0,1fr)] gap-6 px-5 pb-16 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-10 2xl:px-14">
           <section ref={feedRef} aria-labelledby="feed-title" className="scroll-mt-24 rounded-2xl border border-line bg-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 id="feed-title" className="font-head text-2xl font-bold text-ink">
