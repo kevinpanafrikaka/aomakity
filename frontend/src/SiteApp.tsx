@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import LandingPage from "./pages/LandingPage";
 import ComingSoonPublicPage from "./pages/ComingSoonPublicPage";
+import AppelsOffresPage from "./pages/AppelsOffresPage";
 import AboutPage from "./pages/AboutPage";
 import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
@@ -24,7 +25,7 @@ export default function SiteApp() {
         <Route path="/" element={<LandingPage />} />
         {/* Pages publiques pas encore construites (25/12/2026) : page d'attente. */}
         <Route path="/a-propos" element={<AboutPage />} />
-        <Route path="/appels-d-offres" element={<ComingSoonPublicPage title="Appels d'offres" />} />
+        <Route path="/appels-d-offres" element={<AppelsOffresPage />} />
         <Route path="/publier" element={<ComingSoonPublicPage title="Publier un appel d'offres" />} />
         <Route path="/tarifs" element={<ComingSoonPublicPage title="Tarifs" />} />
         <Route path="/conditions" element={<ConditionsPage />} />
