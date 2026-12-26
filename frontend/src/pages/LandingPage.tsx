@@ -85,7 +85,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f9f5]">
-      <PublicNav />
+      <PublicNav overDark />
 
       <main>
         {/* Hero : titre, recherche, chiffres en direct. Fond uni sombre, sans photo (plus léger, plus net). */}
