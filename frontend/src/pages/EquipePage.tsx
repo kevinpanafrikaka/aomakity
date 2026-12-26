@@ -199,7 +199,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
       </section>
 
       <p className="px-1 text-sm text-ink-soft">
-        Ton équipe partage le profil de <a href="/app/organisation" className="font-semibold text-ink underline">ton entreprise</a> : seul toi peux le modifier. Si tu ne te réabonnes pas, chaque membre revient au forfait Free.
+        Ton équipe partage le profil de <a href="/app/organisation" className="font-semibold text-ink underline">ton entreprise</a> : seul toi peux le modifier. Si tu ne te réabonnes pas, chaque membre revient au forfait Gratuit.
       </p>
     </>
   );
@@ -219,7 +219,7 @@ function MemberView({ team, onLeft }: { team: TeamState; onLeft: () => void }) {
         </div>
       </div>
       <p className="mt-4 text-sm text-ink-soft">
-        Tu bénéficies du forfait <strong className="text-ink">{team.plan === "entreprise" ? "Nimba" : team.plan === "pro" ? "Nakry" : "Free"}</strong> de l'équipe tant que l'abonnement de {adminName} est actif.
+        Tu bénéficies du forfait <strong className="text-ink">{team.plan === "entreprise" ? "Nimba" : team.plan === "pro" ? "Nakry" : "Gratuit"}</strong> de l'équipe tant que l'abonnement de {adminName} est actif.
         Le profil de l'entreprise est géré par {adminName}.
       </p>
       <p className="mt-2 text-sm text-ink-soft">Si tu quittes l'équipe, tu perds ce forfait et tu repars avec une fiche entreprise vide.</p>
@@ -379,7 +379,7 @@ export default function EquipePage() {
               <li><strong className="text-ink">Nakry</strong> : toi seul</li>
               <li><strong className="text-ink">Nimba</strong> : toi + 2 invités</li>
             </ul>
-            <p className="mt-3 text-sm text-ink-soft">Chaque invité reçoit ton forfait sans payer de son côté. Si ton abonnement s'arrête, l'équipe revient au forfait Free.</p>
+            <p className="mt-3 text-sm text-ink-soft">Chaque invité reçoit ton forfait sans payer de son côté. Si ton abonnement s'arrête, l'équipe revient au forfait Gratuit.</p>
             <a href="/abonnement" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">
               Voir les forfaits
             </a>

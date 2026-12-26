@@ -4,6 +4,7 @@ import ComingSoonPublicPage from "./pages/ComingSoonPublicPage";
 import AppelsOffresPage from "./pages/AppelsOffresPage";
 import AboutPage from "./pages/AboutPage";
 import PublishPage from "./pages/PublishPage";
+import TarifsPage from "./pages/TarifsPage";
 import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
 import LeaveTo from "./components/LeaveTo";
@@ -28,7 +29,7 @@ export default function SiteApp() {
         <Route path="/a-propos" element={<AboutPage />} />
         <Route path="/appels-d-offres" element={<AppelsOffresPage />} />
         <Route path="/publier" element={<PublishPage />} />
-        <Route path="/tarifs" element={<ComingSoonPublicPage title="Tarifs" />} />
+        <Route path="/tarifs" element={<TarifsPage />} />
         <Route path="/conditions" element={<ConditionsPage />} />
         <Route path="/mentions-legales" element={<MentionsLegalesPage />} />
         <Route path="*" element={<NotFoundOrApp />} />

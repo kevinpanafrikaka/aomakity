@@ -18,7 +18,7 @@ export type Plan = "free" | "pro" | "entreprise";
 export const TEAMS_ENABLED = false;
 export const SEATS: Record<Plan, number> = { free: 0, pro: 1, entreprise: 1 };
 const RANK: Record<Plan, number> = { free: 0, pro: 1, entreprise: 2 };
-const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Nakry", entreprise: "Nimba" };
+const PLAN_LABEL: Record<Plan, string> = { free: "Gratuit", pro: "Nakry", entreprise: "Nimba" };
 
 const INVITE_TTL_DAYS = 7;
 const MAX_INVITES_PER_DAY = 10;

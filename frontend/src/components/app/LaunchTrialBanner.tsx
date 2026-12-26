@@ -65,7 +65,7 @@ export default function LaunchTrialBanner({ onActivated }: { onActivated?: () =>
   if (info.status === "active" && info.trialEndsAt) {
     if (dismissed && !justActivated) return null;
     title = justActivated ? "Ton mois Nimba offert commence maintenant" : "Ton mois Nimba offert est en cours";
-    text = `Alertes instantanées, secteurs et régions illimités, export CSV et 2 invités, jusqu'au ${longDate(info.trialEndsAt)}.`;
+    text = `Alertes instantanées, secteurs et régions illimités, et export CSV, jusqu'au ${longDate(info.trialEndsAt)}.`;
     action = { href: "/app/alertes", label: "Régler mes alertes" };
   } else if (info.status === "needs_organisation") {
     title = `${info.days} jours du forfait Nimba offerts`;

@@ -384,7 +384,7 @@ export default function AlertesPage() {
               <h3 className="font-head text-base font-bold text-ink">Heure du rapport</h3>
               <p className="mt-1 text-sm text-ink-soft">
                 Un rapport groupé avec les nouveaux appels d'offres, à l'heure de ton choix (heure de Guinée).
-                {plan === "entreprise" && " En plus, tu reçois une alerte instantanée pour chaque nouvel appel d'offres qui te correspond."}
+                {plan !== "free" && " En plus, tu reçois une alerte instantanée pour chaque nouvel appel d'offres qui te correspond."}
               </p>
               <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Heure d'envoi">
                 {QUICK_HOURS.map((h) => (
@@ -427,11 +427,10 @@ export default function AlertesPage() {
                   <Switch checked={digestEmail} onChange={(v) => { setDigestEmail(v); void applyFlag({ digestEmail: v }, () => setDigestEmail(!v)); }} label="Rapport quotidien par email" hint="Un email groupé à l'heure choisie ci-dessus." />
                   <Switch checked={reportInApp} onChange={(v) => { setReportInApp(v); void applyFlag({ reportInApp: v }, () => setReportInApp(!v)); }} label="Rapport du jour dans la cloche" hint="La même liste, dans tes notifications." />
                   <Switch
-                    checked={plan === "entreprise" && instantEmail}
+                    checked={instantEmail}
                     onChange={(v) => { setInstantEmail(v); void applyFlag({ instantEmail: v }, () => setInstantEmail(!v)); }}
-                    disabled={plan !== "entreprise"}
                     label="Alerte instantanée par email"
-                    hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Nimba."}
+                    hint={plan === "pro" ? "Un email dès qu'un appel d'offres de Conakry correspond à tes secteurs." : "Un email dès qu'un appel d'offres correspond à tes secteurs et régions."}
                   />
                   <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et émetteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />

@@ -10,9 +10,10 @@ function csvEscape(value: unknown): string {
 }
 
 export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promise<Response> {
-  if (auth.plan !== "entreprise") {
+  // Nakry et Nimba (décision de Kevin du 26/12/2026) ; le compte gratuit n'exporte pas.
+  if (auth.plan !== "pro" && auth.plan !== "entreprise") {
     return Response.json(
-      { ok: false, error: { code: "plan_forbidden", message: "L'export CSV est réservé au plan Entreprise" } },
+      { ok: false, error: { code: "plan_forbidden", message: "L'export CSV est réservé aux forfaits Nakry et Nimba" } },
       { status: 403 }
     );
   }
@@ -39,7 +40,8 @@ export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promi
       .map(csvEscape)
       .join(",")
   );
-  const csv = [header, ...rows].join("\n");
+  // Marque UTF-8 en tête : sans elle, Excel affiche mal les accents.
+  const csv = "\ufeff" + [header, ...rows].join("\n");
 
   return new Response(csv, {
     headers: {

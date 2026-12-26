@@ -68,7 +68,7 @@ export async function updateAlerts(env: Env, auth: AuthedUser, body: UpdateAlert
     );
   }
 
-  // Interrupteurs : seulement pour Pro et Entreprise ; l'alerte instantanée par email est propre à Entreprise.
+  // Interrupteurs : seulement pour Nakry (pro) et Nimba (entreprise), alerte instantanée comprise (26/12/2026).
   if (auth.plan === "pro" || auth.plan === "entreprise") {
     const flag = (value: boolean | undefined) => (value === undefined ? null : value ? 1 : 0);
     statements.push(
@@ -76,7 +76,7 @@ export async function updateAlerts(env: Env, auth: AuthedUser, body: UpdateAlert
         `UPDATE users SET digest_enabled = COALESCE(?, digest_enabled), notif_report_enabled = COALESCE(?, notif_report_enabled),
            notif_follows_enabled = COALESCE(?, notif_follows_enabled), instant_enabled = COALESCE(?, instant_enabled),
            notif_reminders_enabled = COALESCE(?, notif_reminders_enabled) WHERE id = ?`
-      ).bind(flag(body.digestEmail), flag(body.reportInApp), flag(body.followsInApp), auth.plan === "entreprise" ? flag(body.instantEmail) : null, flag(body.remindersInApp), auth.userId)
+      ).bind(flag(body.digestEmail), flag(body.reportInApp), flag(body.followsInApp), flag(body.instantEmail), flag(body.remindersInApp), auth.userId)
     );
   }
 
