@@ -3,7 +3,7 @@ import { Inbox, Quote, Sparkles, Timer } from "lucide-react";
 
 // Visuel du hero de « Publier un AO » (26/12/2026, demande de Kevin : même esprit que l'accueil). L'Espace émetteur
 // vu de l'intérieur : une notification de dossier reçu, la carte de l'AO avec ses dossiers, et le pré-classement
-// de l'IA. Tout est un EXEMPLE (marqué comme tel) : l'Espace émetteur n'existe pas encore, aucun chiffre réel.
+// de l'IA. Chiffres et candidats fictifs (illustration ; étiquette « Exemple » retirée à la demande de Kevin, 26/12).
 // inline : version compacte, placée sous le texte, sous 1 280 px.
 
 // Statuts et niveaux de score inspirés de Mansa Talents (reçues / complètes / retenues / écartées ;
@@ -22,11 +22,13 @@ const RANKING = [
   { name: "Candidat D", score: 31, label: "Faible", bar: "bg-red-400", chip: "bg-red-50 text-red-700" },
 ];
 
+export { RANKING };
+
 export default function PublishVisual({ inline = false }: { inline?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={inline ? "relative mt-9 max-w-xl select-none pr-2 xl:hidden" : "relative hidden select-none xl:block"}
+      className={inline ? "relative mt-9 mb-2 max-w-xl select-none pr-2 xl:hidden" : "relative hidden select-none xl:block"}
     >
       <div
         style={{ "--d": "250ms" } as CSSProperties}
@@ -46,8 +48,7 @@ export default function PublishVisual({ inline = false }: { inline?: boolean }) 
       <div className={`hero-in relative z-10 ${inline ? "mt-0" : "mt-12 xl:mt-14"}`}>
         <div className={`rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 ${inline ? "rotate-[1deg] px-4 pb-8 pt-7" : "rotate-[1.5deg] p-5 xl:p-7"}`}>
           <div className="flex items-center gap-2 text-[13px] text-ink-soft">
-            <span className="rounded-full bg-surface px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-ink-soft">Exemple</span>
-            <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink-soft">
+            <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink-soft">
               <Timer className="h-3.5 w-3.5" />
               Clôture dans 6 j
             </span>
