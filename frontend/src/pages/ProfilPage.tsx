@@ -158,7 +158,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 function StepBadge({ n }: { n: 1 | 2 }) {
   const Icon = STEP_INFO[n].icon;
   return (
-    <span className="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
+    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
       <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
     </span>
   );
@@ -327,9 +327,7 @@ export default function ProfilPage() {
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
-          <span className="font-head text-2xl font-bold text-white drop-shadow">
-            AOMakity<span className="text-lime">.</span>
-          </span>
+          <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-8 w-auto self-start drop-shadow" />
           <div>
             <div key={step} className="animate-step-in">
               {info ? (
@@ -364,25 +362,14 @@ export default function ProfilPage() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col bg-[#fafbf8]">
-        {/* Bandeau mobile : garde l'identité visuelle quand le volet gauche disparaît */}
-        <div className="relative h-40 overflow-hidden lg:hidden">
-          <img
-            src={STEP_IMAGES[step].src}
-            alt=""
-            style={{ objectPosition: STEP_IMAGES[step].focus }}
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-darker/90 via-darker/35 to-darker/10" />
-          <div className="relative flex h-full items-end justify-between px-5 pb-4">
-            <span className="font-head text-xl font-bold text-white">
-              AOMakity<span className="text-lime">.</span>
-            </span>
-            {step < 5 && !companyOnly && <span className="text-xs font-semibold uppercase tracking-wide text-white/80">Étape {step} sur 2</span>}
-          </div>
+        {/* Téléphone : barre sombre avec le logo (comme la page de connexion), plus de photo qui prend la place. */}
+        <div className="flex h-14 items-center justify-between bg-darker px-5 lg:hidden">
+          <img src="/brand/logo-blanc.png" alt="AOMakity" width={130} height={26} className="h-6 w-auto" />
+          {step < 5 && !companyOnly && <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Étape {step} sur 2</span>}
         </div>
 
-        <main className="mx-auto w-full max-w-lg flex-1 px-5 pb-10 pt-6 sm:px-6 sm:pb-16 sm:pt-12">
-          <div className="min-h-11">
+        <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
+          <div className={step === 2 ? "min-h-11" : ""}>
             {step === 2 && (
               <button
                 type="button"
@@ -399,29 +386,46 @@ export default function ProfilPage() {
           </div>
 
           {step < 5 && !companyOnly && (
-            <div className="mt-2" role="progressbar" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} aria-label={`Étape ${step} sur 2`}>
-              <p className="hidden text-xs font-semibold uppercase tracking-wide text-ink-soft lg:block">Étape {step} sur 2</p>
-              <div className="mt-2 flex gap-1.5">
-                {[1, 2].map((n) => (
-                  <span key={n} className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
-                ))}
-              </div>
-            </div>
+            // Deux étapes nommées : on sait d'emblée ce qui reste à faire.
+            <ol className="mt-1 grid grid-cols-2 gap-3" aria-label={`Étape ${step} sur 2`}>
+              {(["Ton organisation", "Ce que tu cherches"] as const).map((label, i) => {
+                const n = i + 1;
+                const done = n < step;
+                const current = n === step;
+                return (
+                  <li key={label} aria-current={current ? "step" : undefined}>
+                    <span className={`block h-1.5 rounded-full transition-colors duration-300 ${n <= step ? "bg-lime" : "bg-line"}`} />
+                    <span className={`mt-2 flex items-center gap-1.5 text-[13px] font-semibold ${current ? "text-ink" : "text-ink-soft"}`}>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${
+                          done ? "bg-lime text-ink" : current ? "bg-ink text-white" : "bg-line text-ink-soft"
+                        }`}
+                      >
+                        {done ? <Check className="h-3 w-3" aria-hidden="true" /> : n}
+                      </span>
+                      {label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
           )}
 
-          <div className={step < 5 ? "mt-6 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
+          <div className={step < 5 ? "mt-5 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
             <div key={step} className="animate-step-in">
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
-              <StepBadge n={1} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">
-                {companyOnly ? "Décris ton organisation" : "Ton entreprise et toi"}
-              </h1>
-              <p className="mt-1.5 text-sm text-ink-soft">
+              <div className="flex items-center gap-3">
+                <StepBadge n={1} />
+                <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">
+                  {companyOnly ? "Décris ton organisation" : "Ton entreprise et toi"}
+                </h1>
+              </div>
+              <p className="mt-2 text-sm text-ink-soft">
                 {companyOnly
                   ? "AOMakity s'adresse aux organisations : dis-nous qui tu représentes. Une minute, une seule fois."
-                  : "AOMakity s'adresse aux organisations. Si tu travailles à ton nom, choisis « Indépendant »."}
+                  : "Une minute. RCCM, NIF et le reste pourront attendre « Mon entreprise »."}
               </p>
             </div>
             <OrganisationBasicsFields
@@ -433,7 +437,8 @@ export default function ProfilPage() {
               personName={`${form.firstName || me?.fullFirstName || ""} ${form.lastName || me?.lastName || ""}`}
             />
             {!companyOnly && (
-              <div className="space-y-4 border-t border-line pt-6">
+              <div className="space-y-4 border-t border-line pt-5">
+                <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">Toi</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div>
                     <label htmlFor="firstName" className="text-sm font-semibold text-ink">Ton prénom</label>
@@ -471,9 +476,11 @@ export default function ProfilPage() {
         {step === 2 && (
           <form onSubmit={handleNext} className="space-y-7" noValidate>
             <div>
-              <StepBadge n={2} />
-              <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Ce que tu cherches</h1>
-              <p className="mt-1.5 text-sm text-ink-soft">
+              <div className="flex items-center gap-3">
+                <StepBadge n={2} />
+                <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ce que tu cherches</h1>
+              </div>
+              <p className="mt-2 text-sm text-ink-soft">
                 Tes choix servent à te proposer les bons appels d'offres. Avec Nakry, tes alertes portent sur les appels d'offres de Conakry ; avec Nimba, sur toute la Guinée.
               </p>
             </div>
