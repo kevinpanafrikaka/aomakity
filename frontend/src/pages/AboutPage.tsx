@@ -100,9 +100,10 @@ export default function AboutPage() {
             <div>
             <h1
               id="about-title"
+              aria-label="Les appels d'offres de Guinée sont partout. Nous les rassemblons."
               className="font-head max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] lg:text-[clamp(2.5rem,3.5vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
             >
-              Les appels d'offres de Guinée sont partout. <span className="italic text-lime-2">Nous les rassemblons.</span>
+              Les <RotatingWord className="italic text-lime-2" /> de Guinée sont partout. Nous les rassemblons.
             </h1>
             <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/75">
               Sites officiels, journaux, bailleurs, ONG, entreprises minières : les avis sont publiés à des dizaines d'endroits,
