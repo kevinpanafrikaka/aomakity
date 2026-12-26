@@ -97,7 +97,7 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 export default function PublishPage() {
   const signedIn = useSignedIn();
   const accountHref = appHref(signedIn ? "/app" : "/inscription");
-  const accountLabel = signedIn ? "Ouvrir mon espace" : "Créer un compte émetteur";
+  const accountLabel = signedIn ? "Ouvrir mon espace" : "Créer mon compte";
 
   const ctas = (
     <div className="mt-8 flex flex-col gap-3 sm:flex-row">
