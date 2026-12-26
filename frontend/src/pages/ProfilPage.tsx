@@ -843,12 +843,11 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
 // Écran 0 « Que veux-tu faire ? » (26/12/2026, décision de Kevin) : deux grandes cartes. Sauté quand le bouton du site
 // a déjà indiqué l'espace (?espace=…).
 function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
-  const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[]; cta: string }[] = [
+  const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[] }[] = [
     {
       space: "soumissionnaire",
       icon: Search,
       tag: "Soumissionnaire",
-      cta: "Je cherche des marchés",
       title: "Trouver et répondre aux appels d'offres",
       text: "Pour les entreprises, indépendants et ONG qui cherchent des marchés.",
       points: ["Tous les appels d'offres de Guinée au même endroit", "Résumés clairs et alertes sur tes secteurs"],
@@ -857,7 +856,6 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
       space: "emetteur",
       icon: FilePlus2,
       tag: "Émetteur",
-      cta: "Je publie un appel d'offres",
       title: "Publier mes appels d'offres",
       text: "Pour les organisations qui achètent\u00a0: entreprises, ONG, projets, institutions.",
       points: ["Ton appel d'offres vu par les entreprises de ton secteur", "Candidatures reçues en ligne, au même endroit"],
@@ -889,7 +887,8 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
                   <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${dark ? "bg-lime text-[#16211A]" : "bg-lime/15 text-[#4F7A22] ring-1 ring-lime/30"}`}>
                     <card.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                  <span className={`text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
+                  <span className={`flex-1 text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
+                  <ArrowRight className={`h-5 w-5 shrink-0 transition-transform duration-150 group-hover:translate-x-1 ${dark ? "text-lime" : "text-[#4F7A22]"}`} aria-hidden="true" />
                 </span>
                 <span className="mt-4 font-head text-xl font-bold leading-snug">{card.title}</span>
                 <span className={`mt-1.5 text-sm ${dark ? "text-white/70" : "text-ink-soft"}`}>{card.text}</span>
@@ -901,14 +900,6 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
                     </span>
                   ))}
                 </span>
-              </span>
-              <span
-                className={`flex items-center justify-between gap-2 px-5 py-3.5 text-sm font-semibold sm:px-6 ${
-                  dark ? "bg-lime text-[#16211A]" : "border-t border-line bg-[#F4F8EE] text-[#3F6419]"
-                }`}
-              >
-                {card.cta}
-                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" aria-hidden="true" />
               </span>
             </button>
           );
