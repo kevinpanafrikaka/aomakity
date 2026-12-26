@@ -52,11 +52,11 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
   },
   entreprise: {
     name: "Nimba",
-    tagline: "Toute la Guinée et l'international",
+    tagline: "Toute la Guinée",
     monthly: 110000,
     annual: 550000, // 6 mois (voir LONG_PERIOD)
     features: [
-      { text: "Alertes pour toute la Guinée, l'international et les avis sans lieu précis" },
+      { text: "Alertes pour toute la Guinée, y compris les avis sans lieu précis" },
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },

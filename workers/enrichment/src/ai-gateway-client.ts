@@ -11,9 +11,6 @@ const REGIONS = ["Conakry", "Boké", "Kindia", "Mamou", "Labé", "Faranah", "Kan
 // notification/match.ts et tenders/list.ts la traitent comme correspondant à toute région.
 // null reste réservé au cas "lieu introuvable / l'IA ne sait pas".
 const NATIONAL = "National";
-// Marché exécuté hors de Guinée (CEDEAO à Abuja, OMVS au Sénégal, EBID à Lomé...) : ajouté le 26/12/2026 pour le
-// forfait Nimba, qui seul reçoit ces AO en alerte. Pas une région suivable non plus.
-const INTERNATIONAL = "International";
 
 // Taxonomie de secteurs propre à Makony — définie le 26/09/2026 après constat que le champ
 // "sector" tel qu'écrit par les collecteurs est inutilisable pour du matching d'alertes :
@@ -156,7 +153,7 @@ ${truncated}
 
 ${buyerContext}
 
-Pour la région, ne te contente pas de remarquer une mention évidente : cherche activement des indices de lieu dans le texte — une adresse, une mention "Lieu d'exécution", "Zone d'intervention", "Préfecture de...", "Direction Régionale/Préfectorale de...", "Mairie de...", ou le siège de l'acheteur. Si le marché couvre explicitement toute la Guinée, ou plusieurs régions sans en désigner une, réponds "${NATIONAL}". Si le lieu d'exécution est entièrement hors de Guinée (autre pays, siège d'une organisation régionale à l'étranger), réponds "${INTERNATIONAL}". Si aucun indice de lieu n'apparaît nulle part dans le texte, réponds null plutôt que de deviner.
+Pour la région, ne te contente pas de remarquer une mention évidente : cherche activement des indices de lieu dans le texte — une adresse, une mention "Lieu d'exécution", "Zone d'intervention", "Préfecture de...", "Direction Régionale/Préfectorale de...", "Mairie de...", ou le siège de l'acheteur. Si le marché couvre explicitement toute la Guinée, ou plusieurs régions sans en désigner une, réponds "${NATIONAL}". Si aucun indice de lieu n'apparaît nulle part dans le texte, réponds null plutôt que de deviner.
 
 N'invente rien et n'utilise jamais de texte à trous entre crochets (comme [produit] ou [date]) : si une information n'est pas dans le document, ne la mentionne pas dans le résumé. Chaque nom d'organisation, montant et date que tu écris doit apparaître tel quel dans le texte ci-dessus ; ne complète jamais avec ce qui te semble vraisemblable. Si le texte est très court ou peu lisible, résume seulement ce qu'il dit clairement.
 
@@ -169,7 +166,7 @@ Pour "deadline", cherche la date limite de dépôt/soumission des offres ou des 
 Le champ "summary" ne doit jamais être vide, même si le texte source est difficile à résumer — décris au minimum l'objet du marché en une phrase.
 
 Réponds UNIQUEMENT avec un objet JSON valide et complet (n'oublie pas l'accolade fermante), sans aucun texte avant ou après, de cette forme exacte :
-{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL}, ${INTERNATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient", "procurement_type": "une seule valeur parmi ${PROCUREMENT_TYPES.join(", ")} ou null", "deadline": "date limite de dépôt des offres au format AAAA-MM-JJ, ou null (voir règle ci-dessus)"${buyerField}}`;
+{"summary": "résumé clair en 3 à 4 phrases en français : objet du marché, conditions d'éligibilité si mentionnées, date limite de soumission si mentionnée", "region": "une seule valeur parmi ${REGIONS.join(", ")}, ${NATIONAL} ou null (voir règles ci-dessus)", "sector": "une seule valeur parmi ${SECTORS.join(", ")} — celle qui correspond le mieux au secteur d'activité concerné par ce marché, 'Autre' si aucune ne convient", "procurement_type": "une seule valeur parmi ${PROCUREMENT_TYPES.join(", ")} ou null", "deadline": "date limite de dépôt des offres au format AAAA-MM-JJ, ou null (voir règle ci-dessus)"${buyerField}}`;
 }
 
 // Un résumé de texte à trous ("[produit/service]") signale une hallucination du modèle,
@@ -200,7 +197,7 @@ function parseResponse(raw: string, existingBuyer: string | null): SummaryResult
   }
 
   const region =
-    typeof parsed.region === "string" && (REGIONS.includes(parsed.region) || parsed.region === NATIONAL || parsed.region === INTERNATIONAL)
+    typeof parsed.region === "string" && (REGIONS.includes(parsed.region) || parsed.region === NATIONAL)
       ? parsed.region
       : null;
   const sector = typeof parsed.sector === "string" && SECTORS.includes(parsed.sector) ? parsed.sector : null;

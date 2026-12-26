@@ -15,7 +15,7 @@ export async function matchUsersForTender(
   if (!sector || plans.length === 0) return [];
 
   const placeholders = plans.map(() => "?").join(",");
-  const openZone = region === null || region === "National" || region === "International" ? 1 : 0;
+  const openZone = region === null || region === "National" ? 1 : 0;
   const { results } = await env.DB_USERS.prepare(
     `SELECT DISTINCT u.id, u.email, u.whatsapp_number, u.plan, u.first_name
      FROM users u

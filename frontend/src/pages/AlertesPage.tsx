@@ -9,7 +9,7 @@ import { getPushState, type PushState } from "../lib/push";
 
 // « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Secteurs illimités pour tous (décision de
 // Kevin du 26/12/2026). Nakry (« pro ») n'est alerté que pour Conakry : pas de choix de régions. Nimba (« entreprise ») :
-// régions au choix (toutes si aucune), plus les AO nationaux, internationaux et sans lieu, et les alertes instantanées.
+// régions au choix (toutes si aucune), plus les AO nationaux et sans lieu, et les alertes instantanées.
 // Free peut choisir mais ne reçoit rien.
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
@@ -358,13 +358,13 @@ export default function AlertesPage() {
               {nakry ? (
                 <p className="mt-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
                   Avec le forfait Nakry, tes alertes portent sur les appels d'offres situés à <strong className="text-ink">Conakry</strong>.
-                  Pour toute la Guinée et l'international, passe au forfait Nimba.{" "}
+                  Pour toute la Guinée, passe au forfait Nimba.{" "}
                   <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nimba</a>
                 </p>
               ) : (
                 <>
                   <p className="mt-1 text-sm text-ink-soft">
-                    Aucune région choisie = toute la Guinée. Les appels d'offres nationaux, internationaux et sans lieu précis te sont toujours envoyés.
+                    Aucune région choisie = toute la Guinée. Les appels d'offres nationaux et sans lieu précis te sont toujours envoyés.
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {REGIONS.map((region) => (
