@@ -22,6 +22,7 @@ export interface AuthedUser {
 export interface UserProfileRow {
   id: string;
   avatar_key: string | null;
+  space: string | null; // soumissionnaire | emetteur (migration 093)
   email: string;
   whatsapp_number: string | null;
   plan: "free" | "pro" | "entreprise";
@@ -90,6 +91,7 @@ export interface ProfileFormRequest {
   whatsappNumber?: string | null;
   referralSource?: string | null; // facultatif depuis le 26/12/2026
   organisation?: unknown; // OrganisationBasics, exigé depuis le 26/12/2026 (validé par parseBasics)
+  space?: string; // soumissionnaire | emetteur (écran « Que veux-tu faire ? », 26/12/2026)
 }
 
 export interface UpdateOrganisationRequest {

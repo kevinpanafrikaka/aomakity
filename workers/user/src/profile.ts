@@ -5,7 +5,7 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
   const user = await env.DB.prepare(
     `SELECT id, email, whatsapp_number, plan, email_verified, full_name, age, profession, referral_source,
        first_name, last_name, job_role, usage_mode, market_size, experience, city_region, city, free_description,
-       profile_completed_at, avatar_key FROM users WHERE id = ?`
+       profile_completed_at, avatar_key, space FROM users WHERE id = ?`
   )
     .bind(auth.userId)
     .first<UserProfileRow>();
@@ -23,6 +23,7 @@ export async function getProfile(env: Env, auth: AuthedUser): Promise<Response> 
     ok: true,
     user,
     profileCompleted: user.profile_completed_at !== null,
+    space: user.space ?? null,
     avatarKey: user.avatar_key,
     companyLogoKey: company?.logo_key ?? null,
     companyCoverKey: company?.cover_key ?? null,
