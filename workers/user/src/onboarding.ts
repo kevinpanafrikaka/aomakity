@@ -90,7 +90,7 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
       body.referralSource !== undefined ? 1 : 0, referralSource,
       uid
     ),
-    ...(live.isMember || !organisation ? [] : [basicsStatement(env, live.auth.companyId, organisation)]),
+    ...(live.isMember || !organisation ? [] : [basicsStatement(env, live.auth.companyId, live.auth.userId, organisation)]),
     env.DB.prepare(`DELETE FROM profile_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM profile_regions WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM user_market_types WHERE user_id = ?`).bind(uid),

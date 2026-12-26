@@ -27,6 +27,7 @@ const SECTIONS: LegalSection[] = [
     title: "Ton compte",
     paragraphs: [
       "Tu t'engages à fournir une adresse email valide et à garder ton mot de passe confidentiel. Tu es responsable de l'activité effectuée depuis ton compte.",
+      "Chaque compte représente une organisation (entreprise, groupement, ONG, organisme public) ou un indépendant qui travaille à son nom. En inscrivant une organisation, tu certifies être autorisé(e) à la représenter et que les informations fournies sont exactes. Tu es seul(e) responsable d'une inscription faite au nom d'une organisation sans son accord ; AOMakity conserve la date de cette attestation et peut suspendre le compte concerné.",
       "Un abonnement ou un compte émetteur correspond à un seul compte. Si plusieurs personnes d'une même organisation l'utilisent, le titulaire du compte reste responsable de leur activité.",
       "Tu peux te connecter avec ton compte Google. Dans ce cas, AOMakity ne reçoit de Google que les informations nécessaires à ton identification, notamment ton adresse email.",
       "Nous pouvons suspendre ou fermer un compte utilisé de manière abusive, frauduleuse ou contraire à ces conditions.",

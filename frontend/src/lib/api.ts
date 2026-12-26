@@ -255,9 +255,10 @@ export interface OrganisationBasics {
   name: string;
   cityRegion: string;
   city: string;
+  certified: boolean; // case « Je certifie… » (obligatoire, 26/12/2026)
 }
 
-export const EMPTY_BASICS: OrganisationBasics = { nature: "", orgType: "", name: "", cityRegion: "", city: "" };
+export const EMPTY_BASICS: OrganisationBasics = { nature: "", orgType: "", name: "", cityRegion: "", city: "", certified: false };
 
 function basicsBody(b: OrganisationBasics) {
   return { ...b, name: b.name.trim(), orgType: b.nature === "entreprise" ? b.orgType : null };

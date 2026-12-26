@@ -43,6 +43,7 @@ import {
   type Option,
 } from "../lib/profileOptions";
 import { basicsProblem } from "../lib/organisation";
+import { siteHref } from "../lib/urls";
 import ProfilePrefsFields from "../components/ProfilePrefsFields";
 import Dropdown from "../components/app/Dropdown";
 
@@ -456,6 +457,14 @@ export default function ProfilPage() {
                 </Fieldset>
               </div>
             )}
+            <CertifyBox
+              checked={basics.certified}
+              independant={basics.nature === "independant"}
+              onChange={(certified) => {
+                setError(null);
+                setBasics({ ...basics, certified });
+              }}
+            />
             <div className="sticky bottom-0 z-10 -mx-5 space-y-3 border-t border-line bg-white/95 px-5 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
               <ErrorMessage message={error} />
               <button type="submit" disabled={saving} className={SUBMIT_CLASS}>
@@ -736,5 +745,34 @@ function ProfileDone({
         </Reveal>
       )}
     </div>
+  );
+}
+
+// Attestation de la personne qui inscrit l'organisation (26/12/2026, décision de Kevin). Un indépendant se représente
+// lui-même : on ne lui fait certifier que l'exactitude des informations. La date est gardée côté serveur.
+function CertifyBox({ checked, independant, onChange }: { checked: boolean; independant: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 text-sm leading-relaxed transition-colors ${
+        checked ? "border-lime bg-lime/10 text-ink" : "border-line bg-white text-ink-soft hover:border-lime/60"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-[#4F7A22]"
+      />
+      <span>
+        {independant
+          ? "Je certifie que les informations fournies sont exactes"
+          : "Je certifie être autorisé(e) à représenter cette organisation et que les informations fournies sont exactes"}
+        , conformément aux{" "}
+        <a href={siteHref("/conditions")} target="_blank" rel="noreferrer" className="font-semibold text-[#4F7A22] underline underline-offset-2">
+          Conditions d'utilisation
+        </a>
+        .
+      </span>
+    </label>
   );
 }
