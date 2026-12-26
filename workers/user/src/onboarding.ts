@@ -48,14 +48,19 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
   const organisation = body.organisation === undefined ? null : parseBasics(body.organisation);
   if (typeof organisation === "string") return bad(organisation);
 
-  const sectors = subset(body.sectors, SECTORS);
-  if (!sectors || sectors.length === 0) return bad("Choisis au moins un secteur");
+  // Espace choisi (« Que veux-tu faire ? ») : absent = inchangé. Un émetteur ne renseigne pas ce qu'il cherche.
+  if (body.space !== undefined && body.space !== "soumissionnaire" && body.space !== "emetteur") return bad("Espace invalide");
+  const issuer = body.space === "emetteur";
+  if (issuer && !organisation) return bad("Décris ton organisation");
 
-  const regions = body.allRegions === true ? [...REGIONS] : subset(body.regions, REGIONS);
-  if (!regions || regions.length === 0) return bad("Choisis au moins une région");
+  const sectors = issuer ? [] : subset(body.sectors, SECTORS);
+  if (!issuer && (!sectors || sectors.length === 0)) return bad("Choisis au moins un secteur");
 
-  const marketTypes = subset(body.marketTypes, MARKET_TYPES);
-  if (!marketTypes || marketTypes.length === 0) return bad("Choisis au moins un type de marché");
+  const regions = issuer ? [] : body.allRegions === true ? [...REGIONS] : subset(body.regions, REGIONS);
+  if (!issuer && (!regions || regions.length === 0)) return bad("Choisis au moins une région");
+
+  const marketTypes = issuer ? [] : subset(body.marketTypes, MARKET_TYPES);
+  if (!issuer && (!marketTypes || marketTypes.length === 0)) return bad("Choisis au moins un type de marché");
 
   let freeDescription: string | null = null;
   if (body.freeDescription !== undefined && body.freeDescription !== null && body.freeDescription !== "") {
@@ -81,6 +86,7 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
          free_description = CASE WHEN ? THEN ? ELSE free_description END,
          whatsapp_number = CASE WHEN ? THEN ? ELSE whatsapp_number END,
          referral_source = CASE WHEN ? THEN ? ELSE referral_source END,
+         space = CASE WHEN ? THEN ? ELSE space END,
          profile_completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
     ).bind(
       firstName, lastName, `${firstName} ${lastName}`, body.jobRole,
@@ -88,21 +94,25 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
       body.freeDescription !== undefined ? 1 : 0, freeDescription,
       body.whatsappNumber !== undefined ? 1 : 0, whatsapp,
       body.referralSource !== undefined ? 1 : 0, referralSource,
+      body.space !== undefined ? 1 : 0, body.space ?? null,
       uid
     ),
     ...(live.isMember || !organisation ? [] : [basicsStatement(env, live.auth.companyId, live.auth.userId, organisation)]),
+    // Émetteur : ses choix de recherche ne sont pas touchés (il n'en donne pas).
+    ...(issuer ? [] : [
     env.DB.prepare(`DELETE FROM profile_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM profile_regions WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM user_market_types WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM alert_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM alert_regions WHERE user_id = ?`).bind(uid),
-    ...sectors.map((s) => env.DB.prepare(`INSERT INTO profile_sectors (user_id, sector) VALUES (?, ?)`).bind(uid, s)),
-    ...regions.map((r) => env.DB.prepare(`INSERT INTO profile_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
-    ...marketTypes.map((t) => env.DB.prepare(`INSERT INTO user_market_types (user_id, market_type) VALUES (?, ?)`).bind(uid, t)),
+    ...(sectors ?? []).map((s) => env.DB.prepare(`INSERT INTO profile_sectors (user_id, sector) VALUES (?, ?)`).bind(uid, s)),
+    ...(regions ?? []).map((r) => env.DB.prepare(`INSERT INTO profile_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
+    ...(marketTypes ?? []).map((t) => env.DB.prepare(`INSERT INTO user_market_types (user_id, market_type) VALUES (?, ?)`).bind(uid, t)),
     // Les alertes reprennent les choix du profil dans l'ordre choisi ; un compte Free n'envoie de toute façon
     // rien (filtré par forfait dans notification/match.ts) ; plus aucune limite de nombre depuis le 26/12/2026.
-    ...sectors.map((s) => env.DB.prepare(`INSERT INTO alert_sectors (user_id, sector) VALUES (?, ?)`).bind(uid, s)),
-    ...regions.map((r) => env.DB.prepare(`INSERT INTO alert_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
+    ...(sectors ?? []).map((s) => env.DB.prepare(`INSERT INTO alert_sectors (user_id, sector) VALUES (?, ?)`).bind(uid, s)),
+    ...(regions ?? []).map((r) => env.DB.prepare(`INSERT INTO alert_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
+    ]),
   ]);
 
   return getProfile(env, auth);

@@ -100,7 +100,7 @@ const PUBLISH_WORDS = ["appel d'offres,", "demande de prix,", "appel à candidat
 
 export default function PublishPage() {
   const signedIn = useSignedIn();
-  const accountHref = appHref(signedIn ? "/app" : "/inscription");
+  const accountHref = appHref(signedIn ? "/app" : "/inscription?espace=emetteur");
   const accountLabel = signedIn ? "Ouvrir mon espace" : "Créer mon compte";
 
   const ctas = (

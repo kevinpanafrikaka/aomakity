@@ -250,10 +250,10 @@ function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Peri
   let href: string;
   if (plan.key === "free") {
     label = "Essayer gratuitement";
-    href = appHref(signedIn ? "/app" : "/inscription");
+    href = appHref(signedIn ? "/app" : "/inscription?espace=soumissionnaire");
   } else if (best && launch) {
     label = "Essayer gratuitement";
-    href = appHref(signedIn ? "/app/organisation" : "/inscription");
+    href = appHref(signedIn ? "/app/organisation" : "/inscription?espace=soumissionnaire");
   } else {
     label = `Passer à ${plan.name}`;
     href = appHref(`/abonnement?plan=${plan.key}&period=${long ? "annual" : "monthly"}`);

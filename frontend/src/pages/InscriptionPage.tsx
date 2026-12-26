@@ -16,6 +16,7 @@ import {
   verifySignupCode,
 } from "../lib/api";
 import { hasSessionHint } from "../lib/session";
+import { captureSpaceFromUrl } from "../lib/space";
 
 // Flux "un seul champ email, l'app décide" (demandé par Kevin) : étape 1 = email seul,
 // on interroge check-email, puis étape 2 affiche soit "entre ton mot de passe" (compte
@@ -95,6 +96,11 @@ export default function InscriptionPage() {
       setLoading(false);
     }
   }
+
+  // Bouton du site qui précise l'espace (?espace=emetteur…) : gardé pour l'écran qui suit la création du compte.
+  useEffect(() => {
+    captureSpaceFromUrl();
+  }, []);
 
   // Déjà connecté (autre onglet, retour sur le site) : inutile de redemander l'email, on va directement à l'espace.
   useEffect(() => {

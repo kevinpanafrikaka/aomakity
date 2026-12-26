@@ -8,6 +8,9 @@ import {
   Building2,
   Check,
   Compass,
+  FilePlus2,
+  Search,
+  ShieldCheck,
   LoaderCircle,
   MapPin,
   Sparkles,
@@ -45,6 +48,7 @@ import {
 import { basicsProblem } from "../lib/organisation";
 import { siteHref } from "../lib/urls";
 import ProfilePrefsFields from "../components/ProfilePrefsFields";
+import { forgetSpace, readSpace, rememberSpace, type Space } from "../lib/space";
 import Dropdown from "../components/app/Dropdown";
 
 // Formulaire d'inscription en deux écrans (26/12/2026, décision de Kevin : « un compte = une entreprise ») :
@@ -61,15 +65,28 @@ const SUBMIT_CLASS =
 
 // Photo du volet gauche (desktop) et du bandeau (mobile) par étape ; l'écran de fin reprend la vue de nuit.
 // `focus` = point d'intérêt (visages) pour le recadrage du bandeau mobile, qui n'affiche qu'une bande.
-type Step = 1 | 2 | 5;
+// 0 = « Que veux-tu faire ? » ; 6 = fin du parcours émetteur (organisation enregistrée, vérification à venir).
+type Step = 0 | 1 | 2 | 5 | 6;
 const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
+  0: { src: step3Image, focus: "50% 40%" },
   1: { src: dirigeantImage, focus: "50% 22%" },
+  6: { src: dirigeantImage, focus: "50% 22%" },
   2: { src: step2Image, focus: "50% 32%" },
   5: { src: step3Image, focus: "50% 40%" },
 };
 
 // Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<1 | 2, { icon: LucideIcon; title: string; text: string }> = {
+const STEP_INFO: Record<0 | 1 | 2 | 6, { icon: LucideIcon; title: string; text: string }> = {
+  0: {
+    icon: Compass,
+    title: "Deux façons d'utiliser AOMakity",
+    text: "Trouver les appels d'offres qui te concernent et y répondre, ou publier les tiens et recevoir les candidatures.",
+  },
+  6: {
+    icon: ShieldCheck,
+    title: "Des émetteurs vérifiés",
+    text: "Avant la première publication, AOMakity vérifie chaque organisation. Les candidats savent ainsi à qui ils répondent.",
+  },
   1: {
     icon: Building2,
     title: "AOMakity travaille pour des organisations",
@@ -156,7 +173,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 }
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
-function StepBadge({ n }: { n: 1 | 2 }) {
+function StepBadge({ n }: { n: 0 | 1 | 2 | 6 }) {
   const Icon = STEP_INFO[n].icon;
   return (
     <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
@@ -170,6 +187,10 @@ export default function ProfilPage() {
   const [me, setMe] = useState<MyProfile | null>(null);
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState<Step>(1);
+  // Espace choisi (écran 0) ou indiqué par le bouton du site (?espace=…).
+  const [space, setSpace] = useState<Space | null>(() => readSpace());
+  // Vrai quand l'écran 0 a été montré : l'écran 1 propose alors de revenir changer de choix.
+  const [askedSpace, setAskedSpace] = useState(false);
   const [basics, setBasics] = useState<OrganisationBasics>(EMPTY_BASICS);
   // Compte créé avant le 26/12/2026 : profil déjà rempli, seule l'organisation manque (une seule fois).
   const [companyOnly, setCompanyOnly] = useState(false);
@@ -226,9 +247,15 @@ export default function ProfilPage() {
         setForm((f) => ({ ...f, firstName: f.firstName || profile.fullFirstName || "", lastName: f.lastName || profile.lastName || "" }));
         if (profile.profileCompleted && !profile.companyReady) {
           setCompanyOnly(true);
+        } else if (profile.profileCompleted && profile.space === "emetteur") {
+          setSpace("emetteur");
+          setStep(6);
         } else if (profile.profileCompleted) {
           setStep(5);
           void loadCount(profile.sectors, profile.regions, profile.marketTypes);
+        } else if (!readSpace()) {
+          setStep(0);
+          setAskedSpace(true);
         }
         setReady(true);
       })
@@ -279,6 +306,23 @@ export default function ProfilPage() {
       }
       return;
     }
+    if (step === 1 && space === "emetteur") {
+      // Émetteur : pas de « Ce que tu cherches ». L'organisation et la personne sont enregistrées ; la vérification
+      // de l'organisation (documents ou email pro) est l'écran suivant de l'Espace émetteur.
+      setSaving(true);
+      try {
+        await submitProfile(form, basics, "emetteur");
+        forgetSpace();
+        takeNext();
+        setStep(6);
+        window.scrollTo({ top: 0 });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Impossible d'enregistrer pour le moment. Vérifie ta connexion et réessaie.");
+      } finally {
+        setSaving(false);
+      }
+      return;
+    }
     if (step === 1) {
       setStep(2);
       window.scrollTo({ top: 0 });
@@ -286,7 +330,8 @@ export default function ProfilPage() {
     }
     setSaving(true);
     try {
-      await submitProfile(form, basics);
+      await submitProfile(form, basics, "soumissionnaire");
+      forgetSpace();
       // Récupère ET efface la destination mémorisée (le bouton de l'annonce de fin s'en sert).
       const next = takeNext();
       if (next) setContinueHref(next);
@@ -312,18 +357,30 @@ export default function ProfilPage() {
   }
 
   const info = step === 5 ? null : STEP_INFO[step];
+  const issuer = space === "emetteur";
+  // Barre d'étapes : deux étapes nommées, différentes selon l'espace (l'écran 0 n'en fait pas partie).
+  const stepLabels = issuer ? (["Ton organisation", "Vérification"] as const) : (["Ton organisation", "Ce que tu cherches"] as const);
+  const showSteps = (step === 1 || step === 2) && !companyOnly;
+
+  function chooseSpace(next: Space) {
+    rememberSpace(next);
+    setSpace(next);
+    setError(null);
+    setStep(1);
+    window.scrollTo({ top: 0 });
+  }
 
   return (
     <div className="flex min-h-screen bg-white">
       {/* Volet gauche (desktop) : identité + message de l'étape */}
       <aside className="relative hidden w-5/12 max-w-xl shrink-0 overflow-hidden lg:sticky lg:top-0 lg:block lg:h-screen">
-        {([1, 2, 5] as const).map((n) => (
+        {([0, 1, 2, 5] as const).map((n) => (
           <img
             key={n}
             src={STEP_IMAGES[n].src}
             alt=""
             fetchPriority={n === 1 ? "high" : undefined}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${step === n ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${(step === 6 ? 1 : step) === n ? "opacity-100" : "opacity-0"}`}
           />
         ))}
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
@@ -368,17 +425,17 @@ export default function ProfilPage() {
         {/* Téléphone : barre sombre avec le logo (comme la page de connexion), plus de photo qui prend la place. */}
         <div className="flex h-14 items-center justify-between bg-darker px-5 lg:hidden">
           <img src="/brand/logo-blanc.png" alt="AOMakity" width={130} height={26} className="h-6 w-auto" />
-          {step < 5 && !companyOnly && <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Étape {step} sur 2</span>}
+          {showSteps && <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Étape {step} sur 2</span>}
         </div>
 
         <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
-          <div className={step === 2 ? "min-h-11" : ""}>
-            {step === 2 && (
+          <div className={step === 2 || (step === 1 && askedSpace && !companyOnly) ? "min-h-11" : ""}>
+            {(step === 2 || (step === 1 && askedSpace && !companyOnly)) && (
               <button
                 type="button"
                 onClick={() => {
                   setError(null);
-                  setStep(1);
+                  setStep(step === 2 ? 1 : 0);
                 }}
                 className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-ink-soft hover:bg-line hover:text-ink"
               >
@@ -388,10 +445,10 @@ export default function ProfilPage() {
             )}
           </div>
 
-          {step < 5 && !companyOnly && (
+          {showSteps && (
             // Deux étapes nommées : on sait d'emblée ce qui reste à faire.
             <ol className="mt-1 grid grid-cols-2 gap-3" aria-label={`Étape ${step} sur 2`}>
-              {(["Ton organisation", "Ce que tu cherches"] as const).map((label, i) => {
+              {stepLabels.map((label, i) => {
                 const n = i + 1;
                 const done = n < step;
                 const current = n === step;
@@ -414,21 +471,27 @@ export default function ProfilPage() {
             </ol>
           )}
 
-          <div className={step < 5 ? "mt-5 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
+          <div className={step === 1 || step === 2 ? "mt-5 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8" : "mt-2"}>
             <div key={step} className="animate-step-in">
+        {step === 0 && <SpaceChoice onChoose={chooseSpace} />}
+
+        {step === 6 && <IssuerDone />}
+
         {step === 1 && (
           <form onSubmit={handleNext} className="space-y-6" noValidate>
             <div>
               <div className="flex items-center gap-3">
                 <StepBadge n={1} />
                 <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">
-                  {companyOnly ? "Décris ton organisation" : "Ton entreprise et toi"}
+                  {companyOnly ? "Décris ton organisation" : issuer ? "Ton organisation et toi" : "Ton entreprise et toi"}
                 </h1>
               </div>
               <p className="mt-2 text-sm text-ink-soft">
                 {companyOnly
                   ? "AOMakity s'adresse aux organisations : dis-nous qui tu représentes. Une minute, une seule fois."
-                  : "Une minute. RCCM, NIF et le reste pourront attendre « Mon entreprise »."}
+                  : issuer
+                    ? "Une minute. Le RCCM, le NIF ou ton email professionnel serviront à l'étape suivante, la vérification."
+                    : "Une minute. RCCM, NIF et le reste pourront attendre « Mon entreprise »."}
               </p>
             </div>
             <OrganisationBasicsFields
@@ -774,5 +837,94 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
         .
       </span>
     </label>
+  );
+}
+
+// Écran 0 « Que veux-tu faire ? » (26/12/2026, décision de Kevin) : deux grandes cartes. Sauté quand le bouton du site
+// a déjà indiqué l'espace (?espace=…).
+function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
+  const cards: { space: Space; icon: LucideIcon; title: string; text: string; points: string[] }[] = [
+    {
+      space: "soumissionnaire",
+      icon: Search,
+      title: "Trouver et répondre aux appels d'offres",
+      text: "Pour les entreprises, indépendants et ONG qui cherchent des marchés.",
+      points: ["Tous les appels d'offres de Guinée au même endroit", "Résumés clairs et alertes sur tes secteurs"],
+    },
+    {
+      space: "emetteur",
+      icon: FilePlus2,
+      title: "Publier mes appels d'offres",
+      text: "Pour les organisations qui achètent : entreprises, ONG, projets, institutions.",
+      points: ["Ton appel d'offres vu par les entreprises de ton secteur", "Candidatures reçues en ligne, au même endroit"],
+    },
+  ];
+  return (
+    <div>
+      <div className="flex items-center gap-3">
+        <StepBadge n={0} />
+        <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Que veux-tu faire sur AOMakity ?</h1>
+      </div>
+      <p className="mt-2 text-sm text-ink-soft">Choisis ce qui te correspond. Tu pourras ajouter l'autre usage plus tard.</p>
+      <div className="mt-6 grid gap-4">
+        {cards.map((card) => (
+          <button
+            key={card.space}
+            type="button"
+            onClick={() => onChoose(card.space)}
+            className="group flex cursor-pointer items-start gap-4 rounded-2xl border border-line bg-white p-5 text-left shadow-[0_2px_24px_rgba(22,33,26,0.05)] transition-all duration-150 hover:border-lime hover:shadow-[0_0_0_1px_var(--color-lime)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30 active:scale-[0.99] sm:p-6"
+          >
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
+              <card.icon className="h-6 w-6 text-[#4F7A22]" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center justify-between gap-3">
+                <span className="font-head text-lg font-bold leading-snug text-ink sm:text-xl">{card.title}</span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-ink-soft transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true" />
+              </span>
+              <span className="mt-1 block text-sm text-ink-soft">{card.text}</span>
+              <span className="mt-3 grid gap-1.5">
+                {card.points.map((point) => (
+                  <span key={point} className="flex items-start gap-2 text-[13px] text-ink">
+                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+                    {point}
+                  </span>
+                ))}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (documents
+// RCCM/NIF ou code envoyé à l'email professionnel) arrive à l'étape suivante. Texte volontairement sans promesse de date.
+function IssuerDone() {
+  return (
+    <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime/15 ring-1 ring-lime/30">
+        <Check className="h-6 w-6 text-[#4F7A22]" aria-hidden="true" />
+      </span>
+      <h1 className="mt-4 font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ton organisation est enregistrée</h1>
+      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
+        Prochaine étape : faire vérifier ton organisation, avec ton RCCM et ton NIF ou un code envoyé à ton email
+        professionnel. Une fois vérifiée, tu pourras publier tes appels d'offres.
+      </p>
+      <div className="mt-5 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
+        <p className="flex items-start gap-2">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+          La vérification ouvre très bientôt dans ton espace « Mon entreprise ».
+        </p>
+      </div>
+      <a
+        href="/app"
+        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
+      >
+        Découvrir les appels d'offres en attendant
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </a>
+    </div>
   );
 }

@@ -120,7 +120,7 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
                 <p className="mt-1 text-xs text-ink-soft">Prix de lancement, pour un appel d'offres de {credits * 15} jours</p>
               </div>
               <a
-                href={appHref(signedIn ? "/app" : "/inscription")}
+                href={appHref(signedIn ? "/app" : "/inscription?espace=emetteur")}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-darker px-6 font-semibold text-white transition hover:bg-ink"
               >
                 {signedIn ? "Ouvrir mon espace" : "Créer mon compte"}

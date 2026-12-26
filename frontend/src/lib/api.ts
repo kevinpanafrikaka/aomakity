@@ -157,6 +157,7 @@ export interface MyProfile {
   lastName: string | null;
   profileCompleted: boolean;
   companyReady: boolean; // organisation décrite (nature connue) ; sinon l'app la demande une fois (26/12/2026)
+  space: "soumissionnaire" | "emetteur" | null; // choix de l'écran « Que veux-tu faire ? » (null = compte plus ancien)
   sectors: string[];
   regions: string[];
   marketTypes: string[];
@@ -202,6 +203,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     };
     profileCompleted?: boolean;
     companyReady?: boolean;
+    space?: "soumissionnaire" | "emetteur" | null;
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
     companyLogoKey?: string | null;
@@ -221,6 +223,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     profileCompleted: data.profileCompleted ?? false,
     // Absent (ancienne version du serveur) : on ne bloque personne.
     companyReady: data.companyReady ?? true,
+    space: data.space ?? null,
     sectors: data.profile?.sectors ?? [],
     regions: data.profile?.regions ?? [],
     marketTypes: data.profile?.marketTypes ?? [],
@@ -281,10 +284,10 @@ export async function saveOrganisationBasics(basics: OrganisationBasics): Promis
 
 // Avec `basics` (inscription) : la personne, ce qu'elle cherche et son organisation ; usage, description et WhatsApp
 // ne sont pas envoyés (le serveur garde alors leur valeur). Sans (« Mon profil ») : tous les champs de la personne.
-export async function submitProfile(form: ProfileForm, basics?: OrganisationBasics): Promise<void> {
+export async function submitProfile(form: ProfileForm, basics?: OrganisationBasics, space?: "soumissionnaire" | "emetteur"): Promise<void> {
   const { usageMode, freeDescription, whatsappNumber, ...rest } = form;
   const body = basics
-    ? { ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics) }
+    ? { ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics), ...(space ? { space } : {}) }
     : {
         ...rest,
         freeDescription: freeDescription.trim() || null,
