@@ -1,24 +1,17 @@
+import { CONTACT_EMAIL, CONTACT_PHONE } from "../lib/contact";
 import Footer from "../components/Footer";
 import { siteHref } from "../lib/urls";
 
-// Première version des mentions légales, à faire relire par un juriste avant lancement
-// commercial. Éditeur = Kevin à titre personnel (choix du 28/09/2026 : PaanaHub n'est pas
-// encore immatriculée et ne doit pas apparaître dans l'UI sans demande explicite). Adresse
-// limitée à la ville. À mettre à jour dès que la structure juridique existe. Volontairement
-// sans tirets dans le texte affiché.
+// Mentions légales sans nom ni coordonnées personnelles (décision de Kevin du 26/12/2026).
+// À compléter (raison sociale, RCCM, NIF, directeur de la publication) dès l'immatriculation
+// de la société. À faire relire par un juriste. Volontairement sans tirets dans le texte affiché.
 const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "Éditeur du site",
     paragraphs: [
-      "AOMakity est édité par Kevin Panafrikaka, à titre individuel.",
-      "Statut : entrepreneur individuel, immatriculation non encore effectuée.",
-      "Localisation : Conakry, Guinée.",
-      "Email : kevinkandet05@gmail.com. Téléphone : +224 629 536 227.",
+      "AOMakity est un service basé à Conakry, Guinée. La structure juridique qui l'exploitera est en cours de création ; ses informations (raison sociale, immatriculation) seront publiées ici dès qu'elle existera.",
+      `Email : ${CONTACT_EMAIL}. Téléphone : ${CONTACT_PHONE}.`,
     ],
-  },
-  {
-    title: "Directeur de la publication",
-    paragraphs: ["Kevin Panafrikaka."],
   },
   {
     title: "Hébergement",
@@ -29,14 +22,14 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "Prestataires techniques",
     paragraphs: [
-      "Le paiement des abonnements est traité par ChapChapPay, un prestataire de paiement externe. AOMakity ne conserve pas tes données de carte ou de paiement mobile.",
+      "Les paiements sont traités par des prestataires de paiement externes (Chariow, ChapChapPay). AOMakity ne conserve pas tes données de carte ou de paiement mobile.",
       "La connexion avec Google repose sur le service Google Identity Services. Les résumés et classements automatiques sont produits par des modèles d'intelligence artificielle hébergés par des fournisseurs tiers.",
     ],
   },
   {
     title: "Origine des informations",
     paragraphs: [
-      "Les appels d'offres affichés proviennent de sources publiques et officielles. Ils restent la propriété de leurs éditeurs. AOMakity ajoute des résumés, des régions et des secteurs générés automatiquement, qui sont indicatifs et peuvent contenir des erreurs : consulte toujours le document officiel avant de soumissionner.",
+      "Les appels d'offres affichés proviennent de sources publiques (sites officiels, plateformes d'avis, bailleurs de fonds, presse). Ils restent la propriété de leurs éditeurs. AOMakity ajoute des résumés, des régions et des secteurs générés automatiquement, qui sont indicatifs et peuvent contenir des erreurs : consulte toujours le document officiel avant de soumissionner.",
     ],
   },
   {
@@ -48,12 +41,12 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
     title: "Données personnelles",
     paragraphs: [
-      "Le traitement de tes données personnelles est décrit dans nos conditions d'utilisation. Pour exercer tes droits d'accès, de correction ou de suppression, écris à kevinkandet05@gmail.com.",
+      `Le traitement de tes données personnelles est décrit dans nos conditions d'utilisation. Pour exercer tes droits d'accès, de correction ou de suppression, écris à ${CONTACT_EMAIL}.`,
     ],
   },
   {
     title: "Contact",
-    paragraphs: ["Pour toute question ou réclamation, écris à kevinkandet05@gmail.com."],
+    paragraphs: [`Pour toute question ou réclamation, écris à ${CONTACT_EMAIL} ou appelle le ${CONTACT_PHONE}.`],
   },
 ];
 
@@ -66,7 +59,7 @@ export default function MentionsLegalesPage() {
         </a>
 
         <h1 className="mt-8 font-head text-3xl font-bold text-ink">Mentions légales</h1>
-        <p className="mt-2 text-sm text-ink-soft">Dernière mise à jour : 28 septembre 2026</p>
+        <p className="mt-2 text-sm text-ink-soft">Dernière mise à jour : 26 décembre 2026</p>
 
         <div className="mt-10 space-y-10">
           {SECTIONS.map((section) => (

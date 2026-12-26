@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL, CONTACT_PHONE } from "../lib/contact";
 import Footer from "../components/Footer";
 import { appHref } from "../lib/urls";
 
@@ -5,9 +6,6 @@ import { appHref } from "../lib/urls";
 // AOMakity (voir CLAUDE.md). À faire relire par un juriste avant lancement commercial : les points
 // laissés à la décision de Kevin (remboursement, résiliation, éditeur légal, droit applicable)
 // reposent sur des choix par défaut. Volontairement sans tirets dans le texte affiché.
-// Adresse de contact affichée dans les pages légales. Jamais l'adresse personnelle de Kevin
-// (règle du 26/12/2026 : aucune information sur lui sur le site).
-export const CONTACT_EMAIL = "A_CONFIRMER";
 
 const SECTIONS: { title: string; paragraphs: string[] }[] = [
   {
@@ -103,7 +101,7 @@ const SECTIONS: { title: string; paragraphs: string[] }[] = [
     title: "12. Droit applicable et contact",
     paragraphs: [
       "Ces conditions sont soumises au droit guinéen. En cas de litige, nous chercherons d'abord une solution amiable avant toute action devant les tribunaux compétents de Guinée.",
-      `Pour toute question, écris à ${CONTACT_EMAIL}.`,
+      `Pour toute question, écris à ${CONTACT_EMAIL} ou appelle le ${CONTACT_PHONE}.`,
     ],
   },
 ];
