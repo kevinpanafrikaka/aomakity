@@ -1,5 +1,5 @@
 import type { AuthedUser, Env, InitiateRequest } from "./types";
-import { PERIOD_LABELS, PLAN_PRICES } from "./plans";
+import { PLAN_PRICES, periodLabel } from "./plans";
 import { ChapChapPayError, createEcommerceOperation } from "./chapchappay-client";
 import { initiateChariow } from "./chariow";
 
@@ -32,7 +32,7 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
     const { complete } = await orgRes.json<{ complete: boolean }>();
     if (!complete) {
       return Response.json(
-        { ok: false, error: { code: "organisation_incomplete", message: "Décris ton organisation avant de souscrire le forfait Entreprise" } },
+        { ok: false, error: { code: "organisation_incomplete", message: "Décris ton organisation avant de souscrire le forfait Nimba" } },
         { status: 403 }
       );
     }
@@ -64,7 +64,7 @@ export async function initiate(env: Env, auth: AuthedUser, body: InitiateRequest
       env,
       amount,
       transactionId,
-      `Abonnement AOMakity — Plan ${body.plan} (${PERIOD_LABELS[period]})`,
+      `Abonnement AOMakity — Forfait ${body.plan === "entreprise" ? "Nimba" : "Nakry"} (${periodLabel(body.plan, period)})`,
       CALLBACK_URL,
       // Le client revient sur le site : la page de retour interroge /status avec cet identifiant.
       `${env.FRONTEND_URL}/paiement/retour?transactionId=${transactionId}`,

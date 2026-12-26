@@ -1,5 +1,5 @@
 import type { Env, TransactionRow } from "./types";
-import { PERIOD_DAYS } from "./plans";
+import { periodDays } from "./plans";
 
 // Activation d'un forfait après un paiement confirmé, commune à ChapChapPay (webhook.ts) et Chariow (chariow.ts).
 // Appeler seulement après avoir fait passer la transaction de 'pending' à 'success' (une seule fois).
@@ -24,7 +24,7 @@ export async function activateSubscription(env: Env, transaction: TransactionRow
   // Un abonnement résilié mais encore dans sa période est renouvelé (et donc réactivé) comme un actif.
   const renewing = (existing?.status === "active" || existing?.status === "cancelled") && existing.plan === transaction.plan && previousEnd > now;
   const start = renewing ? previousEnd : now;
-  const currentPeriodEnd = new Date(start + PERIOD_DAYS[transaction.period ?? "monthly"] * 24 * 60 * 60 * 1000).toISOString();
+  const currentPeriodEnd = new Date(start + periodDays(transaction.plan, transaction.period ?? "monthly") * 24 * 60 * 60 * 1000).toISOString();
 
   await env.DB.prepare(
     `INSERT INTO subscriptions (id, user_id, plan, status, current_period_end, last_transaction_id) VALUES (?, ?, ?, 'active', ?, ?)

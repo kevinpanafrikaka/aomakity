@@ -18,7 +18,7 @@ export type Plan = "free" | "pro" | "entreprise";
 export const TEAMS_ENABLED = false;
 export const SEATS: Record<Plan, number> = { free: 0, pro: 1, entreprise: 1 };
 const RANK: Record<Plan, number> = { free: 0, pro: 1, entreprise: 2 };
-const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Pro", entreprise: "Entreprise" };
+const PLAN_LABEL: Record<Plan, string> = { free: "Free", pro: "Nakry", entreprise: "Nimba" };
 
 const INVITE_TTL_DAYS = 7;
 const MAX_INVITES_PER_DAY = 10;
@@ -281,7 +281,7 @@ export async function inviteMember(env: Env, auth: AuthedUser, body: { email?: s
 
   if (!TEAMS_ENABLED) return fail(403, "teams_disabled", "Un abonnement correspond à un seul compte : les invitations ne sont plus proposées.");
   const plan = asPlan(me.own_plan);
-  if (plan !== "entreprise") return fail(403, "plan_required", "Pour inviter quelqu'un, il faut le forfait Entreprise (le forfait Pro est individuel)");
+  if (plan !== "entreprise") return fail(403, "plan_required", "Pour inviter quelqu'un, il faut le forfait Nimba (le forfait Nakry est individuel)");
 
   const email = (body.email ?? "").trim().toLowerCase();
   if (email.length > 254 || !EMAIL_RE.test(email)) return fail(400, "invalid_email", "Adresse email invalide");

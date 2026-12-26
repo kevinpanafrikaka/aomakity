@@ -152,14 +152,14 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
   const billingName = body.billingName ? text(body.billingName, 120) : null;
 
   if (forEntreprise) {
-    if (!sector) return bad("Au moins un secteur est requis pour le forfait Entreprise");
+    if (!sector) return bad("Au moins un secteur est requis pour le forfait Nimba");
     if (!city) return bad("Ville du siège requise pour le forfait Entreprise");
-    if (!companySize) return bad("Nombre d'employés requis pour le forfait Entreprise");
-    if (!billingName) return bad("Nom de la personne à facturer requis pour le forfait Entreprise");
-    if (!rccm) return bad("Numéro RCCM requis pour le forfait Entreprise");
-    if (!nif) return bad("NIF requis pour le forfait Entreprise");
-    if (!proEmail) return bad("Email professionnel requis pour le forfait Entreprise");
-    if (!website) return bad("Site web, page Facebook ou LinkedIn requis pour le forfait Entreprise");
+    if (!companySize) return bad("Nombre d'employés requis pour le forfait Nimba");
+    if (!billingName) return bad("Nom de la personne à facturer requis pour le forfait Nimba");
+    if (!rccm) return bad("Numéro RCCM requis pour le forfait Nimba");
+    if (!nif) return bad("NIF requis pour le forfait Nimba");
+    if (!proEmail) return bad("Email professionnel requis pour le forfait Nimba");
+    if (!website) return bad("Site web, page Facebook ou LinkedIn requis pour le forfait Nimba");
   }
 
   await env.DB.prepare(
