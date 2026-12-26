@@ -5,9 +5,12 @@ name: Vérifier le code
 # (le déploiement est dans deploy.yml, sur master seulement) et n'a besoin d'aucun secret.
 # Tous les workers et le site sont bloquants depuis la correction de collector (14/10/2026).
 # Ajouté le 14/10/2026 : un commit poussé directement sur master pouvait casser le déploiement sans qu'on le voie.
+# 26/12/2026 : minutes GitHub Actions presque épuisées (2 000 min/mois en offre gratuite, chaque tâche est arrondie
+# à la minute supérieure). Une seule tâche au lieu de 14, et plus de passage sur master (deploy.yml refait déjà le
+# même contrôle avant de déployer).
 on:
   push:
-    branches: ["**"]
+    branches-ignore: [master]
 
 permissions:
   contents: read
@@ -17,8 +20,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  frontend:
-    name: Site (types + build)
+  check:
+    name: Site et workers (types + build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,25 +31,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Contrôle de types et build
+      - name: Contrôle de types et build du site
         working-directory: frontend
         run: pnpm run build:all
-
-  workers:
-    name: Worker ${{ matrix.worker }} (types)
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        worker: [ai-gateway, api-gateway, auth, collector, enrichment, extractor, issuer, monitoring, notification, ocr, payment, tenders, user]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Contrôle de types
-        working-directory: workers/${{ matrix.worker }}
-        run: pnpm exec tsc --noEmit
+      - name: Contrôle de types des workers
+        run: bash scripts/check-workers.sh
