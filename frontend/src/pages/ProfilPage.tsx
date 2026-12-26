@@ -636,7 +636,7 @@ export default function ProfilPage() {
 // Annonce de fin de formulaire — textes de docs/annonces-onboarding.md §1. Vert forêt (#16211A) et vert lime
 // (#7CB342), les deux couleurs de AOMakity. Les blocs apparaissent l'un après l'autre.
 const FREE_FEATURES = ["Recherche dans tous les appels d'offres", "Résumés IA illimités", "Pas d'alertes"];
-const PRO_FEATURES = ["Rapport quotidien par email", "Secteurs illimités", "Appels d'offres situés à Conakry"];
+const PRO_FEATURES = ["Appels d'offres situés à Conakry, tous secteurs", "Alertes instantanées et rapport quotidien", "Export CSV"];
 
 function Reveal({ delay, className = "", children }: { delay: number; className?: string; children: ReactNode }) {
   return (
@@ -704,15 +704,15 @@ function ProfileDone({
 
   let lead: string;
   if (plan === "pro") {
-    lead = `Tes alertes portent sur ${sectors.slice(0, 3).join(", ")} et ${regions.slice(0, 2).join(", ")}. Les appels d'offres nationaux sont toujours inclus. Ton premier rapport arrive demain.`;
+    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour les appels d'offres situés à Conakry, dans tous tes secteurs.";
   } else if (plan === "entreprise") {
     lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
   } else if (matchCount === null) {
-    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Nakry, on te prévient chaque jour par email, sans que tu aies à chercher.";
+    lead = "Avec le forfait Gratuit, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Nakry, on te prévient chaque jour par email, sans que tu aies à chercher.";
   } else if (matchCount === 0) {
     lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Nakry, on te prévient dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Nakry, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec le forfait Gratuit, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Nakry, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
   }
 
   return (
@@ -777,7 +777,7 @@ function ProfileDone({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-white p-5">
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ton forfait actuel</p>
-              <p className="mt-1 font-head text-xl font-bold text-ink">Free</p>
+              <p className="mt-1 font-head text-xl font-bold text-ink">Gratuit</p>
               <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
                 {FREE_FEATURES.map((f, i) => (
                   <li key={f} className="flex items-start gap-2">
@@ -816,18 +816,13 @@ function ProfileDone({
               className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-4 text-[15px] font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline"
             >
               <Compass className="h-4 w-4" aria-hidden="true" />
-              Continuer avec Free
+              Continuer avec le forfait Gratuit
             </a>
             <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes à Nakry ou Nimba.</p>
           </div>
         </Reveal>
       ) : (
         <Reveal delay={450} className="mt-8 text-center">
-          {plan === "pro" && sectors.length > 3 && (
-            <p className="mx-auto mb-4 max-w-md text-sm text-ink-soft">
-              Tu as choisi {sectors.length} secteurs : ton forfait en suit 3. Les autres restent enregistrés dans ton profil.
-            </p>
-          )}
           <Button href="/app" className="w-full gap-2 sm:w-auto sm:min-w-72">
             Ouvrir AOMakity
             <ArrowRight className="h-4 w-4" aria-hidden="true" />

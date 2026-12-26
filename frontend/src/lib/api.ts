@@ -366,6 +366,26 @@ export async function fetchTenders(
   return { tenders: data.tenders, total: data.pagination.total };
 }
 
+// Export CSV (Nakry et Nimba, décision de Kevin du 26/12/2026) : mêmes filtres simples que le fil, 5 000 lignes au plus.
+// On passe par fetch (et non un simple lien) pour profiter du renouvellement de session sur 401 (lib/session.ts).
+export async function downloadTendersCsv(filters: { q?: string; sector?: string; region?: string; type?: string }): Promise<void> {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.sector) params.set("sector", filters.sector);
+  if (filters.region) params.set("region", filters.region);
+  if (filters.type) params.set("procurementType", filters.type);
+  const response = await fetch(`${API_URL}/api/tenders/export?${params}`, { credentials: "include" });
+  if (!response.ok) throw new Error(`API ${response.status}`);
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `aomakity-appels-d-offres-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 // Fiche publique d'une source (« compte » dédié, créé et géré par AOMakity).
 export interface SourceProfile {
   id: string;

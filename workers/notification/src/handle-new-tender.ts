@@ -18,10 +18,10 @@ export async function handleNewTender(env: Env, message: NotificationQueueMessag
   // Sources et acheteurs suivis (30/09/2026) : une notification dans la cloche par AO ; la raison sert aussi à l'alerte email.
   const followReasons = await notifyFollowers(env, tender);
 
-  // Pro reçoit un rapport quotidien groupé (voir daily-digest.ts), pas d'alerte instantanée
-  // — décision du 27/09/2026. Entreprise garde l'alerte immédiate ici ET reçoit en plus le
-  // rapport quotidien (même mécanisme daily-digest.ts, plan inclus depuis le 27/09/2026).
-  const users = await matchUsersForTender(env, tender.sector, tender.region, ["entreprise"]);
+  // Alerte immédiate pour Nakry (pro) ET Nimba (entreprise), en plus du rapport quotidien (daily-digest.ts).
+  // Décision de Kevin du 26/12/2026 (remplace celle du 27/09/2026) : la seule différence entre les deux forfaits
+  // est la zone (Conakry pour Nakry, toute la Guinée pour Nimba), appliquée par matchUsersForTender.
+  const users = await matchUsersForTender(env, tender.sector, tender.region, ["pro", "entreprise"]);
 
   for (const user of users) {
     await notifyUser(env, user, tender, "new", followReasons.get(user.id) ?? []);

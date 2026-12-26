@@ -14,7 +14,7 @@ import CompteAbonnementPage from "./CompteAbonnementPage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
 import MonProfilPage from "./MonProfilPage";
-import { LoaderCircle, Sparkles, X } from "lucide-react";
+import { Download, LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import RightRail from "../components/app/RightRail";
@@ -35,6 +35,7 @@ import {
   fetchMyProfile,
   fetchSources,
   fetchTenders,
+  downloadTendersCsv,
   logoutUser,
   type MyProfile,
   type SourceProfile,
@@ -85,6 +86,7 @@ export default function AppPage() {
   const [filters, setFilters] = useState<FeedFilters>(NO_FILTERS);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState(""); // recherche « posée » (après une courte pause de frappe)
+  const [exporting, setExporting] = useState<"idle" | "busy" | "error">("idle");
   const sentinelRef = useRef<HTMLDivElement>(null);
   const feedRef = useRef<HTMLDivElement>(null);
   const [counts, setCounts] = useState<{ forYou: number; soon: number; today: number; nearestDays: number | null } | null>(null);
@@ -593,6 +595,26 @@ export default function AppPage() {
               onClear={() => setFilters(NO_FILTERS)}
               summary={loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
             />
+            {/* Export CSV : Nakry et Nimba (26/12/2026), avec les filtres secteur / région / type et la recherche. */}
+            {me && me.plan !== "free" && (
+              <div className="mt-2 flex items-center justify-end gap-2">
+                {exporting === "error" && <span className="text-xs text-red-700">L'export n'a pas marché. Réessaie.</span>}
+                <button
+                  type="button"
+                  disabled={exporting === "busy"}
+                  onClick={() => {
+                    setExporting("busy");
+                    downloadTendersCsv({ q: query, sector: filters.sector, region: filters.region, type: filters.type })
+                      .then(() => setExporting("idle"))
+                      .catch(() => setExporting("error"));
+                  }}
+                  className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60"
+                >
+                  {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+                  Exporter en CSV
+                </button>
+              </div>
+            )}
           </div>
         </section>
       ) : (

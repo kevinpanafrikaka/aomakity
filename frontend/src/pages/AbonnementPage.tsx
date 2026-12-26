@@ -46,8 +46,8 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
     features: [
       { text: "Alertes pour les appels d'offres situés à Conakry" },
       { text: "Secteurs illimités" },
-      { text: "Rapport quotidien par email, à l'heure de ton choix" },
-      { text: "Compte individuel" },
+      { text: "Alertes email instantanées, en plus du rapport quotidien" },
+      { text: "Export CSV des appels d'offres" },
     ],
   },
   entreprise: {
@@ -389,7 +389,7 @@ export default function AbonnementPage() {
             {/* Forfait actuel : on voit ce qu'on a déjà avant de voir ce qu'on gagne. */}
             {!active && (
               <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-sm">
-                <span className="font-semibold text-ink">Free</span>
+                <span className="font-semibold text-ink">Gratuit</span>
                 <span className="rounded-full bg-line px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-ink-soft">Ton forfait actuel</span>
                 <span className="text-ink-soft">Recherche et résumés IA illimités, sans alertes ni rapport quotidien.</span>
               </div>

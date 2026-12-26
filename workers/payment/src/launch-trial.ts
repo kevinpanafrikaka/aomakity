@@ -193,7 +193,7 @@ export async function sendTrialReminders(env: Env, now = Date.now()): Promise<nu
     const endDate = new Date(trial.ends_at).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" });
     const title = due === 1 ? "Ton mois Entreprise offert se termine demain" : `Ton mois Entreprise offert se termine dans ${due} jours`;
     const body =
-      `Il prend fin le ${endDate}. Ensuite, ton compte repasse au forfait Free : plus d'alertes instantanées ni de rapport quotidien. ` +
+      `Il prend fin le ${endDate}. Ensuite, ton compte repasse au forfait Gratuit : plus d'alertes instantanées ni de rapport quotidien. ` +
       `Pour les garder, choisis un forfait dans Mon abonnement.`;
     try {
       const res = await env.NOTIFICATION.fetch("https://notification/notify-user", {

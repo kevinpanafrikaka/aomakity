@@ -27,7 +27,8 @@ const PERKS = [
 const gnf = (value: number) => `${value.toLocaleString("fr-FR")} GNF`;
 const packOf = (credits: number) => PACKS.find((p) => p.credits === credits)!;
 
-export default function PricingSection() {
+// embedded : utilisé sous l'en-tête de la page « Tarifs » (vue émetteurs), sans son propre titre.
+export default function PricingSection({ embedded = false }: { embedded?: boolean }) {
   const [credits, setCredits] = useState(2);
   const signedIn = useSignedIn();
   const combo = BEST[credits];
@@ -43,15 +44,15 @@ export default function PricingSection() {
       <div aria-hidden="true" className="absolute -left-32 top-10 h-96 w-96 rounded-full bg-lime/10 blur-3xl" />
       <div aria-hidden="true" className="absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-lime/10 blur-3xl" />
 
-      <div className="relative mx-auto max-w-[1600px] px-5 py-16 sm:px-6 sm:py-24 lg:px-10 2xl:px-14">
-        <div className="mx-auto max-w-3xl text-center">
+      <div className={`relative mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14 ${embedded ? "pb-16 pt-6 sm:pb-24" : "py-16 sm:py-24"}`}>
+        <div className={embedded ? "sr-only" : "mx-auto max-w-3xl text-center"}>
           <h2 id="publish-prices" className="font-head text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.1] tracking-[-0.02em]">
             Payez pour publier. <span className="italic text-lime-2">Rien de plus.</span>
           </h2>
           <p className="mt-4 text-lg text-white/70">Pas d'abonnement : vous choisissez combien de temps votre avis reste en ligne.</p>
         </div>
 
-        <div className="mt-12 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div className={`${embedded ? "mt-4" : "mt-12"} grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
           {/* Simulateur */}
           <div className="relative rounded-[2rem] bg-white p-6 text-ink shadow-2xl sm:p-9">
             <span className="absolute -right-2 -top-4 rotate-6 rounded-xl bg-amber-300 px-3 py-2 text-center text-xs font-extrabold uppercase leading-tight tracking-wide text-darker shadow-lg sm:-right-4 sm:px-4">
