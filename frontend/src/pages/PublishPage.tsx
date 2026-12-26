@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ArrowRight, BadgeCheck, ChevronDown, Eye, FileUp, Gavel, Inbox, ListChecks, Quote, Scale, ShieldCheck, Sparkles, Trophy, UserCheck } from "lucide-react";
+import { ArrowRight, ChevronDown, Eye, Gavel, ListChecks, Quote, Scale, ShieldCheck, UserCheck } from "lucide-react";
+import PublishVisual from "../components/landing/PublishVisual";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -11,13 +12,6 @@ import { appHref } from "../lib/urls";
 // visible par le candidat si l'émetteur le décide ; seuls les comptes payants postulent. Prix des crédits : ceux de
 // workers/payment/src/credits.ts (PACKS). La page évolue avec l'Espace émetteur.
 
-const JOURNEY = [
-  { icon: BadgeCheck, title: "Compte vérifié", text: "Votre organisation est vérifiée avant sa première publication." },
-  { icon: FileUp, title: "Publication", text: "Avis en PDF, date limite, pièces demandées, grille d'évaluation." },
-  { icon: Inbox, title: "Dépôt en ligne", text: "Les candidats déposent leur dossier sur AOMakity, pièce par pièce." },
-  { icon: Sparkles, title: "Analyse assistée", text: "Après la date limite, l'IA propose un pré-classement justifié." },
-  { icon: Trophy, title: "Décision et résultat", text: "Vous décidez, et le résultat est publié." },
-];
 
 const AI_POINTS = [
   {
@@ -110,15 +104,11 @@ export default function PublishPage() {
       <main>
         {/* En-tête : promesse + parcours complet à droite. */}
         <section aria-labelledby="publish-title" className="relative overflow-hidden bg-darker pb-16 pt-14 sm:pb-20 sm:pt-20">
-          <div className="relative mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:px-10 xl:grid-cols-[minmax(0,1fr)_500px] 2xl:px-14">
+          <div className="relative mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-12 px-5 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_480px] xl:gap-20 2xl:px-14">
             <div>
-              <p className="inline-flex items-center gap-2 rounded-full border border-lime/40 bg-lime/10 px-3 py-1 text-sm font-semibold text-lime-2">
-                <span className="h-2 w-2 rounded-full bg-lime-2" aria-hidden="true" />
-                Espace émetteur · ouverture prochaine
-              </p>
               <h1
                 id="publish-title"
-                className="font-head mt-5 max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white lg:text-[clamp(2.5rem,3.5vw,3.5rem)]"
+                className="font-head max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white lg:text-[clamp(2.5rem,3.5vw,3.5rem)]"
               >
                 Publiez votre appel d'offres, <span className="italic text-lime-2">recevez les dossiers</span> au même endroit.
               </h1>
@@ -141,25 +131,10 @@ export default function PublishPage() {
                   Voir les tarifs
                 </a>
               </div>
+              <PublishVisual inline />
             </div>
 
-            <ol aria-label="Le parcours d'un appel d'offres publié sur AOMakity" className="relative rounded-3xl border border-white/10 bg-white/[0.04] p-6 sm:p-7">
-              <span aria-hidden="true" className="absolute bottom-12 left-[2.95rem] top-12 w-px bg-gradient-to-b from-lime/60 via-lime/25 to-lime/0 sm:left-[3.2rem]" />
-              {JOURNEY.map(({ icon: Icon, title, text }, i) => (
-                <li key={title} className={`relative flex gap-4 ${i > 0 ? "mt-5" : ""}`}>
-                  <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-darker ring-1 ring-lime/40">
-                    <Icon className="h-5 w-5 text-lime-2" aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0 pt-0.5">
-                    <p className="font-bold text-white">
-                      <span className="mr-1.5 text-lime-2/70">{i + 1}.</span>
-                      {title}
-                    </p>
-                    <p className="mt-0.5 text-[14.5px] leading-snug text-white/65">{text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <PublishVisual />
           </div>
         </section>
 
