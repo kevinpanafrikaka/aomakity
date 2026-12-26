@@ -7,9 +7,10 @@ import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, save
 import { REGIONS, SECTORS } from "../lib/profileOptions";
 import { getPushState, type PushState } from "../lib/push";
 
-// « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Pro : 3 secteurs et 2 régions ;
-// Entreprise : illimité, avec en plus des alertes instantanées. Free peut choisir mais ne reçoit rien.
-const LIMITS = { pro: { sectors: 3, regions: 2 } } as const;
+// « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Secteurs illimités pour tous (décision de
+// Kevin du 26/12/2026). Nakry (« pro ») n'est alerté que pour Conakry : pas de choix de régions. Nimba (« entreprise ») :
+// régions au choix (toutes si aucune), plus les AO nationaux, internationaux et sans lieu, et les alertes instantanées.
+// Free peut choisir mais ne reçoit rien.
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const QUICK_HOURS = [7, 8, 12, 18];
@@ -34,7 +35,7 @@ function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean
   );
 }
 
-function Chip({ label, selected, disabled, onClick }: { label: string; selected: boolean; disabled: boolean; onClick: () => void }) {
+function Chip({ label, selected, disabled = false, onClick }: { label: string; selected: boolean; disabled?: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -126,8 +127,7 @@ export default function AlertesPage() {
   }, [navigate]);
 
   const plan = me?.plan ?? "free";
-  const maxSectors = plan === "pro" ? LIMITS.pro.sectors : Infinity;
-  const maxRegions = plan === "pro" ? LIMITS.pro.regions : Infinity;
+  const nakry = plan === "pro";
   const dirty = !same(sectors, saved.sectors) || !same(regions, saved.regions) || hour !== saved.digestHour;
 
   useEffect(() => {
@@ -141,7 +141,7 @@ export default function AlertesPage() {
     let cancelled = false;
     setVolume(null);
     const timer = setTimeout(() => {
-      estimateWeeklyVolume(sectors, regions).then((n) => !cancelled && setVolume(n)).catch(() => undefined);
+      estimateWeeklyVolume(sectors, nakry ? ["Conakry"] : regions).then((n) => !cancelled && setVolume(n)).catch(() => undefined);
     }, 400);
     return () => {
       cancelled = true;
@@ -187,19 +187,16 @@ export default function AlertesPage() {
     }
   }
 
-  const toggle = (list: string[], setList: (v: string[]) => void, value: string, max: number) => {
+  const toggle = (list: string[], setList: (v: string[]) => void, value: string) => {
     setMessage(null);
-    setList(list.includes(value) ? list.filter((v) => v !== value) : list.length < max ? [...list, value] : list);
+    setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
   };
 
   function copyProfile() {
     if (!me) return;
-    const nextSectors = me.sectors.slice(0, maxSectors);
-    const nextRegions = me.regions.slice(0, maxRegions);
-    setSectors(nextSectors);
-    setRegions(nextRegions);
-    const cut = nextSectors.length < me.sectors.length || nextRegions.length < me.regions.length;
-    setMessage({ kind: "ok", text: cut ? "Ton profil est copié, dans la limite de ton forfait. Enregistre pour valider." : "Ton profil est copié. Enregistre pour valider." });
+    setSectors(me.sectors);
+    setRegions(me.regions);
+    setMessage({ kind: "ok", text: "Ton profil est copié. Enregistre pour valider." });
   }
 
   async function handleSave() {
@@ -208,7 +205,7 @@ export default function AlertesPage() {
     try {
       const result = await saveAlerts({ sectors, regions, digestHour: hour, ...flags });
       setSaved({ sectors: result.sectors, regions: result.regions, digestHour: result.digestHour });
-      setMessage({ kind: "ok", text: plan === "free" ? "Préférences enregistrées. Passe en Pro pour recevoir les alertes." : "Alertes enregistrées." });
+      setMessage({ kind: "ok", text: plan === "free" ? "Préférences enregistrées. Passe à Nakry ou Nimba pour recevoir les alertes." : "Alertes enregistrées." });
     } catch (error) {
       setMessage({ kind: "error", text: error instanceof Error ? error.message : "Impossible d'enregistrer. Réessaie." });
     } finally {
@@ -240,16 +237,14 @@ export default function AlertesPage() {
   const channels = [digestEmail && "par email", reportInApp && "dans la cloche"].filter(Boolean).join(" et ");
   const summaryRows: Array<[string, string]> =
     plan === "free"
-      ? [["Alertes", "Tes préférences sont prêtes pour le jour où tu passes en Pro."]]
+      ? [["Alertes", "Tes préférences sont prêtes pour le jour où tu passes à Nakry ou Nimba."]]
       : [
           ["Rapport", channels ? `Chaque jour à ${hh(saved.digestHour)}, ${channels}` : "Désactivé"],
           ["Secteurs", saved.sectors.length === 0 ? "Aucun choisi" : saved.sectors.join(", ")],
-          ["Régions", saved.regions.length === 0 ? "Aucune choisie" : saved.regions.join(", ")],
+          ["Régions", nakry ? "Conakry (forfait Nakry)" : saved.regions.length === 0 ? "Toute la Guinée" : saved.regions.join(", ")],
           ...(volume !== null && !dirty ? ([["Volume", `Environ ${volume} appel${volume > 1 ? "s" : ""} d'offres par semaine`]] as Array<[string, string]>) : []),
         ];
 
-  const sectorsAtLimit = plan === "pro" && sectors.length >= maxSectors;
-  const regionsAtLimit = plan === "pro" && regions.length >= maxRegions;
 
   return (
     <Frame
@@ -281,10 +276,10 @@ export default function AlertesPage() {
           <div className="mt-6 space-y-4">
             {plan === "free" && (
               <div className="rounded-xl bg-darker p-4 text-white">
-                <p className="font-head text-lg font-bold">Les alertes sont réservées à Pro et Entreprise</p>
-                <p className="mt-1 text-sm text-white/75">Tu peux choisir tes préférences dès maintenant : elles seront prêtes le jour où tu passes en Pro.</p>
+                <p className="font-head text-lg font-bold">Les alertes sont réservées à Nakry et Nimba</p>
+                <p className="mt-1 text-sm text-white/75">Tu peux choisir tes préférences dès maintenant : elles seront prêtes le jour où tu passes à Nakry ou Nimba.</p>
                 <a href="/abonnement?plan=pro" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
-                  Voir Pro
+                  Voir les forfaits
                 </a>
               </div>
             )}
@@ -348,35 +343,35 @@ export default function AlertesPage() {
 
               <div className="flex items-baseline justify-between">
                 <h3 className="font-head text-base font-bold text-ink">Secteurs</h3>
-                <span className="text-sm font-semibold text-ink-soft">{plan === "pro" ? `${sectors.length} / ${maxSectors}` : sectors.length}</span>
+                <span className="text-sm font-semibold text-ink-soft">{sectors.length}</span>
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
                 {SECTORS.map((sector) => (
-                  <Chip key={sector} label={sector} selected={sectors.includes(sector)} disabled={sectors.length >= maxSectors} onClick={() => toggle(sectors, setSectors, sector, maxSectors)} />
+                  <Chip key={sector} label={sector} selected={sectors.includes(sector)} onClick={() => toggle(sectors, setSectors, sector)} />
                 ))}
               </div>
-              {sectorsAtLimit && (
-                <p className="mt-3 text-sm text-ink-soft">
-                  Forfait Pro : {LIMITS.pro.sectors} secteurs au maximum. Entreprise n'a pas de limite.{" "}
-                  <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Entreprise</a>
-                </p>
-              )}
 
               <div className="mt-6 flex items-baseline justify-between">
                 <h3 className="font-head text-base font-bold text-ink">Régions</h3>
-                <span className="text-sm font-semibold text-ink-soft">{plan === "pro" ? `${regions.length} / ${maxRegions}` : regions.length}</span>
+                {!nakry && <span className="text-sm font-semibold text-ink-soft">{regions.length === 0 ? "Toutes" : regions.length}</span>}
               </div>
-              <p className="mt-1 text-sm text-ink-soft">Les appels d'offres à couverture nationale te sont toujours envoyés.</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {REGIONS.map((region) => (
-                  <Chip key={region} label={region} selected={regions.includes(region)} disabled={regions.length >= maxRegions} onClick={() => toggle(regions, setRegions, region, maxRegions)} />
-                ))}
-              </div>
-              {regionsAtLimit && (
-                <p className="mt-3 text-sm text-ink-soft">
-                  Forfait Pro : {LIMITS.pro.regions} régions au maximum. Entreprise n'a pas de limite.{" "}
-                  <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Entreprise</a>
+              {nakry ? (
+                <p className="mt-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
+                  Avec le forfait Nakry, tes alertes portent sur les appels d'offres situés à <strong className="text-ink">Conakry</strong>.
+                  Pour toute la Guinée et l'international, passe au forfait Nimba.{" "}
+                  <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nimba</a>
                 </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-sm text-ink-soft">
+                    Aucune région choisie = toute la Guinée. Les appels d'offres nationaux, internationaux et sans lieu précis te sont toujours envoyés.
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {REGIONS.map((region) => (
+                      <Chip key={region} label={region} selected={regions.includes(region)} onClick={() => toggle(regions, setRegions, region)} />
+                    ))}
+                  </div>
+                </>
               )}
             </Block>
 
@@ -436,7 +431,7 @@ export default function AlertesPage() {
                     onChange={(v) => { setInstantEmail(v); void applyFlag({ instantEmail: v }, () => setInstantEmail(!v)); }}
                     disabled={plan !== "entreprise"}
                     label="Alerte instantanée par email"
-                    hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Entreprise."}
+                    hint={plan === "entreprise" ? "Un email dès qu'un appel d'offres correspond à tes secteurs et régions." : "Réservé au forfait Nimba."}
                   />
                   <Switch checked={followsInApp} onChange={(v) => { setFollowsInApp(v); void applyFlag({ followsInApp: v }, () => setFollowsInApp(!v)); }} label="Sources et émetteurs suivis, dans la cloche" hint="Une notification pour chaque nouvel appel d'offres de ce que tu suis." />
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
@@ -477,7 +472,7 @@ export default function AlertesPage() {
                         checked={f.notify}
                         disabled={plan !== "entreprise"}
                         label={f.name}
-                        hint={plan === "entreprise" ? "Émetteur" : "Émetteur · notification réservée au forfait Entreprise"}
+                        hint={plan === "entreprise" ? "Émetteur" : "Émetteur · notification réservée au forfait Nimba"}
                         onChange={(v) => {
                           setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
                           void setFollowNotify("buyers", f.slug, v).then(() => setMessage({ kind: "ok", text: "Enregistré." })).catch(() => setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PLAN_NAMES as PLAN_NAME_MAP, periodName } from "../lib/planNames";
 import { useNavigate } from "react-router-dom";
 import { Frame, useEmbedded } from "../lib/embedded";
 import { ArrowLeft, Check, CircleAlert, Clock, LoaderCircle, Receipt, X } from "lucide-react";
@@ -16,8 +17,7 @@ import {
 // « Mon abonnement » : état du forfait, résiliation (l'accès reste actif jusqu'à la fin de la période payée —
 // il n'y a aucun prélèvement automatique) et historique des paiements.
 
-const PLAN_NAMES = { pro: "Pro", entreprise: "Entreprise" } as const;
-const PERIOD_NAMES = { monthly: "mensuel", annual: "annuel" } as const;
+const PLAN_NAMES = { pro: PLAN_NAME_MAP.pro, entreprise: PLAN_NAME_MAP.entreprise } as const;
 
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso.includes("T") ? iso : iso.replace(" ", "T") + "Z").toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
@@ -132,7 +132,7 @@ export default function CompteAbonnementPage() {
               <p className="text-xs font-semibold uppercase tracking-wide text-lime">Forfait actuel</p>
               <p className="mt-1 font-head text-3xl font-bold">Free</p>
               <p className="mt-2 text-[15px] text-white/80">
-                Tu n'as pas d'abonnement en cours. Avec Pro ou Entreprise, on te prévient des appels d'offres qui te correspondent.
+                Tu n'as pas d'abonnement en cours. Avec Nakry ou Nimba, on te prévient des appels d'offres qui te correspondent.
               </p>
             </>
           )}
@@ -224,7 +224,7 @@ export default function CompteAbonnementPage() {
                   <li key={payment.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-5">
                     <div className="min-w-0">
                       <p className="font-semibold text-ink">
-                        {PLAN_NAMES[payment.plan]} · {PERIOD_NAMES[payment.period]}
+                        {PLAN_NAMES[payment.plan]} · {periodName(payment.plan, payment.period)}
                       </p>
                       <p className="mt-0.5 text-xs text-ink-soft">
                         {dateFr(payment.created_at)} · Réf. {payment.id.slice(0, 8).toUpperCase()}

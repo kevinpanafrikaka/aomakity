@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { LONG_PERIOD, periodName } from "../lib/planNames";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
@@ -38,23 +39,24 @@ type Feature = { text: string; soon?: boolean };
 
 const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; annual: number; features: Feature[] }> = {
   pro: {
-    name: "Pro",
-    tagline: "Pour ne rien rater dans tes secteurs",
-    monthly: 79000,
-    annual: 869000,
+    name: "Nakry",
+    tagline: "Les appels d'offres de Conakry",
+    monthly: 55000,
+    annual: 605000,
     features: [
-      { text: "3 secteurs et 2 régions suivis" },
+      { text: "Alertes pour les appels d'offres situés à Conakry" },
+      { text: "Secteurs illimités" },
       { text: "Rapport quotidien par email, à l'heure de ton choix" },
-      { text: "Appels d'offres nationaux inclus" },
       { text: "Compte individuel" },
     ],
   },
   entreprise: {
-    name: "Entreprise",
-    tagline: "Pour les entreprises qui répondent à beaucoup d'appels d'offres",
-    monthly: 159000,
-    annual: 1749000,
+    name: "Nimba",
+    tagline: "Toute la Guinée et l'international",
+    monthly: 110000,
+    annual: 550000, // 6 mois (voir LONG_PERIOD)
     features: [
+      { text: "Alertes pour toute la Guinée, l'international et les avis sans lieu précis" },
       { text: "Secteurs et régions illimités" },
       { text: "Alertes email instantanées, en plus du rapport quotidien" },
       { text: "Export CSV des appels d'offres" },
@@ -278,7 +280,7 @@ export default function AbonnementPage() {
 
   const chosen = PLANS[plan];
   const amount = period === "annual" ? chosen.annual : chosen.monthly;
-  const saving = chosen.monthly * 12 - chosen.annual;
+  const saving = chosen.monthly * LONG_PERIOD[plan].months - chosen.annual;
   const active = subscription?.status === "active" ? subscription : null;
 
   const side = SIDE[plan];
@@ -323,7 +325,7 @@ export default function AbonnementPage() {
 
       <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
         <h1 className="font-head text-3xl font-bold text-ink">Choisis ton forfait</h1>
-        <p className="mt-1.5 text-ink-soft">Mensuel ou annuel. Pas de prélèvement automatique : tu paies chaque période toi-même, et tu peux arrêter quand tu veux.</p>
+        <p className="mt-1.5 text-ink-soft">Au mois, ou plus longtemps avec un mois offert. Pas de prélèvement automatique : tu paies chaque période toi-même, et tu peux arrêter quand tu veux.</p>
 
         {cancelled && (
           <p role="status" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
@@ -365,7 +367,7 @@ export default function AbonnementPage() {
               {(
                 [
                   ["monthly", "Mensuel"],
-                  ["annual", "Annuel"],
+                  ["annual", LONG_PERIOD[plan].label],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -428,11 +430,11 @@ export default function AbonnementPage() {
                     <span className={`mt-1 block text-sm sm:min-h-10 ${on ? "text-white/70" : "text-ink-soft"}`}>{p.tagline}</span>
                     <span className="mt-4 block font-head text-2xl font-bold">
                       {money(price)}
-                      <span className={`text-sm font-normal ${on ? "text-white/60" : "text-ink-soft"}`}>{period === "annual" ? " / an" : " / mois"}</span>
+                      <span className={`text-sm font-normal ${on ? "text-white/60" : "text-ink-soft"}`}>{period === "annual" ? ` / ${LONG_PERIOD[key].unit}` : " / mois"}</span>
                     </span>
                     {period === "annual" && (
                       <span className={`mt-1 block text-xs font-semibold ${on ? "text-lime" : "text-lime-deep"}`}>
-                        soit {money(Math.round(p.annual / 12))} / mois · 1 mois offert
+                        soit {money(Math.round(p.annual / LONG_PERIOD[key].months))} / mois · 1 mois offert
                       </span>
                     )}
                     <FeatureList features={p.features} dark={on} />
@@ -455,7 +457,7 @@ export default function AbonnementPage() {
           {plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Le forfait Entreprise est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <p className="mt-1 text-sm text-ink-soft">Le forfait Nimba est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise />
               </div>
@@ -468,11 +470,11 @@ export default function AbonnementPage() {
             <dl className="mt-4 space-y-2 text-[15px]">
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-soft">Forfait</dt>
-                <dd className="font-semibold text-ink">{chosen.name}{promoActive ? "" : ` · ${period === "annual" ? "annuel" : "mensuel"}`}</dd>
+                <dd className="font-semibold text-ink">{chosen.name}{promoActive ? "" : ` · ${periodName(plan, period)}`}</dd>
               </div>
               {!promoActive && period === "annual" && (
                 <div className="flex justify-between gap-4">
-                  <dt className="text-ink-soft">Économie sur l'année</dt>
+                  <dt className="text-ink-soft">Économie</dt>
                   <dd className="font-semibold text-lime">{money(saving)}</dd>
                 </div>
               )}

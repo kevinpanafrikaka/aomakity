@@ -455,7 +455,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
   return (
     <div className="mt-8 rounded-xl border border-line bg-white p-6 text-center">
       <Lock className="mx-auto h-8 w-8 text-lime" aria-hidden="true" />
-      <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Entreprise</p>
+      <p className="mt-3 font-head text-xl font-bold text-ink">Réservé au forfait Nimba</p>
       <p className="mt-1.5 text-ink-soft">
         Découvre qui remporte les marchés, chez quels émetteurs et à quels prix, pour mieux préparer tes propres offres.
       </p>
@@ -463,7 +463,7 @@ function Locked({ reason }: { reason: "login" | "plan" }) {
         href={reason === "login" ? "/inscription" : "/abonnement"}
         className="mt-5 inline-flex min-h-11 items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90"
       >
-        {reason === "login" ? "Se connecter" : "Passer au forfait Entreprise"}
+        {reason === "login" ? "Se connecter" : "Passer au forfait Nimba"}
       </a>
     </div>
   );

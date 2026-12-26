@@ -64,12 +64,12 @@ export default function LaunchTrialBanner({ onActivated }: { onActivated?: () =>
   let action: { href: string; label: string } | null = null;
   if (info.status === "active" && info.trialEndsAt) {
     if (dismissed && !justActivated) return null;
-    title = justActivated ? "Ton mois Entreprise offert commence maintenant" : "Ton mois Entreprise offert est en cours";
+    title = justActivated ? "Ton mois Nimba offert commence maintenant" : "Ton mois Nimba offert est en cours";
     text = `Alertes instantanées, secteurs et régions illimités, export CSV et 2 invités, jusqu'au ${longDate(info.trialEndsAt)}.`;
     action = { href: "/app/alertes", label: "Régler mes alertes" };
   } else if (info.status === "needs_organisation") {
-    title = `${info.days} jours du forfait Entreprise offerts`;
-    text = `Offre de lancement${info.endsOn ? ` jusqu'au ${longDate(`${info.endsOn}T00:00:00Z`)}` : ""} : décris ton organisation (avec son RCCM et son NIF) et ton mois Entreprise démarre tout seul.`;
+    title = `${info.days} jours du forfait Nimba offerts`;
+    text = `Offre de lancement${info.endsOn ? ` jusqu'au ${longDate(`${info.endsOn}T00:00:00Z`)}` : ""} : décris ton organisation (avec son RCCM et son NIF) et ton mois Nimba démarre tout seul.`;
     action = { href: "/app/organisation", label: "Décrire mon organisation" };
   } else {
     // needs_email : anciens comptes créés avant la vérification par code (29/09/2026), sans écran pour la faire ;

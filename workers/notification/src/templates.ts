@@ -150,8 +150,8 @@ function escapeHtml(value: string): string {
 // un seul lien vers l'application. Vert forêt #16211A et lime #7CB342, les couleurs de la marque, en styles inline
 // (un client mail ignore les feuilles de style externes).
 export function paymentConfirmationEmailMessage(receipt: PaymentReceipt): { subject: string; emailBody: string } {
-  const planName = receipt.plan === "pro" ? "Pro" : "Entreprise";
-  const periodName = receipt.period === "annual" ? "annuel" : "mensuel";
+  const planName = receipt.plan === "pro" ? "Nakry" : "Nimba";
+  const periodName = receipt.period === "annual" ? (receipt.plan === "entreprise" ? "semestriel" : "annuel") : "mensuel";
   const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const amount = `${receipt.amount.toLocaleString("fr-FR")} GNF`;
   const greeting = receipt.firstName ? `Bonjour ${escapeHtml(receipt.firstName)},` : "Bonjour,";

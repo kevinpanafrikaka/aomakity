@@ -1,9 +1,8 @@
 import type { AuthedUser, Env, UpdateAlertsRequest } from "./types";
 
-// Limites distinctes par dimension pour Pro (décision du 27/09/2026) — auparavant une seule
-// valeur partagée entre secteurs et régions.
-const PRO_MAX_SECTORS = 3;
-const PRO_MAX_REGIONS = 2;
+// Secteurs et régions illimités pour les deux forfaits (décision de Kevin du 26/12/2026). Nakry (« pro ») n'est
+// alerté que pour Conakry, quelles que soient les régions enregistrées : la zone est appliquée à l'envoi
+// (notification/match.ts et daily-digest.ts), les régions restent gardées pour un passage à Nimba.
 
 export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
   const [sectors, regions, user] = await Promise.all([
@@ -42,19 +41,6 @@ export async function getAlerts(env: Env, auth: AuthedUser): Promise<Response> {
 // notification/handle-new-tender.ts). Free n'a de toute façon aucun envoi réel. Colonne
 // ignorée pour Free.
 export async function updateAlerts(env: Env, auth: AuthedUser, body: UpdateAlertsRequest): Promise<Response> {
-  if (auth.plan === "pro" && (body.sectors.length > PRO_MAX_SECTORS || body.regions.length > PRO_MAX_REGIONS)) {
-    return Response.json(
-      {
-        ok: false,
-        error: {
-          code: "plan_limit",
-          message: `Le plan Pro autorise au maximum ${PRO_MAX_SECTORS} secteurs et ${PRO_MAX_REGIONS} régions`,
-        },
-      },
-      { status: 403 }
-    );
-  }
-
   if (body.digestHour !== undefined && (!Number.isInteger(body.digestHour) || body.digestHour < 0 || body.digestHour > 23)) {
     return Response.json(
       { ok: false, error: { code: "invalid_request", message: "digestHour doit être un entier entre 0 et 23" } },

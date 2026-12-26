@@ -10,10 +10,6 @@ import {
 import { getProfile } from "./profile";
 import { normalizeWhatsapp } from "./phone";
 
-// Mêmes limites que alerts.ts pour Pro : le formulaire est rempli juste après l'inscription (forfait Free, donc
-// sans limite), mais un utilisateur Pro qui le refait ne peut pas dépasser ce que son forfait active.
-const PRO_MAX_SECTORS = 3;
-const PRO_MAX_REGIONS = 2;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -63,19 +59,6 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
     if (!whatsapp) return bad("Numéro WhatsApp invalide : en Guinée, un mobile compte 9 chiffres et commence par 6");
   }
 
-  if (auth.plan === "pro" && (sectors.length > PRO_MAX_SECTORS || regions.length > PRO_MAX_REGIONS)) {
-    return Response.json(
-      {
-        ok: false,
-        error: {
-          code: "plan_limit",
-          message: `Le plan Pro autorise au maximum ${PRO_MAX_SECTORS} secteurs et ${PRO_MAX_REGIONS} régions`,
-        },
-      },
-      { status: 403 }
-    );
-  }
-
   const uid = auth.userId;
   await env.DB.batch([
     env.DB.prepare(
@@ -95,8 +78,7 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
     ...regions.map((r) => env.DB.prepare(`INSERT INTO profile_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
     ...marketTypes.map((t) => env.DB.prepare(`INSERT INTO user_market_types (user_id, market_type) VALUES (?, ?)`).bind(uid, t)),
     // Les alertes reprennent les choix du profil dans l'ordre choisi ; un compte Free n'envoie de toute façon
-    // rien (filtré par forfait dans notification/match.ts), et le passage à Pro rogne à 3 secteurs / 2 régions
-    // (voir internal.ts).
+    // rien (filtré par forfait dans notification/match.ts) ; plus aucune limite de nombre depuis le 26/12/2026.
     ...sectors.map((s) => env.DB.prepare(`INSERT INTO alert_sectors (user_id, sector) VALUES (?, ?)`).bind(uid, s)),
     ...regions.map((r) => env.DB.prepare(`INSERT INTO alert_regions (user_id, region) VALUES (?, ?)`).bind(uid, r)),
   ]);

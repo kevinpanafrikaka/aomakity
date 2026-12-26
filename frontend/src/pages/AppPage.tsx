@@ -476,9 +476,9 @@ export default function AppPage() {
             <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" />
             Tes alertes sont désactivées
           </p>
-          <p className="relative mt-1 text-sm text-white/75">Passe en Pro pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
+          <p className="relative mt-1 text-sm text-white/75">Passe à Nakry ou Nimba pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
           <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
-            Voir Pro
+            Voir les forfaits
           </a>
           <button
             type="button"

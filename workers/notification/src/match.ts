@@ -1,20 +1,21 @@
 import type { Env, MatchedUser } from "./types";
 
-// Un tender déclenche une alerte seulement si son secteur ET sa région font partie de
-// ceux suivis par l'utilisateur (pas juste l'un des deux) — décision produit du 24/09/2026.
-// Exception (28/09/2026) : region = 'National' (marché à couverture nationale) correspond à
-// tout utilisateur qui suit le secteur, quelles que soient les régions qu'il a choisies —
-// le secteur reste le filtre, et l'utilisateur doit quand même suivre au moins une région
-// pour être éligible à l'alerte (voir daily-digest.ts, même règle).
+// Un AO déclenche une alerte si son secteur fait partie de ceux suivis par l'utilisateur ET s'il est dans la zone
+// de son forfait (décision de Kevin du 26/12/2026, remplace les règles du 24/09 et du 28/09/2026) :
+// - Nakry (plan « pro ») : seulement les AO situés à Conakry ; les régions enregistrées ne comptent pas.
+// - Nimba (plan « entreprise ») : les régions choisies (toutes s'il n'en a choisi aucune), plus les AO nationaux,
+//   internationaux et ceux dont le lieu est inconnu.
+// Même règle dans daily-digest.ts (regionClause).
 export async function matchUsersForTender(
   env: Env,
   sector: string | null,
   region: string | null,
   plans: Array<"pro" | "entreprise">
 ): Promise<MatchedUser[]> {
-  if (!sector || !region) return [];
+  if (!sector || plans.length === 0) return [];
 
   const placeholders = plans.map(() => "?").join(",");
+  const openZone = region === null || region === "National" || region === "International" ? 1 : 0;
   const { results } = await env.DB_USERS.prepare(
     `SELECT DISTINCT u.id, u.email, u.whatsapp_number, u.plan, u.first_name
      FROM users u
@@ -22,9 +23,16 @@ export async function matchUsersForTender(
        AND u.instant_enabled = 1
        AND u.plan IN (${placeholders})
        AND EXISTS (SELECT 1 FROM alert_sectors a WHERE a.user_id = u.id AND a.sector = ?)
-       AND EXISTS (SELECT 1 FROM alert_regions a WHERE a.user_id = u.id AND (? = 'National' OR a.region = ?))`
+       AND (
+         (u.plan = 'pro' AND ? = 'Conakry')
+         OR (u.plan = 'entreprise' AND (
+           ? = 1
+           OR NOT EXISTS (SELECT 1 FROM alert_regions a WHERE a.user_id = u.id)
+           OR EXISTS (SELECT 1 FROM alert_regions a WHERE a.user_id = u.id AND a.region = ?)
+         ))
+       )`
   )
-    .bind(...plans, sector, region, region)
+    .bind(...plans, sector, region ?? "", openZone, region ?? "")
     .all<MatchedUser>();
 
   return results;

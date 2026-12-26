@@ -149,7 +149,7 @@ function AdminView({ team, onChange }: { team: TeamState; onChange: (t: TeamStat
             <p className="mt-2 text-xs text-ink-soft">
               {full
                 ? team.ownPlan === "pro"
-                  ? "Le forfait Pro est individuel. Le forfait Entreprise permet d'inviter 2 collègues."
+                  ? "Le forfait Nakry est individuel. Le forfait Nimba permet d'inviter 2 collègues."
                   : "Toutes les places sont prises."
                 : "La personne reçoit un lien valable 7 jours. Elle doit se connecter (ou créer son compte) avec cette adresse."}
             </p>
@@ -219,7 +219,7 @@ function MemberView({ team, onLeft }: { team: TeamState; onLeft: () => void }) {
         </div>
       </div>
       <p className="mt-4 text-sm text-ink-soft">
-        Tu bénéficies du forfait <strong className="text-ink">{team.plan === "entreprise" ? "Entreprise" : team.plan === "pro" ? "Pro" : "Free"}</strong> de l'équipe tant que l'abonnement de {adminName} est actif.
+        Tu bénéficies du forfait <strong className="text-ink">{team.plan === "entreprise" ? "Nimba" : team.plan === "pro" ? "Nakry" : "Free"}</strong> de l'équipe tant que l'abonnement de {adminName} est actif.
         Le profil de l'entreprise est géré par {adminName}.
       </p>
       <p className="mt-2 text-sm text-ink-soft">Si tu quittes l'équipe, tu perds ce forfait et tu repars avec une fiche entreprise vide.</p>
@@ -376,8 +376,8 @@ export default function EquipePage() {
               <Users className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Travaille à plusieurs
             </p>
             <ul className="mt-3 space-y-1.5 text-sm text-ink-soft">
-              <li><strong className="text-ink">Pro</strong> : toi seul</li>
-              <li><strong className="text-ink">Entreprise</strong> : toi + 2 invités</li>
+              <li><strong className="text-ink">Nakry</strong> : toi seul</li>
+              <li><strong className="text-ink">Nimba</strong> : toi + 2 invités</li>
             </ul>
             <p className="mt-3 text-sm text-ink-soft">Chaque invité reçoit ton forfait sans payer de son côté. Si ton abonnement s'arrête, l'équipe revient au forfait Free.</p>
             <a href="/abonnement" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]">

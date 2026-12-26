@@ -495,7 +495,7 @@ export default function ProfilPage() {
               <StepBadge n={2} />
               <h1 className="mt-4 font-head text-[28px] font-bold leading-tight text-ink">Que cherches-tu ?</h1>
               <p className="mt-1.5 text-sm text-ink-soft">
-                Tes choix servent à te proposer les bons appels d'offres. Avec Pro, tes alertes portent sur 3 secteurs et 2 régions ; tes autres choix restent enregistrés.
+                Tes choix servent à te proposer les bons appels d'offres. Avec Nakry, tes alertes portent sur les appels d'offres de Conakry ; avec Nimba, sur toute la Guinée.
               </p>
             </div>
             <ProfilePrefsFields
@@ -636,7 +636,7 @@ export default function ProfilPage() {
 // Annonce de fin de formulaire — textes de docs/annonces-onboarding.md §1. Vert forêt (#16211A) et vert lime
 // (#7CB342), les deux couleurs de AOMakity. Les blocs apparaissent l'un après l'autre.
 const FREE_FEATURES = ["Recherche dans tous les appels d'offres", "Résumés IA illimités", "Pas d'alertes"];
-const PRO_FEATURES = ["Rapport quotidien par email", "3 secteurs et 2 régions suivis", "Appels d'offres nationaux inclus"];
+const PRO_FEATURES = ["Rapport quotidien par email", "Secteurs illimités", "Appels d'offres situés à Conakry"];
 
 function Reveal({ delay, className = "", children }: { delay: number; className?: string; children: ReactNode }) {
   return (
@@ -708,11 +708,11 @@ function ProfileDone({
   } else if (plan === "entreprise") {
     lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
   } else if (matchCount === null) {
-    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Pro, on te prévient chaque jour par email, sans que tu aies à chercher.";
+    lead = "Avec Free, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Nakry, on te prévient chaque jour par email, sans que tu aies à chercher.";
   } else if (matchCount === 0) {
-    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Pro, on te prévient dès qu'il en arrive un.";
+    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Nakry, on te prévient dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Pro, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec Free, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Nakry, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
   }
 
   return (
@@ -790,7 +790,7 @@ function ProfileDone({
             <div className="relative rounded-2xl bg-darker p-5 text-white ring-2 ring-lime shadow-[0_14px_36px_rgba(124,179,66,0.22)]">
               <span className="absolute -top-3 right-4 rounded-full bg-lime px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">Recommandé</span>
               <p className="text-xs font-semibold uppercase tracking-wide text-lime">Pour ne rien rater</p>
-              <p className="mt-1 font-head text-xl font-bold">Pro</p>
+              <p className="mt-1 font-head text-xl font-bold">Nakry</p>
               <ul className="mt-4 space-y-2.5 text-[14px] text-white/85">
                 {PRO_FEATURES.map((f) => (
                   <li key={f} className="flex items-start gap-2">
@@ -800,7 +800,7 @@ function ProfileDone({
                 ))}
               </ul>
               <p className="mt-5 font-head text-lg font-bold">
-                79 000 GNF<span className="text-sm font-normal text-white/60"> / mois</span>
+                55 000 GNF<span className="text-sm font-normal text-white/60"> / mois</span>
               </p>
             </div>
           </div>
@@ -818,7 +818,7 @@ function ProfileDone({
               <Compass className="h-4 w-4" aria-hidden="true" />
               Continuer avec Free
             </a>
-            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes en Pro.</p>
+            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes à Nakry ou Nimba.</p>
           </div>
         </Reveal>
       ) : (

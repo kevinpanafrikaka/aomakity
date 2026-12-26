@@ -24,6 +24,18 @@ interface DigestUser {
 // groupé ET les alertes instantanées existantes, voir handle-new-tender.ts). Guinée = UTC+0
 // toute l'année, digest_hour est donc directement comparable à l'heure UTC sans conversion
 // (voir migrations/008-pro-digest.sql).
+// Zone couverte par forfait (décision de Kevin du 26/12/2026) : Nakry (« pro ») = seulement les AO situés à
+// Conakry, quelles que soient les régions enregistrées ; Nimba (« entreprise ») = régions choisies (toutes si aucune),
+// plus les AO nationaux, internationaux et ceux dont le lieu est inconnu. Même règle dans match.ts.
+function regionClause(plan: "pro" | "entreprise", regions: string[]): { sql: string; params: string[] } {
+  if (plan === "pro") return { sql: "region = 'Conakry'", params: [] };
+  if (regions.length === 0) return { sql: "1 = 1", params: [] };
+  return {
+    sql: `(region IS NULL OR region IN ('National', 'International') OR region IN (${regions.map(() => "?").join(",")}))`,
+    params: regions,
+  };
+}
+
 export async function runDailyDigest(env: Env, hour: number): Promise<void> {
   const { results: users } = await env.DB_USERS.prepare(
     `SELECT id, email, first_name, plan, digest_enabled, notif_report_enabled FROM users
@@ -44,22 +56,22 @@ async function sendDigestToUser(env: Env, user: DigestUser): Promise<void> {
   ]);
   const sectors = sectorsRes.results.map((r) => r.sector);
   const regions = regionsRes.results.map((r) => r.region);
-  if (sectors.length === 0 || regions.length === 0) return;
+  if (sectors.length === 0) return;
 
   // db-tenders est une base D1 distincte de db-users : pas de JOIN possible, on filtre ici
   // puis on recoupe avec notifications_sent (db-users) côté application.
   const sectorPlaceholders = sectors.map(() => "?").join(",");
-  const regionPlaceholders = regions.map(() => "?").join(",");
+  const zone = regionClause(user.plan, regions);
   const { results: candidates } = await env.DB_TENDERS.prepare(
     `SELECT id, title, display_title, summary, buyer, region, sector, procurement_type, deadline_at, source_url,
        (pdf_url IS NOT NULL OR image_keys IS NOT NULL) AS has_file FROM tenders
      WHERE status = 'active' AND sector IN (${sectorPlaceholders})
-       AND (region IN (${regionPlaceholders}) OR region = 'National')
+       AND ${zone.sql}
        AND created_at >= datetime('now', '-${DIGEST_WINDOW_DAYS} days')
        AND ((deadline_at IS NULL AND (published_at IS NULL OR date(published_at) >= date('now', '-90 days'))) OR date(deadline_at) >= date('now'))
      ORDER BY published_at DESC LIMIT ${DIGEST_MAX_TENDERS}`
   )
-    .bind(...sectors, ...regions)
+    .bind(...sectors, ...zone.params)
     .all<Tender>();
 
   if (candidates.length === 0) return;

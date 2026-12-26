@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PLAN_NAMES as PLAN_NAME_MAP, periodName } from "../lib/planNames";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Check, LoaderCircle, RotateCcw, X } from "lucide-react";
 import Button from "../components/Button";
@@ -12,7 +13,7 @@ const MAX_POLLS = 30;
 type View = "checking" | "success" | "failed" | "unknown";
 
 const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
-const PLAN_NAMES = { pro: "Pro", entreprise: "Entreprise" } as const;
+const PLAN_NAMES = { pro: PLAN_NAME_MAP.pro, entreprise: PLAN_NAME_MAP.entreprise } as const;
 
 export default function PaiementRetourPage() {
   const navigate = useNavigate();
@@ -107,7 +108,7 @@ export default function PaiementRetourPage() {
             <dl className="mt-6 w-full space-y-2 rounded-2xl border border-line bg-white p-5 text-left text-[15px]">
               <div className="flex justify-between gap-4">
                 <dt className="text-ink-soft">Forfait</dt>
-                <dd className="font-semibold text-ink">{PLAN_NAMES[transaction.plan]} · {transaction.period === "annual" ? "annuel" : "mensuel"}</dd>
+                <dd className="font-semibold text-ink">{PLAN_NAMES[transaction.plan]} · {periodName(transaction.plan, transaction.period)}</dd>
               </div>
               <div className="flex justify-between gap-4 border-t border-line pt-2">
                 <dt className="text-ink-soft">Montant payé</dt>

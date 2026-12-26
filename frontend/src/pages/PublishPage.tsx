@@ -52,7 +52,7 @@ const FAQ = [
   },
   {
     q: "Qui peut déposer une candidature ?",
-    a: "Les entreprises et consultants abonnés à AOMakity (forfaits Pro et Entreprise). Les comptes gratuits voient l'avis mais ne peuvent pas déposer de dossier.",
+    a: "Les entreprises et consultants abonnés à AOMakity (forfaits Nakry et Nimba). Les comptes gratuits voient l'avis mais ne peuvent pas déposer de dossier.",
   },
   {
     q: "Les dossiers sont-ils protégés ?",

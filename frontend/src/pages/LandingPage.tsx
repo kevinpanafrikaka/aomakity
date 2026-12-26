@@ -229,7 +229,7 @@ export default function LandingPage() {
                 </li>
                 <li className="flex gap-2">
                   <Bell className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
-                  Un rapport quotidien des AO de ton secteur, avec le forfait Pro
+                  Un rapport quotidien des AO de ton secteur, avec le forfait Nakry
                 </li>
               </ul>
               <a href={signupHref} className="mt-5 flex items-center justify-center gap-2 rounded bg-lime px-5 py-3 font-semibold text-ink hover:bg-lime-2">
