@@ -145,10 +145,50 @@ h3 {
 .orbit-float {
   animation: orbit-float 6s ease-in-out infinite;
 }
+/* Cercles du visuel « À propos » : rotation lente, chaque logo tourne à l'envers pour rester droit. */
+@keyframes orbit-spin {
+  to { transform: rotate(360deg); }
+}
+.orbit-spin {
+  animation: orbit-spin 70s linear infinite;
+}
+.orbit-spin-slow {
+  animation: orbit-spin 110s linear infinite reverse;
+}
+.orbit-spin.orbit-reverse {
+  animation-direction: reverse;
+}
+.orbit-spin-slow.orbit-reverse {
+  animation-direction: normal;
+}
+/* Points qui glissent d'un logo vers le globe. */
+@keyframes orbit-dot {
+  0% { transform: translate(-50%, -50%); opacity: 0; }
+  15% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))); opacity: 0; }
+}
+.orbit-dot {
+  opacity: 0;
+  animation: orbit-dot 3.6s ease-in infinite;
+}
+/* Onde qui part du globe. */
+@keyframes orbit-wave {
+  0% { transform: scale(1); opacity: 0.7; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.orbit-wave {
+  animation: orbit-wave 3s ease-out infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit-float {
+  .orbit-float,
+  .orbit-layer,
+  .orbit-wave {
     animation: none;
+  }
+  .orbit-dot {
+    display: none;
   }
   .animate-marquee,
   .animate-step-in,

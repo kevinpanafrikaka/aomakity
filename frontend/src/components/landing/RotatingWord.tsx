@@ -17,7 +17,7 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-export default function RotatingWord({ className = "" }: { className?: string }) {
+export default function RotatingWord({ className = "", words = WORDS }: { className?: string; words?: string[] }) {
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [widths, setWidths] = useState<number[]>([]);
@@ -38,7 +38,7 @@ export default function RotatingWord({ className = "" }: { className?: string })
     const id = window.setInterval(() => {
       setLeaving(true);
       outTimer = window.setTimeout(() => {
-        setIndex((i) => (i + 1) % WORDS.length);
+        setIndex((i) => (i + 1) % words.length);
         setLeaving(false);
       }, OUT_MS);
     }, DELAY_MS);
@@ -50,7 +50,7 @@ export default function RotatingWord({ className = "" }: { className?: string })
 
   // La largeur part vers celle du mot suivant dès que l'ancien commence à s'effacer :
   // quand le nouveau apparaît, la place est déjà presque prête et il ne chevauche pas « de ».
-  const width = widths[leaving ? (index + 1) % WORDS.length : index];
+  const width = widths[leaving ? (index + 1) % words.length : index];
 
   return (
     <span
@@ -58,7 +58,7 @@ export default function RotatingWord({ className = "" }: { className?: string })
       style={width ? { width: `${width}px` } : undefined}
       aria-hidden="true"
     >
-      {WORDS.map((word, i) => (
+      {words.map((word, i) => (
         <span
           key={word}
           ref={(el) => {
@@ -70,7 +70,7 @@ export default function RotatingWord({ className = "" }: { className?: string })
         </span>
       ))}
       <span key={index} className={`inline-block ${leaving ? "word-out" : "word-in"}`}>
-        {WORDS[index]}
+        {words[index]}
       </span>
     </span>
   );
