@@ -28,7 +28,7 @@ export function Tag2({ icon: Icon, children }: { icon: typeof MapPin; children: 
 }
 
 // Rubriques du résumé détaillé, dans l'ordre d'affichage (clé de l'IA → intitulé).
-const DETAIL_SECTIONS: [string, string][] = [
+export const DETAIL_SECTIONS: [string, string][] = [
   ["objet", "Ce qui est demandé"],
   ["beneficiaire", "Bénéficiaire"],
   ["financement", "Financement"],
@@ -43,7 +43,7 @@ const DETAIL_SECTIONS: [string, string][] = [
   ["contact", "Contact"],
 ];
 
-function detailSections(summary: SummaryDetails) {
+export function detailSections(summary: SummaryDetails) {
   return DETAIL_SECTIONS.map(([key, label]) => ({ label, value: summary.details[key] })).filter((s) => (Array.isArray(s.value) ? s.value.length > 0 : Boolean(s.value)));
 }
 
