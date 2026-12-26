@@ -1,4 +1,5 @@
 import Footer from "../components/Footer";
+import { appHref } from "../lib/urls";
 
 // Première version des conditions d'utilisation, rédigée à partir du fonctionnement réel de
 // AOMakity (voir CLAUDE.md). À faire relire par un juriste avant lancement commercial : les points
@@ -84,7 +85,7 @@ export default function ConditionsPage() {
   return (
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <a href="/inscription" className="text-sm font-semibold text-ink-soft hover:text-ink">
+        <a href={appHref("/inscription")} className="text-sm font-semibold text-ink-soft hover:text-ink">
           ← Retour
         </a>
 

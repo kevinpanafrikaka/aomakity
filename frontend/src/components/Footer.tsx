@@ -1,5 +1,6 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import { useSiteSettings } from "../lib/siteSettings";
+import { appHref, siteHref } from "../lib/urls";
 
 // Pied de page du site public (refait le 25/12/2026 à la demande de Kevin) : logo officiel, présentation,
 // réseaux sociaux, deux colonnes de liens, bloc Contact avec icônes, mention « Tous droits réservés ».
@@ -62,18 +63,18 @@ const COLUMNS = [
   {
     title: "AOMakity",
     links: [
-      { href: "/a-propos", label: "À propos" },
-      { href: "/appels-d-offres", label: "Appels d'offres" },
-      { href: "/publier", label: "Publier un AO" },
-      { href: "/tarifs", label: "Tarifs" },
+      { href: siteHref("/a-propos"), label: "À propos" },
+      { href: siteHref("/appels-d-offres"), label: "Appels d'offres" },
+      { href: siteHref("/publier"), label: "Publier un AO" },
+      { href: siteHref("/tarifs"), label: "Tarifs" },
     ],
   },
   {
     title: "Explorer",
     links: [
-      { href: "/sources", label: "Sources" },
-      { href: "/acheteurs", label: "Émetteurs" },
-      { href: "/a-venir", label: "Marchés à venir" },
+      { href: appHref("/sources"), label: "Sources" },
+      { href: appHref("/acheteurs"), label: "Émetteurs" },
+      { href: appHref("/a-venir"), label: "Marchés à venir" },
     ],
   },
 ];

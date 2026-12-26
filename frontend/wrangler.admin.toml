@@ -1,0 +1,13 @@
+# Worker « admin » : administration d'AOMakity, séparée de l'application le 25/12/2026 (décision de Kevin).
+# Construit par `pnpm run build:admin` (AOM_TARGET=admin) dans dist-admin/. Point d'entrée : src/main-admin.tsx.
+# Les données restent protégées par l'API (routes /api/admin/* réservées aux comptes admin) ; Cloudflare Access,
+# à activer par Kevin dans le tableau de bord, ajoute une connexion par email avant même l'affichage de la page.
+name = "admin"
+compatibility_date = "2026-09-24"
+workers_dev = false
+
+routes = [{ pattern = "admin.aomakity.com", custom_domain = true }]
+
+[assets]
+directory = "./dist-admin"
+not_found_handling = "single-page-application"

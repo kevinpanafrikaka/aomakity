@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "build:site": "tsc -b && AOM_TARGET=site vite build",
+    "build:admin": "tsc -b && AOM_TARGET=admin vite build",
+    "build:all": "tsc -b && vite build && AOM_TARGET=site vite build && AOM_TARGET=admin vite build"
   },
   "dependencies": {
     "lucide-react": "^1.48.0",

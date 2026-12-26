@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { useSignedIn } from "../../hooks/useSignedIn";
+import { appHref, siteHref } from "../../lib/urls";
 
 // Barre du haut du site public (plan validé par Kevin le 25/12/2026 ; « À propos » en premier, demande de Kevin) : 4 liens + « Se connecter » + « Créer un compte ».
 // « Publier un AO » plutôt que « Émetteurs » : ce mot désigne déjà l'annuaire des organismes dans AOM World.
 export const PUBLIC_LINKS = [
-  { href: "/a-propos", label: "À propos" },
-  { href: "/appels-d-offres", label: "Appels d'offres" },
-  { href: "/publier", label: "Publier un AO" },
-  { href: "/tarifs", label: "Tarifs" },
+  { href: siteHref("/a-propos"), label: "À propos" },
+  { href: siteHref("/appels-d-offres"), label: "Appels d'offres" },
+  { href: siteHref("/publier"), label: "Publier un AO" },
+  { href: siteHref("/tarifs"), label: "Tarifs" },
 ];
 
 export default function PublicNav() {
@@ -43,7 +44,7 @@ export default function PublicNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between gap-4 px-5 sm:px-6 lg:px-8">
-        <a href="/" aria-label="AOMakity, accueil" className="shrink-0">
+        <a href={siteHref("/")} aria-label="AOMakity, accueil" className="shrink-0">
           <img src="/brand/logo-sombre.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
         </a>
 
@@ -62,15 +63,15 @@ export default function PublicNav() {
 
         <div className="hidden items-center gap-3 lg:flex">
           {signedIn ? (
-            <a href="/app" className="rounded bg-lime px-5 py-2.5 text-[15px] font-semibold text-ink hover:bg-lime-2">
+            <a href={appHref("/app")} className="rounded bg-lime px-5 py-2.5 text-[15px] font-semibold text-ink hover:bg-lime-2">
               Ouvrir mon espace
             </a>
           ) : (
             <>
-              <a href="/inscription" className="rounded px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-surface">
+              <a href={appHref("/inscription")} className="rounded px-4 py-2.5 text-[15px] font-semibold text-ink hover:bg-surface">
                 Se connecter
               </a>
-              <a href="/inscription" className="rounded bg-ink px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-dark">
+              <a href={appHref("/inscription")} className="rounded bg-ink px-5 py-2.5 text-[15px] font-semibold text-white hover:bg-dark">
                 Créer un compte
               </a>
             </>
@@ -106,15 +107,15 @@ export default function PublicNav() {
           </nav>
           <div className="mt-3 grid gap-2 border-t border-line pt-4">
             {signedIn ? (
-              <a href="/app" className="rounded bg-lime px-5 py-3.5 text-center font-semibold text-ink">
+              <a href={appHref("/app")} className="rounded bg-lime px-5 py-3.5 text-center font-semibold text-ink">
                 Ouvrir mon espace
               </a>
             ) : (
               <>
-                <a href="/inscription" className="rounded bg-ink px-5 py-3.5 text-center font-semibold text-white">
+                <a href={appHref("/inscription")} className="rounded bg-ink px-5 py-3.5 text-center font-semibold text-white">
                   Créer un compte
                 </a>
-                <a href="/inscription" className="rounded border border-line px-5 py-3.5 text-center font-semibold text-ink">
+                <a href={appHref("/inscription")} className="rounded border border-line px-5 py-3.5 text-center font-semibold text-ink">
                   Se connecter
                 </a>
               </>

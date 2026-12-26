@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, Navigate, Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
+import { appHref, leaveTo, siteHref } from "../lib/urls";
 import { AlertTriangle, Banknote, FileText, Flag, Gift, Globe2, HeartPulse, MailWarning, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
 import SiteSettingsSection from "../components/app/SiteSettingsSection";
@@ -983,7 +984,6 @@ function StatusSection() {
 }
 
 export default function AdminPage() {
-  const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
 
   useEffect(() => {
@@ -993,20 +993,20 @@ export default function AdminPage() {
         if (cancelled) return;
         // Pas connecté, ou connecté mais pas admin : l'entrée « Passer en mode admin » n'existe que pour les
         // comptes admin, donc arriver ici autrement n'est pas un usage normal — retour silencieux vers l'espace.
-        if (!profile || !profile.isAdmin) navigate("/app", { replace: true });
+        if (!profile || !profile.isAdmin) leaveTo(appHref("/app"));
         else setMe(profile);
       })
       .catch(() => {
-        if (!cancelled) navigate("/app", { replace: true });
+        if (!cancelled) leaveTo(appHref("/app"));
       });
     return () => {
       cancelled = true;
     };
-  }, [navigate]);
+  }, []);
 
   async function handleLogout() {
     await logoutUser().catch(() => undefined);
-    navigate("/", { replace: true });
+    leaveTo(siteHref("/"));
   }
 
   if (!me) return null;

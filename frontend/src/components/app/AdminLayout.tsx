@@ -2,6 +2,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { AlertTriangle, Banknote, Bot, Database, Flag, Globe2, LayoutGrid, Users, Activity, PanelBottom } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
+import { appHref } from "../../lib/urls";
 
 export const ADMIN_SECTIONS = ["fiches", "donnees", "signalements", "sources", "utilisateurs", "abonnements", "cout-ia", "status", "site"] as const;
 export type AdminSection = (typeof ADMIN_SECTIONS)[number] | "vue-ensemble";
@@ -44,7 +45,7 @@ export default function AdminLayout({ me, onLogout, children }: { me: MyProfile;
   ];
 
   return (
-    <Shell me={me} navGroups={navGroups} bottomNav={bottomNav} modeSwitch={{ label: "Revenir à mon espace", href: "/app" }} onLogout={onLogout} singleColumn>
+    <Shell me={me} navGroups={navGroups} bottomNav={bottomNav} modeSwitch={{ label: "Revenir à mon espace", href: appHref("/app") }} onLogout={onLogout} singleColumn>
       {children}
     </Shell>
   );

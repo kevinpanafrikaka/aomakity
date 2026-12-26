@@ -1,0 +1,15 @@
+# Worker « site » : site public d'AOMakity (accueil, À propos, Tarifs…), séparé de l'application le 25/12/2026
+# (décision de Kevin). Construit par `pnpm run build:site` (AOM_TARGET=site) dans dist-site/.
+# Le code est le même dossier frontend/ que l'application : seul le point d'entrée change (src/main-site.tsx).
+name = "site"
+compatibility_date = "2026-09-24"
+workers_dev = false
+
+routes = [
+  { pattern = "aomakity.com", custom_domain = true },
+  { pattern = "www.aomakity.com", custom_domain = true },
+]
+
+[assets]
+directory = "./dist-site"
+not_found_handling = "single-page-application"

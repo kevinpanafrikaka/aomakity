@@ -1,4 +1,5 @@
 import Footer from "../components/Footer";
+import { siteHref } from "../lib/urls";
 
 // Première version des mentions légales, à faire relire par un juriste avant lancement
 // commercial. Éditeur = Kevin à titre personnel (choix du 28/09/2026 : PaanaHub n'est pas
@@ -60,7 +61,7 @@ export default function MentionsLegalesPage() {
   return (
     <div className="min-h-screen bg-white">
       <main className="mx-auto max-w-3xl px-6 py-16">
-        <a href="/" className="text-sm font-semibold text-ink-soft hover:text-ink">
+        <a href={siteHref("/")} className="text-sm font-semibold text-ink-soft hover:text-ink">
           ← Retour à l'accueil
         </a>
 

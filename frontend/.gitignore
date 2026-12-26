@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Constructions du site public et de l'admin (séparation en 3 workers, 25/12/2026)
+dist-site
+dist-admin

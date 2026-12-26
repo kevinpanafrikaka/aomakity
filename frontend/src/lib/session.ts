@@ -13,7 +13,29 @@
 const API_URL = import.meta.env.VITE_API_URL as string;
 const HINT_KEY = "makony:session";
 
+// 3. Le même indice en cookie sur tout « .aomakity.com » (séparation en 3 espaces, 25/12/2026) : le localStorage n'est
+//    pas partagé entre app.aomakity.com et aomakity.com, le cookie si. Il ne contient que « 1 » et ne donne aucun accès :
+//    il sert seulement au site public à afficher « Ouvrir mon espace » au lieu de « Se connecter ».
+const HINT_COOKIE = "aom_signed_in";
+const SHARED_DOMAIN = "aomakity.com";
+
+function onSharedDomain(): boolean {
+  const host = window.location.hostname;
+  return host === SHARED_DOMAIN || host.endsWith(`.${SHARED_DOMAIN}`);
+}
+
+function writeHintCookie(signedIn: boolean): void {
+  if (!onSharedDomain()) return;
+  const value = signedIn ? "1; Max-Age=2592000" : "; Max-Age=0";
+  document.cookie = `${HINT_COOKIE}=${value}; Domain=.${SHARED_DOMAIN}; Path=/; Secure; SameSite=Lax`;
+}
+
+function hasHintCookie(): boolean {
+  return document.cookie.split(";").some((part) => part.trim() === `${HINT_COOKIE}=1`);
+}
+
 export function setSessionHint(signedIn: boolean): void {
+  writeHintCookie(signedIn);
   try {
     if (signedIn) localStorage.setItem(HINT_KEY, "1");
     else localStorage.removeItem(HINT_KEY);
@@ -24,10 +46,15 @@ export function setSessionHint(signedIn: boolean): void {
 
 export function hasSessionHint(): boolean {
   try {
-    return localStorage.getItem(HINT_KEY) === "1";
+    if (localStorage.getItem(HINT_KEY) === "1") {
+      // Personne déjà connectée avant la séparation des espaces : on pose aussi le cookie partagé.
+      if (!hasHintCookie()) writeHintCookie(true);
+      return true;
+    }
   } catch {
-    return false;
+    // stockage indisponible : on regarde seulement le cookie
   }
+  return hasHintCookie();
 }
 
 export function installSessionRefresh(): void {
