@@ -34,3 +34,39 @@ export async function prepareSquareImage(file: File, size = 256): Promise<Blob> 
   if (!jpeg) throw new Error("Impossible de préparer cette image.");
   return jpeg;
 }
+
+// Image de couverture de « Mon entreprise » (26/12/2026) : recadrage au centre en 3:1, 1500 × 500 px, sans fond
+// ajouté (c'est une photo). La qualité baisse si l'image dépasse la limite du serveur (500 Ko).
+export async function prepareCoverImage(file: File): Promise<Blob> {
+  if (!ACCEPTED.includes(file.type)) throw new Error("Format non pris en charge : choisis une image JPEG, PNG ou WebP.");
+  if (file.size > MAX_INPUT_BYTES) throw new Error("Image trop lourde : choisis un fichier de moins de 10 Mo.");
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Impossible de lire cette image. Essaie un autre fichier.");
+  }
+  const width = 1500;
+  const height = 500;
+  const ratio = width / height;
+  let sw = bitmap.width;
+  let sh = sw / ratio;
+  if (sh > bitmap.height) {
+    sh = bitmap.height;
+    sw = sh * ratio;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Ton navigateur ne peut pas préparer cette image.");
+  context.drawImage(bitmap, (bitmap.width - sw) / 2, (bitmap.height - sh) / 2, sw, sh, 0, 0, width, height);
+  bitmap.close();
+  for (const quality of [0.82, 0.7, 0.55]) {
+    for (const type of ["image/webp", "image/jpeg"]) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+      if (blob && blob.type === type && blob.size <= 500 * 1024) return blob;
+    }
+  }
+  throw new Error("Image trop détaillée : essaie une autre photo.");
+}

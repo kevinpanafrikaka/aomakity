@@ -91,7 +91,7 @@ export default {
 
     // Entreprise : l'identifiant vient de la base et non du jeton de connexion (15 min), et un membre d'équipe ne la
     // modifie pas (seul l'admin le peut). Voir team.ts / liveCompany.
-    if (url.pathname === "/organisation" || url.pathname === "/organisation/basics" || url.pathname === "/company" || url.pathname === "/company/logo") {
+    if (url.pathname === "/organisation" || url.pathname === "/organisation/basics" || url.pathname === "/company" || url.pathname === "/company/logo" || url.pathname === "/company/cover") {
       const live = await liveCompany(env, sessionAuth);
       auth = live.auth;
       if (request.method !== "GET" && live.isMember) {
@@ -153,6 +153,10 @@ export default {
     if (url.pathname === "/company/logo") {
       if (request.method === "POST") return uploadImage(request, env, auth, "logo");
       if (request.method === "DELETE") return deleteImage(env, auth, "logo");
+    }
+    if (url.pathname === "/company/cover") {
+      if (request.method === "POST") return uploadImage(request, env, auth, "cover");
+      if (request.method === "DELETE") return deleteImage(env, auth, "cover");
     }
 
     if (request.method === "GET" && url.pathname === "/organisation") return getOrganisation(env, auth);

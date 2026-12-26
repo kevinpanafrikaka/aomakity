@@ -162,6 +162,7 @@ export interface MyProfile {
   marketTypes: string[];
   avatarUrl: string | null; // photo de profil
   companyLogoUrl: string | null; // logo de l'entreprise
+  companyCoverUrl: string | null; // image de couverture de « Mon entreprise »
   companyName: string | null; // nom de l'organisation (profil Organisation)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
   // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
@@ -204,6 +205,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
     companyLogoKey?: string | null;
+    companyCoverKey?: string | null;
     companyName?: string | null;
     isAdmin?: boolean;
     error?: { message: string };
@@ -224,6 +226,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     marketTypes: data.profile?.marketTypes ?? [],
     avatarUrl: mediaUrl(data.avatarKey),
     companyLogoUrl: mediaUrl(data.companyLogoKey),
+    companyCoverUrl: mediaUrl(data.companyCoverKey),
     companyName: data.companyName?.trim() || null,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
@@ -692,8 +695,10 @@ export async function estimateWeeklyVolume(sectors: string[], regions: string[])
 }
 
 // Envoi d'une image déjà redimensionnée (voir lib/image.ts). `target` : photo de profil ou logo d'entreprise.
-export async function uploadProfileImage(target: "avatar" | "logo", image: Blob): Promise<string> {
-  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+const IMAGE_PATHS = { avatar: "/api/users/me/avatar", logo: "/api/company/logo", cover: "/api/company/cover" } as const;
+
+export async function uploadProfileImage(target: "avatar" | "logo" | "cover", image: Blob): Promise<string> {
+  const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, {
     method: "POST",
     credentials: "include",
@@ -705,8 +710,8 @@ export async function uploadProfileImage(target: "avatar" | "logo", image: Blob)
   return mediaUrl(data.key) as string;
 }
 
-export async function deleteProfileImage(target: "avatar" | "logo"): Promise<void> {
-  const path = target === "avatar" ? "/api/users/me/avatar" : "/api/company/logo";
+export async function deleteProfileImage(target: "avatar" | "logo" | "cover"): Promise<void> {
+  const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, { method: "DELETE", credentials: "include" });
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
 }

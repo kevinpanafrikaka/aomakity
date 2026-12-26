@@ -70,6 +70,7 @@ export default function EntreprisePage() {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
+  const [cover, setCover] = useState<string | null>(null);
   const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,6 +99,7 @@ export default function EntreprisePage() {
         }
         setMe(profile);
         setLogo(profile.companyLogoUrl);
+        setCover(profile.companyCoverUrl);
         fetchMyPage().then((state) => !cancelled && setPageState(state)).catch(() => undefined);
         fetchLaunchTrial()
           .then((t) => !cancelled && setTrialOffer(t.status === "needs_organisation" || t.status === "eligible"))
@@ -224,6 +226,8 @@ export default function EntreprisePage() {
               org={savedOrg}
               logo={logo}
               onLogoChange={setLogo}
+              cover={cover}
+              onCoverChange={setCover}
               pageState={pageState}
               completion={organisationCompletion(savedOrg, Boolean(logo))}
               onEdit={startEdit}

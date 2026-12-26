@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, Building2, CalendarDays, Camera, Clock, Globe, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Users } from "lucide-react";
-import { IMAGE_ACCEPT, prepareSquareImage } from "../lib/image";
-import { uploadProfileImage, type MyPageState, type OrganisationForm } from "../lib/api";
+import { BadgeCheck, Building2, CalendarDays, Camera, Clock, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Trash2, Users } from "lucide-react";
+import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
+import { deleteProfileImage, uploadProfileImage, type MyPageState, type OrganisationForm } from "../lib/api";
 import { COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
 
 // « Mon entreprise » en vraie page de profil (26/12/2026, demande de Kevin : « il ressemble plus à un formulaire
@@ -198,6 +198,65 @@ function LogoAvatar({ url, name, onChange }: { url: string | null; name: string;
   );
 }
 
+// Image de couverture choisie par l'organisation (26/12/2026, choix de Kevin) ; sans image, un fond sombre et une
+// invitation à en ajouter une. Bouton posé en haut à droite : ajouter, changer ou retirer.
+function Cover({ url, onChange }: { url: string | null; onChange: (url: string | null) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await uploadProfileImage("cover", await prepareCoverImage(file)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'envoyer cette image.");
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteProfileImage("cover");
+      onChange(null);
+    } catch {
+      setError("Impossible de retirer l'image.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const pill = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/70 disabled:opacity-60";
+  return (
+    <div className={`relative ${url ? "aspect-[3/1]" : "h-24 sm:h-28"} bg-[linear-gradient(120deg,#16211A_0%,#1F2A22_55%,#2f4a1f_100%)]`}>
+      {url && <img src={url} alt="Image de couverture de l'organisation" className="h-full w-full object-cover" />}
+      <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => void handleFile(e.target.files?.[0])} aria-label="Choisir une image de couverture" tabIndex={-1} />
+      <div className="absolute right-3 top-3 flex gap-2">
+        <button type="button" disabled={busy} onClick={() => inputRef.current?.click()} className={pill}>
+          {busy ? <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : url ? <Camera className="h-3.5 w-3.5" aria-hidden="true" /> : <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />}
+          {url ? "Changer" : "Ajouter une couverture"}
+        </button>
+        {url && (
+          <button type="button" disabled={busy} onClick={() => void remove()} className={pill} aria-label="Retirer l'image de couverture" title="Retirer l'image de couverture">
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="absolute bottom-2 left-3 right-3 rounded bg-white/95 px-2 py-1 text-xs text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 function VerificationChip({ state }: { state: MyPageState | null }) {
   if (!state) return null;
   if (state.page)
@@ -224,6 +283,8 @@ export default function OrganisationProfileView({
   org,
   logo,
   onLogoChange,
+  cover,
+  onCoverChange,
   pageState,
   completion,
   onEdit,
@@ -231,6 +292,8 @@ export default function OrganisationProfileView({
   org: OrganisationForm;
   logo: string | null;
   onLogoChange: (url: string | null) => void;
+  cover: string | null;
+  onCoverChange: (url: string | null) => void;
   pageState: MyPageState | null;
   completion: { percent: number; missing: string[] };
   onEdit: (section: ProfileSection) => void;
@@ -245,7 +308,7 @@ export default function OrganisationProfileView({
     <div className="space-y-5">
       {/* En-tête du profil */}
       <section className={`${CARD} overflow-hidden`}>
-        <div className="h-24 bg-[linear-gradient(120deg,#16211A_0%,#1F2A22_55%,#2f4a1f_100%)] sm:h-28" aria-hidden="true" />
+        <Cover url={cover} onChange={onCoverChange} />
         <div className="px-5 pb-5 sm:px-7 sm:pb-6">
           <div className="-mt-12 flex items-end justify-between gap-4 sm:-mt-14">
             <LogoAvatar url={logo} name={org.name} onChange={onLogoChange} />
