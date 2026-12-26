@@ -87,11 +87,11 @@ export default function Footer() {
 
   return (
     <footer className="bg-darker text-white">
-      <div className="mx-auto max-w-[1600px] px-5 pb-8 pt-14 sm:px-6 lg:px-10 2xl:px-14">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
-          <div className="sm:col-span-2 lg:col-span-1">
+      <div className="mx-auto max-w-[1600px] px-5 pb-8 pt-10 sm:px-6 sm:pt-14 lg:px-10 2xl:px-14">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-9 sm:gap-10 lg:grid-cols-[1.5fr_1fr_1fr_1.3fr]">
+          <div className="col-span-2 lg:col-span-1">
             <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
-            <p className="mt-5 max-w-sm text-[15px] leading-relaxed text-white/65">
+            <p className="mt-4 max-w-sm text-[15px] sm:mt-5 leading-relaxed text-white/65">
               {settings?.footer_text || DEFAULT_TEXT}
             </p>
             {socials.length > 0 && (
@@ -128,9 +128,9 @@ export default function Footer() {
             </nav>
           ))}
 
-          <div>
+          <div className="col-span-2 border-t border-white/10 pt-7 lg:col-span-1 lg:border-0 lg:pt-0">
             <h2 className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">Contact</h2>
-            <ul className="mt-4 space-y-4 text-[15px] text-white/75">
+            <ul className="mt-4 grid gap-4 text-[15px] text-white/75 sm:grid-cols-2 lg:grid-cols-1">
               {settings?.contact_email && (
                 <li className="flex items-start gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/8 text-lime-2">
@@ -161,9 +161,9 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
+        <div className="mt-9 flex flex-col gap-2 border-t border-white/10 pt-6 sm:mt-12 sm:gap-3 text-sm text-white/55 md:flex-row md:items-center md:justify-between">
           <span>© {year} AOMakity. Tous droits réservés.</span>
-          <div className="flex flex-wrap gap-x-6">
+          <div className="flex flex-wrap gap-x-5">
             <a href="/mentions-legales" className="inline-block py-1.5 transition hover:text-white">
               Mentions légales
             </a>
