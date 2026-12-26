@@ -843,10 +843,12 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
 // Écran 0 « Que veux-tu faire ? » (26/12/2026, décision de Kevin) : deux grandes cartes. Sauté quand le bouton du site
 // a déjà indiqué l'espace (?espace=…).
 function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
-  const cards: { space: Space; icon: LucideIcon; title: string; text: string; points: string[] }[] = [
+  const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[]; cta: string }[] = [
     {
       space: "soumissionnaire",
       icon: Search,
+      tag: "Soumissionnaire",
+      cta: "Je cherche des marchés",
       title: "Trouver et répondre aux appels d'offres",
       text: "Pour les entreprises, indépendants et ONG qui cherchent des marchés.",
       points: ["Tous les appels d'offres de Guinée au même endroit", "Résumés clairs et alertes sur tes secteurs"],
@@ -854,8 +856,10 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
     {
       space: "emetteur",
       icon: FilePlus2,
+      tag: "Émetteur",
+      cta: "Je publie un appel d'offres",
       title: "Publier mes appels d'offres",
-      text: "Pour les organisations qui achètent : entreprises, ONG, projets, institutions.",
+      text: "Pour les organisations qui achètent\u00a0: entreprises, ONG, projets, institutions.",
       points: ["Ton appel d'offres vu par les entreprises de ton secteur", "Candidatures reçues en ligne, au même endroit"],
     },
   ];
@@ -866,34 +870,49 @@ function SpaceChoice({ onChoose }: { onChoose: (space: Space) => void }) {
         <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Que veux-tu faire sur AOMakity ?</h1>
       </div>
       <p className="mt-2 text-sm text-ink-soft">Choisis ce qui te correspond. Tu pourras ajouter l'autre usage plus tard.</p>
-      <div className="mt-6 grid gap-4">
-        {cards.map((card) => (
-          <button
-            key={card.space}
-            type="button"
-            onClick={() => onChoose(card.space)}
-            className="group flex cursor-pointer items-start gap-4 rounded-2xl border border-line bg-white p-5 text-left shadow-[0_2px_24px_rgba(22,33,26,0.05)] transition-all duration-150 hover:border-lime hover:shadow-[0_0_0_1px_var(--color-lime)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/30 active:scale-[0.99] sm:p-6"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
-              <card.icon className="h-6 w-6 text-[#4F7A22]" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center justify-between gap-3">
-                <span className="font-head text-lg font-bold leading-snug text-ink sm:text-xl">{card.title}</span>
-                <ArrowRight className="h-5 w-5 shrink-0 text-ink-soft transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden="true" />
-              </span>
-              <span className="mt-1 block text-sm text-ink-soft">{card.text}</span>
-              <span className="mt-3 grid gap-1.5">
-                {card.points.map((point) => (
-                  <span key={point} className="flex items-start gap-2 text-[13px] text-ink">
-                    <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4F7A22]" aria-hidden="true" />
-                    {point}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        {cards.map((card) => {
+          const dark = card.space === "emetteur";
+          return (
+            <button
+              key={card.space}
+              type="button"
+              onClick={() => onChoose(card.space)}
+              className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl text-left transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/40 active:translate-y-0 ${
+                dark
+                  ? "bg-[#16211A] text-white shadow-[0_10px_30px_rgba(22,33,26,0.25)] hover:shadow-[0_14px_36px_rgba(22,33,26,0.35)]"
+                  : "border border-line bg-white text-ink shadow-[0_2px_24px_rgba(22,33,26,0.06)] hover:border-lime hover:shadow-[0_10px_30px_rgba(22,33,26,0.10)]"
+              }`}
+            >
+              <span className="flex flex-1 flex-col p-5 sm:p-6">
+                <span className="flex items-center gap-3">
+                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${dark ? "bg-lime text-[#16211A]" : "bg-lime/15 text-[#4F7A22] ring-1 ring-lime/30"}`}>
+                    <card.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
-                ))}
+                  <span className={`text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
+                </span>
+                <span className="mt-4 font-head text-xl font-bold leading-snug">{card.title}</span>
+                <span className={`mt-1.5 text-sm ${dark ? "text-white/70" : "text-ink-soft"}`}>{card.text}</span>
+                <span className="mt-4 grid gap-2">
+                  {card.points.map((point) => (
+                    <span key={point} className={`flex items-start gap-2 text-[13px] ${dark ? "text-white/90" : "text-ink"}`}>
+                      <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${dark ? "text-lime" : "text-[#4F7A22]"}`} aria-hidden="true" />
+                      {point}
+                    </span>
+                  ))}
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
+              <span
+                className={`flex items-center justify-between gap-2 px-5 py-3.5 text-sm font-semibold sm:px-6 ${
+                  dark ? "bg-lime text-[#16211A]" : "border-t border-line bg-[#F4F8EE] text-[#3F6419]"
+                }`}
+              >
+                {card.cta}
+                <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-1" aria-hidden="true" />
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
