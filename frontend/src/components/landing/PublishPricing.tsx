@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { ArrowRight, BadgeCheck, CalendarClock, Infinity as InfinityIcon, Smartphone, Sparkles, Ticket } from "lucide-react";
 import { useSignedIn } from "../../hooks/useSignedIn";
 import { appHref } from "../../lib/urls";
@@ -9,9 +10,9 @@ import { appHref } from "../../lib/urls";
 // Prix : PACKS de workers/payment/src/credits.ts (prix normal / lancement du 12/01 au 07/02/2027).
 
 const PACKS = [
-  { credits: 1, price: 250_000, launch: 125_000, note: "Un avis de 15 jours" },
-  { credits: 2, price: 475_000, launch: 240_000, note: "Un avis de 30 jours · −5 %" },
-  { credits: 4, price: 900_000, launch: 450_000, note: "Un avis de 60 jours · −10 %" },
+  { credits: 1, price: 250_000, launch: 125_000, note: "Un appel d'offres de 15 jours" },
+  { credits: 2, price: 475_000, launch: 240_000, note: "Un appel d'offres de 30 jours · −5 %" },
+  { credits: 4, price: 900_000, launch: 450_000, note: "Un appel d'offres de 60 jours · −10 %" },
 ] as const;
 
 // Combinaison de packs la moins chère pour 1 à 4 crédits (calcul fait à la main, vérifié : 3 crédits = 2 + 1).
@@ -28,7 +29,8 @@ const gnf = (value: number) => `${value.toLocaleString("fr-FR")} GNF`;
 const packOf = (credits: number) => PACKS.find((p) => p.credits === credits)!;
 
 // embedded : utilisé sous l'en-tête de la page « Tarifs » (vue émetteurs), sans son propre titre.
-export default function PricingSection({ embedded = false }: { embedded?: boolean }) {
+// footer : bloc ajouté sous les avantages (ex. moyens de paiement sur la page « Tarifs »).
+export default function PricingSection({ embedded = false, footer }: { embedded?: boolean; footer?: ReactNode }) {
   const [credits, setCredits] = useState(2);
   const signedIn = useSignedIn();
   const combo = BEST[credits];
@@ -49,7 +51,7 @@ export default function PricingSection({ embedded = false }: { embedded?: boolea
           <h2 id="publish-prices" className="font-head text-[clamp(1.9rem,3.4vw,2.9rem)] font-bold leading-[1.1] tracking-[-0.02em]">
             Payez pour publier. <span className="italic text-lime-2">Rien de plus.</span>
           </h2>
-          <p className="mt-4 text-lg text-white/70">Pas d'abonnement : vous choisissez combien de temps votre avis reste en ligne.</p>
+          <p className="mt-4 text-lg text-white/70">Pas d'abonnement : vous choisissez combien de temps votre appel d'offres reste en ligne.</p>
         </div>
 
         <div className={`${embedded ? "mt-4" : "mt-12"} grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
@@ -60,7 +62,7 @@ export default function PricingSection({ embedded = false }: { embedded?: boolea
               <span className="block text-[10px] font-bold normal-case tracking-normal">du 12 janv. au 7 févr.</span>
             </span>
 
-            <p className="text-lg font-bold">Combien de temps votre avis reste-t-il en ligne ?</p>
+            <p className="text-lg font-bold">Combien de temps votre appel d'offres reste-t-il en ligne ?</p>
             <div role="radiogroup" aria-label="Durée de publication" className="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
               {[1, 2, 3, 4].map((n) => (
                 <button
@@ -115,7 +117,7 @@ export default function PricingSection({ embedded = false }: { embedded?: boolea
                 <p className="font-head text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none text-lime-deep" aria-live="polite">
                   {gnf(launch)}
                 </p>
-                <p className="mt-1 text-xs text-ink-soft">Prix de lancement, pour un avis de {credits * 15} jours</p>
+                <p className="mt-1 text-xs text-ink-soft">Prix de lancement, pour un appel d'offres de {credits * 15} jours</p>
               </div>
               <a
                 href={appHref(signedIn ? "/app" : "/inscription")}
@@ -172,6 +174,7 @@ export default function PricingSection({ embedded = false }: { embedded?: boolea
             </li>
           ))}
         </ul>
+        {footer && <div className="mt-8">{footer}</div>}
       </div>
     </section>
   );

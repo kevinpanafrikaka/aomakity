@@ -143,10 +143,10 @@ const HERO: Record<Audience, { title: ReactNode; lead: string; photo: string; ca
         Publiez vos appels d'offres. <span className="italic text-lime-2 sm:block">Payez à la durée.</span>
       </>
     ),
-    lead: "Publiez votre avis, recevez les candidatures en ligne, payez seulement la durée de publication.",
+    lead: "Publiez votre appel d'offres, recevez les candidatures en ligne, payez seulement la durée de publication.",
     photo: issuerPhoto,
     cards: [
-      { title: "Avis publié", text: "30 jours en ligne · 2 crédits" },
+      { title: "Appel d'offres publié", text: "30 jours en ligne · 2 crédits" },
       { title: "12 candidatures reçues", text: "Dépôt fermé à la date limite" },
     ],
   },
@@ -303,9 +303,9 @@ function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Peri
 }
 
 // Logos fournis par Kevin le 26/12/2026 (assets/paiement), chacun dans une case blanche de même hauteur.
-function PaymentPills() {
+function PaymentPills({ dark = false }: { dark?: boolean }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-ink-soft">
+    <div className={`flex flex-wrap items-center justify-center gap-3 text-sm ${dark ? "text-white/70" : "text-ink-soft"}`}>
       <span>Payez avec</span>
       <span className="inline-flex h-14 items-center rounded-xl border border-line bg-white px-3">
         <img src={orangeMoneyLogo} alt="Orange Money" width={150} height={40} className="h-10 w-auto" />
@@ -403,7 +403,7 @@ export default function TarifsPage() {
         <section
           aria-labelledby="tarifs-title"
           className={`relative overflow-hidden bg-[radial-gradient(1200px_500px_at_80%_-10%,#2c3d2f,#16211a_60%)] pt-12 sm:pt-16 ${
-            audience === "soumissionnaires" ? "pb-28 sm:pb-32" : "pb-4 sm:pb-6"
+            audience === "soumissionnaires" ? "pb-32 sm:pb-36" : "pb-4 sm:pb-6"
           }`}
         >
           <div className={`grid grid-cols-[minmax(0,1fr)] items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] ${WRAP}`}>
@@ -453,7 +453,7 @@ export default function TarifsPage() {
         </section>
 
         {audience === "soumissionnaires" ? (
-          <div className={`relative -mt-20 pb-16 sm:pb-20 ${WRAP}`}>
+          <div className={`relative -mt-28 pb-16 sm:-mt-32 sm:pb-20 ${WRAP}`}>
             <div className="mb-5 flex justify-center">
               <Segmented
                 tone="light"
@@ -511,7 +511,7 @@ export default function TarifsPage() {
             </ul>
           </div>
         ) : (
-          <PricingSection embedded />
+          <PricingSection embedded footer={<PaymentPills dark />} />
         )}
       </main>
 
