@@ -1,3 +1,4 @@
+import RotatingWord from "../components/landing/RotatingWord";
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -94,6 +95,9 @@ function FaqItem({ q, a }: { q: string; a: string }) {
   );
 }
 
+// Mot animé du titre (décision de Kevin, 26/12/2026) : les trois types d'avis qu'un émetteur publie.
+const PUBLISH_WORDS = ["appel d'offres,", "demande de cotation,", "appel à manifestation d'intérêt,"];
+
 export default function PublishPage() {
   const signedIn = useSignedIn();
   const accountHref = appHref(signedIn ? "/app" : "/inscription");
@@ -122,9 +126,12 @@ export default function PublishPage() {
             <div>
               <h1
                 id="publish-title"
+                aria-label="Publiez votre appel d'offres, recevez les dossiers au même endroit."
                 className="font-head max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white lg:text-[clamp(2.5rem,3.5vw,3.5rem)]"
               >
-                Publiez votre appel d'offres, <span className="italic text-lime-2">recevez les dossiers</span> au même endroit.
+                Publiez votre{" "}
+                <RotatingWord reserve className="text-[0.62em] italic text-lime-2 sm:text-[0.82em] lg:text-[1em]" words={PUBLISH_WORDS} />
+                <span className="block">recevez les dossiers au même endroit.</span>
               </h1>
               <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/75">
                 Votre avis est vu par les entreprises qui suivent votre secteur et votre région. Elles déposent leur dossier

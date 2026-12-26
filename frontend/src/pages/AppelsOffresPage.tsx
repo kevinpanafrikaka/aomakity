@@ -1,3 +1,4 @@
+import RotatingWord from "../components/landing/RotatingWord";
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Bell, FileUp, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
@@ -161,8 +162,8 @@ export default function AppelsOffresPage() {
         <section aria-labelledby="ao-title" className="bg-darker pb-24 pt-12 sm:pt-16">
           <div className="mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_500px] 2xl:px-14">
             <div>
-            <h1 id="ao-title" className="font-head text-[clamp(2rem,4.4vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white">
-              Appels d'offres <span className="italic text-lime-2">en cours</span>
+            <h1 id="ao-title" aria-label="Les appels d'offres en cours" className="font-head text-[clamp(2rem,4.4vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white">
+              Les <RotatingWord className="italic text-lime-2" /> en cours
             </h1>
             <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">
               {openTotal !== null ? (

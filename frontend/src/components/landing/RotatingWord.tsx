@@ -17,7 +17,9 @@ function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-export default function RotatingWord({ className = "", words = WORDS }: { className?: string; words?: string[] }) {
+// reserve : la boîte garde la largeur du mot le plus long, pour que le titre ne change jamais de nombre de lignes
+// (à utiliser quand le mot finit sa ligne, sinon un vide apparaît après les mots courts).
+export default function RotatingWord({ className = "", words = WORDS, reserve = false }: { className?: string; words?: string[]; reserve?: boolean }) {
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [widths, setWidths] = useState<number[]>([]);
@@ -50,7 +52,7 @@ export default function RotatingWord({ className = "", words = WORDS }: { classN
 
   // La largeur part vers celle du mot suivant dès que l'ancien commence à s'effacer :
   // quand le nouveau apparaît, la place est déjà presque prête et il ne chevauche pas « de ».
-  const width = widths[leaving ? (index + 1) % words.length : index];
+  const width = reserve ? Math.max(0, ...widths) : widths[leaving ? (index + 1) % words.length : index];
 
   return (
     <span

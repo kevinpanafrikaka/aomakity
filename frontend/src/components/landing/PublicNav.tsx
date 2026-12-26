@@ -8,7 +8,7 @@ import { appHref, siteHref } from "../../lib/urls";
 // « Publier un AO » plutôt que « Émetteurs » : ce mot désigne déjà l'annuaire des organismes dans AOM World.
 export const PUBLIC_LINKS = [
   { href: siteHref("/a-propos"), label: "À propos" },
-  { href: siteHref("/appels-d-offres"), label: "Appels d'offres" },
+  { href: siteHref("/appels-d-offres"), label: "Trouver un AO" },
   { href: siteHref("/publier"), label: "Publier un AO" },
   { href: siteHref("/tarifs"), label: "Tarifs" },
 ];
