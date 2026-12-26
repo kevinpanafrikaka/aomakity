@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BellRing, FileSearch, Link2, MapPin, Radar, ScrollText, Sparkles, Unlock } from "lucide-react";
+import { ArrowRight, BellRing, Building2, FileSearch, HandHeart, Link2, MapPin, Megaphone, Radar, ScrollText, Sparkles, Unlock } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
-import { fetchSourceCount, fetchTenderCount } from "../lib/api";
+import SourcesOrbit from "../components/landing/SourcesOrbit";
+import { SourceAvatar } from "../components/SourceBadge";
+import { fetchSources, fetchTenderCount, type SourceProfile } from "../lib/api";
 import { appHref, siteHref } from "../lib/urls";
 
 // Page « À propos » (26/12/2026, plan validé par Kevin) : 4 blocs seulement (hero court, comment ça marche,
@@ -52,17 +54,32 @@ const PROMISES = [
   },
 ];
 
+const AUDIENCES = [
+  { icon: Building2, title: "Entreprises et consultants", text: "Les appels d'offres de ton secteur, chaque jour." },
+  { icon: HandHeart, title: "ONG et associations", text: "Les appels à projets des bailleurs et des agences." },
+  { icon: Megaphone, title: "Organismes qui publient", text: "Ton appel d'offres vu par les bons candidats." },
+];
+
 function formatCount(value: number | null): string {
   return value === null ? "—" : value.toLocaleString("fr-FR");
 }
 
 export default function AboutPage() {
   const signedIn = useSignedIn();
+  const [sourceList, setSourceList] = useState<SourceProfile[]>([]);
   const [sources, setSources] = useState<number | null>(null);
   const [tenders, setTenders] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchSourceCount().then(setSources).catch(() => undefined);
+    fetchSources()
+      .then((list) => {
+        setSources(list.length);
+        // Les sources qui ont un logo d'abord, puis les plus actives.
+        setSourceList(
+          [...list].sort((a, b) => Number(Boolean(b.logo_url)) - Number(Boolean(a.logo_url)) || b.tender_count - a.tender_count)
+        );
+      })
+      .catch(() => undefined);
     fetchTenderCount().then(setTenders).catch(() => undefined);
   }, []);
 
@@ -75,16 +92,12 @@ export default function AboutPage() {
       <main>
         {/* Hero court : pas de recherche ni de visuel, il pose le constat. */}
         <section aria-labelledby="about-title" className="relative overflow-hidden bg-darker pb-16 pt-14 sm:pb-20 sm:pt-20">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
-            style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
-          />
-          <div className="relative mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14">
+          <div className="relative mx-auto grid max-w-[1600px] grid-cols-[minmax(0,1fr)] items-center gap-10 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-10 xl:grid-cols-[minmax(0,1fr)_460px] 2xl:px-14">
+            <div>
             <p className="text-sm font-bold uppercase tracking-[0.14em] text-lime-2">À propos</p>
             <h1
               id="about-title"
-              className="font-head mt-4 max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
+              className="font-head mt-4 max-w-4xl text-[clamp(2rem,4.4vw,3.75rem)] lg:text-[clamp(2.5rem,3.5vw,3.5rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
             >
               Les appels d'offres de Guinée sont partout. <span className="italic text-lime-2">Nous les rassemblons.</span>
             </h1>
@@ -92,6 +105,23 @@ export default function AboutPage() {
               Sites officiels, journaux, bailleurs, ONG, entreprises minières : les avis sont publiés à des dizaines d'endroits,
               souvent en PDF scannés. AOMakity les réunit au même endroit et te signale ceux qui te concernent.
             </p>
+            {/* Téléphone et tablette : une rangée de logos à la place du visuel. */}
+            {sourceList.length > 0 && (
+              <div className="mt-7 flex items-center gap-3 lg:hidden" aria-hidden="true">
+                <div className="flex -space-x-2.5">
+                  {sourceList.slice(0, 6).map((source) => (
+                    <span key={source.id} className="rounded-full ring-2 ring-darker">
+                      <SourceAvatar source={source} size={36} />
+                    </span>
+                  ))}
+                </div>
+                {sources !== null && sources > 6 && <span className="text-sm font-semibold text-white/70">+{sources - 6} sources</span>}
+              </div>
+            )}
+            </div>
+            <div className="hidden lg:block">
+              <SourcesOrbit sources={sourceList} />
+            </div>
           </div>
         </section>
 
@@ -158,32 +188,53 @@ export default function AboutPage() {
 
         {/* Conçu à Conakry : sans nom ni photo (règle de Kevin). */}
         <section aria-labelledby="about-made" className="mx-auto max-w-[1600px] px-5 py-14 sm:px-6 sm:py-20 lg:px-10 2xl:px-14">
-          <div className="rounded-3xl bg-darker px-6 py-10 text-white sm:px-10 sm:py-14">
-            <p className="inline-flex items-center gap-2 text-sm font-semibold text-lime-2">
-              <MapPin className="h-4 w-4" aria-hidden="true" />
-              Conakry, Guinée
-            </p>
-            <h2 id="about-made" className="font-head mt-3 max-w-3xl text-3xl font-bold leading-tight sm:text-4xl">
-              Conçu à Conakry, pour les professionnels guinéens.
-            </h2>
-            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/75">
-              Pour les entreprises, consultants et ONG qui répondent aux appels d'offres, et pour les organismes qui veulent
-              publier les leurs.
-            </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <a
-                href={signupHref}
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime px-6 font-semibold text-darker transition hover:bg-lime-2"
-              >
-                {signedIn ? "Ouvrir mon espace" : "Créer un compte gratuit"}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <a
-                href={siteHref("/publier")}
-                className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 font-semibold text-white transition hover:border-white/60"
-              >
-                Publier un appel d'offres
-              </a>
+          <div className="relative overflow-hidden rounded-3xl bg-darker text-white">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-48 -right-32 h-[460px] w-[460px] rounded-full border border-white/5"
+              style={{ boxShadow: "0 0 0 50px rgba(124,179,66,0.05), 0 0 0 120px rgba(124,179,66,0.03)" }}
+            />
+            <div className="relative grid grid-cols-[minmax(0,1fr)] gap-10 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
+              <div>
+                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-lime-2">
+                  <MapPin className="h-4 w-4" aria-hidden="true" />
+                  Conakry, Guinée
+                </p>
+                <h2 id="about-made" className="font-head mt-5 text-3xl font-bold leading-tight sm:text-[2.6rem]">
+                  Conçu à Conakry, <span className="italic text-lime-2">pour les professionnels guinéens.</span>
+                </h2>
+                <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/75">
+                  Un seul endroit pour suivre les appels d'offres du pays, sans courir après chaque site.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <a
+                    href={signupHref}
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-lime px-6 font-semibold text-darker transition hover:bg-lime-2"
+                  >
+                    {signedIn ? "Ouvrir mon espace" : "Créer un compte gratuit"}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                  <a
+                    href={siteHref("/publier")}
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/25 px-6 font-semibold text-white transition hover:border-white/60"
+                  >
+                    Publier un appel d'offres
+                  </a>
+                </div>
+              </div>
+              <ul className="grid gap-3">
+                {AUDIENCES.map(({ icon: Icon, title, text }) => (
+                  <li key={title} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-lime/15 text-lime-2">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="!font-sans font-bold text-white">{title}</h3>
+                      <p className="mt-0.5 text-[15px] leading-snug text-white/65">{text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </section>
