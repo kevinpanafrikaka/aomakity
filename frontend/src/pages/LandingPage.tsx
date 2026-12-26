@@ -1,3 +1,4 @@
+import RotatingWord from "../components/landing/RotatingWord";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Bell, FileUp, LoaderCircle, Search, Sparkles, X } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
@@ -94,14 +95,17 @@ export default function LandingPage() {
             className="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full border border-white/5"
             style={{ boxShadow: "0 0 0 60px rgba(124,179,66,0.04), 0 0 0 140px rgba(124,179,66,0.03)" }}
           />
-          <div className="relative mx-auto grid max-w-[1600px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(400px,480px)] xl:grid-cols-[minmax(0,1fr)_540px] 2xl:grid-cols-[minmax(0,1fr)_600px] lg:px-10 2xl:px-14">
+          <div className="relative mx-auto grid max-w-[1600px] items-center gap-12 px-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(400px,480px)] xl:grid-cols-[minmax(0,1fr)_480px] 2xl:grid-cols-[minmax(0,1fr)_560px] lg:px-10 2xl:px-14">
             <div className="max-w-3xl">
 
               <h1
                 id="landing-title"
-                className="font-head text-[clamp(2.25rem,5vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white [text-wrap:balance]"
+                aria-label="Tous les appels d'offres de Guinée, au même endroit."
+                className="font-head text-[clamp(2.25rem,4.4vw,4rem)] font-bold leading-[1.08] tracking-[-0.03em] text-white"
               >
-                Tous les <span className="italic text-lime-2">appels d'offres</span> de Guinée, au même endroit.
+                <span aria-hidden="true">Tous les </span>
+                <RotatingWord className="text-[0.88em] italic text-lime-2 sm:text-[1em]" />
+                <span aria-hidden="true"> de Guinée, au même endroit.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/75">
                 Marchés publics, ONG, bailleurs, entreprises minières : nous les collectons, l'IA les résume, et tu reçois ceux
