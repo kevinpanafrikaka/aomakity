@@ -183,7 +183,7 @@ export default function AbonnementPage() {
           navigate("/inscription", { replace: true });
           return;
         }
-        if (!profile.profileCompleted) {
+        if (!profile.profileCompleted || !profile.companyReady) {
           rememberNext(nextPath);
           navigate("/profil", { replace: true });
           return;

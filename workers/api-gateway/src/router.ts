@@ -60,6 +60,7 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/users/me/profile") return { service: env.USER, path: "/users/me/profile", requireAdmin: false };
   if (pathname === "/api/team" || pathname.startsWith("/api/team/")) return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/organisation") return { service: env.USER, path: "/organisation", requireAdmin: false };
+  if (pathname === "/api/organisation/basics") return { service: env.USER, path: "/organisation/basics", requireAdmin: false };
   if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
   if (pathname === "/api/alerts/test") return { service: env.USER, path: "/alerts/test", requireAdmin: false };
   if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };

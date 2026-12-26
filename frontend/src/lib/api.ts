@@ -156,6 +156,7 @@ export interface MyProfile {
   fullFirstName: string | null; // prénom complet, pour préremplir le formulaire de profil
   lastName: string | null;
   profileCompleted: boolean;
+  companyReady: boolean; // organisation décrite (nature connue) ; sinon l'app la demande une fois (26/12/2026)
   sectors: string[];
   regions: string[];
   marketTypes: string[];
@@ -199,6 +200,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
       referral_source: string | null;
     };
     profileCompleted?: boolean;
+    companyReady?: boolean;
     profile?: { sectors: string[]; regions: string[]; marketTypes: string[] };
     avatarKey?: string | null;
     companyLogoKey?: string | null;
@@ -215,6 +217,8 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     fullFirstName: data.user.first_name?.trim() || null,
     lastName: data.user.last_name?.trim() || null,
     profileCompleted: data.profileCompleted ?? false,
+    // Absent (ancienne version du serveur) : on ne bloque personne.
+    companyReady: data.companyReady ?? true,
     sectors: data.profile?.sectors ?? [],
     regions: data.profile?.regions ?? [],
     marketTypes: data.profile?.marketTypes ?? [],
@@ -244,16 +248,51 @@ export interface ProfileForm {
   referralSource: string;
 }
 
-export async function submitProfile(form: ProfileForm): Promise<void> {
+// Ce que chaque compte donne sur son organisation à l'inscription (26/12/2026, « un compte = une entreprise »).
+export interface OrganisationBasics {
+  nature: string;
+  orgType: string; // forme OHADA, seulement pour une entreprise
+  name: string;
+  cityRegion: string;
+  city: string;
+}
+
+export const EMPTY_BASICS: OrganisationBasics = { nature: "", orgType: "", name: "", cityRegion: "", city: "" };
+
+function basicsBody(b: OrganisationBasics) {
+  return { ...b, name: b.name.trim(), orgType: b.nature === "entreprise" ? b.orgType : null };
+}
+
+// Comptes créés avant le 26/12/2026 : l'organisation seule (le reste du profil existe déjà).
+export async function saveOrganisationBasics(basics: OrganisationBasics): Promise<void> {
+  const response = await fetch(`${API_URL}/api/organisation/basics`, {
+    method: "PUT",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(basicsBody(basics)),
+  });
+  const data = (await response.json()) as { ok: boolean; error?: { message: string } };
+  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+}
+
+// Avec `basics` (inscription) : la personne, ce qu'elle cherche et son organisation ; usage, description et WhatsApp
+// ne sont pas envoyés (le serveur garde alors leur valeur). Sans (« Mon profil ») : tous les champs de la personne.
+export async function submitProfile(form: ProfileForm, basics?: OrganisationBasics): Promise<void> {
+  const { usageMode, freeDescription, whatsappNumber, ...rest } = form;
+  const body = basics
+    ? { ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics) }
+    : {
+        ...rest,
+        freeDescription: freeDescription.trim() || null,
+        whatsappNumber: whatsappNumber.trim() || null,
+        usageMode: usageMode || null,
+        referralSource: form.referralSource || null,
+      };
   const response = await fetch(`${API_URL}/api/users/me/profile`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...form,
-      freeDescription: form.freeDescription.trim() || null,
-      whatsappNumber: form.whatsappNumber.trim() || null,
-    }),
+    body: JSON.stringify(body),
   });
   const data = (await response.json()) as { ok: boolean; error?: { message: string } };
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
@@ -681,6 +720,7 @@ export type Period = "monthly" | "annual";
 
 export interface OrganisationForm {
   name: string;
+  nature: string; // entreprise | independant | ong | public | groupement
   orgType: string;
   sectors: string[]; // 3 au plus, le premier est le principal
   cityRegion: string;
@@ -695,6 +735,7 @@ export interface OrganisationForm {
 
 export const EMPTY_ORGANISATION: OrganisationForm = {
   name: "",
+  nature: "",
   orgType: "",
   sectors: [],
   cityRegion: "",
@@ -713,6 +754,7 @@ async function readJson<T>(response: Response): Promise<T & { ok: boolean; error
 
 interface OrganisationRow {
   name: string;
+  nature?: string | null;
   org_type: string | null;
   sector: string | null;
   sectors?: string[] | null;
@@ -739,6 +781,7 @@ export async function fetchOrganisation(): Promise<{ complete: boolean; entrepri
     entrepriseReady: data.entrepriseReady === true,
     form: {
       name: o.name ?? "",
+      nature: o.nature ?? "",
       orgType: o.org_type ?? "",
       sectors: o.sectors?.length ? o.sectors : o.sector ? [o.sector] : [],
       cityRegion: o.city_region ?? "",
@@ -762,6 +805,8 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       ...form,
+      nature: form.nature || undefined,
+      orgType: form.nature === "entreprise" || !form.nature ? form.orgType : null,
       sectors: form.sectors,
       sector: form.sectors[0] ?? null, // ancien champ, gardé pour la compatibilité
       cityRegion: blankToNull(form.cityRegion),

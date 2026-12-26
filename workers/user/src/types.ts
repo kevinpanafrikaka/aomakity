@@ -81,18 +81,21 @@ export interface ProfileFormRequest {
   firstName: string;
   lastName: string;
   jobRole: string;
-  usageMode: string;
+  usageMode?: string | null; // facultatif depuis le 26/12/2026 (la nature de l'organisation le remplace)
   sectors: string[];
   regions: string[];
   allRegions?: boolean; // « Toute la Guinée » : équivaut aux 8 régions
   marketTypes: string[];
   freeDescription?: string | null;
   whatsappNumber?: string | null;
-  referralSource: string;
+  referralSource?: string | null; // facultatif depuis le 26/12/2026
+  organisation?: unknown; // OrganisationBasics, exigé depuis le 26/12/2026 (validé par parseBasics)
 }
 
 export interface UpdateOrganisationRequest {
   name?: string;
+  nature?: string; // entreprise | independant | ong | public | groupement
+
   orgType?: string;
   sector?: string; // ancien champ : équivaut à sectors: [sector]
   sectors?: string[]; // 3 au plus, le premier est le principal

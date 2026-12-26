@@ -102,7 +102,7 @@ export default function InscriptionPage() {
     let cancelled = false;
     fetchMyProfile()
       .then((profile) => {
-        if (!cancelled && profile) navigate(profile.profileCompleted ? "/app" : "/profil", { replace: true });
+        if (!cancelled && profile) navigate(profile.profileCompleted && profile.companyReady ? "/app" : "/profil", { replace: true });
       })
       .catch(() => undefined);
     return () => {
@@ -121,7 +121,7 @@ export default function InscriptionPage() {
       if (profile) {
         // Profil rempli : retour à la page qui avait demandé la connexion (ex. /abonnement), sinon l'espace.
         // Profil à remplir : le formulaire d'abord ; la destination mémorisée reste disponible ensuite.
-        navigate(profile.profileCompleted ? (takeNext() ?? "/app") : "/profil", { replace: true });
+        navigate(profile.profileCompleted && profile.companyReady ? (takeNext() ?? "/app") : "/profil", { replace: true });
         return;
       }
     } catch {

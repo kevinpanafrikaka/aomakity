@@ -5,7 +5,7 @@ import { getProfile, updateProfile } from "./profile";
 import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
 import { submitProfile } from "./onboarding";
-import { getOrganisation, updateOrganisation } from "./organisation";
+import { getOrganisation, saveBasics, updateOrganisation } from "./organisation";
 import { setPlan, isEmailVerified, isOrganisationComplete, getUserContact, listAdminUsers } from "./internal";
 import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
@@ -91,7 +91,7 @@ export default {
 
     // Entreprise : l'identifiant vient de la base et non du jeton de connexion (15 min), et un membre d'équipe ne la
     // modifie pas (seul l'admin le peut). Voir team.ts / liveCompany.
-    if (url.pathname === "/organisation" || url.pathname === "/company" || url.pathname === "/company/logo") {
+    if (url.pathname === "/organisation" || url.pathname === "/organisation/basics" || url.pathname === "/company" || url.pathname === "/company/logo") {
       const live = await liveCompany(env, sessionAuth);
       auth = live.auth;
       if (request.method !== "GET" && live.isMember) {
@@ -156,6 +156,12 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/organisation") return getOrganisation(env, auth);
+    if (request.method === "PUT" && url.pathname === "/organisation/basics") {
+      // Écran unique des comptes créés avant le 26/12/2026 (organisation pas encore décrite).
+      const parsed = await parseJsonBody<unknown>(request);
+      if (!parsed.ok) return parsed.response;
+      return saveBasics(env, auth, parsed.data);
+    }
     if (request.method === "PUT" && url.pathname === "/organisation") {
       const parsed = await parseJsonBody<UpdateOrganisationRequest>(request);
       if (!parsed.ok) return parsed.response;

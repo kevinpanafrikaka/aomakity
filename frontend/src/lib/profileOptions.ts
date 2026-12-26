@@ -89,6 +89,18 @@ export const ORG_TYPES: Option[] = [
   { value: "autre", label: "Autre" },
 ];
 
+// Nature de l'organisation (26/12/2026, « un compte = une entreprise »). Même liste que le serveur (NATURES).
+export const NATURES: Option[] = [
+  { value: "entreprise", label: "Entreprise", hint: "Société ou entreprise individuelle immatriculée" },
+  { value: "independant", label: "Indépendant", hint: "Consultant ou expert qui travaille à son nom" },
+  { value: "ong", label: "ONG ou association", hint: "Organisation à but non lucratif" },
+  { value: "public", label: "Organisme public", hint: "Ministère, agence, établissement public, projet de l'État" },
+  { value: "groupement", label: "Groupement", hint: "Plusieurs entreprises associées pour un marché" },
+];
+
+// Formes juridiques proposées à une entreprise (l'association est devenue une nature à part entière).
+export const ENTREPRISE_FORMS: Option[] = ORG_TYPES.filter((o) => o.value !== "association");
+
 export const COMPANY_SIZES: Option[] = [
   { value: "1-5", label: "1 à 5" },
   { value: "6-20", label: "6 à 20" },

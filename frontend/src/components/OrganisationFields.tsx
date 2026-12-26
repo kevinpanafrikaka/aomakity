@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Building2, Check, X } from "lucide-react";
 import { lookupCompanies, type CompanyMatch, type OrganisationForm } from "../lib/api";
 import MultiDropdown from "./MultiDropdown";
-import { CITIES, COMPANY_SIZES, ORG_TYPES, REGIONS, SECTORS } from "../lib/profileOptions";
+import { CITIES, COMPANY_SIZES, ENTREPRISE_FORMS, NATURES, REGIONS, SECTORS } from "../lib/profileOptions";
 
 // Formulaire entreprise commun (13/10/2026) : « Mon entreprise », tunnel d'abonnement et étape d'inscription.
 // forEntreprise : forfait Entreprise (actuel ou en cours de paiement) -> RCCM, NIF, email pro, site et personne à
@@ -66,7 +66,9 @@ export default function OrganisationFields({
       name: m.name,
       registrationNumber: org.registrationNumber.trim() || m.regNumber,
       nif: org.nif.trim() || m.nif || "",
-      orgType: org.orgType || m.orgType || "",
+      // Un fournisseur de l'annuaire Telemo est une entreprise (sauf nature déjà choisie autrement).
+      nature: org.nature || "entreprise",
+      orgType: org.orgType || (m.orgType && m.orgType !== "association" ? m.orgType : ""),
       website: org.website.trim() || m.website || "",
     });
     setDismissed(true);
@@ -134,11 +136,16 @@ export default function OrganisationFields({
         )}
       </div>
 
-      <div className="sm:col-span-2">
-        <Field id="orgType" label="Statut (forme juridique)">
-          <select id="orgType" value={org.orgType} onChange={(e) => set("orgType", e.target.value)} className={INPUT_CLASS}>
+      <div className={org.nature === "entreprise" ? "" : "sm:col-span-2"}>
+        <Field id="orgNature" label="Type d'organisation">
+          <select
+            id="orgNature"
+            value={org.nature}
+            onChange={(e) => onChange({ ...org, nature: e.target.value, orgType: e.target.value === "entreprise" ? org.orgType : "" })}
+            className={INPUT_CLASS}
+          >
             <option value="">Choisir</option>
-            {ORG_TYPES.map((o) => (
+            {NATURES.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -146,6 +153,18 @@ export default function OrganisationFields({
           </select>
         </Field>
       </div>
+      {org.nature === "entreprise" && (
+        <Field id="orgType" label="Forme juridique (OHADA)">
+          <select id="orgType" value={org.orgType} onChange={(e) => set("orgType", e.target.value)} className={INPUT_CLASS}>
+            <option value="">Choisir</option>
+            {ENTREPRISE_FORMS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       <Field id="orgSector" label="Secteurs d'activité" optional={optional} hint="Tu peux en choisir plusieurs. Le premier de la liste est le principal ; si tu le décoches, le suivant le devient.">
         <MultiDropdown

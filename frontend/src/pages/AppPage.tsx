@@ -106,7 +106,7 @@ export default function AppPage() {
       .then((profile) => {
         if (cancelled) return;
         if (!profile) navigate("/inscription", { replace: true });
-        else if (!profile.profileCompleted) navigate("/profil", { replace: true });
+        else if (!profile.profileCompleted || !profile.companyReady) navigate("/profil", { replace: true });
         else setMe(profile);
       })
       .catch(() => {
