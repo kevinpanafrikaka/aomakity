@@ -4,6 +4,7 @@ import PublicNav from "../components/landing/PublicNav";
 import PublicTenderRow from "../components/landing/PublicTenderRow";
 import Footer from "../components/Footer";
 import ClosingSoon from "../components/landing/ClosingSoon";
+import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
 import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
 import { MARKET_TYPES, REGIONS } from "../lib/profileOptions";
@@ -35,6 +36,8 @@ function readParams() {
   };
 }
 
+const QUICK_WORDS = ["Consultant", "Travaux", "Fournitures", "Informatique", "Formation"];
+
 export default function AppelsOffresPage() {
   const signedIn = useSignedIn();
   const initial = useMemo(readParams, []);
@@ -50,6 +53,8 @@ export default function AppelsOffresPage() {
   const [sources, setSources] = useState<SourceProfile[]>([]);
   const [openTotal, setOpenTotal] = useState<number | null>(null);
   const [closingSoon, setClosingSoon] = useState<TenderCard[]>([]);
+  const [weekCount, setWeekCount] = useState<number | null>(null);
+  const [newCount, setNewCount] = useState<number | null>(null);
   const [tenders, setTenders] = useState<TenderCard[] | null>(null);
   const [total, setTotal] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -63,6 +68,8 @@ export default function AppelsOffresPage() {
     fetchSectors().then(setSectors).catch(() => undefined);
     fetchSources().then(setSources).catch(() => undefined);
     fetchTenders(1, 1).then((p) => setOpenTotal(p.total)).catch(() => undefined);
+    fetchTenders(1, 1, undefined, undefined, { deadlineWithin: 7 }).then((p) => setWeekCount(p.total)).catch(() => undefined);
+    fetchTenders(1, 1, undefined, undefined, { publishedWithin: 7 }).then((p) => setNewCount(p.total)).catch(() => undefined);
     // Les 3 AO dont la date limite est la plus proche (tous secteurs), pour l'encart du haut.
     fetchTenders(1, 6, undefined, undefined, { sort: "deadline" })
       .then((p) => setClosingSoon(p.tenders.filter((t) => t.deadline_at).slice(0, 3)))
@@ -127,6 +134,12 @@ export default function AppelsOffresPage() {
     listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const quickSearch = (word: string) => {
+    setDraft(word);
+    setQuery(word);
+    listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const clearAll = () => {
     setDraft("");
     setQuery("");
@@ -186,6 +199,52 @@ export default function AppelsOffresPage() {
                 <span className="hidden min-[400px]:inline">Rechercher</span>
               </button>
             </form>
+
+            {/* Recherches rapides : un clic lance la recherche. */}
+            <div className="mt-4 flex max-w-2xl flex-wrap items-center gap-2 text-sm">
+              <span className="text-white/55">Essaie :</span>
+              {QUICK_WORDS.map((w) => (
+                <button
+                  key={w}
+                  type="button"
+                  onClick={() => quickSearch(w)}
+                  className="min-h-9 cursor-pointer rounded-full border border-white/15 bg-white/[0.06] px-3.5 font-medium text-white/85 transition hover:border-lime-2 hover:text-white"
+                >
+                  {w}
+                </button>
+              ))}
+            </div>
+
+            {/* Chiffres du jour, lus en direct. */}
+            <dl className="mt-8 grid max-w-2xl grid-cols-3 gap-3">
+              {[
+                { n: weekCount, label: "clôturent sous 7 jours", hint: "à ne pas rater", hot: true },
+                { n: newCount, label: "publiés cette semaine", hint: "nouveaux avis" },
+                { n: sources.length || null, label: "sources suivies", hint: "lues chaque jour" },
+              ].map((s) => (
+                <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+                  <dt className="sr-only">{s.label}</dt>
+                  <dd>
+                    <span className={`block font-head text-3xl font-bold ${s.hot ? "text-amber-200" : "text-white"}`}>
+                      {s.n === null ? "—" : s.n.toLocaleString("fr-FR")}
+                    </span>
+                    <span className="mt-1 block text-sm font-semibold text-white/85">{s.label}</span>
+                    <span className="block text-xs text-white/50">{s.hint}</span>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <p className="mt-6 flex items-center gap-2 text-sm text-white/60">
+              <span className="flex -space-x-1.5">
+                {sources.filter((x) => x.logo_url).slice(0, 5).map((x) => (
+                  <span key={x.id} className="rounded-full ring-2 ring-darker">
+                    <SourceAvatar source={x} size={24} />
+                  </span>
+                ))}
+              </span>
+              Sites officiels, presse, bailleurs et organisations internationales.
+            </p>
             </div>
 
             {/* Ordinateur : les AO qui se terminent le plus tôt (décision de Kevin, 26/12/2026). */}
