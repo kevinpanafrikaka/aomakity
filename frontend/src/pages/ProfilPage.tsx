@@ -332,10 +332,12 @@ export default function ProfilPage() {
             <div key={step} className="animate-step-in">
               {info ? (
                 <>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
-                    <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
-                  </span>
-                  <h2 className="mt-5 font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                  <div className="flex items-center gap-4">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
+                      <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
+                    </span>
+                    <h2 className="font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
+                  </div>
                   <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/80">{info.text}</p>
                 </>
               ) : (
