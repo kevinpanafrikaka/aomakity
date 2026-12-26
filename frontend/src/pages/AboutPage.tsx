@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowRight, BellRing, Building2, FileSearch, HandHeart, Link2, MapPin, Megaphone, Radar, ScrollText, Sparkles, Unlock } from "lucide-react";
+import { ArrowRight, BellRing, Building2, FileSearch, HandHeart, Link2, Megaphone, Radar, ScrollText, Sparkles, Unlock } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import { useSignedIn } from "../hooks/useSignedIn";
@@ -192,11 +192,7 @@ export default function AboutPage() {
             />
             <div className="relative grid grid-cols-[minmax(0,1fr)] gap-10 px-6 py-10 sm:px-10 sm:py-14 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-center lg:gap-14">
               <div>
-                <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold text-lime-2">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
-                  Conakry, Guinée
-                </p>
-                <h2 aria-label="Conçu pour les professionnels guinéens." className="font-head mt-5 text-3xl font-bold leading-tight sm:text-[2.6rem]">
+                <h2 aria-label="Conçu pour les professionnels guinéens." className="font-head text-3xl font-bold leading-tight sm:text-[2.6rem]">
                   Conçu pour les <RotatingWord words={AUDIENCE_WORDS} className="italic text-lime-2" /> guinéens.
                 </h2>
                 <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/75">
