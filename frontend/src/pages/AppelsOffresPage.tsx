@@ -216,26 +216,26 @@ export default function AppelsOffresPage() {
             </div>
 
             {/* Chiffres du jour, lus en direct. */}
-            <dl className="mt-8 grid max-w-2xl grid-cols-3 gap-3">
+            <dl className="mt-6 grid max-w-2xl grid-cols-3 gap-2 sm:mt-8 sm:gap-3">
               {[
                 { n: weekCount, label: "clôturent sous 7 jours", hint: "à ne pas rater", hot: true },
                 { n: newCount, label: "publiés cette semaine", hint: "nouveaux avis" },
                 { n: sources.length || null, label: "sources suivies", hint: "lues chaque jour" },
               ].map((s) => (
-                <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+                <div key={s.label} className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-3 sm:px-4 sm:py-4">
                   <dt className="sr-only">{s.label}</dt>
                   <dd>
-                    <span className={`block font-head text-3xl font-bold ${s.hot ? "text-amber-200" : "text-white"}`}>
+                    <span className={`block font-head text-2xl font-bold sm:text-3xl ${s.hot ? "text-amber-200" : "text-white"}`}>
                       {s.n === null ? "—" : s.n.toLocaleString("fr-FR")}
                     </span>
-                    <span className="mt-1 block text-sm font-semibold text-white/85">{s.label}</span>
-                    <span className="block text-xs text-white/50">{s.hint}</span>
+                    <span className="mt-1 block text-[13px] font-semibold leading-snug text-white/85 sm:text-sm">{s.label}</span>
+                    <span className="hidden text-xs text-white/50 sm:block">{s.hint}</span>
                   </dd>
                 </div>
               ))}
             </dl>
 
-            <p className="mt-6 flex items-center gap-2 text-sm text-white/60">
+            <p className="mt-6 hidden items-center gap-2 text-sm text-white/60 sm:flex">
               <span className="flex -space-x-1.5">
                 {sources.filter((x) => x.logo_url).slice(0, 5).map((x) => (
                   <span key={x.id} className="rounded-full ring-2 ring-darker">
