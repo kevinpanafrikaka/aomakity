@@ -112,6 +112,8 @@ export default function LandingPage() {
                 qui te concernent.
               </p>
 
+              <HeroVisual tenders={heroTenders} sourceById={sourceById} inline />
+
               <form onSubmit={submit} role="search" className="mt-8 flex max-w-2xl gap-2 rounded-xl bg-white p-2 shadow-xl">
                 <label htmlFor="landing-search" className="sr-only">
                   Rechercher un appel d'offres

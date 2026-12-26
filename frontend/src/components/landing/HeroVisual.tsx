@@ -18,9 +18,12 @@ function prefersReducedMotion() {
 export default function HeroVisual({
   tenders,
   sourceById,
+  inline = false,
 }: {
   tenders: TenderCard[];
   sourceById: Map<string, SourceProfile>;
+  // inline : version compacte placée entre le texte et la recherche, sous 1 280 px (26/12/2026, demande de Kevin).
+  inline?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -42,13 +45,15 @@ export default function HeroVisual({
   return (
     <div
       aria-hidden="true"
-      className="relative hidden select-none xl:block"
+      className={inline ? "relative mt-7 max-w-xl select-none pr-2 xl:hidden" : "relative hidden select-none xl:block"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
       <div
         style={{ "--d": "250ms" } as React.CSSProperties}
-        className="hero-in absolute -left-8 -top-2 z-20 flex w-72 xl:w-80 items-center gap-3 rounded-xl bg-white/95 p-3 shadow-2xl ring-1 ring-black/5"
+        className={`hero-in z-20 flex items-center gap-3 rounded-xl bg-white/95 shadow-2xl ring-1 ring-black/5 ${
+          inline ? "relative -mb-4 ml-1 w-64 p-2.5" : "absolute -left-8 -top-2 w-72 p-3 xl:w-80"
+        }`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime text-ink">
           <Bell className="h-4 w-4" />
@@ -61,8 +66,8 @@ export default function HeroVisual({
         </div>
       </div>
 
-      <div className="hero-in relative z-10 mt-12 xl:mt-14">
-        <div className="rotate-[1.5deg] rounded-2xl bg-white p-5 xl:p-7 shadow-2xl ring-1 ring-black/5">
+      <div className={`hero-in relative z-10 ${inline ? "mt-0" : "mt-12 xl:mt-14"}`}>
+        <div className={`rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 ${inline ? "rotate-[1deg] px-4 pb-8 pt-7" : "rotate-[1.5deg] p-5 xl:p-7"}`}>
           <div key={tender.id} className="hero-fade">
             <div className="flex items-center gap-2 text-[13px] text-ink-soft">
               {source && <SourceAvatar source={source} size={22} />}
@@ -74,8 +79,8 @@ export default function HeroVisual({
                 </span>
               )}
             </div>
-            <p className="mt-3 line-clamp-3 text-[16px] font-bold xl:mt-4 xl:text-[20px] leading-snug text-ink">{title}</p>
-            {summary && (
+            <p className={`mt-3 font-bold leading-snug text-ink ${inline ? "line-clamp-2 text-[15px]" : "line-clamp-3 text-[16px] xl:mt-4 xl:text-[20px]"}`}>{title}</p>
+            {summary && !inline && (
               <div className="mt-3 rounded-lg bg-[#f3f7ee] p-3 xl:mt-4 xl:p-4">
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-lime-deep">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -104,7 +109,9 @@ export default function HeroVisual({
 
       <div
         style={{ "--d": "500ms" } as React.CSSProperties}
-        className="hero-in relative z-20 -mt-5 ml-auto mr-6 w-64 rounded-xl xl:mr-0 xl:w-72 xl:p-4 bg-lime p-3 text-ink shadow-2xl"
+        className={`hero-in relative z-20 -mt-5 ml-auto rounded-xl bg-lime text-ink shadow-2xl ${
+          inline ? "mr-1 w-56 p-2.5" : "mr-6 w-64 p-3 xl:mr-0 xl:w-72 xl:p-4"
+        }`}
       >
         <p className="text-xs font-semibold uppercase tracking-wide text-ink/60">Rapport du jour</p>
         <p className="mt-1 text-sm font-bold">Les AO de tes secteurs, chaque matin</p>
