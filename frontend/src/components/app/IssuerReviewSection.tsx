@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
-import { ISSUER_KINDS, fetchAdminIssuerOrgs, openAdminIssuerDocument, reviewAdminIssuerOrg, type AdminIssuerOrg } from "../../lib/issuer";
+import { ISSUER_KINDS, fetchAdminIssuerOrgs, reviewAdminIssuerOrg, type AdminIssuerOrg } from "../../lib/issuer";
 
-// Organisations émettrices à vérifier (26/12/2026). Demandes envoyées par documents, ou par un email professionnel qui
-// n'est pas sur le domaine du site déclaré. Délai promis à l'émetteur : 24 h ouvrées. Un refus porte un motif, montré à
+// Organisations émettrices à vérifier (26/12/2026) : l'email professionnel est confirmé par code mais n'est pas sur le
+// domaine du site déclaré (ou il n'y a pas de site). Délai promis à l'émetteur : 24 h ouvrées. Un refus porte un motif, montré à
 // l'émetteur dans son Espace émetteur.
 const fmt = (iso: string | null) => (iso ? new Date(iso.replace(" ", "T") + (iso.endsWith("Z") ? "" : "Z")).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" }) : "—");
 const kindLabel = (kind: string) => ISSUER_KINDS.find((k) => k.value === kind)?.label ?? kind;
@@ -57,23 +56,13 @@ export default function IssuerReviewSection({ emails }: { emails: Map<string, st
                     {kindLabel(o.kind)} · {emails.get(o.createdBy) ?? o.createdBy} · demande du {fmt(o.verification.submittedAt)}
                   </p>
                 </div>
-                {o.verification.hasDocument && (
-                  <button
-                    type="button"
-                    onClick={() => openAdminIssuerDocument(o.id).catch(() => setError("Impossible d'ouvrir le document."))}
-                    className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
-                  >
-                    <FileText className="h-4 w-4" aria-hidden="true" /> Voir le document
-                  </button>
-                )}
               </div>
               <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
                 {(
                   [
-                    ["Voie", o.verification.method === "email" ? "Email professionnel" : "Documents"],
                     ["Email confirmé", o.verification.email],
                     ["Site déclaré", host],
-                    ["RCCM / agrément", o.verification.regNumber],
+                    ["Email de contact", o.email],
                     ["NIF", o.nif],
                     ["Ville", o.city],
                   ] as const
@@ -85,9 +74,8 @@ export default function IssuerReviewSection({ emails }: { emails: Map<string, st
                 ))}
               </dl>
               <p className="mt-2 text-xs text-ink-soft">
-                {o.verification.method === "email"
-                  ? "L'adresse est confirmée par code mais n'est pas sur le domaine du site déclaré : vérifie que l'organisation existe et que ce domaine est bien le sien."
-                  : "Vérifie que le numéro et le nom du document correspondent à l'organisation déclarée."}
+                L'adresse est confirmée par code mais n'est pas sur le domaine du site déclaré : vérifie sur internet que
+                l'organisation existe et que ce domaine est bien le sien (site officiel, annuaire, bailleur).
               </p>
               {refusing === o.id ? (
                 <div className="mt-3 space-y-2">

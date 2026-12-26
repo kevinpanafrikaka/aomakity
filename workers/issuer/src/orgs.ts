@@ -60,8 +60,6 @@ export function publicOrg(org: OrgRow) {
       submittedAt: org.verify_submitted_at,
       verifiedAt: org.verified_at,
       email: org.verify_email_confirmed ? org.verify_email : null,
-      regNumber: org.verify_reg_number,
-      hasDocument: org.verify_doc_key !== null,
     },
   };
 }
@@ -179,8 +177,6 @@ export async function adminListOrgs(env: Env, url: URL): Promise<Response> {
       submittedAt: o.verify_submitted_at,
       verifiedAt: o.verified_at,
       email: o.verify_email_confirmed ? o.verify_email : null,
-      regNumber: o.verify_reg_number,
-      hasDocument: o.verify_doc_key !== null,
     },
   }));
   return ok({ organisations });

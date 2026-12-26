@@ -36,8 +36,6 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/admin/issuer/orgs") return { service: env.ISSUER, path: "/admin/issuer/orgs", requireAdmin: true };
   const issuerReview = /^\/api\/admin\/issuer\/orgs\/([0-9a-f-]{36})\/review$/.exec(pathname);
   if (issuerReview) return { service: env.ISSUER, path: `/admin/issuer/orgs/${issuerReview[1]}/review`, requireAdmin: true };
-  const issuerDoc = /^\/api\/admin\/issuer\/orgs\/([0-9a-f-]{36})\/document$/.exec(pathname);
-  if (issuerDoc) return { service: env.ISSUER, path: `/admin/issuer/orgs/${issuerDoc[1]}/document`, requireAdmin: true };
 
   const sourceMatch = /^\/api\/admin\/sources\/([^/]+)$/.exec(pathname);
   if (sourceMatch) return { service: env.COLLECTOR, path: `/sources/${sourceMatch[1]}`, requireAdmin: true };

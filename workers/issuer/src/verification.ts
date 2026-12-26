@@ -2,18 +2,16 @@ import { fail, ok, readJson, text } from "./http";
 import { orgOf, publicOrg } from "./orgs";
 import type { Env, OrgRow, Viewer } from "./types";
 
-// Vérification d'une organisation émettrice (26/12/2026, décision de Kevin) : au choix, un code envoyé à une adresse
-// professionnelle, ou les documents officiels examinés à la main. Voir migrations/094-issuer-verification.sql.
+// Vérification d'une organisation émettrice (26/12/2026, décision de Kevin) : un code envoyé à une adresse professionnelle,
+// seule voie (la voie « documents » a été retirée le même jour pour un service plus rapide). Voir migrations/094.
 //
 // Règles posées avec Kevin :
 // - adresses de messageries gratuites refusées pour la voie email (n'importe qui peut en créer une) ;
 // - domaine de l'adresse = domaine du site officiel déclaré → validée tout de suite ; sinon examen manuel (24 h ouvrées) ;
-// - le document n'est jamais publié : compartiment privé, ouvert seulement par l'admin.
 
 const CODE_TTL_MS = 10 * 60 * 1000;
 const MAX_CODE_ATTEMPTS = 5;
 const MAX_CODES_PER_DAY = 5;
-const MAX_DOC_BYTES = 5 * 1024 * 1024;
 
 const EMAIL = /^[^\s@]{1,64}@([^\s@]{1,190}\.[a-z]{2,24})$/i;
 
@@ -34,9 +32,6 @@ function generateCode(): string {
   return String(crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000).padStart(6, "0");
 }
 
-function randomHex(bytes = 8): string {
-  return [...crypto.getRandomValues(new Uint8Array(bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf("@");
@@ -85,12 +80,12 @@ export async function sendEmailCode(request: Request, env: Env, viewer: Viewer):
   if (!match) return fail(400, "invalid_email", "Écris l'adresse email complète.");
   const domain = match[1]!.toLowerCase();
   if (FREE_MAIL.has(domain)) {
-    return fail(400, "free_mail", "Utilise une adresse au nom de ton organisation (pas Gmail, Yahoo, Outlook…). Sans adresse de ce type, envoie tes documents.");
+    return fail(400, "free_mail", "Utilise une adresse au nom de ton organisation (pas Gmail, Yahoo, Outlook…). Sans adresse de ce type, écris à contact@aomakity.com.");
   }
 
   const today = new Date().toISOString().slice(0, 10);
   const sentToday = org.verify_codes_day === today ? org.verify_codes_sent : 0;
-  if (sentToday >= MAX_CODES_PER_DAY) return fail(429, "too_many_codes", "Trop de codes envoyés aujourd'hui. Réessaie demain, ou envoie tes documents.");
+  if (sentToday >= MAX_CODES_PER_DAY) return fail(429, "too_many_codes", "Trop de codes envoyés aujourd'hui. Réessaie demain.");
 
   const code = generateCode();
   await env.DB.prepare(
@@ -152,64 +147,4 @@ export async function confirmEmailCode(request: Request, env: Env, viewer: Viewe
   return ok({ outcome: automatic ? "verified" : "under_review", organisation: updated ? publicOrg(updated) : null });
 }
 
-// Type réel d'après les premiers octets (jamais le type annoncé). Pas de SVG.
-function detectDocument(bytes: Uint8Array): { ext: string; type: string } | null {
-  const at = (i: number, ...b: number[]) => b.every((v, k) => bytes[i + k] === v);
-  if (bytes.length > 8 && at(0, 0x25, 0x50, 0x44, 0x46, 0x2d)) return { ext: "pdf", type: "application/pdf" };
-  if (bytes.length > 12 && at(0, 0x89, 0x50, 0x4e, 0x47)) return { ext: "png", type: "image/png" };
-  if (bytes.length > 3 && at(0, 0xff, 0xd8, 0xff)) return { ext: "jpg", type: "image/jpeg" };
-  if (bytes.length > 12 && at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return { ext: "webp", type: "image/webp" };
-  return null;
-}
 
-// Voie document : un fichier (RCCM, ou agrément / acte de création) + numéro, et le NIF s'il existe. Examen manuel.
-export async function submitDocument(request: Request, env: Env, viewer: Viewer): Promise<Response> {
-  const org = await orgOf(env, viewer.userId);
-  if (!org) return fail(404, "no_organisation", "Enregistre d'abord ton organisation.");
-  const locked = lockedReason(org);
-  if (locked) return locked;
-  if (Number(request.headers.get("Content-Length") ?? "0") > MAX_DOC_BYTES + 64 * 1024) return fail(413, "too_large", "Document trop lourd (5 Mo maximum).");
-
-  const form = await request.formData().catch(() => null);
-  const entry = form?.get("file") as unknown;
-  const file = entry as { size: number; arrayBuffer(): Promise<ArrayBuffer> } | null;
-  if (!form || !file || typeof entry !== "object" || typeof file.arrayBuffer !== "function") return fail(400, "bad_request", "Ajoute le document.");
-  if (file.size === 0) return fail(400, "bad_request", "Document vide.");
-  if (file.size > MAX_DOC_BYTES) return fail(413, "too_large", "Document trop lourd (5 Mo maximum).");
-
-  const regNumber = text(form.get("regNumber"), 60);
-  if (!regNumber || regNumber.length < 4 || !/\d/.test(regNumber)) {
-    return fail(400, "reg_required", "Indique le numéro RCCM (ou le numéro d'agrément, la référence de l'acte de création).");
-  }
-  const nif = text(form.get("nif"), 40)?.toUpperCase() ?? null;
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = detectDocument(bytes);
-  if (!kind) return fail(400, "bad_format", "Format non pris en charge : envoie un PDF, ou une photo JPEG, PNG ou WebP.");
-
-  const key = `verifications/${org.id}/${randomHex()}.${kind.ext}`;
-  await env.FILES.put(key, bytes, { httpMetadata: { contentType: kind.type } });
-  const previous = org.verify_doc_key;
-  await env.DB.prepare(
-    `UPDATE issuer_orgs SET verify_method = 'document', verify_submitted_at = datetime('now'), verify_doc_key = ?, verify_doc_type = ?,
-       verify_reg_number = ?, nif = COALESCE(?, nif), status = 'pending', review_note = NULL, updated_at = datetime('now') WHERE id = ?`
-  )
-    .bind(key, kind.type, regNumber, nif, org.id)
-    .run();
-  if (previous && previous !== key) await env.FILES.delete(previous).catch(() => undefined);
-  const updated = await orgOf(env, viewer.userId);
-  return ok({ outcome: "under_review", organisation: updated ? publicOrg(updated) : null });
-}
-
-// Administration : ouvrir le document d'une demande (protégé par api-gateway, requireAdmin).
-export async function adminDocument(env: Env, orgId: string): Promise<Response> {
-  const org = await env.DB.prepare(`SELECT verify_doc_key, verify_doc_type FROM issuer_orgs WHERE id = ?`)
-    .bind(orgId)
-    .first<{ verify_doc_key: string | null; verify_doc_type: string | null }>();
-  if (!org?.verify_doc_key) return fail(404, "not_found", "Aucun document pour cette organisation.");
-  const object = await env.FILES.get(org.verify_doc_key);
-  if (!object) return fail(404, "not_found", "Document introuvable.");
-  return new Response(object.body, {
-    headers: { "Content-Type": org.verify_doc_type ?? "application/octet-stream", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" },
-  });
-}

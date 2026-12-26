@@ -308,7 +308,7 @@ export default function ProfilPage() {
     }
     if (step === 1 && space === "emetteur") {
       // Émetteur : pas de « Ce que tu cherches ». L'organisation et la personne sont enregistrées ; la vérification
-      // de l'organisation (documents ou email pro) est l'écran suivant de l'Espace émetteur.
+      // de l'organisation (code envoyé à l'email pro) est l'écran suivant de l'Espace émetteur.
       setSaving(true);
       try {
         await submitProfile(form, basics, "emetteur");
@@ -490,7 +490,7 @@ export default function ProfilPage() {
                 {companyOnly
                   ? "AOMakity s'adresse aux organisations : dis-nous qui tu représentes. Une minute, une seule fois."
                   : issuer
-                    ? "Une minute. Le RCCM, le NIF ou ton email professionnel serviront à l'étape suivante, la vérification."
+                    ? "Une minute. Ton email professionnel servira à l'étape suivante, la vérification."
                     : "Une minute. RCCM, NIF et le reste pourront attendre « Mon entreprise »."}
               </p>
             </div>
@@ -926,8 +926,8 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
   );
 }
 
-// Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (documents
-// RCCM/NIF ou code envoyé à l'email professionnel) se fait dans /app/emetteur (étape 2, 26/12/2026).
+// Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (code
+// envoyé à l'email professionnel) se fait dans /app/emetteur (étape 2, 26/12/2026).
 function IssuerDone() {
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
@@ -936,8 +936,8 @@ function IssuerDone() {
       </span>
       <h1 className="mt-4 font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ton organisation est enregistrée</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-        Prochaine étape : faire vérifier ton organisation, avec ton RCCM et ton NIF ou un code envoyé à ton email
-        professionnel. Une fois vérifiée, tu pourras publier tes appels d'offres.
+        Prochaine étape : faire vérifier ton organisation grâce à un code envoyé à ton email professionnel. Une fois
+        vérifiée, tu pourras publier tes appels d'offres.
       </p>
       <div className="mt-5 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
         <p className="flex items-start gap-2">

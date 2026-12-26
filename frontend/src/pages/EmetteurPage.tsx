@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { BadgeCheck, Clock, FileUp, LoaderCircle, Mail, Rocket, ShieldCheck, XCircle } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { BadgeCheck, Clock, LoaderCircle, Mail, Rocket, ShieldCheck, XCircle } from "lucide-react";
 import { INPUT_CLASS } from "../components/OrganisationFields";
 import { fetchMyProfile, fetchOrganisation } from "../lib/api";
 import {
@@ -9,21 +9,19 @@ import {
   createIssuerOrg,
   fetchIssuerOrg,
   sendIssuerEmailCode,
-  submitIssuerDocument,
   type IssuerKind,
   type IssuerOrg,
 } from "../lib/issuer";
 
-// Espace émetteur, étape 2 (26/12/2026, décisions de Kevin) : enregistrer l'organisation émettrice puis la faire vérifier,
-// AU CHOIX par un code envoyé à une adresse professionnelle (validation immédiate si l'adresse est sur le domaine du site
-// officiel, examen sinon) ou par les documents officiels (examen manuel, réponse sous 24 h ouvrées). Adresse : /app/emetteur.
+// Espace émetteur, étape 2 (26/12/2026, décisions de Kevin) : enregistrer l'organisation émettrice puis la faire vérifier
+// par un code envoyé à une adresse professionnelle : validation immédiate si l'adresse est sur le domaine du site officiel,
+// examen manuel sinon (24 h ouvrées). La voie « documents » a été retirée le même jour. Adresse : /app/emetteur.
 
-type View = "loading" | "register" | "choose" | "email" | "code" | "document";
+type View = "loading" | "register" | "status" | "code";
 
 const PRIMARY =
   "inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
 const LINK = "cursor-pointer text-sm font-semibold text-[#4F7A22] underline-offset-2 hover:underline";
-const MAX_DOC_BYTES = 5 * 1024 * 1024;
 
 function Card({ children }: { children: React.ReactNode }) {
   return <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">{children}</section>;
@@ -84,11 +82,6 @@ export default function EmetteurPage() {
   const [proEmail, setProEmail] = useState("");
   const [sent, setSent] = useState<{ maskedEmail: string; matchesWebsite: boolean } | null>(null);
   const [code, setCode] = useState("");
-  // Voie document
-  const [regNumber, setRegNumber] = useState("");
-  const [nif, setNif] = useState("");
-  const [file, setFile] = useState<File | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,7 +91,7 @@ export default function EmetteurPage() {
         if (cancelled) return;
         if (current) {
           setOrg(current);
-          setView("choose");
+          setView("status");
           return;
         }
         // Pas encore d'organisation émettrice : on reprend ce qui a été dit à l'inscription.
@@ -141,7 +134,7 @@ export default function EmetteurPage() {
     void run(async () => {
       const created = await createIssuerOrg({ ...reg, name: reg.name.trim(), email: reg.email.trim(), website, city: reg.city.trim() });
       setOrg(created);
-      setView("choose");
+      setView("status");
     });
   }
 
@@ -160,26 +153,10 @@ export default function EmetteurPage() {
     void run(async () => {
       const result = await confirmIssuerCode(code.trim());
       setOrg(result.organisation);
-      setView("choose");
+      setView("status");
     });
   }
 
-  function onDocument(event: FormEvent) {
-    event.preventDefault();
-    if (!file) {
-      setError("Ajoute le document.");
-      return;
-    }
-    if (file.size > MAX_DOC_BYTES) {
-      setError("Document trop lourd (5 Mo maximum).");
-      return;
-    }
-    void run(async () => {
-      const result = await submitIssuerDocument(file, regNumber.trim(), nif.trim());
-      setOrg(result.organisation);
-      setView("choose");
-    });
-  }
 
   const host = hostOf(org?.website ?? null);
   const state = org?.verification.state;
@@ -236,8 +213,8 @@ export default function EmetteurPage() {
         </Card>
       )}
 
-      {/* 2. État de la vérification et choix de la voie */}
-      {view === "choose" && org && (
+      {/* 2. État de la vérification et demande du code */}
+      {view === "status" && org && (
         <>
           {state === "verified" && (
             <Card>
@@ -245,7 +222,7 @@ export default function EmetteurPage() {
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                 {org.verification.method === "email" && org.verification.email
                   ? `Vérifiée grâce à l'adresse ${org.verification.email}.`
-                  : "Vérifiée par AOMakity à partir de tes documents."}{" "}
+                  : "Vérifiée par AOMakity."}{" "}
                 Tu pourras publier tes appels d'offres dès l'ouverture de la publication.
               </p>
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
@@ -264,7 +241,7 @@ export default function EmetteurPage() {
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
                 {org.verification.method === "email"
                   ? `Ton adresse ${org.verification.email ?? ""} est confirmée, mais elle n'est pas sur le domaine du site officiel déclaré. AOMakity vérifie ton organisation à la main.`
-                  : "AOMakity examine tes documents. Ils ne sont jamais publiés."}{" "}
+                  : ""}{" "}
                 Tu recevras la réponse sous 24 h ouvrées.
               </p>
               <p className="mt-3 text-sm text-ink-soft">En attendant, tu pourras préparer tes appels d'offres dès que l'écran de rédaction sera ouvert.</p>
@@ -282,84 +259,44 @@ export default function EmetteurPage() {
             <Card>
               <Title icon={ShieldCheck}>Vérifie {org.name}</Title>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                Avant ta première publication, AOMakity vérifie que ton organisation existe et que tu la représentes. Choisis la voie qui te
-                convient.
+                Avant ta première publication, AOMakity vérifie que ton organisation existe et que tu la représentes, grâce à un code
+                envoyé à ton adresse professionnelle.
               </p>
               {state === "rejected" && org.reviewNote && (
                 <div className="mt-4">
                   <Alert>Ta demande précédente a été refusée : {org.reviewNote}</Alert>
                 </div>
               )}
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setView("email");
-                  }}
-                  className="flex cursor-pointer flex-col items-start gap-2 rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-lime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime"
-                >
-                  <span className="flex items-center gap-2 font-semibold text-ink">
-                    <Mail className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" /> Par email professionnel
-                  </span>
-                  <span className="text-sm text-ink-soft">
-                    Un code à 6 chiffres. {host ? `Validation immédiate avec une adresse en @${host}.` : "Le plus rapide."}
-                  </span>
-                  <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#4F7A22]">Le plus rapide</span>
+              <form onSubmit={onSendCode} className="mt-5 space-y-4" noValidate>
+                <p className="text-sm leading-relaxed text-ink-soft">
+                  {host
+                    ? `Avec une adresse en @${host}, ton organisation est vérifiée tout de suite. Une autre adresse professionnelle passe par un examen sous 24 h ouvrées.`
+                    : "Tu n'as pas déclaré de site officiel : ton adresse sera confirmée par le code, puis AOMakity vérifiera ton organisation sous 24 h ouvrées."}{" "}
+                  Les adresses Gmail, Yahoo, Outlook… ne sont pas acceptées.
+                </p>
+                <Field id="pro-email" label="Ton adresse professionnelle">
+                  <input
+                    id="pro-email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder={host ? `prenom@${host}` : "prenom@ton-organisation.org"}
+                    className={INPUT_CLASS}
+                    value={proEmail}
+                    onChange={(e) => setProEmail(e.target.value)}
+                  />
+                </Field>
+                {error && <Alert>{error}</Alert>}
+                <button type="submit" disabled={busy || !proEmail.includes("@")} className={PRIMARY}>
+                  {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Recevoir le code
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError(null);
-                    setView("document");
-                  }}
-                  className="flex cursor-pointer flex-col items-start gap-2 rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-lime focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime"
-                >
-                  <span className="flex items-center gap-2 font-semibold text-ink">
-                    <FileUp className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" /> Avec mes documents
-                  </span>
-                  <span className="text-sm text-ink-soft">RCCM et NIF, ou agrément pour une ONG. Examinés à la main sous 24 h ouvrées.</span>
-                </button>
-              </div>
+              </form>
             </Card>
           )}
         </>
       )}
 
-      {/* 3a. Voie email : l'adresse */}
-      {view === "email" && org && (
-        <Card>
-          <form onSubmit={onSendCode} className="space-y-5" noValidate>
-            <Title icon={Mail}>Ton email professionnel</Title>
-            <p className="text-sm leading-relaxed text-ink-soft">
-              {host
-                ? `Avec une adresse en @${host}, ton organisation est vérifiée tout de suite. Une autre adresse professionnelle passe par un examen sous 24 h ouvrées.`
-                : "Tu n'as pas déclaré de site officiel : ton adresse sera confirmée par le code, puis AOMakity vérifiera ton organisation sous 24 h ouvrées."}{" "}
-              Les adresses Gmail, Yahoo, Outlook… ne sont pas acceptées ici.
-            </p>
-            <Field id="pro-email" label="Adresse professionnelle">
-              <input
-                id="pro-email"
-                type="email"
-                autoComplete="email"
-                placeholder={host ? `prenom@${host}` : "prenom@ton-organisation.org"}
-                className={INPUT_CLASS}
-                value={proEmail}
-                onChange={(e) => setProEmail(e.target.value)}
-              />
-            </Field>
-            {error && <Alert>{error}</Alert>}
-            <button type="submit" disabled={busy || !proEmail.includes("@")} className={PRIMARY}>
-              {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Recevoir le code
-            </button>
-            <button type="button" className={LINK} onClick={() => setView("choose")}>
-              Choisir une autre voie
-            </button>
-          </form>
-        </Card>
-      )}
 
-      {/* 3b. Voie email : le code */}
+      {/* 3. Le code */}
       {view === "code" && sent && (
         <Card>
           <form onSubmit={onConfirm} className="space-y-5" noValidate>
@@ -386,50 +323,13 @@ export default function EmetteurPage() {
             <button type="submit" disabled={busy || code.length !== 6} className={PRIMARY}>
               {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Vérifier
             </button>
-            <button type="button" className={LINK} onClick={() => setView("email")}>
+            <button type="button" className={LINK} onClick={() => setView("status")}>
               Renvoyer un code ou changer d'adresse
             </button>
           </form>
         </Card>
       )}
 
-      {/* 3c. Voie document */}
-      {view === "document" && org && (
-        <Card>
-          <form onSubmit={onDocument} className="space-y-5" noValidate>
-            <Title icon={FileUp}>Tes documents officiels</Title>
-            <p className="text-sm leading-relaxed text-ink-soft">
-              Envoie ton RCCM (ou ton agrément d'ONG, l'acte de création d'un organisme public). AOMakity l'examine à la main sous 24 h ouvrées.
-              Le document n'est jamais publié.
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="reg-number" label="Numéro RCCM ou d'agrément">
-                <input id="reg-number" className={INPUT_CLASS} maxLength={60} value={regNumber} onChange={(e) => setRegNumber(e.target.value)} />
-              </Field>
-              <Field id="nif" label="NIF (s'il existe)">
-                <input id="nif" className={INPUT_CLASS} maxLength={40} value={nif} onChange={(e) => setNif(e.target.value)} />
-              </Field>
-            </div>
-            <Field id="doc" label="Document" hint="PDF ou photo (JPEG, PNG, WebP), 5 Mo au plus.">
-              <input
-                id="doc"
-                ref={fileInput}
-                type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="block w-full cursor-pointer rounded-md border border-dashed border-line bg-[#fafbf8] p-3 text-sm text-ink file:mr-3 file:cursor-pointer file:rounded-md file:border-0 file:bg-lime/20 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-ink"
-              />
-            </Field>
-            {error && <Alert>{error}</Alert>}
-            <button type="submit" disabled={busy || regNumber.trim().length < 4 || !file} className={PRIMARY}>
-              {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Envoyer pour vérification
-            </button>
-            <button type="button" className={LINK} onClick={() => setView("choose")}>
-              Choisir une autre voie
-            </button>
-          </form>
-        </Card>
-      )}
     </div>
   );
 }

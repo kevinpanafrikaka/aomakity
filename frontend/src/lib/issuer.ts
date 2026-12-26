@@ -14,12 +14,10 @@ export const ISSUER_KINDS: { value: IssuerKind; label: string }[] = [
 
 export interface IssuerVerification {
   state: VerificationState;
-  method: "email" | "document" | null;
+  method: "email" | null;
   submittedAt: string | null;
   verifiedAt: string | null;
   email: string | null;
-  regNumber: string | null;
-  hasDocument: boolean;
 }
 
 export interface IssuerOrg {
@@ -71,14 +69,6 @@ export function confirmIssuerCode(code: string): Promise<{ outcome: "verified" |
   return call("/api/issuer/organisation/verify/code", json({ code }));
 }
 
-export function submitIssuerDocument(file: File, regNumber: string, nif: string): Promise<{ outcome: "under_review"; organisation: IssuerOrg }> {
-  const form = new FormData();
-  form.append("file", file);
-  form.append("regNumber", regNumber);
-  form.append("nif", nif);
-  return call("/api/issuer/organisation/verify/document", { method: "POST", body: form });
-}
-
 // ── Administration ────────────────────────────────────────────────────────────────────────────────────────────────
 export interface AdminIssuerOrg extends Omit<IssuerOrg, "credits" | "phone"> {
   phone: string | null;
@@ -94,13 +84,4 @@ export async function fetchAdminIssuerOrgs(): Promise<AdminIssuerOrg[]> {
 
 export async function reviewAdminIssuerOrg(id: string, decision: "approve" | "reject" | "suspend", note?: string): Promise<void> {
   await call(`/api/admin/issuer/orgs/${id}/review`, json({ decision, note }));
-}
-
-// Le document est privé : lu avec le cookie de l'admin, ouvert dans un nouvel onglet à partir d'une copie locale.
-export async function openAdminIssuerDocument(id: string): Promise<void> {
-  const response = await fetch(`${API_URL}/api/admin/issuer/orgs/${id}/document`, { credentials: "include" });
-  if (!response.ok) throw new Error(`API ${response.status}`);
-  const url = URL.createObjectURL(await response.blob());
-  window.open(url, "_blank", "noopener");
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
