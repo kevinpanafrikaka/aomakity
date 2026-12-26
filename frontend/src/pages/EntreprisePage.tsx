@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
+import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
 import FirmBadge from "../components/FirmBadge";
 import OrganisationFields from "../components/OrganisationFields";
 import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
@@ -74,6 +75,10 @@ export default function EntreprisePage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  // Profil en lecture par défaut ; le formulaire ne s'ouvre qu'à la demande (bouton « Modifier » d'une carte).
+  // Une fiche jamais remplie (pas de nom) s'ouvre directement en modification.
+  const [editing, setEditing] = useState(false);
+  const [savedOrg, setSavedOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [pageState, setPageState] = useState<MyPageState | null>(null);
   // Offre de lancement : tant que le profil Organisation empêche le mois Entreprise offert, on demande les champs du
   // forfait Entreprise (RCCM, NIF, email pro, site, personne à facturer) ; l'essai démarre à l'enregistrement.
@@ -100,7 +105,10 @@ export default function EntreprisePage() {
         const { form, complete } = await fetchOrganisation();
         if (cancelled) return;
         // Jamais enregistré : le nom en base est le nom provisoire de l'inscription (nom Google, début de l'email).
-        setOrg(complete ? form : { ...form, name: "" });
+        const initial = complete ? form : { ...form, name: "" };
+        setOrg(initial);
+        setSavedOrg(initial);
+        setEditing(!initial.name);
         setReady(true);
       } catch {
         if (!cancelled) {
@@ -113,6 +121,23 @@ export default function EntreprisePage() {
       cancelled = true;
     };
   }, []);
+
+  function startEdit(section: ProfileSection) {
+    setSaved(false);
+    setError(null);
+    setEditing(true);
+    // Ouvre le formulaire, puis amène la partie demandée à l'écran.
+    requestAnimationFrame(() => {
+      const target = section === "ids" ? "org-section-ids" : section === "contact" ? "org-section-ids" : "org-edit-form";
+      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  function cancelEdit() {
+    setOrg(savedOrg);
+    setError(null);
+    setEditing(false);
+  }
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
@@ -128,6 +153,9 @@ export default function EntreprisePage() {
     try {
       await saveOrganisation(org, { forEntreprise: strict });
       setSaved(true);
+      setSavedOrg(org);
+      setEditing(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
       if (trialOffer) {
         try {
           const trial = await activateLaunchTrial();
@@ -166,8 +194,12 @@ export default function EntreprisePage() {
       }
       mainClass="mx-auto max-w-3xl space-y-5 px-5 pb-24 pt-8 sm:pt-12"
     >
-        <h1 className="font-head text-3xl font-bold text-ink">Mon entreprise</h1>
-        <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
+        {(!ready || editing) && (
+          <>
+            <h1 className="font-head text-3xl font-bold text-ink">{savedOrg.name ? "Modifier mon entreprise" : "Mon entreprise"}</h1>
+            <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
+          </>
+        )}
 
         {!ready && (
           <div className="flex justify-center py-20">
@@ -175,7 +207,31 @@ export default function EntreprisePage() {
           </div>
         )}
 
-        {ready && me && (
+        {ready && me && !editing && (
+          <>
+            {saved && (
+              <p role="status" className="flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
+                <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Profil enregistré.
+              </p>
+            )}
+            {trialStarted && (
+              <p role="status" className="rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
+                Ton mois du forfait Nimba offert a commencé. Il dure jusqu'au{" "}
+                {new Date(trialStarted).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}.
+              </p>
+            )}
+            <OrganisationProfileView
+              org={savedOrg}
+              logo={logo}
+              onLogoChange={setLogo}
+              pageState={pageState}
+              completion={organisationCompletion(savedOrg, Boolean(logo))}
+              onEdit={startEdit}
+            />
+          </>
+        )}
+
+        {ready && me && editing && (
           <>
             <CompletionCard {...organisationCompletion(org, Boolean(logo))} />
 
@@ -190,7 +246,7 @@ export default function EntreprisePage() {
 
             <PageStatusCard state={pageState} />
 
-            <form onSubmit={handleSave} noValidate className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
+            <form id="org-edit-form" onSubmit={handleSave} noValidate className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
                 {trialOffer
@@ -220,10 +276,21 @@ export default function EntreprisePage() {
                 </p>
               )}
 
+              <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
+              {savedOrg.name && (
+                <button
+                  type="button"
+                  onClick={cancelEdit}
+                  disabled={saving}
+                  className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-line px-6 text-[15px] font-semibold text-ink-soft hover:border-ink/30 hover:text-ink sm:w-40"
+                >
+                  Annuler
+                </button>
+              )}
               <button
                 type="submit"
                 disabled={saving}
-                className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
+                className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
               >
                 {saving ? (
                   <>
@@ -234,6 +301,7 @@ export default function EntreprisePage() {
                   "Enregistrer"
                 )}
               </button>
+              </div>
             </form>
           </>
         )}

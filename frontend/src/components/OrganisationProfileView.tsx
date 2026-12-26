@@ -1,0 +1,381 @@
+import { useRef, useState, type ReactNode } from "react";
+import { BadgeCheck, Building2, CalendarDays, Camera, Clock, Globe, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Users } from "lucide-react";
+import { IMAGE_ACCEPT, prepareSquareImage } from "../lib/image";
+import { uploadProfileImage, type MyPageState, type OrganisationForm } from "../lib/api";
+import { COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
+
+// « Mon entreprise » en vraie page de profil (26/12/2026, demande de Kevin : « il ressemble plus à un formulaire
+// qu'un écran de profil »). Lecture d'abord : en-tête (logo, nom, nature, siège, vérification, progression), puis
+// trois cartes. Chaque carte a son bouton « Modifier » ; un champ vide se présente comme « Ajouter … ». Le
+// formulaire complet ne s'ouvre qu'à la demande (EntreprisePage, mode édition).
+
+export type ProfileSection = "about" | "ids" | "contact";
+
+const CARD = "rounded-2xl border border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]";
+
+function labelOf(list: { value: string; label: string }[], value: string): string {
+  return list.find((o) => o.value === value)?.label ?? "";
+}
+
+// Forme juridique courte : le sigle (« SARL ») plutôt que le libellé complet.
+function shortForm(value: string): string {
+  const label = labelOf(ORG_TYPES, value);
+  return label.split(" · ")[0];
+}
+
+function natureLine(org: OrganisationForm): string {
+  const nature = labelOf(NATURES, org.nature);
+  if (org.nature === "entreprise" && org.orgType) return [nature, shortForm(org.orgType)].filter(Boolean).join(" · ");
+  return nature;
+}
+
+function sizeLabel(value: string): string {
+  const label = labelOf([...COMPANY_SIZES, ...LEGACY_COMPANY_SIZES], value);
+  if (!label) return "";
+  return value === "1" ? label : `${label} personnes`;
+}
+
+function ageLine(year: string): string {
+  const y = Number(year);
+  if (!/^\d{4}$/.test(year) || !y) return "";
+  const age = new Date().getFullYear() - y;
+  if (age <= 0) return `Créée en ${y}`;
+  return `Créée en ${y} · ${age} an${age > 1 ? "s" : ""} d'activité`;
+}
+
+function hostOf(url: string): string {
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).host.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+function hrefOf(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : `https://${url}`;
+}
+
+// Pictogrammes des réseaux (dessinés ici : la bibliothèque d'icônes n'a pas de logos de marques).
+function SocialIcon({ network }: { network: string }) {
+  const common = { className: "h-4 w-4", viewBox: "0 0 24 24", fill: "currentColor", "aria-hidden": true } as const;
+  if (network === "facebook")
+    return (
+      <svg {...common}>
+        <path d="M13.5 22v-8h2.7l.4-3.2h-3.1V8.8c0-.9.3-1.6 1.6-1.6h1.7V4.3c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.4H7.3V14h2.8v8h3.4z" />
+      </svg>
+    );
+  if (network === "linkedin")
+    return (
+      <svg {...common}>
+        <path d="M6.9 8.6H3.6V20h3.3V8.6zM5.2 3.5a1.9 1.9 0 1 0 0 3.8 1.9 1.9 0 0 0 0-3.8zM20.4 13.5c0-3.1-1.7-5.1-4.4-5.1-1.5 0-2.5.8-3 1.6V8.6H9.8V20h3.3v-5.9c0-1.6.6-2.8 2.1-2.8s2 1.2 2 2.9V20h3.3l-.1-6.5z" />
+      </svg>
+    );
+  if (network === "x")
+    return (
+      <svg {...common}>
+        <path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z" />
+      </svg>
+    );
+  return (
+    <svg {...common} fill="none" stroke="currentColor" strokeWidth={2}>
+      <rect x="3" y="3" width="18" height="18" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+function EditButton({ onClick, label }: { onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3.5 text-sm font-semibold text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+    >
+      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+      Modifier
+    </button>
+  );
+}
+
+function AddLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#4F7A22] hover:underline">
+      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+      {children}
+    </button>
+  );
+}
+
+// Une ligne d'information : pictogramme, intitulé discret, valeur (ou lien « Ajouter … »).
+function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f1f5ec] text-[#4F7A22]">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft/80">{label}</p>
+        <div className="mt-0.5 break-words text-[15px] text-ink">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Card({ title, icon, note, onEdit, children }: { title: string; icon: ReactNode; note?: string; onEdit: () => void; children: ReactNode }) {
+  return (
+    <section className={`${CARD} p-5 sm:p-6`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="flex items-center gap-2 font-head text-lg font-bold text-ink">
+            {icon}
+            {title}
+          </h2>
+          {note && <p className="mt-0.5 text-sm text-ink-soft">{note}</p>}
+        </div>
+        <EditButton onClick={onEdit} label={`Modifier : ${title}`} />
+      </div>
+      <div className="mt-4 divide-y divide-line">{children}</div>
+    </section>
+  );
+}
+
+// Logo avec un bouton « appareil photo » posé dessus : on le change sans quitter le profil.
+function LogoAvatar({ url, name, onChange }: { url: string | null; name: string; onChange: (url: string | null) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await uploadProfileImage("logo", await prepareSquareImage(file)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'envoyer cette image.");
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  }
+
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+
+  return (
+    <div className="shrink-0">
+      <div className="relative h-24 w-24 sm:h-28 sm:w-28">
+        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-darker text-3xl font-bold text-white shadow-md">
+          {url ? <img src={url} alt={`Logo de ${name}`} className="h-full w-full object-cover" /> : initials || <Building2 className="h-10 w-10 text-white/70" aria-hidden="true" />}
+          {busy && (
+            <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
+              <LoaderCircle className="h-6 w-6 animate-spin text-ink" aria-label="Envoi en cours" />
+            </span>
+          )}
+        </span>
+        <input ref={inputRef} type="file" accept={IMAGE_ACCEPT} className="sr-only" onChange={(e) => void handleFile(e.target.files?.[0])} aria-label="Changer le logo" tabIndex={-1} />
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => inputRef.current?.click()}
+          aria-label={url ? "Changer le logo" : "Ajouter un logo"}
+          title={url ? "Changer le logo" : "Ajouter un logo"}
+          className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-lime text-ink shadow hover:bg-[#9ccc65] disabled:opacity-60"
+        >
+          <Camera className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="mt-2 max-w-[10rem] text-xs text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function VerificationChip({ state }: { state: MyPageState | null }) {
+  if (!state) return null;
+  if (state.page)
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f3dc] px-2.5 py-1 text-xs font-semibold text-[#3c6118]">
+        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Vérifiée
+      </span>
+    );
+  if (state.claim?.status === "pending_review")
+    return (
+      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Vérification en cours
+      </span>
+    );
+  return (
+    <a href="/app/organisation/verifier" className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:border-ink/30 hover:text-ink">
+      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+      {state.claim?.status === "rejected" ? "Refaire vérifier" : "Faire vérifier"}
+    </a>
+  );
+}
+
+export default function OrganisationProfileView({
+  org,
+  logo,
+  onLogoChange,
+  pageState,
+  completion,
+  onEdit,
+}: {
+  org: OrganisationForm;
+  logo: string | null;
+  onLogoChange: (url: string | null) => void;
+  pageState: MyPageState | null;
+  completion: { percent: number; missing: string[] };
+  onEdit: (section: ProfileSection) => void;
+}) {
+  const place = [org.city, org.cityRegion && org.cityRegion !== org.city ? org.cityRegion : ""].filter(Boolean).join(", ");
+  const socials = SOCIAL_NETWORKS.filter((n) => org.socialLinks[n.key]);
+  const about = () => onEdit("about");
+  const ids = () => onEdit("ids");
+  const contact = () => onEdit("contact");
+
+  return (
+    <div className="space-y-5">
+      {/* En-tête du profil */}
+      <section className={`${CARD} overflow-hidden`}>
+        <div className="h-24 bg-[linear-gradient(120deg,#16211A_0%,#1F2A22_55%,#2f4a1f_100%)] sm:h-28" aria-hidden="true" />
+        <div className="px-5 pb-5 sm:px-7 sm:pb-6">
+          <div className="-mt-12 flex items-end justify-between gap-4 sm:-mt-14">
+            <LogoAvatar url={logo} name={org.name} onChange={onLogoChange} />
+            <div className="pb-1">
+              <EditButton onClick={about} label="Modifier le profil de l'organisation" />
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">{org.name || "Mon organisation"}</h1>
+            <VerificationChip state={pageState} />
+          </div>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
+            {natureLine(org) && <span>{natureLine(org)}</span>}
+            {place && (
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                {place}
+              </span>
+            )}
+            {org.website && (
+              <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4F7A22] hover:underline">
+                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                {hostOf(org.website)}
+              </a>
+            )}
+          </p>
+          {org.sectors.length > 0 && (
+            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Secteurs d'activité">
+              {org.sectors.map((s, i) => (
+                <li key={s} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? "bg-darker text-white" : "bg-[#f1f5ec] text-ink"}`}>
+                  {s}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {completion.percent < 100 && (
+            <div className="mt-5 rounded-xl bg-[#f6f8f3] p-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-semibold text-ink">Profil complet à {completion.percent} %</p>
+                <button type="button" onClick={about} className="cursor-pointer text-sm font-semibold text-[#4F7A22] hover:underline">
+                  Compléter
+                </button>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completion.percent} aria-label="Profil complet">
+                <div className="h-full rounded-full bg-lime" style={{ width: `${completion.percent}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-ink-soft">
+                Il manque {completion.missing.slice(0, 3).join(", ")}
+                {completion.missing.length > 3 ? ` et ${completion.missing.length - 3} autre${completion.missing.length - 3 > 1 ? "s" : ""}` : ""}. Un profil complet inspire confiance aux émetteurs.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* À propos */}
+      <Card title="À propos" icon={<Building2 className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />} onEdit={about}>
+        <Row icon={<Tags className="h-4 w-4" aria-hidden="true" />} label="Type d'organisation">
+          {natureLine(org) || <AddLink onClick={about}>Préciser le type</AddLink>}
+        </Row>
+        <Row icon={<Users className="h-4 w-4" aria-hidden="true" />} label="Effectif">
+          {sizeLabel(org.companySize) || <AddLink onClick={about}>Ajouter l'effectif</AddLink>}
+        </Row>
+        <Row icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />} label="Création">
+          {ageLine(org.foundedYear) || <AddLink onClick={about}>Ajouter l'année de création</AddLink>}
+        </Row>
+        <Row icon={<MapPin className="h-4 w-4" aria-hidden="true" />} label="Siège">
+          {place || <AddLink onClick={about}>Ajouter le siège</AddLink>}
+        </Row>
+      </Card>
+
+      {/* Identifiants officiels */}
+      <Card
+        title="Identifiants officiels"
+        icon={<Lock className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />}
+        note="Visibles par toi seul. Ils servent à vérifier ton organisation et au forfait Nimba."
+        onEdit={ids}
+      >
+        <Row icon={<span className="text-[11px] font-bold">RC</span>} label="Numéro RCCM">
+          {org.registrationNumber ? <span className="font-mono text-[14px]">{org.registrationNumber}</span> : <AddLink onClick={ids}>Ajouter le RCCM</AddLink>}
+        </Row>
+        <Row icon={<span className="text-[11px] font-bold">NIF</span>} label="NIF">
+          {org.nif ? <span className="font-mono text-[14px]">{org.nif}</span> : <AddLink onClick={ids}>Ajouter le NIF</AddLink>}
+        </Row>
+      </Card>
+
+      {/* Coordonnées */}
+      <Card title="Coordonnées et réseaux" icon={<Globe className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />} onEdit={contact}>
+        <Row icon={<Mail className="h-4 w-4" aria-hidden="true" />} label="Email professionnel">
+          {org.proEmail ? (
+            <a href={`mailto:${org.proEmail}`} className="text-ink hover:underline">
+              {org.proEmail}
+            </a>
+          ) : (
+            <AddLink onClick={contact}>Ajouter un email professionnel</AddLink>
+          )}
+        </Row>
+        <Row icon={<Globe className="h-4 w-4" aria-hidden="true" />} label="Site web">
+          {org.website ? (
+            <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#4F7A22] hover:underline">
+              {hostOf(org.website)}
+            </a>
+          ) : (
+            <AddLink onClick={contact}>Ajouter le site web</AddLink>
+          )}
+        </Row>
+        <Row icon={<SocialIcon network="linkedin" />} label="Réseaux sociaux">
+          {socials.length > 0 ? (
+            <ul className="mt-1 flex flex-wrap gap-2">
+              {socials.map((n) => (
+                <li key={n.key}>
+                  <a
+                    href={hrefOf(org.socialLinks[n.key])}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={n.label}
+                    title={n.label}
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink hover:border-ink/30 hover:bg-[#f6f8f3]"
+                  >
+                    <SocialIcon network={n.key} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <AddLink onClick={contact}>Ajouter Facebook, LinkedIn…</AddLink>
+          )}
+        </Row>
+      </Card>
+    </div>
+  );
+}

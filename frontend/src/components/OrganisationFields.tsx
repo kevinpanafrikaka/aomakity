@@ -332,7 +332,7 @@ export default function OrganisationFields({
         </select>
       </Field>
 
-      <p className="pt-2 text-xs font-bold uppercase tracking-wide text-ink-soft sm:col-span-2">
+      <p id="org-section-ids" className="scroll-mt-24 pt-2 text-xs font-bold uppercase tracking-wide text-ink-soft sm:col-span-2">
         Identifiants officiels
       </p>
       <Field id="orgReg" label="Numéro RCCM" optional={optional}>
