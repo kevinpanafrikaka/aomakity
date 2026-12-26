@@ -9,6 +9,9 @@ import { useSignedIn } from "../hooks/useSignedIn";
 import { appHref } from "../lib/urls";
 import bidderPhoto from "../assets/profil/step1.webp";
 import issuerPhoto from "../assets/entreprise/dirigeant.webp";
+import orangeMoneyLogo from "../assets/paiement/orange-money.webp";
+import momoLogo from "../assets/paiement/momo.webp";
+import visaLogo from "../assets/paiement/visa.webp";
 
 // Page « Tarifs » (26/12/2026, maquette validée pas à pas par Kevin). Un seul écran, deux publics choisis dans
 // l'en-tête et gardés dans l'adresse (?pour=emetteurs) :
@@ -299,17 +302,19 @@ function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Peri
   );
 }
 
+// Logos fournis par Kevin le 26/12/2026 (assets/paiement), chacun dans une case blanche de même hauteur.
 function PaymentPills() {
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 text-sm text-ink-soft">
       <span>Payez avec</span>
-      <span className="inline-flex h-10 items-center gap-2 rounded-lg bg-black px-3.5 text-[13px] font-extrabold text-white">
-        <span aria-hidden="true" className="h-4 w-4 bg-[#FF7900]" />
-        Orange Money
+      <span className="inline-flex h-14 items-center rounded-xl border border-line bg-white px-3">
+        <img src={orangeMoneyLogo} alt="Orange Money" width={150} height={40} className="h-10 w-auto" />
       </span>
-      <span className="inline-flex h-10 items-center rounded-lg bg-[#FFCB05] px-4 text-[15px] font-extrabold text-[#004F71]">MoMo</span>
-      <span className="inline-flex h-10 items-center rounded-lg border border-line bg-white px-4 font-[Arial,sans-serif] text-[22px] font-extrabold italic tracking-tight text-[#1A1F71]">
-        VISA
+      <span className="inline-flex h-14 items-center rounded-xl border border-line bg-white px-2">
+        <img src={momoLogo} alt="MoMo de MTN" width={40} height={40} className="h-10 w-10" />
+      </span>
+      <span className="inline-flex h-14 items-center rounded-xl border border-line bg-white px-4">
+        <img src={visaLogo} alt="Visa" width={74} height={24} className="h-6 w-auto" />
       </span>
     </div>
   );
