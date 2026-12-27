@@ -8,9 +8,9 @@ export async function whoami(request: Request, env: Env): Promise<Viewer | null>
   try {
     const response = await env.USER.fetch("https://user/internal/whoami", { headers: { Cookie: cookie } });
     if (!response.ok) return null;
-    const data = await response.json<{ ok: boolean; userId?: string; isAdmin?: boolean }>();
+    const data = await response.json<{ ok: boolean; userId?: string; isAdmin?: boolean; companyVerified?: boolean }>();
     if (!data.ok || !data.userId) return null;
-    return { userId: data.userId, isAdmin: data.isAdmin === true };
+    return { userId: data.userId, isAdmin: data.isAdmin === true, companyVerified: data.companyVerified === true };
   } catch {
     return null;
   }

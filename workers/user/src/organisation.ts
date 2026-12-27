@@ -1,4 +1,5 @@
 import type { AuthedUser, Env, UpdateOrganisationRequest } from "./types";
+import { verificationOf } from "./company-verify";
 import { CITIES, COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SECTORS } from "./profile-options";
 
 interface OrganisationRow {
@@ -19,9 +20,11 @@ interface OrganisationRow {
   website: string | null;
   billing_name: string | null;
   profile_completed_at: string | null;
+  domain_verified_at: string | null; // migration 094 : entreprise vérifiée par son domaine
+  domain_verified_email: string | null;
 }
 
-const COLUMNS = `id, name, nature, org_type, sector, sectors, city_region, city, company_size, founded_year, social_links, registration_number, nif, pro_email, website, billing_name, profile_completed_at`;
+const COLUMNS = `id, name, nature, org_type, sector, sectors, city_region, city, company_size, founded_year, social_links, registration_number, nif, pro_email, website, billing_name, profile_completed_at, domain_verified_at, domain_verified_email`;
 
 function bad(message: string): Response {
   return Response.json({ ok: false, error: { code: "invalid_request", message } }, { status: 400 });
@@ -121,9 +124,11 @@ export async function getOrganisation(env: Env, auth: AuthedUser): Promise<Respo
   if (!organisation) {
     return Response.json({ ok: false, error: { code: "not_found", message: "Organisation introuvable" } }, { status: 404 });
   }
+  const { domain_verified_at: _verifiedAt, domain_verified_email: _verifiedEmail, ...visible } = organisation;
   return Response.json({
     ok: true,
-    organisation: { ...organisation, sectors: sectorsOf(organisation), social_links: socialOf(organisation.social_links) },
+    organisation: { ...visible, sectors: sectorsOf(organisation), social_links: socialOf(organisation.social_links) },
+    verification: verificationOf(organisation),
     complete: organisation.profile_completed_at !== null,
     entrepriseReady: missingForEntreprise(organisation).length === 0,
   });
@@ -289,9 +294,14 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
 
   await env.DB.prepare(
     `UPDATE companies SET name = ?, nature = ?, org_type = ?, sector = ?, sectors = ?, region = ?, city_region = ?, city = ?, company_size = ?, founded_year = ?, social_links = ?,
-       registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now') WHERE id = ?`
+       registration_number = ?, nif = ?, pro_email = ?, website = ?, billing_name = ?, profile_completed_at = datetime('now'),
+       domain_verified_at = CASE WHEN website IS ? THEN domain_verified_at ELSE NULL END,
+       domain_verified_email = CASE WHEN website IS ? THEN domain_verified_email ELSE NULL END,
+       verify_code_hash = CASE WHEN website IS ? THEN verify_code_hash ELSE NULL END
+     WHERE id = ?`
   )
-    .bind(name, nature, orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, foundedYear, socialJson, rccm, nif, proEmail, website, billingName, auth.companyId)
+    // SQLite lit l'ancienne valeur de `website` dans les CASE : changer de site efface la vérification (migration 094).
+    .bind(name, nature, orgType, sector, sectors.length > 0 ? JSON.stringify(sectors) : null, cityRegion, cityRegion, city, companySize, foundedYear, socialJson, rccm, nif, proEmail, website, billingName, website, website, website, auth.companyId)
     .run();
 
   return getOrganisation(env, auth);

@@ -5,7 +5,6 @@ import { appHref, leaveTo, siteHref } from "../lib/urls";
 import { AlertTriangle, Banknote, FileText, Flag, Gift, Globe2, HeartPulse, MailWarning, ShieldCheck, Users as UsersIcon } from "lucide-react";
 import AdminLayout from "../components/app/AdminLayout";
 import SiteSettingsSection from "../components/app/SiteSettingsSection";
-import IssuerReviewSection from "../components/app/IssuerReviewSection";
 import { HERO_SECTION, HeroTiles, type HeroTile } from "../components/app/HeroParts";
 import { cardTitle, buildAdminUsersSentence } from "../lib/greeting-cards";
 import {
@@ -347,7 +346,6 @@ function FichesSection() {
     <div className="space-y-5">
       <SectionTitle>Fiches à valider</SectionTitle>
       {error && <ErrorBox message={error} />}
-      <IssuerReviewSection emails={emails} />
       <ClaimsSection emails={emails} />
       <section>
         <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-ink-soft">Entreprises</h2>

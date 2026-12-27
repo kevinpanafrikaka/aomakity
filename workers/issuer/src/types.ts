@@ -5,13 +5,13 @@ export interface Env {
   PDFS: R2Bucket; // makony-pdfs (documents publics des AO)
   ENRICHMENT_QUEUE: Queue;
   USER: Fetcher;
-  NOTIFICATION: Fetcher; // envoi du code de vérification de l'email professionnel
   FRONTEND_URL: string;
 }
 
 export interface Viewer {
   userId: string;
   isAdmin: boolean;
+  companyVerified: boolean; // entreprise vérifiée par son domaine dans « Mon entreprise » (27/12/2026)
 }
 
 export type OrgKind = "public" | "bailleur" | "ong" | "prive";
@@ -38,17 +38,6 @@ export interface OrgRow {
   credits_reminded: string | null;
   address: string | null;
   nif: string | null;
-  // Vérification (migration 094)
-  verify_method: "email" | null;
-  verify_submitted_at: string | null;
-  verified_at: string | null;
-  verify_email: string | null;
-  verify_email_confirmed: number;
-  verify_code_hash: string | null;
-  verify_code_expires: string | null;
-  verify_code_attempts: number;
-  verify_codes_day: string | null;
-  verify_codes_sent: number;
 }
 
 export interface IssuerTenderRow {

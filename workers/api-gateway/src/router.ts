@@ -62,6 +62,8 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   if (pathname === "/api/team" || pathname.startsWith("/api/team/")) return { service: env.USER, path: pathname.slice("/api".length), requireAdmin: false };
   if (pathname === "/api/organisation") return { service: env.USER, path: "/organisation", requireAdmin: false };
   if (pathname === "/api/organisation/basics") return { service: env.USER, path: "/organisation/basics", requireAdmin: false };
+  if (pathname === "/api/organisation/verify/send") return { service: env.USER, path: "/organisation/verify/send", requireAdmin: false };
+  if (pathname === "/api/organisation/verify/confirm") return { service: env.USER, path: "/organisation/verify/confirm", requireAdmin: false };
   if (pathname === "/api/company") return { service: env.USER, path: "/company", requireAdmin: false };
   if (pathname === "/api/alerts/test") return { service: env.USER, path: "/alerts/test", requireAdmin: false };
   if (pathname === "/api/alerts") return { service: env.USER, path: "/alerts", requireAdmin: false };

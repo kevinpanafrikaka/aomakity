@@ -45,16 +45,6 @@ export function pageClaimEmailMessage(code: string, companyName: string): { subj
   return { subject, emailBody };
 }
 
-// Vérification d'une organisation émettrice par son email professionnel (26/12/2026).
-export function issuerCodeEmailMessage(code: string, orgName: string): { subject: string; emailBody: string } {
-  const subject = "Ton code pour vérifier ton organisation sur AOMakity";
-  const emailBody = `<h2>Vérifier ${escapeHtml(orgName)}</h2>
-<p>Tu as demandé à vérifier l'organisation <strong>${escapeHtml(orgName)}</strong> sur AOMakity avec cette adresse professionnelle. Saisis ce code dans l'application :</p>
-<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
-<p>Ce code expire dans 10 minutes. Si tu n'es pas à l'origine de cette demande, ignore cet email : rien ne sera validé sans ce code.</p>`;
-  return { subject, emailBody };
-}
-
 // Invitation à rejoindre l'équipe d'un abonné Pro ou Entreprise (13/10/2026). Le lien est personnel : il ne marche
 // qu'avec le compte qui porte cette adresse email.
 export function teamInviteEmailMessage(
@@ -82,6 +72,16 @@ export function teamNoticeEmailMessage(title: string, body: string, link: string
 <p>${escapeHtml(body)}</p>
 <p style="margin:28px 0;"><a href="${link}" style="display:inline-block;padding:14px 28px;background:#7CB342;color:#16211A;font-weight:700;text-decoration:none;border-radius:8px;">Ouvrir mon espace</a></p>`;
   return { subject: title, emailBody };
+}
+
+// Vérification de l'entreprise (27/12/2026) : l'adresse est sur le domaine du site déclaré ; le code la confirme.
+export function companyCodeEmailMessage(code: string, companyName: string): { subject: string; emailBody: string } {
+  const subject = `${code} est ton code de vérification AOMakity`;
+  const emailBody = `<h2>Vérification de ${escapeHtml(companyName)}</h2>
+<p>Pour vérifier la page de <strong>${escapeHtml(companyName)}</strong> sur AOMakity, saisis ce code dans l'application :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Il expire dans 10 minutes. Si tu n'as rien demandé, ignore cet email : sans ce code, rien n'est validé.</p>`;
+  return { subject, emailBody };
 }
 
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {

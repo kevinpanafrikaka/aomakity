@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, Building2, CalendarDays, Camera, Clock, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Trash2, Users } from "lucide-react";
+import { BadgeCheck, Building2, CalendarDays, Camera, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Trash2, Users } from "lucide-react";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
-import { deleteProfileImage, uploadProfileImage, type MyPageState, type OrganisationForm } from "../lib/api";
+import { deleteProfileImage, uploadProfileImage, type CompanyVerification, type OrganisationForm } from "../lib/api";
 import { COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
 
 // « Mon entreprise » en vraie page de profil (26/12/2026, demande de Kevin : « il ressemble plus à un formulaire
@@ -257,24 +257,22 @@ function Cover({ url, onChange }: { url: string | null; onChange: (url: string |
   );
 }
 
-function VerificationChip({ state }: { state: MyPageState | null }) {
-  if (!state) return null;
-  if (state.page)
+// Badge de vérification (27/12/2026) : vert si l'entreprise a confirmé une adresse sur le domaine de son site, sinon un
+// lien gris qui mène à la carte « Vérifie ton entreprise » plus bas sur la page.
+function VerificationChip({ verification }: { verification: CompanyVerification | null }) {
+  if (!verification) return null;
+  if (verification.verified)
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[#e8f3dc] px-2.5 py-1 text-xs font-semibold text-[#3c6118]">
+      <span
+        className="inline-flex items-center gap-1 rounded-full bg-[#e8f3dc] px-2.5 py-1 text-xs font-semibold text-[#3c6118]"
+        title={verification.domain ? `Vérifiée : adresse confirmée sur ${verification.domain}` : "Vérifiée"}
+      >
         <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Vérifiée
       </span>
     );
-  if (state.claim?.status === "pending_review")
-    return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
-        <Clock className="h-3.5 w-3.5" aria-hidden="true" /> Vérification en cours
-      </span>
-    );
   return (
-    <a href="/app/organisation/verifier" className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:border-ink/30 hover:text-ink">
-      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-      {state.claim?.status === "rejected" ? "Refaire vérifier" : "Faire vérifier"}
+    <a href="#verification" className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:border-ink/30 hover:text-ink">
+      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Non vérifiée
     </a>
   );
 }
@@ -285,7 +283,7 @@ export default function OrganisationProfileView({
   onLogoChange,
   cover,
   onCoverChange,
-  pageState,
+  verification,
   completion,
   onEdit,
 }: {
@@ -294,7 +292,7 @@ export default function OrganisationProfileView({
   onLogoChange: (url: string | null) => void;
   cover: string | null;
   onCoverChange: (url: string | null) => void;
-  pageState: MyPageState | null;
+  verification: CompanyVerification | null;
   completion: { percent: number; missing: string[] };
   onEdit: (section: ProfileSection) => void;
 }) {
@@ -318,7 +316,7 @@ export default function OrganisationProfileView({
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
             <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">{org.name || "Mon organisation"}</h1>
-            <VerificationChip state={pageState} />
+            <VerificationChip verification={verification} />
           </div>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
             {natureLine(org) && <span>{natureLine(org)}</span>}

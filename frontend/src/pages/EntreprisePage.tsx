@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Check, Clock, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Building2, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
-import FirmBadge from "../components/FirmBadge";
+import CompanyVerificationCard from "../components/CompanyVerificationCard";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyPage, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type MyPageState, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationCompletion, organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
@@ -17,54 +17,6 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 // abonnement…) : s'ouvre dans la 2e colonne de l'accueil sans changer d'interface (Frame, voir lib/embedded.tsx).
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
-
-// Où en est la vérification de la Page : rien demandé, document en cours d'examen, refusé (avec le motif), ou vérifiée.
-function PageStatusCard({ state }: { state: MyPageState | null }) {
-  if (!state) return null;
-  const { page, claim } = state;
-  const button = "mt-4 inline-flex min-h-11 items-center justify-center rounded-md bg-lime px-5 text-sm font-semibold text-ink hover:bg-[#9ccc65]";
-  return (
-    <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
-      {page ? (
-        <>
-          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <FirmBadge firm={page} className="h-6 w-6" /> Ta Page est vérifiée
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">
-            <strong>{page.name}</strong> porte le badge vert : tout le monde voit que ton entreprise a prouvé son identité.
-          </p>
-          <a href={`/entreprises/${page.slug}`} className={button}>Voir ma Page</a>
-        </>
-      ) : claim?.status === "pending_review" ? (
-        <>
-          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <Clock className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Vérification en cours
-          </p>
-          <p className="mt-1 text-sm text-ink-soft">
-            Ton document pour <strong>{claim.company_name}</strong> est en cours d'examen par l'équipe AOMakity.
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="flex items-center gap-2 font-head text-xl font-bold text-ink">
-            <ShieldCheck className="h-5 w-5 text-lime-deep" aria-hidden="true" /> Page vérifiée
-          </p>
-          {claim?.status === "rejected" && (
-            <p role="status" className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Ta dernière demande pour <strong>{claim.company_name}</strong> a été refusée{claim.note ? ` : ${claim.note}` : "."}
-            </p>
-          )}
-          <p className="mt-1 text-sm text-ink-soft">
-            Fais vérifier ton entreprise pour gérer sa Page et afficher le badge vert. Si elle est inscrite sur Telemo, un code envoyé à son email suffit ; sinon, tu envoies ton document RCCM.
-          </p>
-          <a href="/app/organisation/verifier" className={button}>
-            {claim?.status === "rejected" ? "Refaire une demande" : "Faire vérifier mon entreprise"}
-          </a>
-        </>
-      )}
-    </section>
-  );
-}
 
 export default function EntreprisePage() {
   const navigate = useNavigate();
@@ -80,7 +32,7 @@ export default function EntreprisePage() {
   // Une fiche jamais remplie (pas de nom) s'ouvre directement en modification.
   const [editing, setEditing] = useState(false);
   const [savedOrg, setSavedOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
-  const [pageState, setPageState] = useState<MyPageState | null>(null);
+  const [verification, setVerification] = useState<CompanyVerification | null>(null);
   // Offre de lancement : tant que le profil Organisation empêche le mois Entreprise offert, on demande les champs du
   // forfait Entreprise (RCCM, NIF, email pro, site, personne à facturer) ; l'essai démarre à l'enregistrement.
   const [trialOffer, setTrialOffer] = useState(false);
@@ -100,18 +52,21 @@ export default function EntreprisePage() {
         setMe(profile);
         setLogo(profile.companyLogoUrl);
         setCover(profile.companyCoverUrl);
-        fetchMyPage().then((state) => !cancelled && setPageState(state)).catch(() => undefined);
         fetchLaunchTrial()
           .then((t) => !cancelled && setTrialOffer(t.status === "needs_organisation" || t.status === "eligible"))
           .catch(() => undefined);
-        const { form, complete } = await fetchOrganisation();
+        const { form, complete, verification: v } = await fetchOrganisation();
         if (cancelled) return;
+        setVerification(v);
         // Jamais enregistré : le nom en base est le nom provisoire de l'inscription (nom Google, début de l'email).
         const initial = complete ? form : { ...form, name: "" };
         setOrg(initial);
         setSavedOrg(initial);
         setEditing(!initial.name);
         setReady(true);
+        // Lien « Vérifier mon entreprise » (/app/organisation#verification) : amène la carte à l'écran.
+        if (window.location.hash === "#verification")
+          setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       } catch {
         if (!cancelled) {
           setError("Impossible de charger ton profil d'entreprise. Réessaie dans un instant.");
@@ -154,6 +109,7 @@ export default function EntreprisePage() {
     setSaving(true);
     try {
       await saveOrganisation(org, { forEntreprise: strict });
+      fetchOrganisation().then((r) => setVerification(r.verification)).catch(() => undefined);
       setSaved(true);
       setSavedOrg(org);
       setEditing(false);
@@ -228,10 +184,13 @@ export default function EntreprisePage() {
               onLogoChange={setLogo}
               cover={cover}
               onCoverChange={setCover}
-              pageState={pageState}
+              verification={verification}
               completion={organisationCompletion(savedOrg, Boolean(logo))}
               onEdit={startEdit}
             />
+            {verification && !verification.verified && (
+              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={setVerification} />
+            )}
           </>
         )}
 
@@ -248,8 +207,6 @@ export default function EntreprisePage() {
               onChange={setLogo}
             />
 
-            <PageStatusCard state={pageState} />
-
             <form id="org-edit-form" onSubmit={handleSave} noValidate className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
@@ -257,7 +214,7 @@ export default function EntreprisePage() {
                   ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Nimba démarre dès l'enregistrement."
                   : me.plan === "entreprise"
                   ? "Forfait Nimba : RCCM, NIF, email professionnel et site web sont obligatoires."
-                  : "Seuls le nom et le statut sont obligatoires. Les identifiants officiels serviront plus tard à faire vérifier ta Page."}
+                  : "Seuls le nom et le statut sont obligatoires. Le site web sert à faire vérifier ton entreprise."}
               </p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} extended />

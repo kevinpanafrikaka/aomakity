@@ -1,27 +1,25 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { BadgeCheck, Clock, LoaderCircle, Mail, Rocket, ShieldCheck, XCircle } from "lucide-react";
+import { BadgeCheck, Check, Globe, LoaderCircle, Mail, Rocket, ShieldCheck, XCircle } from "lucide-react";
 import { INPUT_CLASS } from "../components/OrganisationFields";
 import { fetchMyProfile, fetchOrganisation } from "../lib/api";
 import {
   ISSUER_KINDS,
   IssuerApiError,
-  confirmIssuerCode,
   createIssuerOrg,
   fetchIssuerOrg,
-  sendIssuerEmailCode,
   type IssuerKind,
   type IssuerOrg,
 } from "../lib/issuer";
 
-// Espace émetteur, étape 2 (26/12/2026, décisions de Kevin) : enregistrer l'organisation émettrice puis la faire vérifier
-// par un code envoyé à une adresse professionnelle : validation immédiate si l'adresse est sur le domaine du site officiel,
-// examen manuel sinon (24 h ouvrées). La voie « documents » a été retirée le même jour. Adresse : /app/emetteur.
+// Espace émetteur (26/12/2026) : enregistrer l'organisation émettrice, puis voir où en est sa vérification.
+// La vérification elle-même se fait dans « Mon entreprise » (27/12/2026, décision de Kevin) : un site web et une adresse
+// email du même domaine, confirmée par un code. Dès que l'entreprise est vérifiée, le worker issuer approuve
+// l'organisation émettrice. Pas de document ni d'examen manuel. Adresse : /app/emetteur.
 
-type View = "loading" | "register" | "status" | "code";
+type View = "loading" | "register" | "status";
 
 const PRIMARY =
   "inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
-const LINK = "cursor-pointer text-sm font-semibold text-[#4F7A22] underline-offset-2 hover:underline";
 
 function Card({ children }: { children: React.ReactNode }) {
   return <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">{children}</section>;
@@ -59,15 +57,6 @@ function Field({ id, label, hint, children }: { id: string; label: string; hint?
   );
 }
 
-const hostOf = (website: string | null) => {
-  if (!website) return null;
-  try {
-    return new URL(website).hostname.replace(/^www\./, "");
-  } catch {
-    return null;
-  }
-};
-
 const kindFromNature = (nature: string): IssuerKind => (nature === "public" ? "public" : nature === "ong" ? "ong" : "prive");
 
 export default function EmetteurPage() {
@@ -78,10 +67,6 @@ export default function EmetteurPage() {
 
   // Enregistrement
   const [reg, setReg] = useState({ name: "", kind: "prive" as IssuerKind, email: "", website: "", city: "" });
-  // Voie email
-  const [proEmail, setProEmail] = useState("");
-  const [sent, setSent] = useState<{ maskedEmail: string; matchesWebsite: boolean } | null>(null);
-  const [code, setCode] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -138,28 +123,6 @@ export default function EmetteurPage() {
     });
   }
 
-  function onSendCode(event: FormEvent) {
-    event.preventDefault();
-    void run(async () => {
-      const result = await sendIssuerEmailCode(proEmail.trim());
-      setSent({ maskedEmail: result.maskedEmail, matchesWebsite: result.matchesWebsite });
-      setCode("");
-      setView("code");
-    });
-  }
-
-  function onConfirm(event: FormEvent) {
-    event.preventDefault();
-    void run(async () => {
-      const result = await confirmIssuerCode(code.trim());
-      setOrg(result.organisation);
-      setView("status");
-    });
-  }
-
-
-  const host = hostOf(org?.website ?? null);
-  const state = org?.verification.state;
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -198,7 +161,7 @@ export default function EmetteurPage() {
               <Field id="org-email" label="Email de contact" hint="Une adresse de service (achats@…) plutôt que personnelle.">
                 <input id="org-email" type="email" autoComplete="email" className={INPUT_CLASS} value={reg.email} onChange={(e) => setReg({ ...reg, email: e.target.value })} />
               </Field>
-              <Field id="org-site" label="Site officiel (facultatif)" hint="Il permet une vérification immédiate par email.">
+              <Field id="org-site" label="Site web" hint="Celui de « Mon entreprise » : il sert à la vérification.">
                 <input id="org-site" inputMode="url" placeholder="https://" className={INPUT_CLASS} value={reg.website} onChange={(e) => setReg({ ...reg, website: e.target.value })} />
               </Field>
             </div>
@@ -213,17 +176,14 @@ export default function EmetteurPage() {
         </Card>
       )}
 
-      {/* 2. État de la vérification et demande du code */}
+      {/* 2. État de l'organisation émettrice */}
       {view === "status" && org && (
         <>
-          {state === "verified" && (
+          {org.status === "approved" && (
             <Card>
               <Title icon={BadgeCheck}>{org.name} est vérifiée</Title>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                {org.verification.method === "email" && org.verification.email
-                  ? `Vérifiée grâce à l'adresse ${org.verification.email}.`
-                  : "Vérifiée par AOMakity."}{" "}
-                Tu pourras publier tes appels d'offres dès l'ouverture de la publication.
+                Ton entreprise a prouvé qu'elle contrôle son site web. Tu pourras publier tes appels d'offres dès l'ouverture de la publication.
               </p>
               <div className="mt-5 flex items-start gap-3 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
                 <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
@@ -235,101 +195,45 @@ export default function EmetteurPage() {
             </Card>
           )}
 
-          {state === "review" && (
+          {(org.status === "suspended" || org.status === "rejected") && (
             <Card>
-              <Title icon={Clock}>Vérification en cours</Title>
-              <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                {org.verification.method === "email"
-                  ? `Ton adresse ${org.verification.email ?? ""} est confirmée, mais elle n'est pas sur le domaine du site officiel déclaré. AOMakity vérifie ton organisation à la main.`
-                  : ""}{" "}
-                Tu recevras la réponse sous 24 h ouvrées.
-              </p>
-              <p className="mt-3 text-sm text-ink-soft">En attendant, tu pourras préparer tes appels d'offres dès que l'écran de rédaction sera ouvert.</p>
-            </Card>
-          )}
-
-          {state === "suspended" && (
-            <Card>
-              <Title icon={XCircle}>Organisation suspendue</Title>
+              <Title icon={XCircle}>Publication suspendue</Title>
               <p className="mt-3 text-sm text-ink-soft">{org.reviewNote ?? "Écris à contact@aomakity.com pour en savoir plus."}</p>
             </Card>
           )}
 
-          {(state === "todo" || state === "rejected") && (
+          {org.status === "pending" && (
             <Card>
-              <Title icon={ShieldCheck}>Vérifie {org.name}</Title>
+              <Title icon={ShieldCheck}>Vérifie ton entreprise</Title>
               <p className="mt-3 text-sm leading-relaxed text-ink-soft">
-                Avant ta première publication, AOMakity vérifie que ton organisation existe et que tu la représentes, grâce à un code
-                envoyé à ton adresse professionnelle.
+                Pour publier sur AOMakity, ton entreprise doit être vérifiée. Il te faut deux choses :
               </p>
-              {state === "rejected" && org.reviewNote && (
-                <div className="mt-4">
-                  <Alert>Ta demande précédente a été refusée : {org.reviewNote}</Alert>
-                </div>
-              )}
-              <form onSubmit={onSendCode} className="mt-5 space-y-4" noValidate>
-                <p className="text-sm leading-relaxed text-ink-soft">
-                  {host
-                    ? `Avec une adresse en @${host}, ton organisation est vérifiée tout de suite. Une autre adresse professionnelle passe par un examen sous 24 h ouvrées.`
-                    : "Tu n'as pas déclaré de site officiel : ton adresse sera confirmée par le code, puis AOMakity vérifiera ton organisation sous 24 h ouvrées."}{" "}
-                  Les adresses Gmail, Yahoo, Outlook… ne sont pas acceptées.
-                </p>
-                <Field id="pro-email" label="Ton adresse professionnelle">
-                  <input
-                    id="pro-email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder={host ? `prenom@${host}` : "prenom@ton-organisation.org"}
-                    className={INPUT_CLASS}
-                    value={proEmail}
-                    onChange={(e) => setProEmail(e.target.value)}
-                  />
-                </Field>
-                {error && <Alert>{error}</Alert>}
-                <button type="submit" disabled={busy || !proEmail.includes("@")} className={PRIMARY}>
-                  {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Recevoir le code
-                </button>
-              </form>
+              <ul className="mt-4 space-y-2 text-sm text-ink">
+                <li className="flex items-start gap-2">
+                  <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold">Un site web</span> à ton nom, par exemple ton-entreprise.com.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold">Une adresse email sur ce site</span>, par exemple contact@ton-entreprise.com. Tu y
+                    recevras un code à 6 chiffres.
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+                  <span>C'est immédiat : pas de document à envoyer, pas d'attente.</span>
+                </li>
+              </ul>
+              <a href="/app/organisation#verification" className={`${PRIMARY} mt-6`}>
+                Vérifier mon entreprise
+              </a>
             </Card>
           )}
         </>
       )}
-
-
-      {/* 3. Le code */}
-      {view === "code" && sent && (
-        <Card>
-          <form onSubmit={onConfirm} className="space-y-5" noValidate>
-            <Title icon={Mail}>Saisis le code reçu</Title>
-            <p className="text-sm text-ink-soft">
-              Un code à 6 chiffres a été envoyé à <span className="font-semibold text-ink">{sent.maskedEmail}</span>. Il expire dans 10 minutes.
-              Pense à regarder dans les courriers indésirables.
-            </p>
-            {!sent.matchesWebsite && (
-              <Alert tone="info">Cette adresse n'est pas sur le domaine de ton site officiel : après le code, AOMakity vérifiera ton organisation à la main.</Alert>
-            )}
-            <Field id="code" label="Code">
-              <input
-                id="code"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                className={`${INPUT_CLASS} text-center font-mono text-2xl tracking-[0.4em]`}
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              />
-            </Field>
-            {error && <Alert>{error}</Alert>}
-            <button type="submit" disabled={busy || code.length !== 6} className={PRIMARY}>
-              {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} Vérifier
-            </button>
-            <button type="button" className={LINK} onClick={() => setView("status")}>
-              Renvoyer un code ou changer d'adresse
-            </button>
-          </form>
-        </Card>
-      )}
-
     </div>
   );
 }

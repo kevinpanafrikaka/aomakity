@@ -12,12 +12,11 @@
 //     ces routes ne sont donc pas joignables depuis Internet.
 //   /admin/issuer/orgs            GET (?status=pending…)          — requireAdmin côté api-gateway
 //   /admin/issuer/orgs/:id/review POST {decision, note, buyerSlug}  — requireAdmin côté api-gateway
-//   /issuer/organisation/verify/email | /code  POST (vérification, voir verification.ts)
 import { whoami } from "./auth";
 import { fail, ok } from "./http";
 import { ORG_KINDS, PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
 import { creditOrg, expireAll, getCredits, remindersDue } from "./credits";
-import { adminListOrgs, adminReviewOrg, createOrg, getMyOrg, orgOf, updateOrg } from "./orgs";
+import { adminListOrgs, adminReviewOrg, createOrg, getMyOrg, orgOf, syncVerified, updateOrg } from "./orgs";
 import {
   createTender,
   deleteDocument,
@@ -32,7 +31,6 @@ import {
   updateTender,
 } from "./tenders";
 import type { Env } from "./types";
-import { confirmEmailCode, sendEmailCode } from "./verification";
 
 const ID = /^[0-9a-f]{16}$/;
 
@@ -58,17 +56,12 @@ export default {
 
     const viewer = await whoami(request, env);
     if (!viewer) return fail(401, "unauthorized", "Connecte-toi pour accéder à l'espace émetteur.");
+    await syncVerified(env, viewer);
 
     if (parts[1] === "organisation" && parts.length === 2) {
       if (method === "GET") return getMyOrg(env, viewer);
       if (method === "POST") return createOrg(request, env, viewer);
       if (method === "PUT") return updateOrg(request, env, viewer);
-    }
-
-    // Vérification de l'organisation (26/12/2026) : code envoyé à l'email professionnel (seule voie, décision de Kevin du 26/12/2026).
-    if (parts[1] === "organisation" && parts[2] === "verify" && parts.length === 4 && method === "POST") {
-      if (parts[3] === "email") return sendEmailCode(request, env, viewer);
-      if (parts[3] === "code") return confirmEmailCode(request, env, viewer);
     }
 
     if (parts[1] === "credits" && parts.length === 2 && method === "GET") {

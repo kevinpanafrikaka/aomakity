@@ -926,8 +926,8 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
   );
 }
 
-// Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (code
-// envoyé à l'email professionnel) se fait dans /app/emetteur (étape 2, 26/12/2026).
+// Fin du parcours émetteur (étape 1 de l'Espace émetteur) : l'organisation est enregistrée ; la vérification (site web +
+// adresse email du même domaine, code à 6 chiffres) se fait dans « Mon entreprise » (27/12/2026, décision de Kevin).
 function IssuerDone() {
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
@@ -936,20 +936,20 @@ function IssuerDone() {
       </span>
       <h1 className="mt-4 font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ton organisation est enregistrée</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-        Prochaine étape : faire vérifier ton organisation grâce à un code envoyé à ton email professionnel. Une fois
-        vérifiée, tu pourras publier tes appels d'offres.
+        Prochaine étape : vérifier ton entreprise. Il te faut un site web à ton nom et une adresse email sur ce site (par
+        exemple contact@ton-entreprise.com). Une fois vérifiée, tu pourras publier tes appels d'offres.
       </p>
       <div className="mt-5 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
         <p className="flex items-start gap-2">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
-          C'est rapide : avec une adresse sur le domaine de ton site officiel, la vérification est immédiate.
+          C'est immédiat : un code à 6 chiffres arrive sur cette adresse, sans document à envoyer.
         </p>
       </div>
       <a
-        href="/app/emetteur"
+        href="/app/organisation#verification"
         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
       >
-        Faire vérifier mon organisation
+        Vérifier mon entreprise
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </a>
     </div>
