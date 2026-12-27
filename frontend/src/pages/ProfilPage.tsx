@@ -393,7 +393,8 @@ export default function ProfilPage() {
           {showSteps && <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Étape {step} sur 2</span>}
         </div>
 
-        <main className="mx-auto w-full max-w-xl flex-1 px-5 pb-10 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
+        {/* Fin du parcours émetteur : la carte est seule, elle est centrée dans la hauteur de l'écran. */}
+        <main className={`mx-auto w-full max-w-xl flex-1 px-5 sm:px-6 ${step === 6 ? "flex flex-col justify-center py-10" : "pb-10 pt-5 sm:pb-16 sm:pt-10"}`}>
           <div className={step === 2 || (step === 1 && askedSpace && !companyOnly) ? "min-h-11" : ""}>
             {(step === 2 || (step === 1 && askedSpace && !companyOnly)) && (
               <button
