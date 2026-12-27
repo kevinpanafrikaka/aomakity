@@ -1,12 +1,16 @@
-name: Déployer sur Cloudflare
+name: Déployer les workers sur Cloudflare
 
-# Détecte quels workers (ou le frontend) ont changé dans le dernier push sur master,
-# puis ne redéploie que ceux-là — avec le bon jeton Cloudflare selon le compte
-# (compte AOMakity pour tous les workers et le frontend ; les 2 workers de renfort
-# du compte Efficience Globale ont été retirés le 25/12/2026). Voir CLAUDE.md pour le détail des comptes et du piège multi-compte.
+# Détecte quels workers ont changé dans le dernier push sur master, puis ne redéploie que ceux-là.
+# Le SITE (workers « site », « frontend » et « admin ») n'est plus déployé ici depuis le 27/12/2026 : Cloudflare Workers
+# Builds lit le dépôt et s'en charge, sans minutes GitHub Actions (quota gratuit épuisé ce jour-là). Ses réglages sont
+# dans le tableau de bord Cloudflare, voir docs/deploiement-site.md. Un push qui ne touche que le site ne lance donc rien ici.
 on:
   push:
     branches: [master]
+    paths:
+      - 'workers/**'
+      - 'scripts/check-workers.sh'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
     inputs:
       deploy_all:
@@ -23,8 +27,8 @@ concurrency:
 
 jobs:
   # Garde-fou (17/10/2026) : GitHub n'autorise pas la protection de `master` sur un dépôt privé en offre gratuite, donc un push direct
-  # peut toujours arriver. Ici, rien n'est déployé tant que le site se construit et que les 14 workers passent le contrôle de types
-  # (mêmes contrôles que check.yml). Un code cassé ne part donc jamais en production, quel que soit l'auteur du push.
+  # peut toujours arriver. Ici, rien n'est déployé tant que tous les workers passent le contrôle de types (même contrôle que check.yml).
+  # Un code cassé ne part donc jamais en production, quel que soit l'auteur du push.
   # Une seule tâche (26/12/2026, minutes GitHub Actions comptées) au lieu d'une par worker.
   verify:
     name: Contrôle avant déploiement
@@ -37,9 +41,6 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Contrôle de types et build des 3 espaces (site, app, admin)
-        working-directory: frontend
-        run: pnpm run build:all
       - name: Contrôle de types des workers
         run: bash scripts/check-workers.sh
 
@@ -48,7 +49,6 @@ jobs:
     outputs:
       makony: ${{ steps.set.outputs.makony }}
       issuer: ${{ steps.set.outputs.issuer }}
-      frontend: ${{ steps.set.outputs.frontend }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -68,7 +68,6 @@ jobs:
             payment: 'workers/payment/**'
             tenders: 'workers/tenders/**'
             user: 'workers/user/**'
-            frontend: 'frontend/**'
       - id: set
         env:
           FILTER_JSON: ${{ toJSON(steps.filter.outputs) }}
@@ -80,9 +79,7 @@ jobs:
             const makonyNames = ["ai-gateway","api-gateway","auth","collector","enrichment","extractor","monitoring","notification","ocr","payment","tenders","user"];
             const fs = require("fs");
             const makony = deployAll ? makonyNames : makonyNames.filter((n) => o[n] === "true");
-            const frontend = deployAll || o.frontend === "true";
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "makony=" + JSON.stringify(makony) + "\n");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, "frontend=" + frontend + "\n");
             fs.appendFileSync(process.env.GITHUB_OUTPUT, "issuer=" + (deployAll || o.issuer === "true") + "\n");
           '
 
@@ -144,79 +141,5 @@ jobs:
           echo "HTTP $code"
           if [ "$code" -ge 500 ]; then
             echo "::error::api-gateway répond $code après déploiement"
-            exit 1
-          fi
-
-  deploy-frontend:
-    needs: [detect, verify]
-    if: ${{ needs.detect.outputs.frontend == 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Écrire le .env de prod
-        working-directory: frontend
-        env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
-          VITE_GOOGLE_CLIENT_ID: ${{ secrets.VITE_GOOGLE_CLIENT_ID }}
-        run: |
-          if [ -z "$VITE_API_URL" ] || [ -z "$VITE_GOOGLE_CLIENT_ID" ]; then
-            echo "::error::Secret VITE_API_URL ou VITE_GOOGLE_CLIENT_ID manquant — un build sans eux casse l'auth en prod (voir CLAUDE.md, incident du 28/09/2026). Abandon."
-            exit 1
-          fi
-          echo "VITE_API_URL=$VITE_API_URL" > .env
-          echo "VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID" >> .env
-      - name: Build des 3 espaces (app → dist, site → dist-site, admin → dist-admin)
-        working-directory: frontend
-        run: pnpm run build:all
-      - name: Vérifier que le build contient les vraies valeurs de prod
-        working-directory: frontend
-        env:
-          VITE_API_URL: ${{ secrets.VITE_API_URL }}
-        run: |
-          host=$(echo "$VITE_API_URL" | sed -E 's#^https?://##')
-          if ! grep -q "$host" dist/assets/index-*.js; then
-            echo "::error::dist/assets/index-*.js ne contient pas $host — build invalide, abandon du déploiement."
-            exit 1
-          fi
-          if ! grep -q "apps.googleusercontent.com" dist/assets/index-*.js; then
-            echo "::error::dist/assets/index-*.js ne contient pas apps.googleusercontent.com — build invalide, abandon du déploiement."
-            exit 1
-          fi
-          # Site public et admin : ils appellent aussi l'API (la connexion Google, elle, ne se fait que sur l'app).
-          for out in dist-site dist-admin; do
-            if ! grep -q "$host" $out/assets/index-*.js; then
-              echo "::error::$out/assets/index-*.js ne contient pas $host — build invalide, abandon du déploiement."
-              exit 1
-            fi
-          done
-      - name: Déployer
-        working-directory: frontend
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_MAKONY }}
-        run: |
-          npx wrangler deploy
-          npx wrangler deploy -c wrangler.site.toml
-          npx wrangler deploy -c wrangler.admin.toml
-      - name: Vérifier par un appel réel
-        run: |
-          sleep 5
-          for url in https://aomakity.com/ https://admin.aomakity.com/; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$url")
-            echo "$url → HTTP $code"
-            if [ "$code" != "200" ]; then
-              echo "::error::$url répond $code après déploiement"
-              exit 1
-            fi
-          done
-          code=$(curl -s -o /dev/null -w "%{http_code}" https://app.aomakity.com/)
-          echo "HTTP $code"
-          if [ "$code" != "200" ]; then
-            echo "::error::app.aomakity.com répond $code après déploiement"
             exit 1
           fi
