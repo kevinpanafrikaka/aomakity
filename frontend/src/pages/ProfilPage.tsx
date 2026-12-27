@@ -896,8 +896,8 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
 // adresse email du même domaine, code à 6 chiffres) se fait dans « Mon entreprise » (27/12/2026, décision de Kevin).
 function IssuerDone() {
   return (
-    <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
-      <div className="flex items-center gap-2.5 sm:gap-3">
+    <div className="rounded-2xl border border-line bg-white p-6 text-center shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
+      <div className="flex items-center justify-center gap-2.5 sm:gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime/15 ring-1 ring-lime/30 sm:h-10 sm:w-10">
           <Check className="h-5 w-5 text-[#4F7A22]" aria-hidden="true" />
         </span>
@@ -906,7 +906,7 @@ function IssuerDone() {
       <p className="mt-4 text-balance text-[15px] leading-relaxed text-ink-soft">
         Pour publier, vérifie-la avec ton site web et une adresse email du même domaine.
       </p>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
         <a
           href="/app/organisation#verification"
           className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
