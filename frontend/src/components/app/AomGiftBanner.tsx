@@ -40,7 +40,7 @@ export default function AomGiftBanner({ onReceived }: { onReceived?: () => void 
         </p>
         <a
           href={received ? "/app/solde" : "/app/organisation#verification"}
-          className="mt-2.5 inline-flex min-h-11 items-center rounded-lg bg-darker px-4 text-sm font-bold text-white hover:bg-ink"
+          className="mt-2.5 inline-flex min-h-11 items-center rounded-lg bg-darker px-4 text-sm font-bold text-[#fff] hover:bg-[#1f2a22]"
         >
           {received ? "Voir mon solde" : "Vérifier mon entreprise"}
         </a>

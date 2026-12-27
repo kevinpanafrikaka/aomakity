@@ -267,9 +267,9 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
       {order && <OrderStatus order={order} />}
       {notice && <p role="status" className="mb-4 rounded-2xl border border-lime/50 bg-lime/10 p-4 text-[15px] font-semibold text-ink">{notice}</p>}
 
-      <section className="relative overflow-hidden rounded-2xl bg-[radial-gradient(420px_300px_at_88%_40%,#54735a,#16211a_80%)] p-6 text-white sm:p-7">
+      <section className="relative overflow-hidden rounded-2xl bg-[radial-gradient(420px_300px_at_88%_40%,#54735a,#16211a_80%)] p-6 text-[#fff] sm:p-7">
         <img src="/aom/coin-3d.webp" alt="" width={210} height={210} className="pointer-events-none absolute right-3 top-4 h-28 w-28 sm:right-5 sm:top-1/2 sm:h-[205px] sm:w-[205px] sm:-translate-y-1/2" />
-        <p className="text-[15px] font-semibold text-white/75">Mon solde</p>
+        <p className="text-[15px] font-semibold text-[#fff]/75">Mon solde</p>
         <p className="mt-1 font-head text-[64px] font-bold leading-none tracking-tight">
           {aom(wallet.balance)}
           <span className="sr-only"> AOM</span>
