@@ -7,35 +7,21 @@ compatibility_date = "2026-09-24"
 [vars]
 # Adresse du site : les pages de retour après paiement en dépendent (initiate.ts).
 FRONTEND_URL = "https://app.aomakity.com"
-# Fournisseur des NOUVEAUX paiements : "chapchappay" tant que Chariow n'est pas prêt, puis "chariow" (09/12/2026).
-PAYMENT_PROVIDER = "chapchappay"
-# Identifiants publics des 4 produits Chariow (tableau de bord Chariow). Vides = forfait non vendable par Chariow.
-# La clé API et le secret du webhook sont des SECRETS : wrangler secret put CHARIOW_API_KEY / CHARIOW_WEBHOOK_SECRET.
-CHARIOW_PRODUCT_PRO_MONTHLY = ""
-CHARIOW_PRODUCT_PRO_ANNUAL = ""
-CHARIOW_PRODUCT_ENTREPRISE_MONTHLY = ""
-CHARIOW_PRODUCT_ENTREPRISE_ANNUAL = ""
-# Offre de lancement (décision de Kevin du 23/12/2026) : 1 mois Entreprise offert aux organisations inscrites
-# pendant cette période (dates incluses, heure de Conakry). Voir launch-trial.ts.
-LAUNCH_TRIAL_START = "2027-01-12"
-LAUNCH_TRIAL_END = "2027-02-07"
-# Crédits de l'Espace émetteur (décisions de Kevin du 25/12/2026, credits.ts) : identifiants publics des 6 produits
-# Chariow, à créer par Kevin avec EXACTEMENT ces prix (le code ne fait qu'afficher les mêmes) :
-#   1 crédit 250 000 GNF, 2 crédits 475 000 GNF, 4 crédits 900 000 GNF ;
-#   « −50 % » : 1 crédit 125 000 GNF, 2 crédits 240 000 GNF, 4 crédits 450 000 GNF (vendus du 12/01 au 07/02/2027).
-CHARIOW_PRODUCT_CREDITS_1 = "prd_xolqnpbt"
-CHARIOW_PRODUCT_CREDITS_2 = "prd_on23s3bb"
-CHARIOW_PRODUCT_CREDITS_4 = "prd_0o781mt4"
-CHARIOW_PRODUCT_CREDITS_LAUNCH_1 = "prd_vt079ro8"
-CHARIOW_PRODUCT_CREDITS_LAUNCH_2 = "prd_w43rcx5w"
-CHARIOW_PRODUCT_CREDITS_LAUNCH_4 = "prd_we7komjk"
-ISSUER_LAUNCH_START = "2027-01-12"
-ISSUER_LAUNCH_END = "2027-02-07"
+# Packs d'AOM (décisions de Kevin du 27/12/2026, aom-orders.ts) : identifiants publics des 4 produits Chariow, à créer avec
+# EXACTEMENT ces prix et rachetables : 6 AOM = 60 000 GNF, 15 = 150 000, 30 (+3) = 300 000, 100 (+10) = 990 000.
+# Vide = pack pas encore en vente. La clé API et le secret du webhook sont des SECRETS (CHARIOW_API_KEY, CHARIOW_WEBHOOK_SECRET).
+CHARIOW_PRODUCT_AOM_6 = ""
+CHARIOW_PRODUCT_AOM_15 = ""
+CHARIOW_PRODUCT_AOM_30 = ""
+CHARIOW_PRODUCT_AOM_100 = ""
+# 20 AOM offerts aux entreprises vérifiées dont le compte est créé pendant cette période (aom-gift.ts).
+AOM_GIFT_START = "2027-01-12"
+AOM_GIFT_END = "2027-02-07"
 
 [triggers]
-# Expire chaque jour les abonnements dont la période est écoulée (subscription.ts).
-# + toutes les 15 min : rattrapage des paiements Chariow dont le webhook se serait perdu (chariow.ts).
-# + 8 h : rappels J-7, J-3 et J-1 avant la fin du mois Entreprise offert (launch-trial.ts).
+# 3 h : renouvelle les forfaits depuis le solde AOM puis expire les autres (aom-plans.ts, subscription.ts).
+# Toutes les 15 min : achats d'AOM dont le webhook se serait perdu (aom-orders.ts).
+# 8 h : rappel 3 jours avant un renouvellement (aom-plans.ts).
 crons = ["0 3 * * *", "*/15 * * * *", "0 8 * * *"]
 
 [[d1_databases]]
@@ -50,11 +36,6 @@ service = "user"
 [[services]]
 binding = "NOTIFICATION"
 service = "notification"
-
-# Espace émetteur : solde de crédits des organisations (routes /internal/* du worker issuer).
-[[services]]
-binding = "ISSUER"
-service = "issuer"
 
 [[tail_consumers]]
 service = "monitoring"

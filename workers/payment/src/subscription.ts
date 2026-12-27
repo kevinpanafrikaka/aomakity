@@ -5,6 +5,8 @@ interface SubscriptionRow {
   status: string;
   current_period_end: string;
   cancelled_at: string | null;
+  auto_renew: number;
+  period: string;
 }
 
 interface TransactionListRow {
@@ -19,7 +21,7 @@ interface TransactionListRow {
 
 // Abonnement courant du client connecté (page /abonnement : « actif jusqu'au… »).
 export async function getSubscription(env: Env, auth: AuthedUser): Promise<Response> {
-  const row = await env.DB.prepare(`SELECT plan, status, current_period_end, cancelled_at FROM subscriptions WHERE user_id = ?`)
+  const row = await env.DB.prepare(`SELECT plan, status, current_period_end, cancelled_at, auto_renew, period FROM subscriptions WHERE user_id = ?`)
     .bind(auth.userId)
     .first<SubscriptionRow>();
   return Response.json({ ok: true, subscription: row ?? null });

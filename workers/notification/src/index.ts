@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { creditReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt, companyCodeEmailMessage } from "./templates";
+import { aomReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type AomReceipt, type PaymentReceipt, companyCodeEmailMessage } from "./templates";
 import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
@@ -154,15 +154,15 @@ export default {
       return Response.json({ ok: true });
     }
 
-    // Reçu d'un achat de crédits de l'Espace émetteur (worker payment, 25/12/2026).
-    if (url.pathname === "/send-credit-receipt") {
-      const parsed = await parseJsonBody<CreditReceipt & { email?: string }>(request);
+    // Reçu d'une recharge d'AOM (worker payment, 27/12/2026).
+    if (url.pathname === "/send-aom-receipt") {
+      const parsed = await parseJsonBody<AomReceipt & { email?: string }>(request);
       if (!parsed.ok) return parsed.response;
       const { email, ...receipt } = parsed.data;
-      if (!email || !receipt.receiptNumber || !receipt.credits || !receipt.orgName || typeof receipt.amount !== "number") {
+      if (!email || !receipt.receiptNumber || !receipt.pack || !receipt.clientName || typeof receipt.amount !== "number") {
         return Response.json({ ok: false, error: { code: "bad_request", message: "Champs du reçu manquants" } }, { status: 400 });
       }
-      const { subject, emailBody } = creditReceiptEmailMessage(receipt, env.FRONTEND_URL ?? "https://app.aomakity.com");
+      const { subject, emailBody } = aomReceiptEmailMessage(receipt, env.FRONTEND_URL ?? "https://app.aomakity.com");
       await sendEmail(env, email, subject, emailBody);
       return Response.json({ ok: true });
     }

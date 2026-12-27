@@ -40,7 +40,7 @@ export async function activateSubscription(env: Env, transaction: TransactionRow
 
 // Le forfait affiché vit dans db-users (worker user) : on lui demande de le mettre à jour. Une réponse en erreur
 // lève une exception pour que l'appelant puisse réessayer plus tard (Chariow : cron de rattrapage).
-async function setPlan(env: Env, transaction: TransactionRow): Promise<void> {
+export async function setPlan(env: Env, transaction: Pick<TransactionRow, "user_id" | "plan">): Promise<void> {
   const res = await env.USER.fetch("https://internal/internal/set-plan", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },

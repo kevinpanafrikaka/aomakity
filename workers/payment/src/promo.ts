@@ -77,7 +77,7 @@ export async function redeemPromoCode(env: Env, auth: AuthedUser, code: string):
     return fail(409, "already_subscribed", "Tu as déjà un abonnement en cours");
   }
 
-  // Mêmes conditions que pour un abonnement payé (initiate.ts §CDC 5.1) : email vérifié, et pour Entreprise, profil
+  // Mêmes conditions que pour un abonnement payé (aom-plans.ts) : email vérifié, et pour Entreprise, profil
   // Organisation complet — un accès offert ne doit pas être plus facile à obtenir qu'un accès payé.
   const verifiedRes = await env.USER.fetch(`https://internal/internal/email-verified?userId=${auth.userId}`, {
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}` },
@@ -105,10 +105,11 @@ export async function redeemPromoCode(env: Env, auth: AuthedUser, code: string):
     return fail(409, "already_used", "Ce code a déjà été utilisé");
   }
 
+  // auto_renew = 0 : un forfait offert ne débite jamais le solde AOM à sa fin.
   const currentPeriodEnd = periodEnd(row);
   await env.DB.prepare(
     `INSERT INTO subscriptions (id, user_id, plan, status, current_period_end) VALUES (?, ?, ?, 'active', ?)
-     ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', cancelled_at = NULL, current_period_end = excluded.current_period_end, updated_at = datetime('now')`
+     ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, status = 'active', cancelled_at = NULL, auto_renew = 0, current_period_end = excluded.current_period_end, updated_at = datetime('now')`
   )
     .bind(crypto.randomUUID(), auth.userId, row.plan, currentPeriodEnd)
     .run();

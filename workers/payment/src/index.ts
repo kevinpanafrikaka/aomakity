@@ -1,17 +1,16 @@
-import type { Env, InitiateRequest } from "./types";
 import { authenticate } from "./auth-middleware";
-import { initiate } from "./initiate";
-import { getStatus } from "./status";
+import { getWallet, internalAom } from "./aom";
+import { claimGift, getGift } from "./aom-gift";
+import { buyPack, getOrder, listOrders, listPacks, reconcileOrders } from "./aom-orders";
+import { renewSubscriptions, sendRenewalNotices, setAutoRenew, subscribeWithAom, syncRecentPlans } from "./aom-plans";
+import { handleChariowWebhook } from "./chariow";
 import { handleWebhook } from "./webhook";
-import { handleChariowWebhook, reconcileChariow } from "./chariow";
 import { parseJsonBody } from "./parse-json";
 import { cancelSubscription, expireSubscriptions, failStalePayments, getSubscription, listTransactions, resumeSubscription } from "./subscription";
 import { listAdminSubscriptions } from "./admin";
 import { checkPromoCode, createPromoCode, listPromoCodes, redeemPromoCode, type CreatePromoBody } from "./promo";
 import { checkRateLimit, clientIp, tooManyRequests } from "./rate-limit";
-import { activateLaunchTrial, getLaunchTrial, sendTrialReminders } from "./launch-trial";
-import { getCreditOrder, initiateCredits, listCreditOrders, listPacks, reconcileCredits, sendCreditReminders } from "./credits";
-import { getSale } from "./chariow-client";
+import type { Env } from "./types";
 
 function unauthorized(): Response {
   return Response.json({ ok: false, error: { code: "unauthorized", message: "Non authentifié" } }, { status: 401 });
@@ -20,6 +19,9 @@ function unauthorized(): Response {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+
+    // Worker issuer seulement (Service Binding) : débiter une publication d'AO.
+    if (url.pathname.startsWith("/internal/aom/")) return internalAom(request, env, url);
 
     if (request.method === "POST" && url.pathname === "/webhooks/chapchappay") {
       return handleWebhook(env, request);
@@ -58,23 +60,25 @@ export default {
       return redeemPromoCode(env, auth, redeemMatch[1]!);
     }
 
-    if (request.method === "POST" && url.pathname === "/initiate") {
+    // Points AOM (27/12/2026). La liste des packs est publique (page Tarifs).
+    if (request.method === "GET" && url.pathname === "/aom/packs") return listPacks(env);
+    if (url.pathname === "/aom" || url.pathname.startsWith("/aom/")) {
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
-      const parsed = await parseJsonBody<InitiateRequest>(request);
-      if (!parsed.ok) return parsed.response;
-      const ip = clientIp(request);
-      return initiate(env, auth, parsed.data, ip === "unknown" ? null : ip);
-    }
-
-    if (request.method === "GET" && url.pathname === "/status") {
-      const auth = await authenticate(request, env);
-      if (!auth) return unauthorized();
-      const transactionId = url.searchParams.get("transactionId");
-      if (!transactionId) {
-        return Response.json({ ok: false, error: { code: "bad_request", message: "transactionId requis" } }, { status: 400 });
+      const route = `${request.method} ${url.pathname}`;
+      if (route === "GET /aom") return getWallet(env, auth);
+      if (route === "GET /aom/gift") return getGift(env, auth);
+      if (route === "POST /aom/gift") return claimGift(env, auth);
+      if (route === "GET /aom/orders") return listOrders(env, auth);
+      if (route === "GET /aom/order") return getOrder(env, auth, url.searchParams.get("id") ?? "");
+      if (route === "POST /aom/buy" || route === "POST /aom/subscribe" || route === "POST /aom/auto-renew") {
+        const parsed = await parseJsonBody<Record<string, unknown>>(request);
+        if (!parsed.ok) return parsed.response;
+        if (url.pathname === "/aom/subscribe") return subscribeWithAom(env, auth, parsed.data);
+        if (url.pathname === "/aom/auto-renew") return setAutoRenew(env, auth, parsed.data);
+        const ip = clientIp(request);
+        return buyPack(env, auth, parsed.data, ip === "unknown" ? null : ip);
       }
-      return getStatus(env, auth, transactionId);
     }
 
     if (request.method === "GET" && url.pathname === "/transactions") {
@@ -89,33 +93,6 @@ export default {
       return url.pathname === "/cancel" ? cancelSubscription(env, auth) : resumeSubscription(env, auth);
     }
 
-    // Offre de lancement : mois Entreprise offert, sans code (launch-trial.ts).
-    if (url.pathname === "/launch-trial" || url.pathname === "/launch-trial/activate") {
-      const auth = await authenticate(request, env);
-      if (!auth) return unauthorized();
-      if (request.method === "GET" && url.pathname === "/launch-trial") return getLaunchTrial(env, auth);
-      if (request.method === "POST" && url.pathname === "/launch-trial/activate") return activateLaunchTrial(env, auth);
-    }
-
-    // Crédits de l'Espace émetteur (25/12/2026, credits.ts). La liste des packs est publique (prix affichés).
-    if (request.method === "GET" && url.pathname === "/credits/packs") return listPacks(env);
-    if (url.pathname.startsWith("/credits/")) {
-      const auth = await authenticate(request, env);
-      if (!auth) return unauthorized();
-      if (request.method === "POST" && url.pathname === "/credits/initiate") {
-        const parsed = await parseJsonBody<{ pack?: unknown; phone?: string }>(request);
-        if (!parsed.ok) return parsed.response;
-        const ip = clientIp(request);
-        return initiateCredits(env, auth, parsed.data, ip === "unknown" ? null : ip);
-      }
-      if (request.method === "GET" && url.pathname === "/credits/order") {
-        const id = url.searchParams.get("id");
-        if (!id) return Response.json({ ok: false, error: { code: "bad_request", message: "id requis" } }, { status: 400 });
-        return getCreditOrder(env, auth, id);
-      }
-      if (request.method === "GET" && url.pathname === "/credits/orders") return listCreditOrders(env, auth);
-    }
-
     if (request.method === "GET" && url.pathname === "/subscription") {
       const auth = await authenticate(request, env);
       if (!auth) return unauthorized();
@@ -126,27 +103,23 @@ export default {
   },
 
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    // Toutes les 15 minutes : rattrapage des paiements Chariow dont le webhook ne serait pas arrivé.
+    const info = (message: string) => console.log(JSON.stringify({ level: "info", worker: "payment", message }));
+    // Toutes les 15 minutes : achats d'AOM dont le webhook ne serait pas arrivé, et forfaits payés pas encore posés.
     if (controller.cron === "*/15 * * * *") {
-      const r = await reconcileChariow(env);
-      if (r.checked || r.expired) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage", ...r }));
-      const c = await reconcileCredits(env, getSale);
-      if (c.checked) console.log(JSON.stringify({ level: "info", worker: "payment", provider: "chariow", message: "Rattrapage des crédits émetteur", ...c }));
+      const r = await reconcileOrders(env);
+      if (r.checked) info(`Rattrapage des achats d'AOM : ${r.checked} relus, ${r.credited} versés`);
+      await syncRecentPlans(env);
       return;
     }
     if (controller.cron === "0 8 * * *") {
-      const sent = await sendTrialReminders(env);
-      if (sent) console.log(JSON.stringify({ level: "info", worker: "payment", message: `Rappels de fin d'essai envoyés : ${sent}` }));
-      try {
-        const credits = await sendCreditReminders(env);
-        if (credits) console.log(JSON.stringify({ level: "info", worker: "payment", message: `Rappels d'expiration des crédits envoyés : ${credits}` }));
-      } catch (err) {
-        console.log(JSON.stringify({ level: "error", worker: "payment", message: `Rappels des crédits : ${String(err)}` }));
-      }
+      const sent = await sendRenewalNotices(env);
+      if (sent) info(`Rappels de renouvellement envoyés : ${sent}`);
       return;
     }
+    // 3 h : renouveler d'abord depuis le solde, expirer ensuite ce qui n'a pas été renouvelé.
+    const renewal = await renewSubscriptions(env);
     const expired = await expireSubscriptions(env);
     const stale = await failStalePayments(env);
-    console.log(JSON.stringify({ level: "info", worker: "payment", message: `Abonnements expirés : ${expired} ; paiements en attente clos : ${stale}` }));
+    info(`Forfaits renouvelés : ${renewal.renewed}, solde insuffisant : ${renewal.short}, expirés : ${expired} ; paiements en attente clos : ${stale}`);
   },
 };

@@ -28,17 +28,45 @@ export async function isOrganisationComplete(env: Env, userId: string): Promise<
   const user = await env.DB.prepare(`SELECT company_id FROM users WHERE id = ?`).bind(userId).first<{ company_id: string }>();
   const organisation = user ? await readOrganisation(env, user.company_id) : null;
   const missing = missingForEntreprise(organisation);
-  // Offre de lancement (23/12/2026) : payment limite le mois Entreprise offert à une fois par organisation. Clés
-  // normalisées (décision de Kevin) : majuscules, sans espaces, points, tirets ni barres obliques, pour que
-  // « GN.TCC.2024.B.04538 » et « gn tcc 2024 b 04538 » soient la même entreprise.
-  const key = (value: string | null | undefined) => (value ? value.toUpperCase().replace(/[\s.\-/]/g, "") || null : null);
+  return Response.json({ ok: true, complete: missing.length === 0, missing });
+}
+
+// Domaine enregistré d'une adresse vérifiée : « kevin.com » pour prenom@guinee.kevin.com, « kevin.com.gn » pour
+// prenom@mail.kevin.com.gn. Deux sous-domaines d'une même entreprise donnent ainsi la même clé.
+export function domainKeyOf(email: string | null): string | null {
+  const labels = email?.split("@")[1]?.toLowerCase().split(".").filter(Boolean) ?? [];
+  if (labels.length < 2) return null;
+  const secondLevel = labels[labels.length - 1]!.length === 2 && /^(com|co|org|net|gov|gouv|edu|ac)$/.test(labels[labels.length - 2]!);
+  return labels.slice(secondLevel && labels.length > 2 ? -3 : -2).join(".");
+}
+
+// Appelé par payment (points AOM, 27/12/2026) : date de création du compte et entreprise vérifiée (cadeau de lancement et
+// forfait Nimba), nom, ville et NIF (reçus).
+export async function companyStatus(env: Env, userId: string): Promise<Response> {
+  const row = await env.DB.prepare(
+    `SELECT u.created_at, c.id AS company_id, c.name, c.city, c.nif, c.domain_verified_at, c.domain_verified_email
+     FROM users u LEFT JOIN companies c ON c.id = u.company_id WHERE u.id = ?`
+  )
+    .bind(userId)
+    .first<{
+      created_at: string;
+      company_id: string | null;
+      name: string | null;
+      city: string | null;
+      nif: string | null;
+      domain_verified_at: string | null;
+      domain_verified_email: string | null;
+    }>();
+  if (!row) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
   return Response.json({
     ok: true,
-    complete: missing.length === 0,
-    missing,
-    companyId: user?.company_id ?? null,
-    rccmKey: key(organisation?.registration_number),
-    nifKey: key(organisation?.nif),
+    createdAt: row.created_at,
+    companyId: row.company_id,
+    verified: row.domain_verified_at !== null,
+    domainKey: domainKeyOf(row.domain_verified_email),
+    name: row.name,
+    city: row.city,
+    nif: row.nif,
   });
 }
 
