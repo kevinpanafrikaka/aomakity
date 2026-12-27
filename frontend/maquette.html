@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="theme-color" content="#16211a" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
+    />
+    <title>AOMakity — Appels d'offres en Guinée</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <!-- hl=fr force l'interface en français, sinon Google la déduit du compte/navigateur du
+         visiteur (constaté en anglais lors des tests) — produit 100% francophone (voir CLAUDE.md). -->
+    <script src="https://accounts.google.com/gsi/client?hl=fr" async defer></script>
+    <script type="module" src="/src/maquette/main.tsx"></script>
+  </body>
+</html>
