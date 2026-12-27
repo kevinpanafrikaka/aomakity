@@ -107,9 +107,7 @@ export default function Shell({
     <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={onContainerClick}>
       <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-4">
-          <span className="select-none font-head text-xl font-bold tracking-tight text-ink sm:text-2xl">
-            AOMakity<span className="text-lime">.</span>
-          </span>
+          <img src={theme === "dark" ? "/brand/logo-blanc.png" : "/brand/logo-sombre.png"} alt="AOMakity" width={150} height={30} className="h-6 w-auto select-none sm:h-7" />
 
           {search && (
             <label className="relative hidden min-w-0 sm:block">

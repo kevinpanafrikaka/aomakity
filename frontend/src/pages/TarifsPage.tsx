@@ -2,7 +2,8 @@ import RotatingWord from "../components/landing/RotatingWord";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { CalendarCheck, Check, Info, Lock, Minus, MessageCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { CalendarCheck, Info, Lock, MessageCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
+import PlanRows from "../components/PlanRows";
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import PricingSection from "../components/landing/PublishPricing";
@@ -32,12 +33,6 @@ const WRAP = "mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14";
 
 const about = (value: number) => gnf(Math.round(value / 100) * 100);
 
-interface Row {
-  text: ReactNode;
-  off?: boolean; // ce que le forfait n'a pas (en gris, avec un tiret)
-  strong?: boolean; // la ligne qui fait la différence
-}
-
 interface Plan {
   key: PlanKey;
   name: string;
@@ -47,9 +42,6 @@ interface Plan {
   longMonths: number;
   longUnit: string;
   info?: ReactNode;
-  read: Row[];
-  alerts: Row[];
-  apply: Row[];
 }
 
 const PLANS: Plan[] = [
@@ -61,9 +53,6 @@ const PLANS: Plan[] = [
     long: 0,
     longMonths: 0,
     longUnit: "",
-    read: [{ text: "Tous les appels d'offres" }, { text: "Résumés IA et recherche" }, { text: "Pas d'export", off: true }],
-    alerts: [{ text: "Aucune alerte", off: true }, { text: "Ni rapport ni rappel", off: true }],
-    apply: [{ text: "Pas de candidature en ligne", off: true }],
   },
   {
     key: "pro",
@@ -81,12 +70,6 @@ const PLANS: Plan[] = [
         <span className="mt-2 block italic text-white/70">Pour les entreprises et consultants qui travaillent dans la capitale.</span>
       </>
     ),
-    read: [{ text: "Tous les appels d'offres" }, { text: "Résumés IA et recherche" }, { text: "Export CSV" }],
-    alerts: [
-      { text: <>AO de <b>Conakry</b>, tous secteurs</>, strong: true },
-      { text: "Alertes instantanées + rapport quotidien" },
-    ],
-    apply: [{ text: "Postuler en ligne aux AO d'AOMakity", strong: true }],
   },
   {
     key: "entreprise",
@@ -104,12 +87,6 @@ const PLANS: Plan[] = [
         <span className="mt-2 block italic text-white/70">Pour les entreprises qui répondent dans tout le pays.</span>
       </>
     ),
-    read: [{ text: "Tous les appels d'offres" }, { text: "Résumés IA et recherche" }, { text: "Export CSV" }],
-    alerts: [
-      { text: <>AO de <b>toute la Guinée</b></>, strong: true },
-      { text: "Alertes instantanées + rapport quotidien" },
-    ],
-    apply: [{ text: "Postuler en ligne aux AO d'AOMakity", strong: true }],
   },
 ];
 
@@ -206,29 +183,6 @@ function InfoBubble({ name, children }: { name: string; children: ReactNode }) {
   );
 }
 
-function Group({ title, rows }: { title: string; rows: Row[] }) {
-  return (
-    <div className="mt-4 border-t border-line pt-3">
-      <p className="text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-soft/80">{title}</p>
-      <ul className="mt-2 space-y-2 text-[15px]">
-        {rows.map((row, i) => (
-          <li key={i} className={`flex items-start gap-2.5 ${row.off ? "text-ink-soft/70" : "text-ink"} ${row.strong ? "font-bold" : ""}`}>
-            {row.off ? (
-              <Minus className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft/50" aria-hidden="true" />
-            ) : (
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
-            )}
-            <span>
-              {row.off && <span className="sr-only">Non inclus : </span>}
-              {row.text}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function PlanCard({ plan, period, signedIn }: { plan: Plan; period: Period; signedIn: boolean }) {
   const best = plan.key === "entreprise";
   const long = period === "annual" && plan.key !== "free";
@@ -287,9 +241,7 @@ function PlanCard({ plan, period, signedIn }: { plan: Plan; period: Period; sign
         <p className="mt-2 min-h-[18px] text-[12.5px] text-ink-soft">{meta}</p>
       </div>
 
-      <Group title="Lire" rows={plan.read} />
-      <Group title="Être alerté" rows={plan.alerts} />
-      <Group title="Répondre" rows={plan.apply} />
+      <PlanRows plan={plan.key} />
 
       <a
         href={href}
