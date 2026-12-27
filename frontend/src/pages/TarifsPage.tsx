@@ -6,6 +6,8 @@ import { CalendarCheck, Check, Info, Lock, Minus, MessageCircle, RefreshCw, Shie
 import PublicNav from "../components/landing/PublicNav";
 import Footer from "../components/Footer";
 import PricingSection from "../components/landing/PublishPricing";
+import { Coin, PackGrid } from "../components/aom/Aom";
+import { GNF_PER_AOM, aom, giftAnnounced, giftOpen, gnf } from "../lib/aom";
 import { useSignedIn } from "../hooks/useSignedIn";
 import { appHref } from "../lib/urls";
 import bidderPhoto from "../assets/profil/step1.webp";
@@ -18,21 +20,16 @@ import visaLogo from "../assets/paiement/visa.webp";
 // l'en-tête et gardés dans l'adresse (?pour=emetteurs) :
 // - soumissionnaires (par défaut) : les forfaits Gratuit / Nakry / Nimba, comparés par rubriques alignées
 //   (Lire, Être alerté, Répondre) ;
-// - émetteurs : le simulateur de crédits de la page « Publier un AO » (components/landing/PublishPricing.tsx).
-// Prix : workers/payment/src/plans.ts (Nakry 55 000/mois ou 605 000/an, Nimba 110 000/mois ou 550 000/6 mois).
+// - émetteurs : le simulateur en AOM de la page « Publier un AO » (components/landing/PublishPricing.tsx).
+// Prix en AOM (1 AOM = 10 000 GNF) : workers/payment/src/plans.ts (Nakry 55 000/mois ou 605 000/an, Nimba 110 000/mois ou 550 000/6 mois).
 // Seule différence entre Nakry et Nimba : la zone des alertes (Conakry / toute la Guinée), décision du 26/12/2026.
 
 type Audience = "soumissionnaires" | "emetteurs";
 type Period = "monthly" | "annual";
 type PlanKey = "free" | "pro" | "entreprise";
 
-// Offre de lancement : Nimba offert un mois aux organisations inscrites jusqu'au 7 février 2027 inclus (heure de
-// Conakry = UTC). Après, les boutons reprennent « Passer à Nimba » et le ruban disparaît, sans redéploiement.
-const LAUNCH_END = Date.UTC(2027, 1, 8);
-
 const WRAP = "mx-auto max-w-[1600px] px-5 sm:px-6 lg:px-10 2xl:px-14";
 
-const gnf = (value: number) => value.toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ");
 const about = (value: number) => gnf(Math.round(value / 100) * 100);
 
 interface Row {
@@ -117,9 +114,9 @@ const PLANS: Plan[] = [
 ];
 
 const TILES = [
-  { icon: CalendarCheck, title: "Sans prélèvement", text: "Vous payez chaque période, vous arrêtez quand vous voulez." },
-  { icon: ShieldCheck, title: "Paiement sécurisé", text: "Orange Money, MoMo ou carte Visa. Reçu par email." },
-  { icon: RefreshCw, title: "Changer de forfait", text: "À tout moment, depuis votre compte." },
+  { icon: CalendarCheck, title: "Réabonnement au choix", text: "Automatique depuis votre solde, ou non. Vous décidez." },
+  { icon: ShieldCheck, title: "Paiement sécurisé", text: "Aucun prélèvement sur votre Mobile Money. Reçu par email." },
+  { icon: RefreshCw, title: "Changer de forfait", text: "De Nakry à Nimba à tout moment. De Nimba à Nakry à la fin de la période." },
   { icon: MessageCircle, title: "Une question ?", text: "Écrivez-nous depuis votre compte." },
 ];
 
@@ -153,7 +150,7 @@ const HERO: Record<Audience, { title: ReactNode; lead: string; photo: string; ca
     lead: "Publiez votre appel d'offres, recevez les candidatures en ligne, payez seulement la durée de publication.",
     photo: issuerPhoto,
     cards: [
-      { title: "Appel d'offres publié", text: "30 jours en ligne · 2 crédits" },
+      { title: "Appel d'offres publié", text: "30 jours en ligne · 50 AOM" },
       { title: "12 candidatures reçues", text: "Dépôt fermé à la date limite" },
     ],
   },
@@ -232,28 +229,28 @@ function Group({ title, rows }: { title: string; rows: Row[] }) {
   );
 }
 
-function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Period; launch: boolean; signedIn: boolean }) {
+function PlanCard({ plan, period, signedIn }: { plan: Plan; period: Period; signedIn: boolean }) {
   const best = plan.key === "entreprise";
   const long = period === "annual" && plan.key !== "free";
-  const amount = long ? plan.long : plan.monthly;
+  const amount = (long ? plan.long : plan.monthly) / GNF_PER_AOM;
   const unit = plan.key === "free" ? "" : long ? `/ ${plan.longUnit}` : "/ mois";
   const meta =
     plan.key === "free"
       ? "Sans limite de durée"
       : long
-        ? `≈ ${about(plan.long / plan.longMonths)} GNF / mois · 1 mois offert`
-        : `${gnf(plan.long)} GNF / ${plan.longUnit} · ≈ ${about(plan.monthly / 30)} GNF / jour`;
+        ? `= ${gnf(plan.long)} GNF · 1 mois offert`
+        : `= ${gnf(plan.monthly)} GNF · ≈ ${about(plan.monthly / 30)} GNF / jour`;
 
-  // Boutons (décisions de Kevin du 26/12/2026) : « Essayer gratuitement » pour Gratuit, et pour Nimba pendant le
-  // mois offert ; sinon « Passer à … ». L'application gère la connexion et revient sur la bonne page.
+  // Boutons (décisions de Kevin du 26/12/2026) : « Essayer gratuitement » pour Gratuit ; pendant le lancement, un
+  // visiteur est invité à essayer avec les 20 AOM offerts ; sinon « Passer à … ». L'application gère la connexion et revient sur la bonne page.
   let label: string;
   let href: string;
   if (plan.key === "free") {
     label = "Essayer gratuitement";
     href = appHref(signedIn ? "/app" : "/inscription?espace=soumissionnaire");
-  } else if (best && launch) {
-    label = "Essayer gratuitement";
-    href = appHref(signedIn ? "/app/organisation" : "/inscription?espace=soumissionnaire");
+  } else if (giftOpen() && !signedIn) {
+    label = "Essayer avec mes 20 AOM";
+    href = appHref("/inscription?espace=soumissionnaire");
   } else {
     label = `Passer à ${plan.name}`;
     href = appHref(`/abonnement?plan=${plan.key}&period=${long ? "annual" : "monthly"}`);
@@ -266,11 +263,6 @@ function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Peri
         best ? "border-2 border-lime shadow-[0_18px_44px_rgba(22,33,26,0.14)]" : "border border-line shadow-[0_10px_30px_rgba(22,33,26,0.06)]"
       }`}
     >
-      {best && launch && (
-        <span className="absolute -top-3.5 right-5 rotate-2 rounded-full bg-amber-300 px-3 py-1 text-xs font-extrabold text-darker shadow">
-          1er mois offert · 12 janv. → 7 févr.
-        </span>
-      )}
 
       <div className="text-center">
         <div className="flex items-center justify-center gap-1">
@@ -280,13 +272,13 @@ function PlanCard({ plan, period, launch, signedIn }: { plan: Plan; period: Peri
           {plan.info && <InfoBubble name={plan.name}>{plan.info}</InfoBubble>}
         </div>
         <p className="text-sm text-ink-soft">{plan.who}</p>
-        <div className={`mt-4 flex items-center justify-center gap-2 rounded-2xl px-3 py-3.5 ${best ? "bg-lime/15" : "bg-surface"}`}>
-          <span className="font-head text-[38px] font-bold leading-none text-ink">{gnf(amount)}</span>
+        <div className={`mt-4 flex min-h-[76px] items-center justify-center gap-2 rounded-2xl px-3 py-3.5 ${best ? "bg-lime/15" : "bg-surface"}`}>
+          <span className="font-head text-[38px] font-bold leading-none text-ink">{aom(amount)}</span>
+          {plan.key !== "free" && <Coin size={48} />}
           <span className="text-left text-xs font-semibold leading-tight text-ink-soft">
-            GNF
+            {plan.key === "free" ? "GNF" : <span className="sr-only">AOM</span>}
             {unit && (
               <>
-                <br />
                 {unit}
               </>
             )}
@@ -373,12 +365,51 @@ function Segmented<T extends string>({
   );
 }
 
+function LaunchGift() {
+  return (
+    <div className="mx-auto mb-7 flex max-w-[1180px] items-center gap-4 rounded-2xl bg-amber-300 px-4 py-3 text-darker sm:justify-center sm:px-6">
+      <Coin size={48} />
+      <p className="text-[15px] leading-snug">
+        <b>20 AOM offerts</b> à chaque entreprise vérifiée, une seule fois, du 12 janvier au 7 février.{" "}
+        <span className="block sm:inline">Assez pour 1 mois de Nimba ou 3 mois de Nakry.</span>
+      </p>
+    </div>
+  );
+}
+
+function AomSection() {
+  return (
+    <section aria-labelledby="aom-title" className="mx-auto mt-14 max-w-[1180px]">
+      <div className="grid items-center gap-6 md:grid-cols-[260px_minmax(0,1fr)] md:gap-10">
+        <img src="/aom/coin-3d.webp" alt="" width={260} height={260} className="mx-auto h-44 w-44 md:h-[260px] md:w-[260px]" />
+        <div>
+          <h2 id="aom-title" className="font-head text-[clamp(1.7rem,3vw,2.5rem)] font-bold leading-tight tracking-[-0.02em] text-ink">
+            Un seul solde pour tout payer
+          </h2>
+          <p className="mt-2 max-w-2xl text-[17px] leading-relaxed text-ink-soft">
+            Les AOM sont les points d'AOMakity. <b className="whitespace-nowrap text-ink">1 AOM = 10 000 GNF.</b> Vous rechargez votre solde, puis vous
+            l'utilisez pour votre forfait ou pour publier un appel d'offres.
+          </p>
+          <p className="mt-2 max-w-2xl text-sm text-ink-soft">Ils s'utilisent seulement sur AOMakity : ni transfert à un autre compte, ni remboursement en argent.</p>
+        </div>
+      </div>
+      <h3 className="mt-9 font-head text-xl font-bold text-ink">Choisissez une recharge</h3>
+      <div className="mt-4">
+        <PackGrid />
+      </div>
+      <div className="mt-6">
+        <PaymentPills />
+      </div>
+    </section>
+  );
+}
+
 export default function TarifsPage() {
   const [params, setParams] = useSearchParams();
   const audience: Audience = params.get("pour") === "emetteurs" ? "emetteurs" : "soumissionnaires";
   const [period, setPeriod] = useState<Period>("monthly");
   const signedIn = useSignedIn();
-  const launch = Date.now() < LAUNCH_END;
+  
   const hero = HERO[audience];
 
   const setAudience = (next: Audience) => {
@@ -463,6 +494,7 @@ export default function TarifsPage() {
 
         {audience === "soumissionnaires" ? (
           <div className={`relative -mt-28 pb-16 sm:-mt-32 sm:pb-20 ${WRAP}`}>
+            {giftAnnounced() && <LaunchGift />}
             <div className="mb-5 flex justify-center">
               <Segmented
                 tone="light"
@@ -489,7 +521,7 @@ export default function TarifsPage() {
               {PLANS.map((plan) => (
                 <div key={plan.key} className={`flex ${plan.key === "entreprise" ? "order-1" : plan.key === "pro" ? "order-2" : "order-3"} md:order-none`}>
                   <div className="flex w-full flex-col [&>article]:flex-1">
-                    <PlanCard plan={plan} period={period} launch={launch} signedIn={signedIn} />
+                    <PlanCard plan={plan} period={period} signedIn={signedIn} />
                   </div>
                 </div>
               ))}
@@ -505,11 +537,9 @@ export default function TarifsPage() {
               </span>
             </p>
 
-            <div className="mt-6">
-              <PaymentPills />
-            </div>
+            <AomSection />
 
-            <ul className="mx-auto mt-6 grid max-w-[1180px] grid-cols-2 gap-3 lg:grid-cols-4">
+            <ul className="mx-auto mt-8 grid max-w-[1180px] grid-cols-2 gap-3 lg:grid-cols-4">
               {TILES.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="rounded-2xl border border-line bg-white p-4 text-sm text-ink-soft">
                   <Icon className="mb-2 h-5 w-5 text-lime-deep" aria-hidden="true" />

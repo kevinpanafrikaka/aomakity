@@ -1,45 +1,32 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { ArrowRight, BadgeCheck, CalendarClock, Infinity as InfinityIcon, Smartphone, Sparkles, Ticket } from "lucide-react";
+import { ArrowRight, BadgeCheck, CalendarClock, Infinity as InfinityIcon, Smartphone, Sparkles } from "lucide-react";
 import { useSignedIn } from "../../hooks/useSignedIn";
 import { appHref } from "../../lib/urls";
+import { Amount, Coin, PackGrid } from "../aom/Aom";
+import { GIFT_AOM, GNF_PER_AOM, PUBLISH_COST, cheapest, giftAnnounced, gnf } from "../../lib/aom";
 
 // Tarifs de la page « Publier un AO » (26/12/2026, demande de Kevin : « sois créatif et ingénieux »).
-// Un simulateur : l'émetteur choisit la durée de son avis, la frise se remplit (1 case = 15 jours = 1 crédit),
-// et le prix le moins cher s'affiche avec la combinaison de packs. À droite, les packs en forme de tickets.
-// Prix : PACKS de workers/payment/src/credits.ts (prix normal / lancement du 12/01 au 07/02/2027).
-
-const PACKS = [
-  { credits: 1, price: 250_000, launch: 125_000, note: "Un appel d'offres de 15 jours" },
-  { credits: 2, price: 475_000, launch: 240_000, note: "Un appel d'offres de 30 jours · −5 %" },
-  { credits: 4, price: 900_000, launch: 450_000, note: "Un appel d'offres de 60 jours · −10 %" },
-] as const;
-
-// Combinaison de packs la moins chère pour 1 à 4 crédits (calcul fait à la main, vérifié : 3 crédits = 2 + 1).
-const BEST: Record<number, number[]> = { 1: [1], 2: [2], 3: [2, 1], 4: [4] };
+// Un simulateur : l'émetteur choisit la durée de son avis, la frise se remplit (1 case = 15 jours = 25 AOM), et la
+// recharge la moins chère s'affiche. À droite, les 4 packs (lib/aom.ts). Pendant le lancement, les 20 AOM offerts sont déduits.
 
 const PERKS = [
   { icon: InfinityIcon, text: "Sans abonnement" },
   { icon: Sparkles, text: "Analyse des dossiers incluse" },
-  { icon: CalendarClock, text: "Crédits valables 12 mois" },
+  { icon: null, text: "Le même solde que vos forfaits" },
   { icon: Smartphone, text: "Mobile Money, reçu par email" },
 ];
-
-const gnf = (value: number) => `${value.toLocaleString("fr-FR")} GNF`;
-const packOf = (credits: number) => PACKS.find((p) => p.credits === credits)!;
 
 // embedded : utilisé sous l'en-tête de la page « Tarifs » (vue émetteurs), sans son propre titre.
 // footer : bloc ajouté sous les avantages (ex. moyens de paiement sur la page « Tarifs »).
 export default function PricingSection({ embedded = false, footer }: { embedded?: boolean; footer?: ReactNode }) {
-  const [credits, setCredits] = useState(2);
+  const [slices, setSlices] = useState(2);
   const signedIn = useSignedIn();
-  const combo = BEST[credits];
-  const launch = combo.reduce((sum, c) => sum + packOf(c).launch, 0);
-  const regular = combo.reduce((sum, c) => sum + packOf(c).price, 0);
-  const comboText =
-    combo.length === 1
-      ? `1 pack de ${combo[0]} crédit${combo[0] > 1 ? "s" : ""}`
-      : combo.map((c) => `1 pack de ${c}`).join(" + ");
+  const cost = slices * PUBLISH_COST;
+  const gift = giftAnnounced();
+  const missing = cost - (gift ? GIFT_AOM : 0);
+  const plan = cheapest(missing);
+  const pay = plan.reduce((sum, x) => sum + x.price, 0);
 
   return (
     <section id="tarifs" aria-labelledby="publish-prices" className="relative scroll-mt-20 overflow-hidden bg-darker text-white">
@@ -57,10 +44,10 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
         <div className={`${embedded ? "mt-4" : "mt-12"} grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]`}>
           {/* Simulateur */}
           <div className="relative rounded-[2rem] bg-white p-6 text-ink shadow-2xl sm:p-9">
-            <span className="absolute -right-2 -top-4 rotate-6 rounded-xl bg-amber-300 px-3 py-2 text-center text-xs font-extrabold uppercase leading-tight tracking-wide text-darker shadow-lg sm:-right-4 sm:px-4">
-              −50 %
-              <span className="block text-[10px] font-bold normal-case tracking-normal">du 12 janv. au 7 févr.</span>
-            </span>
+            {gift && <span className="absolute -right-2 -top-5 rotate-6 rounded-xl bg-amber-300 px-3 py-2 text-center text-xs font-extrabold leading-tight text-darker shadow-lg sm:-right-4 sm:px-4">
+              20 AOM offerts
+              <span className="block text-[10px] font-bold">du 12 janv. au 7 févr.</span>
+            </span>}
 
             <p className="text-lg font-bold">Combien de temps votre appel d'offres reste-t-il en ligne ?</p>
             <div role="radiogroup" aria-label="Durée de publication" className="mt-5 grid grid-cols-4 gap-2 sm:gap-3">
@@ -69,10 +56,10 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
                   key={n}
                   type="button"
                   role="radio"
-                  aria-checked={credits === n}
-                  onClick={() => setCredits(n)}
+                  aria-checked={slices === n}
+                  onClick={() => setSlices(n)}
                   className={`min-h-12 rounded-2xl border-2 font-head text-lg font-bold transition sm:text-xl ${
-                    credits === n ? "border-darker bg-darker text-lime-2" : "border-line bg-white text-ink hover:border-ink/40"
+                    slices === n ? "border-darker bg-darker text-lime-2" : "border-line bg-white text-ink hover:border-ink/40"
                   }`}
                 >
                   {n * 15} j
@@ -80,15 +67,15 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
               ))}
             </div>
 
-            {/* Frise : 4 cases de 15 jours, chaque case remplie = 1 crédit */}
+            {/* Frise : 4 cases de 15 jours, chaque case remplie = 25 AOM */}
             <div className="mt-8">
               <div className="flex justify-between text-xs font-semibold text-ink-soft">
                 <span>Publication</span>
                 <span>60 jours</span>
               </div>
-              <ol className="mt-2 grid grid-cols-4 gap-1.5" aria-label={`${credits} crédit${credits > 1 ? "s" : ""}`}>
+              <ol className="mt-2 grid grid-cols-4 gap-1.5" aria-label={`${cost} AOM`}>
                 {[1, 2, 3, 4].map((n) => {
-                  const on = n <= credits;
+                  const on = n <= slices;
                   return (
                     <li
                       key={n}
@@ -97,9 +84,15 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
                       }`}
                       style={{ transitionDelay: on ? `${(n - 1) * 70}ms` : "0ms" }}
                     >
-                      <Ticket className="h-4 w-4" aria-hidden="true" />
-                      <span className="mt-1">{on ? "1 crédit" : "15 j"}</span>
-                      {n === credits && (
+                      {on ? (
+                        <Amount value={PUBLISH_COST} coin={32} className="text-base" />
+                      ) : (
+                        <>
+                          <CalendarClock className="h-4 w-4" aria-hidden="true" />
+                          <span className="mt-1">15 j</span>
+                        </>
+                      )}
+                      {n === slices && (
                         <span className="absolute -bottom-6 right-0 whitespace-nowrap text-[11px] font-bold text-lime-deep">Date limite ▲</span>
                       )}
                     </li>
@@ -110,14 +103,17 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
 
             <div className="mt-10 flex flex-col gap-5 border-t border-line pt-6 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-ink-soft">
-                  {credits} crédit{credits > 1 ? "s" : ""} · {comboText}
+                <p className="font-head text-[clamp(2.25rem,4vw,2.75rem)] font-bold leading-none text-lime-deep" aria-live="polite">
+                  <Amount value={cost} coin={58} className="gap-2.5" />
                 </p>
-                <p className="mt-1 text-sm text-ink-soft line-through">{gnf(regular)}</p>
-                <p className="font-head text-[clamp(2rem,4vw,2.75rem)] font-bold leading-none text-lime-deep" aria-live="polite">
-                  {gnf(launch)}
+                <p className="mt-2 text-sm font-semibold text-ink-soft">= {gnf(cost * GNF_PER_AOM)} GNF, pour un appel d'offres de {slices * 15} jours</p>
+                <p className="mt-3 rounded-xl bg-amber-100 px-3 py-2 text-sm text-ink">
+                  {gift ? (
+                    <>Avec vos {GIFT_AOM} AOM offerts, il manque <b>{missing} AOM</b> : rechargez <b className="whitespace-nowrap">{gnf(pay)} GNF</b>.</>
+                  ) : (
+                    <>Recharge conseillée : <b className="whitespace-nowrap">{gnf(pay)} GNF</b>.</>
+                  )}
                 </p>
-                <p className="mt-1 text-xs text-ink-soft">Prix de lancement, pour un appel d'offres de {credits * 15} jours</p>
               </div>
               <a
                 href={appHref(signedIn ? "/app" : "/inscription?espace=emetteur")}
@@ -129,39 +125,19 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
             </div>
           </div>
 
-          {/* Packs en tickets */}
+          {/* Combien recharger */}
           <div className="flex flex-col gap-4">
-            {PACKS.map(({ credits: n, price, launch: lp, note }) => {
-              const active = BEST[credits].includes(n);
-              return (
-                <div
-                  key={n}
-                  className={`relative flex overflow-hidden rounded-2xl transition ${
-                    active ? "bg-lime text-darker" : "bg-white/[0.06] text-white ring-1 ring-white/10"
-                  }`}
-                >
-                  <div className="flex w-20 shrink-0 flex-col items-center justify-center py-5 sm:w-28">
-                    <span className="font-head text-4xl font-bold leading-none">{n}</span>
-                    <span className="mt-1 text-xs font-semibold">crédit{n > 1 ? "s" : ""}</span>
-                  </div>
-                  {/* Perforation du ticket */}
-                  <div aria-hidden="true" className="relative w-0 border-l-2 border-dashed border-current opacity-30">
-                    <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-darker" />
-                    <span className="absolute -bottom-3 -left-3 h-6 w-6 rounded-full bg-darker" />
-                  </div>
-                  <div className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-5 sm:px-5">
-                    <div className="min-w-0">
-                      <p className={`text-sm ${active ? "text-darker/70" : "text-white/60"}`}>{note}</p>
-                      <p className={`mt-1 text-xs line-through ${active ? "text-darker/60" : "text-white/40"}`}>{gnf(price)}</p>
-                    </div>
-                    <p className="whitespace-nowrap font-head text-lg font-bold sm:text-2xl">{gnf(lp)}</p>
-                  </div>
-                </div>
-              );
-            })}
+            <div className="flex items-center gap-4 rounded-[2rem] bg-white/[0.06] p-5 sm:gap-5 sm:p-6 ring-1 ring-white/10">
+              <img src="/aom/coin-3d.webp" alt="" width={130} height={130} className="h-24 w-24 shrink-0 sm:h-32 sm:w-32" />
+              <div>
+                <p className="font-head whitespace-nowrap text-xl font-bold sm:text-2xl">1 AOM = 10 000 GNF</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-white/70">Les AOM sont les points d'AOMakity. Vous rechargez votre solde, puis vous publiez.</p>
+              </div>
+            </div>
+            <PackGrid dark />
             <p className="flex items-start gap-2 px-1 text-sm text-white/60">
               <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime-2" aria-hidden="true" />
-              Un report de date limite coûte seulement les jours ajoutés. Crédits non remboursables, même en cas d'annulation.
+              Un report de date limite coûte seulement les jours ajoutés. AOM non remboursables, même en cas d'annulation.
             </p>
           </div>
         </div>
@@ -169,7 +145,7 @@ export default function PricingSection({ embedded = false, footer }: { embedded?
         <ul className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4">
           {PERKS.map(({ icon: Icon, text }) => (
             <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/[0.04] px-4 py-3 text-[14.5px] text-white/80 ring-1 ring-white/10">
-              <Icon className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
+              {Icon ? <Icon className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" /> : <Coin size={30} />}
               {text}
             </li>
           ))}

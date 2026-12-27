@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { LONG_PERIOD, periodName } from "../lib/planNames";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { LONG_PERIOD, PLAN_AOM, periodLength } from "../lib/planNames";
+import { GNF_PER_AOM, aom, gnf } from "../lib/aom";
+import { Amount, Switch } from "../components/aom/Aom";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Check, Clock, Gift, LoaderCircle, Lock, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Clock, Gift, LoaderCircle, ShieldCheck } from "lucide-react";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import equipeImage from "../assets/entreprise/equipe.webp";
 import {
@@ -10,7 +12,9 @@ import {
   fetchMyProfile,
   fetchOrganisation,
   fetchSubscription,
-  initiatePayment,
+  fetchWallet,
+  rememberAfterTopup,
+  subscribeWithAom,
   redeemPromoCode,
   rememberNext,
   saveOrganisation,
@@ -23,11 +27,10 @@ import {
 } from "../lib/api";
 import OrganisationFields from "../components/OrganisationFields";
 import PromoCodeCard from "../components/PromoCodeCard";
-import PhoneField from "../components/PhoneField";
 import { organisationProblem } from "../lib/organisation";
 
-// Tunnel d'abonnement : choix du forfait et de la durée, profil Organisation (Entreprise seulement, obligatoire
-// avant paiement), puis redirection vers la page de paiement ChapChapPay. Le client revient sur /paiement/retour.
+// Choix du forfait et de la durée, payés avec le solde AOM (27/12/2026). Solde insuffisant : on passe par /app/solde pour
+// recharger, puis on revient ici. Nimba demande une entreprise vérifiée (ou un profil Organisation complet).
 //
 // Lien promotionnel (12/10/2026, option B, demande de Kevin) : ?promo=CODE force le forfait du code et remplace
 // le paiement par une activation gratuite (POST /promo/:code/redeem). Le code suit le même chemin que plan/period
@@ -37,12 +40,10 @@ import { organisationProblem } from "../lib/organisation";
 // soon = annoncé mais pas encore disponible : affiché en gris avec « Bientôt », jamais présenté comme acquis.
 type Feature = { text: string; soon?: boolean };
 
-const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; annual: number; features: Feature[] }> = {
+const PLANS: Record<PaidPlan, { name: string; tagline: string; features: Feature[] }> = {
   pro: {
     name: "Nakry",
     tagline: "Les appels d'offres de Conakry",
-    monthly: 55000,
-    annual: 605000,
     features: [
       { text: "Alertes pour les appels d'offres situés à Conakry" },
       { text: "Secteurs illimités" },
@@ -53,8 +54,6 @@ const PLANS: Record<PaidPlan, { name: string; tagline: string; monthly: number; 
   entreprise: {
     name: "Nimba",
     tagline: "Toute la Guinée",
-    monthly: 110000,
-    annual: 550000, // 6 mois (voir LONG_PERIOD)
     features: [
       { text: "Alertes pour toute la Guinée, y compris les avis sans lieu précis" },
       { text: "Secteurs et régions illimités" },
@@ -111,7 +110,6 @@ function FeatureList({ features, dark }: { features: Feature[]; dark: boolean })
   );
 }
 
-const money = (n: number) => `${n.toLocaleString("fr-FR")} GNF`;
 const dateFr = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
 export default function AbonnementPage() {
@@ -123,7 +121,8 @@ export default function AbonnementPage() {
   // Un code valide impose son forfait (ignore ?plan=) ; sans code, ou code invalide/déjà utilisé, le choix normal reprend.
   const plan: PaidPlan = promoActive ? promo.plan : params.get("plan") === "entreprise" ? "entreprise" : "pro";
   const period: Period = params.get("period") === "annual" ? "annual" : "monthly";
-  const cancelled = params.get("annule") === "1";
+  // Une demande par choix : un double clic ou une réponse perdue puis renvoyée ne débite qu'une fois.
+  const requestId = useMemo(() => crypto.randomUUID(), [plan, period]);
 
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [orgComplete, setOrgComplete] = useState(true);
@@ -133,9 +132,9 @@ export default function AbonnementPage() {
   const [error, setError] = useState<string | null>(null);
   const [redeemed, setRedeemed] = useState(false);
   const [cardOpen, setCardOpen] = useState(false);
-  // Chariow exige un numéro de mobile : demandé ici seulement si le profil n'en a pas (erreur « phone_required »).
-  const [needPhone, setNeedPhone] = useState(false);
-  const [payPhone, setPayPhone] = useState("");
+  const [balance, setBalance] = useState<number | null>(null);
+  const [verified, setVerified] = useState(false);
+  const [autoRenew, setAutoRenew] = useState(true);
 
   function choose(nextPlan: PaidPlan, nextPeriod: Period) {
     setError(null);
@@ -188,9 +187,12 @@ export default function AbonnementPage() {
           navigate("/profil", { replace: true });
           return;
         }
-        const [sub, organisation] = await Promise.all([fetchSubscription().catch(() => null), fetchOrganisation().catch(() => null)]);
+        const [sub, organisation, wallet] = await Promise.all([fetchSubscription(), fetchOrganisation().catch(() => null), fetchWallet().catch(() => null)]);
         if (cancelledLoad) return;
         setSubscription(sub);
+        if (wallet) setBalance(wallet.balance);
+        else setError("Impossible de lire ton solde AOM. Recharge la page.");
+        setVerified(organisation?.verification.verified ?? false);
         setOrgComplete(organisation?.entrepriseReady ?? false);
         // Nom provisoire créé à l'inscription (nom Google, début de l'email) : on ne préremplit qu'un formulaire déjà enregistré.
         if (organisation?.complete) setOrg(organisation.form);
@@ -217,34 +219,23 @@ export default function AbonnementPage() {
   async function handlePay(e: FormEvent) {
     e.preventDefault();
     setError(null);
-    if (plan === "entreprise" && !orgComplete) {
-      const problem = orgProblem();
-      if (problem) {
-        setError(problem);
-        return;
-      }
-    }
     setBusy(true);
     try {
-      if (plan === "entreprise" && !orgComplete) {
-        await saveOrganisation(org, { forEntreprise: true });
-        setOrgComplete(true);
-      }
-      const { transactionId, paymentUrl } = await initiatePayment(plan, period, needPhone ? payPhone : undefined);
-      try {
-        sessionStorage.setItem("makony:transaction", transactionId);
-      } catch {
-        // l'adresse de retour contient déjà l'identifiant
-      }
-      window.location.assign(paymentUrl);
+      await subscribeWithAom({ plan, period, autoRenew, requestId });
+      navigate("/app/solde?forfait=1", { replace: true });
     } catch (err) {
-      if (err instanceof ApiCodeError && err.code === "phone_required") setNeedPhone(true);
-      setError(err instanceof Error ? err.message : "Impossible de lancer le paiement. Réessaie dans un instant.");
+      setError(err instanceof Error ? err.message : "Impossible de prendre ce forfait. Réessaie dans un instant.");
+      // Le solde a pu changer (autre onglet, réabonnement) : on le relit pour afficher le bon bouton.
+      if (err instanceof ApiCodeError && err.code === "not_enough_aom") {
+        await fetchWallet()
+          .then((w) => setBalance(w.balance))
+          .catch(() => undefined);
+      }
       setBusy(false);
     }
   }
 
-  // Lien promotionnel : même garde Organisation que le paiement, mais l'activation remplace ChapChapPay.
+  // Lien promotionnel : même garde Organisation que le paiement, mais aucun AOM n'est retiré.
   async function handleRedeem(e: FormEvent) {
     e.preventDefault();
     setError(null);
@@ -279,9 +270,12 @@ export default function AbonnementPage() {
   }
 
   const chosen = PLANS[plan];
-  const amount = period === "annual" ? chosen.annual : chosen.monthly;
-  const saving = chosen.monthly * LONG_PERIOD[plan].months - chosen.annual;
-  const active = subscription?.status === "active" ? subscription : null;
+  const cost = PLAN_AOM[plan][period];
+  const missing = Math.max(0, cost - (balance ?? 0));
+  const needsVerification = plan === "entreprise" && !orgComplete && !verified;
+  const active = subscription && subscription.status !== "expired" && Date.parse(subscription.current_period_end) > Date.now() ? subscription : null;
+  // Le serveur refuse aussi ce cas : les jours Nimba déjà payés seraient perdus.
+  const blockedDowngrade = active?.plan === "entreprise" && plan === "pro";
 
   const side = SIDE[plan];
 
@@ -325,17 +319,16 @@ export default function AbonnementPage() {
 
       <main className="mx-auto w-full max-w-3xl px-5 pb-24 pt-8 sm:pt-12">
         <h1 className="font-head text-3xl font-bold text-ink">Choisis ton forfait</h1>
-        <p className="mt-1.5 text-ink-soft">Au mois, ou plus longtemps avec un mois offert. Pas de prélèvement automatique : tu paies chaque période toi-même, et tu peux arrêter quand tu veux.</p>
+        <p className="mt-1.5 text-ink-soft">Tu paies avec ton solde AOM, au mois ou plus longtemps avec un mois offert. Tu arrêtes quand tu veux.</p>
 
-        {cancelled && (
-          <p role="status" className="mt-5 rounded-md border border-line bg-white px-4 py-3 text-sm text-ink-soft">
-            Le paiement a été annulé : rien n'a été débité. Tu peux réessayer quand tu veux.
-          </p>
-        )}
         {active && (
           <p role="status" className="mt-5 rounded-md border border-lime/40 bg-lime/10 px-4 py-3 text-sm text-ink">
             Ton forfait <strong>{PLANS[active.plan].name}</strong> est actif jusqu'au {dateFr(active.current_period_end)}.
-            {active.plan === plan ? " Si tu paies maintenant, la nouvelle période s'ajoute à celle en cours." : " Un changement de forfait démarre à la date du paiement."}
+            {active.plan === plan
+              ? " Si tu paies maintenant, la nouvelle période s'ajoute à celle en cours."
+              : blockedDowngrade
+                ? " Tu pourras prendre Nakry à la fin de cette période."
+                : " Nimba commence tout de suite et remplace les jours Nakry restants."}
           </p>
         )}
         {promoActive && (
@@ -399,7 +392,7 @@ export default function AbonnementPage() {
               {(Object.keys(PLANS) as PaidPlan[]).map((key) => {
                 const p = PLANS[key];
                 const on = plan === key;
-                const price = period === "annual" ? p.annual : p.monthly;
+                const price = PLAN_AOM[key][period];
                 return (
                   <button
                     key={key}
@@ -428,15 +421,13 @@ export default function AbonnementPage() {
                       </span>
                     </span>
                     <span className={`mt-1 block text-sm sm:min-h-10 ${on ? "text-white/70" : "text-ink-soft"}`}>{p.tagline}</span>
-                    <span className="mt-4 block font-head text-2xl font-bold">
-                      {money(price)}
+                    <span className="mt-4 flex items-center gap-2 font-head text-3xl font-bold">
+                      <Amount value={price} coin={36} />
                       <span className={`text-sm font-normal ${on ? "text-white/60" : "text-ink-soft"}`}>{period === "annual" ? ` / ${LONG_PERIOD[key].unit}` : " / mois"}</span>
                     </span>
-                    {period === "annual" && (
-                      <span className={`mt-1 block text-xs font-semibold ${on ? "text-lime" : "text-lime-deep"}`}>
-                        soit {money(Math.round(p.annual / LONG_PERIOD[key].months))} / mois · 1 mois offert
-                      </span>
-                    )}
+                    <span className={`mt-1 block text-xs font-semibold ${on ? "text-lime" : "text-lime-deep"}`}>
+                      = {gnf(price * GNF_PER_AOM)} GNF{period === "annual" ? " · 1 mois offert" : ""}
+                    </span>
                     <FeatureList features={p.features} dark={on} />
                   </button>
                 );
@@ -452,12 +443,16 @@ export default function AbonnementPage() {
           </div>
         )}
 
-        <form onSubmit={promoActive ? handleRedeem : handlePay} noValidate className="mt-8">
-          {/* Profil Organisation : obligatoire avant de payer Entreprise */}
-          {plan === "entreprise" && !orgComplete && (
+        {!promoActive && balance === null && error && (
+          <p role="alert" className="mt-6 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
+        )}
+
+        {(promoActive || balance !== null) && <form onSubmit={promoActive ? handleRedeem : handlePay} noValidate className="mt-8">
+          {/* Profil Organisation : demandé seulement pour activer un code promo Nimba */}
+          {promoActive && plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Le forfait Nimba est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <p className="mt-1 text-sm text-ink-soft">Ce code est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise />
               </div>
@@ -467,26 +462,32 @@ export default function AbonnementPage() {
           {/* Récapitulatif et paiement — ou activation gratuite si un code promo valide impose son forfait. */}
           <section className="mt-6 rounded-2xl border border-line bg-white p-5 sm:p-7">
             <h2 className="font-head text-xl font-bold text-ink">Récapitulatif</h2>
-            <dl className="mt-4 space-y-2 text-[15px]">
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-soft">Forfait</dt>
-                <dd className="font-semibold text-ink">{chosen.name}{promoActive ? "" : ` · ${periodName(plan, period)}`}</dd>
-              </div>
-              {!promoActive && period === "annual" && (
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-soft">Économie</dt>
-                  <dd className="font-semibold text-lime">{money(saving)}</dd>
+            {promoActive ? (
+              <dl className="mt-4 space-y-3 text-[15px]">
+                <div className="flex justify-between gap-4"><dt className="text-ink-soft">Forfait</dt><dd className="font-semibold text-ink">{chosen.name}</dd></div>
+                <div className="flex justify-between gap-4 border-t border-line pt-3 text-lg">
+                  <dt className="font-semibold text-ink">{promo.endsAt ? `Offert jusqu'au ${dateFr(promo.endsAt)}` : `Offert pour ${promo.durationDays} jours`}</dt>
+                  <dd className="font-head text-xl font-bold text-ink">0 GNF</dd>
                 </div>
-              )}
-              <div className="flex justify-between gap-4 border-t border-line pt-3 text-lg">
-                <dt className="font-semibold text-ink">{promoActive ? (promo.endsAt ? `Offert jusqu'au ${dateFr(promo.endsAt)}` : `Offert pour ${promo.durationDays} jours`) : "Total à payer"}</dt>
-                <dd className="font-head text-xl font-bold text-ink">{promoActive ? "0 GNF" : money(amount)}</dd>
-              </div>
-            </dl>
+              </dl>
+            ) : (
+              <dl className="mt-4 space-y-3 text-[15px]">
+                <div className="flex items-center justify-between gap-4"><dt className="text-ink-soft">Ton solde</dt><dd className="font-bold text-ink"><Amount value={balance ?? 0} /></dd></div>
+                <div className="flex items-center justify-between gap-4"><dt className="text-ink-soft">{chosen.name}, {periodLength(plan, period)}</dt><dd className="font-bold text-ink"><Amount value={cost} sign="−" /></dd></div>
+                <div className="flex items-center justify-between gap-4 border-t border-line pt-3">
+                  <dt className="font-bold text-ink">{missing > 0 ? "Il te manque" : "Il te restera"}</dt>
+                  <dd className="font-head text-2xl font-bold text-ink"><Amount value={missing > 0 ? missing : (balance ?? 0) - cost} coin={40} /></dd>
+                </div>
+              </dl>
+            )}
 
-            {needPhone && !promoActive && (
-              <div className="mt-4">
-                <PhoneField value={payPhone} onChange={setPayPhone} label="Ton numéro Mobile Money" />
+            {!promoActive && !needsVerification && !blockedDowngrade && missing === 0 && (
+              <div className="mt-5 flex items-center justify-between gap-4 rounded-2xl bg-surface p-4">
+                <p className="text-[15px] text-ink">
+                  <b className="block">Réabonnement automatique</b>
+                  <span className="text-sm text-ink-soft">{aom(cost)} AOM à chaque période, depuis ton solde. On te prévient 3 jours avant.</span>
+                </p>
+                <Switch on={autoRenew} onChange={setAutoRenew} label="Réabonnement automatique" />
               </div>
             )}
             {error && (
@@ -500,36 +501,41 @@ export default function AbonnementPage() {
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={busy || redeemed}
-              className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
-            >
-              {busy ? (
-                <>
-                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  {promoActive ? "Activation en cours" : "Redirection vers le paiement"}
-                </>
-              ) : promoActive ? (
-                <>
-                  <Gift className="h-4 w-4" aria-hidden="true" />
-                  Activer mon accès gratuit
-                </>
-              ) : (
-                <>
-                  <Lock className="h-4 w-4" aria-hidden="true" />
-                  Payer {money(amount)}
-                </>
-              )}
-            </button>
+            {!promoActive && needsVerification ? (
+              <>
+                <p className="mt-5 text-[15px] text-ink">Nimba est réservé aux entreprises vérifiées. Il faut ton site web et un email du même domaine.</p>
+                <a href="/app/organisation#verification" className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime px-7 text-[15px] font-bold text-darker transition-colors hover:bg-lime-2 disabled:cursor-not-allowed disabled:opacity-60">Vérifier mon entreprise</a>
+              </>
+            ) : !promoActive && missing > 0 && !blockedDowngrade ? (
+              <a
+                href={`/app/solde?besoin=${Math.ceil(missing)}#recharger`}
+                onClick={() => rememberAfterTopup(`/abonnement?plan=${plan}&period=${period}`)}
+                className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime px-7 text-[15px] font-bold text-darker transition-colors hover:bg-lime-2 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Recharger mon solde
+              </a>
+            ) : (
+              <button type="submit" disabled={busy || redeemed || (!promoActive && blockedDowngrade)} className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime px-7 text-[15px] font-bold text-darker transition-colors hover:bg-lime-2 disabled:cursor-not-allowed disabled:opacity-60">
+                {busy ? (
+                  <LoaderCircle className="h-5 w-5 animate-spin" aria-label="En cours" />
+                ) : promoActive ? (
+                  <>
+                    <Gift className="h-4 w-4" aria-hidden="true" />
+                    Activer mon accès gratuit
+                  </>
+                ) : (
+                  <>
+                    Payer <Amount value={cost} coin={32} />
+                  </>
+                )}
+              </button>
+            )}
             <p className="mt-4 flex items-start gap-2 text-xs leading-relaxed text-ink-soft">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-lime" aria-hidden="true" />
-              {promoActive
-                ? "Aucune carte ni paiement requis : ce code active directement ton accès."
-                : "Tu seras redirigé vers la page de paiement sécurisée de notre partenaire ChapChapPay. AOMakity ne voit ni ne conserve tes informations de paiement."}
+              {promoActive ? "Aucune carte ni paiement requis : ce code active directement ton accès." : "Rien n'est prélevé sur ton Mobile Money : seuls les AOM de ton solde sont utilisés."}
             </p>
           </section>
-        </form>
+        </form>}
       </main>
       </div>
 

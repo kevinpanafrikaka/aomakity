@@ -915,41 +915,13 @@ export class ApiCodeError extends Error {
   }
 }
 
-// Crée la transaction chez le fournisseur de paiement (ChapChapPay ou Chariow) et renvoie l'adresse de sa page de
-// paiement. `phone` : numéro Mobile Money saisi sur la page quand le profil n'en a pas (Chariow l'exige).
-export async function initiatePayment(plan: PaidPlan, period: Period, phone?: string): Promise<{ transactionId: string; paymentUrl: string }> {
-  const response = await fetch(`${API_URL}/api/payment/initiate`, {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(phone ? { plan, period, phone } : { plan, period }),
-  });
-  const data = await readJson<{ transactionId: string; paymentUrl: string }>(response);
-  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
-  return { transactionId: data.transactionId, paymentUrl: data.paymentUrl };
-}
-
-export interface TransactionInfo {
-  status: "pending" | "success" | "failed";
-  plan: PaidPlan;
-  period: Period;
-  amount: number;
-}
-
-export async function fetchTransaction(transactionId: string): Promise<TransactionInfo> {
-  const response = await fetch(`${API_URL}/api/payment/status?transactionId=${encodeURIComponent(transactionId)}`, {
-    credentials: "include",
-  });
-  const data = await readJson<{ transaction: TransactionInfo }>(response);
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-  return data.transaction;
-}
-
 export interface SubscriptionInfo {
   plan: PaidPlan;
   status: "active" | "expired" | "cancelled";
   current_period_end: string;
   cancelled_at?: string | null;
+  auto_renew?: number; // 1 = renouvelé tout seul depuis le solde AOM
+  period?: Period;
 }
 
 export async function fetchSubscription(): Promise<SubscriptionInfo | null> {
@@ -979,39 +951,71 @@ export async function redeemPromoCode(code: string): Promise<{ plan: PaidPlan; c
   return { plan: data.plan, currentPeriodEnd: data.currentPeriodEnd };
 }
 
-// Offre de lancement (23/12/2026) : un mois Entreprise offert, sans code, aux organisations inscrites pendant la
-// période de lancement (worker payment, launch-trial.ts). status dit quoi afficher.
-export type LaunchTrialStatus =
-  | "not_open"
-  | "closed"
-  | "eligible"
-  | "needs_email"
-  | "needs_organisation"
-  | "subscribed"
-  | "used"
-  | "active"
-  | "ended";
-
-export interface LaunchTrialInfo {
-  status: LaunchTrialStatus;
-  days: number;
-  startsOn: string | null;
-  endsOn: string | null;
-  trialEndsAt: string | null;
+// Points AOM (27/12/2026, worker payment). L'API compte en dixièmes d'AOM ; ces fonctions rendent des AOM.
+export type AomReason = "purchase" | "gift" | "subscription" | "renewal" | "publish" | "extend" | "refund";
+export interface AomMove {
+  id: string;
+  amount: number; // négatif = dépense
+  reason: AomReason;
+  label: string | null;
+  createdAt: string;
 }
 
-export async function fetchLaunchTrial(): Promise<LaunchTrialInfo> {
-  const response = await fetch(`${API_URL}/api/payment/launch-trial`, { credentials: "include" });
-  const data = await readJson<LaunchTrialInfo>(response);
+async function aomCall<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${API_URL}/api/payment/aom${path}`, {
+    credentials: "include",
+    ...(body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  });
+  const data = await readJson<T>(response);
   if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
-  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
+  return data;
 }
 
-export async function activateLaunchTrial(): Promise<LaunchTrialInfo> {
-  const response = await fetch(`${API_URL}/api/payment/launch-trial/activate`, { method: "POST", credentials: "include" });
-  const data = await readJson<LaunchTrialInfo>(response);
-  if (!data.ok) throw new ApiCodeError(data.error?.code, data.error?.message ?? `Erreur API (${response.status})`);
-  return { status: data.status, days: data.days, startsOn: data.startsOn, endsOn: data.endsOn, trialEndsAt: data.trialEndsAt };
+export async function fetchWallet(): Promise<{ balance: number; moves: AomMove[] }> {
+  const data = await aomCall<{ balance: number; moves: { id: string; delta: number; reason: AomReason; label: string | null; created_at: string }[] }>("");
+  return {
+    balance: data.balance / 10,
+    moves: data.moves.map((m) => ({ id: m.id, amount: m.delta / 10, reason: m.reason, label: m.label, createdAt: m.created_at })),
+  };
+}
+
+export type AomGiftStatus = "not_open" | "closed" | "account_too_old" | "needs_verification" | "eligible" | "used" | "received";
+export const fetchAomGift = () => aomCall<{ status: AomGiftStatus; aom: number; endsOn: string | null }>("/gift");
+export const claimAomGift = () => aomCall<{ status: AomGiftStatus; aom: number }>("/gift", {});
+
+// Ouvre la page de paiement Chariow. `phone` : numéro Mobile Money saisi quand le profil n'en a pas (« phone_required »).
+export const buyAom = (pack: number, phone?: string) => aomCall<{ orderId: string; paymentUrl: string }>("/buy", phone ? { pack, phone } : { pack });
+
+export interface AomOrder {
+  id: string;
+  units: number; // dixièmes d'AOM
+  status: "pending" | "paid" | "credited" | "failed";
+}
+export const fetchAomOrder = async (id: string) => (await aomCall<{ order: AomOrder }>(`/order?id=${encodeURIComponent(id)}`)).order;
+
+// requestId : créé par la page. Renvoyer la même demande (double clic, réseau coupé) ne débite qu'une fois.
+export const subscribeWithAom = (input: { plan: PaidPlan; period: Period; autoRenew: boolean; requestId: string }) =>
+  aomCall<{ plan: PaidPlan; period: Period; periodEnd: string; autoRenew: boolean }>("/subscribe", input);
+
+export const setAutoRenew = (enabled: boolean) => aomCall<{ autoRenew: boolean }>("/auto-renew", { enabled });
+
+// Page à reprendre après une recharge (la page de paiement fait quitter le site).
+const TOPUP_KEY = "makony:after-topup";
+export function rememberAfterTopup(path: string | null): void {
+  try {
+    if (path) sessionStorage.setItem(TOPUP_KEY, path);
+    else sessionStorage.removeItem(TOPUP_KEY);
+  } catch {
+    // stockage indisponible : on perd seulement le bouton « Continuer »
+  }
+}
+export function afterTopup(): string | null {
+  try {
+    const path = sessionStorage.getItem(TOPUP_KEY);
+    return path && path.startsWith("/") && !path.startsWith("//") ? path : null;
+  } catch {
+    return null;
+  }
 }
 
 // Après connexion : retour vers la page qui avait demandé l'authentification (ex. /abonnement?plan=pro).
@@ -1035,33 +1039,6 @@ export function takeNext(): string | null {
     return null;
   }
 }
-
-export interface PaymentRecord {
-  id: string;
-  plan: PaidPlan;
-  period: Period;
-  amount: number;
-  currency: string;
-  status: "pending" | "success" | "failed";
-  created_at: string;
-}
-
-export async function fetchPayments(): Promise<PaymentRecord[]> {
-  const response = await fetch(`${API_URL}/api/payment/transactions`, { credentials: "include" });
-  const data = await readJson<{ transactions: PaymentRecord[] }>(response);
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-  return data.transactions;
-}
-
-async function changeCancellation(action: "cancel" | "resume"): Promise<SubscriptionInfo | null> {
-  const response = await fetch(`${API_URL}/api/payment/${action}`, { method: "POST", credentials: "include" });
-  const data = await readJson<{ subscription: SubscriptionInfo | null }>(response);
-  if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
-  return data.subscription;
-}
-
-export const cancelSubscription = () => changeCancellation("cancel");
-export const resumeSubscription = () => changeCancellation("resume");
 
 // Résultats d'attribution et marchés prévus, tirés des avis qui ne sont pas des appels d'offres (30/09/2026).
 // Regroupés par marché (06/10/2026) : un avis à plusieurs lots est une seule entrée avec plusieurs gagnants dans `lots`,

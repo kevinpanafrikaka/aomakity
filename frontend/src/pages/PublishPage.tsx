@@ -21,10 +21,10 @@ import { useSignedIn } from "../hooks/useSignedIn";
 import { appHref } from "../lib/urls";
 
 // Page « Publier un AO » (26/12/2026), pour les émetteurs. Structure inspirée de solutions.mansatalents.com
-// (demande de Kevin) : hero, 5 étapes numérotées, IA, diffusion, tarifs en crédits, FAQ, appel final.
+// (demande de Kevin) : hero, 5 étapes numérotées, IA, diffusion, tarifs en AOM, FAQ, appel final.
 // Décisions de Kevin du 26/12 : dépôt EXCLUSIVEMENT sur AOMakity ; publication ouverte quand le dépôt en ligne
 // marche (d'où « ouvre prochainement » dans l'appel final) ; note visible par le candidat si l'émetteur le décide ;
-// seuls les comptes payants postulent. Prix : PACKS de workers/payment/src/credits.ts.
+// seuls les comptes payants postulent. Prix : lib/aom.ts.
 
 const STEPS = [
   { icon: FileUp, title: "Un avis en ligne en quelques minutes.", text: "Déposez le PDF, la date limite, les pièces demandées et votre grille d'évaluation." },
@@ -61,7 +61,7 @@ const FAQ = [
   },
   {
     q: "Et si je dois reporter la date limite ?",
-    a: "C'est possible : vous payez seulement les crédits de la durée ajoutée. Les crédits ne sont pas remboursables, même en cas d'annulation.",
+    a: "C'est possible : vous payez seulement les jours ajoutés, par tranche de 15 jours (25 AOM). Les AOM ne sont pas remboursables, même en cas d'annulation.",
   },
 ];
 
@@ -235,7 +235,7 @@ export default function PublishPage() {
           </ul>
         </section>
 
-        {/* 5. Tarifs : simulateur (durée → crédits → prix) et packs en forme de tickets. */}
+        {/* 5. Tarifs : simulateur (durée → AOM → recharge) et packs. */}
         <PricingSection />
 
         {/* 6. Questions fréquentes. */}
