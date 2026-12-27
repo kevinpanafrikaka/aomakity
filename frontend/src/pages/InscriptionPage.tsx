@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil } from "lucide-react";
+import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil, Sparkles, Layers } from "lucide-react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
+import RotatingWord from "../components/landing/RotatingWord";
+import { siteHref } from "../lib/urls";
 import {
   checkEmailExists,
+  fetchSourceCount,
   fetchMyProfile,
   forgotPassword,
   loginUser,
@@ -30,6 +33,31 @@ type DoneKind = "google" | "login" | "verified";
 
 const RESEND_COOLDOWN_SECONDS = 30;
 
+// Sur téléphone, aller lire le code dans l'app email peut faire recharger l'onglet : l'adresse et l'étape du code sont
+// gardées le temps de validité du code (10 min), pour revenir au même écran au lieu de tout recommencer.
+const PENDING_KEY = "makony:inscription";
+const PENDING_TTL_MS = 10 * 60 * 1000;
+
+function readPendingEmail(): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as { email?: unknown; at?: unknown } | null;
+    return saved && typeof saved.email === "string" && typeof saved.at === "number" && Date.now() - saved.at < PENDING_TTL_MS ? saved.email : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingEmail(email: string | null): void {
+  try {
+    if (email) sessionStorage.setItem(PENDING_KEY, JSON.stringify({ email, at: Date.now() }));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Stockage indisponible : la personne ressaisit son email, sans autre conséquence.
+  }
+}
+// Au singulier, à cause de « aucun ».
+const AUTH_WORDS = ["appel d'offres", "marché public", "appel à projets"];
+
 const DONE_MESSAGES: Record<DoneKind, string> = {
   google: "Ton compte Google est connecté. Tu peux naviguer librement.",
   login: "Content de te revoir. Tu peux naviguer librement.",
@@ -45,6 +73,18 @@ const SUBMIT_CLASS =
 // Sur mobile, autoFocus fait surgir le clavier dès l'arrivée et masque la moitié de la page.
 const IS_DESKTOP = typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
+// Étape d'une création de compte (email → code → mot de passe) : la petite barre verte au-dessus du titre
+// devient 3 segments, dont les n premiers sont remplis (pas d'étiquette au-dessus du titre, choix de Kevin).
+function StepCount({ n, label }: { n: number; label: string }) {
+  return (
+    <div className="flex gap-1.5" role="img" aria-label={`Étape ${n} sur 3 : ${label}`}>
+      {[1, 2, 3].map((i) => (
+        <span key={i} className={`h-1 w-10 rounded-full ${i <= n ? "bg-lime" : "bg-line"}`} />
+      ))}
+    </div>
+  );
+}
+
 function ErrorMessage({ message }: { message: string | null }) {
   if (!message) return null;
   return (
@@ -56,8 +96,8 @@ function ErrorMessage({ message }: { message: string | null }) {
 
 export default function InscriptionPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<Step>(() => (readPendingEmail() ? "signup_code" : "email"));
+  const [email, setEmail] = useState(() => readPendingEmail() ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -67,6 +107,11 @@ export default function InscriptionPage() {
   const [ticket, setTicket] = useState("");
   const [resendCooldown, setResendCooldown] = useState(0);
   const [doneKind, setDoneKind] = useState<DoneKind>("login");
+  const [sourceCount, setSourceCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    fetchSourceCount().then(setSourceCount).catch(() => setSourceCount(null));
+  }, []);
 
   useEffect(() => {
     if (resendCooldown === 0) return;
@@ -86,6 +131,7 @@ export default function InscriptionPage() {
         // Email nouveau : on vérifie qu'il est bien à l'utilisateur avant de lui laisser
         // choisir un mot de passe.
         await sendSignupCode(email);
+        savePendingEmail(email);
         setCode("");
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
         setStep("signup_code");
@@ -208,6 +254,7 @@ export default function InscriptionPage() {
     setLoading(true);
     try {
       setTicket(await verifySignupCode(email, code));
+      savePendingEmail(null);
       setPassword("");
       setShowPassword(false);
       setStep("register");
@@ -223,6 +270,8 @@ export default function InscriptionPage() {
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
     try {
       await sendSignupCode(email);
+      savePendingEmail(email);
+      setCode("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     }
@@ -252,6 +301,7 @@ export default function InscriptionPage() {
   }
 
   function backToEmail() {
+    savePendingEmail(null);
     setStep("email");
     setTicket("");
     setPassword("");
@@ -263,20 +313,40 @@ export default function InscriptionPage() {
     <div className="flex min-h-screen">
       <div className="relative hidden w-1/2 lg:block">
         <img src={authConakry} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-darker/80 via-darker/10 to-transparent" />
-        <p className="absolute bottom-12 left-12 right-12 font-head text-2xl font-bold leading-snug text-white">
-          Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
-        </p>
+        <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/60 to-darker/30" />
+        <a href={siteHref("/")} className="absolute left-12 top-10" aria-label="AOMakity, retour au site">
+          <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
+        </a>
+        <div className="absolute bottom-12 left-12 right-12">
+          <p className="font-head text-[2rem] font-bold leading-tight text-white">
+            Ne rate plus aucun <RotatingWord reserve words={AUTH_WORDS} className="italic text-lime-2" /> <span className="block">en Guinée</span>
+          </p>
+          <ul className="mt-7 space-y-3 text-[15px] text-white/85">
+            <li className="flex items-center gap-3">
+              <Layers className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
+              {sourceCount ? `${sourceCount} sources réunies au même endroit` : "Toutes nos sources réunies au même endroit"}
+            </li>
+            <li className="flex items-center gap-3">
+              <Sparkles className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
+              L'essentiel de chaque avis, résumé par l'IA
+            </li>
+            <li className="flex items-center gap-3">
+              <CircleCheck className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
+              Gratuit pour chercher et lire
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div className="flex w-full flex-col lg:w-1/2">
-        {/* Sur mobile la photo de gauche disparaît : un bandeau garde l'identité visuelle. */}
-        <div className="relative h-36 lg:hidden">
-          <img src={authConakry} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-darker/70 to-transparent" />
+        {/* Sur mobile : une barre sombre avec le logo, comme le site, au lieu d'une photo qui prend de la place. */}
+        <div className="flex h-16 items-center bg-darker px-6 lg:hidden">
+          <a href={siteHref("/")} aria-label="AOMakity, retour au site">
+            <img src="/brand/logo-blanc.png" alt="AOMakity" width={130} height={26} className="h-6 w-auto" />
+          </a>
         </div>
 
-        <main className="relative flex flex-1 items-center justify-center px-6 pb-12 pt-20 sm:py-16">
+        <main className="relative flex flex-1 items-start justify-center px-6 pb-12 pt-20 sm:py-16 lg:items-center">
           {step !== "done" && (
             <button
               type="button"
@@ -305,7 +375,7 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Bienvenue sur AOMakity</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Crée ton compte ou connecte-toi : AOMakity veille pour toi, jour et nuit, afin qu'aucun appel d'offres ne t'échappe.
+                  Entre ton email : si tu as déjà un compte, on te connecte. Sinon, on le crée en deux minutes.
                 </p>
 
                 <form onSubmit={handleEmailSubmit} className="mt-8 space-y-4">
@@ -325,7 +395,7 @@ export default function InscriptionPage() {
                         autoComplete="email"
                         required
                         autoFocus={IS_DESKTOP}
-                        placeholder="nom@gmail.com"
+                        placeholder="nom@exemple.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className={`${INPUT_CLASS} pl-11`}
@@ -359,7 +429,7 @@ export default function InscriptionPage() {
                   >
                     conditions d'utilisation
                   </a>{" "}
-                  de AOMakity. Consulte aussi nos{" "}
+                  d'AOMakity. Consulte aussi nos{" "}
                   <a
                     href="/mentions-legales"
                     target="_blank"
@@ -376,7 +446,7 @@ export default function InscriptionPage() {
 
             {step === "signup_code" && (
               <>
-                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                <StepCount n={2} label="Vérification" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Vérifie ton adresse email</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
                   On a envoyé un code à 6 chiffres à <span className="font-semibold text-ink">{email}</span>. Pense à
@@ -426,7 +496,7 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Mot de passe oublié ?</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Pas de souci. On t'envoie un lien pour choisir un nouveau mot de passe.
+                  Pas de souci. On t'envoie un code à 6 chiffres pour choisir un nouveau mot de passe.
                 </p>
 
                 <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
@@ -446,7 +516,7 @@ export default function InscriptionPage() {
                         autoComplete="email"
                         required
                         autoFocus={IS_DESKTOP}
-                        placeholder="nom@gmail.com"
+                        placeholder="nom@exemple.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         className={`${INPUT_CLASS} pl-11`}
@@ -458,7 +528,7 @@ export default function InscriptionPage() {
 
                   <button type="submit" disabled={loading || email.trim() === ""} className={SUBMIT_CLASS}>
                     {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {loading ? "Envoi" : "Envoyer le lien"}
+                    {loading ? "Envoi" : "Envoyer le code"}
                   </button>
                 </form>
               </>
@@ -566,7 +636,11 @@ export default function InscriptionPage() {
 
             {(step === "login" || step === "register") && (
               <>
-                <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                {step === "register" ? (
+                  <StepCount n={3} label="Mot de passe" />
+                ) : (
+                  <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
+                )}
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">
                   {step === "login" ? "Content de te revoir" : "Crée ton mot de passe"}
                 </h1>

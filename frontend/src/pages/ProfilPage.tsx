@@ -23,12 +23,12 @@ import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import OrganisationBasicsFields from "../components/OrganisationBasicsFields";
 import Button from "../components/Button";
+import { Amount } from "../components/aom/Aom";
 import {
   EMPTY_BASICS,
   fetchMatchCount,
   saveOrganisationBasics,
   fetchTenders,
-  fetchSourceCount,
   fetchTenderCount,
   fetchMyProfile,
   submitProfile,
@@ -75,29 +75,24 @@ const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
   5: { src: step3Image, focus: "50% 40%" },
 };
 
-// Contenu du volet gauche (desktop) et du bandeau (mobile), par étape.
-const STEP_INFO: Record<0 | 1 | 2 | 6, { icon: LucideIcon; title: string; text: string }> = {
-  0: {
-    icon: Compass,
-    title: "Deux façons d'utiliser AOMakity",
-    text: "Trouver les appels d'offres qui te concernent et y répondre, ou publier les tiens et recevoir les candidatures.",
-  },
-  6: {
-    icon: ShieldCheck,
-    title: "Des émetteurs vérifiés",
-    text: "Avant la première publication, AOMakity vérifie chaque organisation. Les candidats savent ainsi à qui ils répondent.",
-  },
-  1: {
-    icon: Building2,
-    title: "AOMakity travaille pour des organisations",
-    text: "Entreprise, indépendant, ONG, organisme public ou groupement : dis-nous qui tu représentes. RCCM, NIF et le reste peuvent attendre.",
-  },
-  2: {
-    icon: Target,
-    title: "Les bons appels d'offres, sans bruit",
-    text: "Secteurs, régions, types de marché : on ne te montre que ce qui te concerne.",
-  },
-};
+// Pictogramme à côté du titre du formulaire, par étape.
+const STEP_ICONS: Record<0 | 1 | 2 | 6, LucideIcon> = { 0: Compass, 1: Building2, 2: Target, 6: ShieldCheck };
+
+// Texte posé sur la photo (ordinateur), réécrit le 27/12/2026 à la demande de Kevin : une idée par écran, qui ne répète
+// pas le formulaire d'à côté. Plus de pictogramme en double ni de rangée de chiffres identique partout : le nombre
+// d'appels d'offres en cours n'apparaît que là où il sert (écran 2), lu en direct.
+function panelText(step: Step, issuer: boolean, openTenders: number | null): { title: string; text: string } {
+  if (step === 0) return { title: "Un marché à gagner, ou un marché à confier ?", text: "AOMakity réunit ceux qui cherchent des marchés et ceux qui en proposent." };
+  if (step === 1 && issuer) return { title: "Montre aux entreprises qui lance le marché.", text: "Le nom de ton organisation accompagnera chaque appel d'offres que tu publies." };
+  if (step === 1) return { title: "Présente-toi comme devant un client.", text: "Quelques informations suffisent pour créer ta fiche. Tu la compléteras quand tu voudras." };
+  if (step === 2)
+    return {
+      title: openTenders && openTenders > 1 ? `${openTenders} appels d'offres en cours. Trouvons les tiens.` : "Trouvons les appels d'offres faits pour toi.",
+      text: "Tes choix décident de ce qui s'affiche en premier dans ton fil.",
+    };
+  if (step === 6) return { title: "Une organisation vérifiée inspire confiance.", text: "Les entreprises savent à qui elles répondent." };
+  return { title: "Ton prochain marché est peut-être déjà là.", text: "Ton fil commence maintenant par les appels d'offres qui te correspondent." };
+}
 
 const EMPTY: ProfileForm = {
   firstName: "",
@@ -174,7 +169,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
 function StepBadge({ n }: { n: 0 | 1 | 2 | 6 }) {
-  const Icon = STEP_INFO[n].icon;
+  const Icon = STEP_ICONS[n];
   return (
     <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
       <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
@@ -199,7 +194,6 @@ export default function ProfilPage() {
   const [saving, setSaving] = useState(false);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [totalTenders, setTotalTenders] = useState<number | null>(null);
-  const [totalSources, setTotalSources] = useState<number | null>(null);
   const [preview, setPreview] = useState<TenderCard[]>([]);
   // Destination mémorisée avant /inscription puis /profil (ex. /abonnement?plan=entreprise&promo=XXXX) — bug
   // trouvé le 12/10/2026 (lien promotionnel donné à un consultant, perdu en route) : takeNext() était déjà appelé
@@ -230,7 +224,6 @@ export default function ProfilPage() {
 
   useEffect(() => {
     fetchTenderCount().then(setTotalTenders).catch(() => undefined);
-    fetchSourceCount().then(setTotalSources).catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -356,8 +349,8 @@ export default function ProfilPage() {
     );
   }
 
-  const info = step === 5 ? null : STEP_INFO[step];
   const issuer = space === "emetteur";
+  const panel = panelText(step, issuer, totalTenders);
   // Barre d'étapes : deux étapes nommées, différentes selon l'espace (l'écran 0 n'en fait pas partie).
   const stepLabels = issuer ? (["Ton organisation", "Vérification"] as const) : (["Ton organisation", "Ce que tu cherches"] as const);
   const showSteps = (step === 1 || step === 2) && !companyOnly;
@@ -386,37 +379,9 @@ export default function ProfilPage() {
         <div className="absolute inset-0 bg-gradient-to-t from-darker via-darker/70 to-darker/10" />
         <div className="relative flex h-full flex-col justify-between p-12">
           <img src="/brand/logo-blanc.png" alt="AOMakity" width={150} height={30} className="h-8 w-auto self-start drop-shadow" />
-          <div>
-            <div key={step} className="animate-step-in">
-              {info ? (
-                <>
-                  <div className="flex items-center gap-4">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-lime/20 ring-1 ring-lime/40 backdrop-blur-sm">
-                      <info.icon className="h-6 w-6 text-lime" aria-hidden="true" />
-                    </span>
-                    <h2 className="font-head text-3xl font-bold leading-tight text-white">{info.title}</h2>
-                  </div>
-                  <p className="mt-3 max-w-sm text-[17px] leading-relaxed text-white/80">{info.text}</p>
-                </>
-              ) : (
-                <h2 className="font-head text-3xl font-bold leading-tight text-white">
-                  Ne rate plus jamais un <span className="italic text-lime">appel d'offres</span> en Guinée
-                </h2>
-              )}
-            </div>
-            <dl className="mt-8 grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-              {[
-                [totalTenders !== null ? String(totalTenders) : "—", "appels d'offres suivis"],
-                [totalSources !== null ? String(totalSources) : "—", "sources collectées"],
-                ["8", "régions couvertes"],
-              ].map(([value, label]) => (
-                <div key={label}>
-                  <dt className="sr-only">{label}</dt>
-                  <dd className="font-head text-3xl font-bold text-lime">{value}</dd>
-                  <dd className="mt-0.5 text-xs text-white/70">{label}</dd>
-                </div>
-              ))}
-            </dl>
+          <div key={step} className="animate-step-in max-w-md">
+            <h2 className="text-balance font-head text-[2.1rem] font-bold leading-[1.15] text-white">{panel.title}</h2>
+            <p className="mt-4 text-pretty text-[17px] leading-relaxed text-white/85">{panel.text}</p>
           </div>
         </div>
       </aside>
@@ -701,7 +666,7 @@ function ProfileDone({
           <Check className="h-9 w-9 text-lime" strokeWidth={3} aria-hidden="true" />
         </span>
         <h1 className="mt-6 font-head text-[30px] font-bold leading-tight text-ink">{title}</h1>
-        <p className="mt-1.5 text-ink-soft">Voici ce que AOMakity a déjà trouvé pour toi.</p>
+        <p className="mt-1.5 text-ink-soft">Voici ce qu'AOMakity a déjà trouvé pour toi.</p>
       </Reveal>
 
       {/* Carte principale : le chiffre, en grand */}
@@ -778,7 +743,7 @@ function ProfileDone({
                 ))}
               </ul>
               <p className="mt-5 font-head text-lg font-bold">
-                55 000 GNF<span className="text-sm font-normal text-white/60"> / mois</span>
+                <Amount value={5.5} coin={26} /><span className="text-sm font-normal text-white/60"> / mois</span>
               </p>
             </div>
           </div>
