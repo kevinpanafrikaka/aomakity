@@ -23,6 +23,18 @@ if (!TARGETS.includes(target)) throw new Error(`AOM_TARGET inconnu : ${target} (
 const outDir = target === "app" ? "dist" : `dist-${target}`;
 const entry = target === "app" ? "/src/main.tsx" : `/src/main-${target}.tsx`;
 
+// Garde-fou des mises en ligne (27/12/2026) : Cloudflare Workers Builds (WORKERS_CI=1) construit et déploie le site. Sans
+// les vraies valeurs de production, la connexion casse (incident du 28/09/2026) : on arrête alors la construction, et
+// rien n'est déployé.
+if (process.env.WORKERS_CI === "1") {
+  if (!/^https:\/\/api\.[a-z0-9.-]+$/.test(process.env.VITE_API_URL ?? "")) {
+    throw new Error("VITE_API_URL manquante ou incorrecte (attendu : https://api.aomakity.com, sans / à la fin)");
+  }
+  if (!/^[\w-]+\.apps\.googleusercontent\.com$/.test(process.env.VITE_GOOGLE_CLIENT_ID ?? "")) {
+    throw new Error("VITE_GOOGLE_CLIENT_ID manquante ou incorrecte (attendu : ….apps.googleusercontent.com)");
+  }
+}
+
 function writeVersionFile(): Plugin {
   return {
     name: "write-version-file",
