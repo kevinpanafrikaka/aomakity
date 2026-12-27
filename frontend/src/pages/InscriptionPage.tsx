@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Bell, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil, Sparkles, Layers } from "lucide-react";
+import { ArrowLeft, CircleCheck, Eye, EyeOff, LoaderCircle, Mail, Pencil, Sparkles, Layers } from "lucide-react";
 import authConakry from "../assets/auth-conakry.webp";
 import Button from "../components/Button";
 import GoogleSignInButton from "../components/GoogleSignInButton";
@@ -319,20 +319,20 @@ export default function InscriptionPage() {
         </a>
         <div className="absolute bottom-12 left-12 right-12">
           <p className="font-head text-[2rem] font-bold leading-tight text-white">
-            Ne rate plus aucun <RotatingWord reserve words={AUTH_WORDS} className="italic text-lime-2" /> en Guinée
+            Ne rate plus aucun <RotatingWord reserve words={AUTH_WORDS} className="italic text-lime-2" /> <span className="block">en Guinée</span>
           </p>
           <ul className="mt-7 space-y-3 text-[15px] text-white/85">
             <li className="flex items-center gap-3">
               <Layers className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
-              {sourceCount ? `Les avis de ${sourceCount} sources réunis au même endroit` : "Les avis de nombreuses sources réunis au même endroit"}
+              {sourceCount ? `${sourceCount} sources réunies au même endroit` : "Toutes nos sources réunies au même endroit"}
             </li>
             <li className="flex items-center gap-3">
               <Sparkles className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
-              Un résumé clair de chaque avis, écrit par l'IA
+              L'essentiel de chaque avis, résumé par l'IA
             </li>
             <li className="flex items-center gap-3">
-              <Bell className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
-              Gratuit pour chercher et lire, alertes avec Nakry et Nimba
+              <CircleCheck className="h-5 w-5 shrink-0 text-lime-2" aria-hidden="true" />
+              Gratuit pour chercher et lire
             </li>
           </ul>
         </div>
