@@ -23,6 +23,7 @@ import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
 import OrganisationBasicsFields from "../components/OrganisationBasicsFields";
 import Button from "../components/Button";
+import { Amount } from "../components/aom/Aom";
 import {
   EMPTY_BASICS,
   fetchMatchCount,
@@ -701,7 +702,7 @@ function ProfileDone({
           <Check className="h-9 w-9 text-lime" strokeWidth={3} aria-hidden="true" />
         </span>
         <h1 className="mt-6 font-head text-[30px] font-bold leading-tight text-ink">{title}</h1>
-        <p className="mt-1.5 text-ink-soft">Voici ce que AOMakity a déjà trouvé pour toi.</p>
+        <p className="mt-1.5 text-ink-soft">Voici ce qu'AOMakity a déjà trouvé pour toi.</p>
       </Reveal>
 
       {/* Carte principale : le chiffre, en grand */}
@@ -778,7 +779,7 @@ function ProfileDone({
                 ))}
               </ul>
               <p className="mt-5 font-head text-lg font-bold">
-                55 000 GNF<span className="text-sm font-normal text-white/60"> / mois</span>
+                <Amount value={5.5} coin={26} /><span className="text-sm font-normal text-white/60"> / mois</span>
               </p>
             </div>
           </div>

@@ -58,11 +58,19 @@ export async function sendSignupCode(env: Env, body: SendSignupCodeRequest): Pro
     .bind(email, codeHash, expiresAt)
     .run();
 
-  await env.NOTIFICATION.fetch("https://internal/send-verification-email", {
+  const sent = await env.NOTIFICATION.fetch("https://internal/send-verification-email", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
     body: JSON.stringify({ email, code }),
-  });
+  }).catch(() => null);
+  // Email non parti (service d'envoi en panne, quota atteint) : le dire, au lieu de laisser attendre un code qui n'arrivera pas.
+  if (!sent?.ok) {
+    console.error(JSON.stringify({ level: "error", message: "code d'inscription non envoyé", status: sent?.status ?? null }));
+    return Response.json(
+      { ok: false, error: { code: "email_failed", message: "L'email n'a pas pu être envoyé. Réessaie dans quelques minutes." } },
+      { status: 502 }
+    );
+  }
 
   return Response.json({ ok: true });
 }

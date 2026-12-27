@@ -26,16 +26,17 @@ export default {
     // de comptes en masse). Fenêtre fixe par IP, voir rate-limit.ts. Pour login et
     // forgot-password, l'IP seule punirait à tort plusieurs utilisateurs partageant la même
     // IP opérateur (CGNAT, courant sur mobile en Guinée) si l'un d'eux abuse — combiné avec
-    // une limite par email/compte ciblé, plus précise, ajoutée le 26/09/2026.
+    // une limite par email/compte ciblé, plus précise, ajoutée le 26/09/2026. Inscription : plafonds par IP relevés le
+    // 27/12/2026 avant le lancement (5 comptes par heure bloquaient les abonnés d'un même opérateur mobile).
     if (request.method === "POST" && url.pathname === "/check-email") {
-      if (!(await checkRateLimit(env, `check-email:ip:${ip}`, 20, 900))) return tooManyRequests();
+      if (!(await checkRateLimit(env, `check-email:ip:${ip}`, 40, 900))) return tooManyRequests();
       const parsed = await parseJsonBody<CheckEmailRequest>(request);
       if (!parsed.ok) return parsed.response;
       return checkEmail(env, parsed.data);
     }
 
     if (request.method === "POST" && url.pathname === "/register") {
-      if (!(await checkRateLimit(env, `register:ip:${ip}`, 5, 3600))) return tooManyRequests();
+      if (!(await checkRateLimit(env, `register:ip:${ip}`, 30, 3600))) return tooManyRequests();
       const parsed = await parseJsonBody<RegisterRequest>(request);
       if (!parsed.ok) return parsed.response;
       return register(env, parsed.data);
@@ -71,8 +72,8 @@ export default {
     if (request.method === "POST" && url.pathname === "/signup/send-code") {
       const parsed = await parseJsonBody<SendSignupCodeRequest>(request);
       if (!parsed.ok) return parsed.response;
-      if (!(await checkRateLimit(env, `signup-send:ip:${ip}`, 10, 3600))) return tooManyRequests();
-      if (!(await checkRateLimit(env, `signup-send:email:${String(parsed.data.email).trim().toLowerCase()}`, 3, 3600))) {
+      if (!(await checkRateLimit(env, `signup-send:ip:${ip}`, 30, 3600))) return tooManyRequests();
+      if (!(await checkRateLimit(env, `signup-send:email:${String(parsed.data.email).trim().toLowerCase()}`, 5, 3600))) {
         return tooManyRequests();
       }
       return sendSignupCode(env, parsed.data);

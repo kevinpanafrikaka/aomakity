@@ -32,6 +32,29 @@ type Step = "email" | "login" | "register" | "signup_code" | "forgot" | "reset_c
 type DoneKind = "google" | "login" | "verified";
 
 const RESEND_COOLDOWN_SECONDS = 30;
+
+// Sur téléphone, aller lire le code dans l'app email peut faire recharger l'onglet : l'adresse et l'étape du code sont
+// gardées le temps de validité du code (10 min), pour revenir au même écran au lieu de tout recommencer.
+const PENDING_KEY = "makony:inscription";
+const PENDING_TTL_MS = 10 * 60 * 1000;
+
+function readPendingEmail(): string | null {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PENDING_KEY) ?? "null") as { email?: unknown; at?: unknown } | null;
+    return saved && typeof saved.email === "string" && typeof saved.at === "number" && Date.now() - saved.at < PENDING_TTL_MS ? saved.email : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePendingEmail(email: string | null): void {
+  try {
+    if (email) sessionStorage.setItem(PENDING_KEY, JSON.stringify({ email, at: Date.now() }));
+    else sessionStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Stockage indisponible : la personne ressaisit son email, sans autre conséquence.
+  }
+}
 // Au singulier, à cause de « aucun ».
 const AUTH_WORDS = ["appel d'offres", "marché public", "appel à projets"];
 
@@ -73,8 +96,8 @@ function ErrorMessage({ message }: { message: string | null }) {
 
 export default function InscriptionPage() {
   const navigate = useNavigate();
-  const [step, setStep] = useState<Step>("email");
-  const [email, setEmail] = useState("");
+  const [step, setStep] = useState<Step>(() => (readPendingEmail() ? "signup_code" : "email"));
+  const [email, setEmail] = useState(() => readPendingEmail() ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -108,6 +131,7 @@ export default function InscriptionPage() {
         // Email nouveau : on vérifie qu'il est bien à l'utilisateur avant de lui laisser
         // choisir un mot de passe.
         await sendSignupCode(email);
+        savePendingEmail(email);
         setCode("");
         setResendCooldown(RESEND_COOLDOWN_SECONDS);
         setStep("signup_code");
@@ -230,6 +254,7 @@ export default function InscriptionPage() {
     setLoading(true);
     try {
       setTicket(await verifySignupCode(email, code));
+      savePendingEmail(null);
       setPassword("");
       setShowPassword(false);
       setStep("register");
@@ -245,6 +270,8 @@ export default function InscriptionPage() {
     setResendCooldown(RESEND_COOLDOWN_SECONDS);
     try {
       await sendSignupCode(email);
+      savePendingEmail(email);
+      setCode("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Une erreur est survenue");
     }
@@ -274,6 +301,7 @@ export default function InscriptionPage() {
   }
 
   function backToEmail() {
+    savePendingEmail(null);
     setStep("email");
     setTicket("");
     setPassword("");
@@ -401,7 +429,7 @@ export default function InscriptionPage() {
                   >
                     conditions d'utilisation
                   </a>{" "}
-                  de AOMakity. Consulte aussi nos{" "}
+                  d'AOMakity. Consulte aussi nos{" "}
                   <a
                     href="/mentions-legales"
                     target="_blank"
@@ -468,7 +496,7 @@ export default function InscriptionPage() {
                 <div className="h-1 w-10 rounded-full bg-lime" aria-hidden="true" />
                 <h1 className="mt-5 font-head text-3xl font-bold leading-tight text-ink">Mot de passe oublié ?</h1>
                 <p className="mt-3 text-[17px] leading-relaxed text-ink-soft">
-                  Pas de souci. On t'envoie un lien pour choisir un nouveau mot de passe.
+                  Pas de souci. On t'envoie un code à 6 chiffres pour choisir un nouveau mot de passe.
                 </p>
 
                 <form onSubmit={handleForgotSubmit} className="mt-8 space-y-4">
@@ -500,7 +528,7 @@ export default function InscriptionPage() {
 
                   <button type="submit" disabled={loading || email.trim() === ""} className={SUBMIT_CLASS}>
                     {loading && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    {loading ? "Envoi" : "Envoyer le lien"}
+                    {loading ? "Envoi" : "Envoyer le code"}
                   </button>
                 </form>
               </>
