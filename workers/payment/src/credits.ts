@@ -131,7 +131,7 @@ export async function initiateCredits(env: Env, auth: AuthedUser, body: { pack?:
     .run();
 
   try {
-    const checkout = await createCheckout(env, {
+    const input = {
       productId,
       email: contact.email,
       firstName: contact.fullFirstName || "Client",
@@ -141,7 +141,17 @@ export async function initiateCredits(env: Env, auth: AuthedUser, body: { pack?:
       redirectUrl: `${env.FRONTEND_URL}/emetteur/credits?commande=${orderId}`,
       metadata: { credit_order_id: orderId, pack: String(pack) },
       customerIp,
-    });
+    };
+    const discountCode = pack === 1 && !launch ? env.CHARIOW_TEST_DISCOUNT_CODE?.trim() || undefined : undefined;
+    let checkout;
+    try {
+      checkout = await createCheckout(env, { ...input, discountCode });
+    } catch (err) {
+      // Code de test épuisé, expiré ou inconnu (400/404) : on rouvre le paiement au prix normal plutôt que de bloquer l'achat.
+      if (!discountCode || !(err instanceof ChariowError) || (err.status !== 400 && err.status !== 404)) throw err;
+      log("warn", "Code de réduction de test refusé par Chariow : paiement au prix normal", { orderId, status: err.status });
+      checkout = await createCheckout(env, input);
+    }
     if (checkout.step === "already_purchased" || !checkout.checkoutUrl) {
       log("error", "Chariow n'a pas renvoyé de page de paiement", { orderId, step: checkout.step });
       await env.DB.prepare(`UPDATE credit_orders SET status = 'failed', provider_ref = ?, updated_at = datetime('now') WHERE id = ?`)
