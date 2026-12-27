@@ -896,20 +896,15 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
 function IssuerDone() {
   return (
     <div className="rounded-2xl border border-line bg-white p-6 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-8">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime/15 ring-1 ring-lime/30">
-        <Check className="h-6 w-6 text-[#4F7A22]" aria-hidden="true" />
-      </span>
-      <h1 className="mt-4 font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Ton organisation est enregistrée</h1>
-      <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">
-        Prochaine étape : vérifier ton entreprise. Il te faut un site web à ton nom et une adresse email sur ce site (par
-        exemple contact@ton-entreprise.com). Une fois vérifiée, tu pourras publier tes appels d'offres.
-      </p>
-      <div className="mt-5 rounded-xl border border-line bg-[#fafbf8] p-4 text-sm text-ink">
-        <p className="flex items-start gap-2">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
-          C'est immédiat : un code à 6 chiffres arrive sur cette adresse, sans document à envoyer.
-        </p>
+      <div className="flex items-center gap-2.5 sm:gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-lime/15 ring-1 ring-lime/30 sm:h-10 sm:w-10">
+          <Check className="h-5 w-5 text-[#4F7A22]" aria-hidden="true" />
+        </span>
+        <h1 className="font-head text-xl font-bold leading-tight text-ink sm:text-[28px]">Organisation enregistrée</h1>
       </div>
+      <p className="mt-4 text-balance text-[15px] leading-relaxed text-ink-soft">
+        Pour publier, vérifie-la avec ton site web et une adresse email du même domaine.
+      </p>
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <a
           href="/app/organisation#verification"
@@ -926,7 +921,6 @@ function IssuerDone() {
           Plus tard
         </a>
       </div>
-      <p className="mt-4 text-[13px] text-ink-soft">Tu pourras aussi la vérifier plus tard, dans « Mon entreprise » (menu de ta photo de profil).</p>
     </div>
   );
 }
