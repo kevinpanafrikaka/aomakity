@@ -18,7 +18,7 @@ export function Amount({ value, coin = 28, sign = "", className = "" }: { value:
   );
 }
 
-// Les 4 packs. Avec onSelect : boutons à choix unique ; sinon simple affichage (pages publiques).
+// Les 4 packs : le nombre acheté, et les offerts à part sur le badge (sinon « 33 » + « +3 offerts » se lit 36). Avec onSelect : boutons à choix unique ; sinon simple affichage (pages publiques).
 export function PackGrid({ dark = false, selected, onSelect }: { dark?: boolean; selected?: Pack; onSelect?: (p: Pack) => void }) {
   return (
     <ul className={`grid grid-cols-2 gap-3 ${dark ? "" : "lg:grid-cols-4"}`}>
@@ -34,7 +34,7 @@ export function PackGrid({ dark = false, selected, onSelect }: { dark?: boolean;
                 <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />
               </span>
             )}
-            <Amount value={p.total} coin={44} className="font-head text-[32px] font-bold leading-none" />
+            <Amount value={p.base} coin={44} className="font-head text-[32px] font-bold leading-none" />
             <span className="mt-2.5 block whitespace-nowrap text-[15px] font-bold">{gnf(p.price)} GNF</span>
           </>
         );

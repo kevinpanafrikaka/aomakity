@@ -10,10 +10,10 @@ FRONTEND_URL = "https://app.aomakity.com"
 # Packs d'AOM (décisions de Kevin du 27/12/2026, aom-orders.ts) : identifiants publics des 4 produits Chariow, à créer avec
 # EXACTEMENT ces prix et rachetables : 6 AOM = 60 000 GNF, 15 = 150 000, 30 (+3) = 300 000, 100 (+10) = 990 000.
 # Vide = pack pas encore en vente. La clé API et le secret du webhook sont des SECRETS (CHARIOW_API_KEY, CHARIOW_WEBHOOK_SECRET).
-CHARIOW_PRODUCT_AOM_6 = ""
-CHARIOW_PRODUCT_AOM_15 = ""
-CHARIOW_PRODUCT_AOM_30 = ""
-CHARIOW_PRODUCT_AOM_100 = ""
+CHARIOW_PRODUCT_AOM_6 = "prd_f44qx7dd"
+CHARIOW_PRODUCT_AOM_15 = "prd_uhe7smy4"
+CHARIOW_PRODUCT_AOM_30 = "prd_ad7z9ph8"
+CHARIOW_PRODUCT_AOM_100 = "prd_4r6e4wgf"
 # 20 AOM offerts aux entreprises vérifiées dont le compte est créé pendant cette période (aom-gift.ts).
 AOM_GIFT_START = "2027-01-12"
 AOM_GIFT_END = "2027-02-07"
