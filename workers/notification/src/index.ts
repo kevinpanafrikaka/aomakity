@@ -8,7 +8,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { creditReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt } from "./templates";
+import { creditReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type CreditReceipt, type PaymentReceipt, companyCodeEmailMessage } from "./templates";
 import { pushToUser } from "./push";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
@@ -114,6 +114,19 @@ export default {
     // aurait laissé passer l'en-tête littéral "Bearer undefined".
     if (!env.INTERNAL_SECRET || request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
       return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+    }
+
+    // Vérification de l'entreprise (27/12/2026) : code à 6 chiffres envoyé à l'adresse sur le domaine du site.
+    if (url.pathname === "/send-company-code") {
+      const parsed = await parseJsonBody<{ email?: string; code?: string; companyName?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { email, code, companyName } = parsed.data;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email) || !code || !/^\d{6}$/.test(code) || !companyName) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "email, code et companyName requis" } }, { status: 400 });
+      }
+      const { subject, emailBody } = companyCodeEmailMessage(code, companyName.slice(0, 160));
+      await sendEmail(env, email, subject, emailBody);
+      return Response.json({ ok: true });
     }
 
     if (url.pathname === "/send-verification-email") {

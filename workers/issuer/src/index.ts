@@ -16,7 +16,7 @@ import { whoami } from "./auth";
 import { fail, ok } from "./http";
 import { ORG_KINDS, PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
 import { creditOrg, expireAll, getCredits, remindersDue } from "./credits";
-import { adminListOrgs, adminReviewOrg, createOrg, getMyOrg, orgOf, updateOrg } from "./orgs";
+import { adminListOrgs, adminReviewOrg, createOrg, getMyOrg, orgOf, syncVerified, updateOrg } from "./orgs";
 import {
   createTender,
   deleteDocument,
@@ -56,6 +56,7 @@ export default {
 
     const viewer = await whoami(request, env);
     if (!viewer) return fail(401, "unauthorized", "Connecte-toi pour accéder à l'espace émetteur.");
+    await syncVerified(env, viewer);
 
     if (parts[1] === "organisation" && parts.length === 2) {
       if (method === "GET") return getMyOrg(env, viewer);

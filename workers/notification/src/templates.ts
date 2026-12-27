@@ -74,6 +74,16 @@ export function teamNoticeEmailMessage(title: string, body: string, link: string
   return { subject: title, emailBody };
 }
 
+// Vérification de l'entreprise (27/12/2026) : l'adresse est sur le domaine du site déclaré ; le code la confirme.
+export function companyCodeEmailMessage(code: string, companyName: string): { subject: string; emailBody: string } {
+  const subject = `${code} est ton code de vérification AOMakity`;
+  const emailBody = `<h2>Vérification de ${escapeHtml(companyName)}</h2>
+<p>Pour vérifier la page de <strong>${escapeHtml(companyName)}</strong> sur AOMakity, saisis ce code dans l'application :</p>
+<p style="margin:24px 0;padding:18px 24px;background:#e7ece3;border-radius:8px;text-align:center;font-family:monospace;font-size:32px;font-weight:700;letter-spacing:10px;color:#1f2a22;">${code}</p>
+<p>Il expire dans 10 minutes. Si tu n'as rien demandé, ignore cet email : sans ce code, rien n'est validé.</p>`;
+  return { subject, emailBody };
+}
+
 export function passwordResetEmailMessage(code: string): { subject: string; emailBody: string } {
   const subject = "Ton code de réinitialisation AOMakity";
 

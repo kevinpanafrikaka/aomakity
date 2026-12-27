@@ -11,6 +11,7 @@ export interface Env {
 export interface Viewer {
   userId: string;
   isAdmin: boolean;
+  companyVerified: boolean; // entreprise vérifiée par son domaine dans « Mon entreprise » (27/12/2026)
 }
 
 export type OrgKind = "public" | "bailleur" | "ong" | "prive";

@@ -5,7 +5,7 @@ import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 import { adminHref } from "../../lib/urls";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "equipe", "profil"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "emetteur", "equipe", "profil"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
@@ -55,7 +55,7 @@ export default function AppLayout({
     // Les entreprises n'ont pas de page à part : /entreprises(/slug) va sous l'onglet Entreprises d'AOM World (06/10/2026, demande de Kevin).
     const path = /^\/entreprises(\/|$)/.test(href)
       ? `/app/monde${href}`
-      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|equipe|profil)(\/|$)/.test(href)
+      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|emetteur|equipe|profil)(\/|$)/.test(href)
         ? `/app${href}`
         : /^\/app(\/|$)/.test(href)
           ? href

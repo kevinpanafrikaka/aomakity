@@ -786,12 +786,54 @@ interface OrganisationRow {
 // Renvoie aussi les champs à plat (pas seulement « complete ») pour préremplir le formulaire d'édition,
 // que ce soit dans le tunnel d'abonnement ou sur la page « Mon entreprise » (05/10/2026).
 // complete = formulaire déjà enregistré ; entrepriseReady = tous les champs exigés pour le forfait Entreprise.
-export async function fetchOrganisation(): Promise<{ complete: boolean; entrepriseReady: boolean; form: OrganisationForm }> {
+// Vérification de l'entreprise (27/12/2026, décision de Kevin) : site web + adresse email du même domaine confirmée
+// par un code à 6 chiffres. Pas de document ni d'examen manuel.
+export interface CompanyVerification {
+  verified: boolean;
+  verifiedAt: string | null;
+  email: string | null; // adresse confirmée, masquée (co•••@kevin.com)
+  domain: string | null; // domaine attendu, null si pas de site ou site non éligible (Facebook, LinkedIn…)
+  hasWebsite: boolean;
+}
+
+const NO_VERIFICATION: CompanyVerification = { verified: false, verifiedAt: null, email: null, domain: null, hasWebsite: false };
+
+export class CompanyVerifyError extends Error {
+  code: string;
+  constructor(message: string, code: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+async function postVerify<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await readJson<T>(response);
+  if (!data.ok) throw new CompanyVerifyError(data.error?.message ?? `Erreur API (${response.status})`, data.error?.code ?? "error");
+  return data;
+}
+
+export function sendCompanyCode(email: string): Promise<{ maskedEmail: string; expiresInSeconds: number }> {
+  return postVerify("/api/organisation/verify/send", { email });
+}
+
+export async function confirmCompanyCode(code: string): Promise<CompanyVerification> {
+  const data = await postVerify<{ verification: CompanyVerification | null }>("/api/organisation/verify/confirm", { code });
+  return data.verification ?? { ...NO_VERIFICATION, verified: true };
+}
+
+export async function fetchOrganisation(): Promise<{ complete: boolean; entrepriseReady: boolean; form: OrganisationForm; verification: CompanyVerification }> {
   const response = await fetch(`${API_URL}/api/organisation`, { credentials: "include" });
-  const data = await readJson<{ complete: boolean; entrepriseReady: boolean; organisation: OrganisationRow }>(response);
+  const data = await readJson<{ complete: boolean; entrepriseReady: boolean; organisation: OrganisationRow; verification?: CompanyVerification }>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
   const o = data.organisation;
   return {
+    verification: data.verification ?? NO_VERIFICATION,
     complete: data.complete,
     entrepriseReady: data.entrepriseReady === true,
     form: {

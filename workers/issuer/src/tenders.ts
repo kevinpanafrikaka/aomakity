@@ -275,7 +275,7 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   const loaded = await loadOwned(env, viewer, id);
   if (!loaded.ok) return loaded.response;
   const { tender } = loaded;
-  if (loaded.orgStatus !== "approved") return fail(403, "org_not_approved", "Ton organisation doit être vérifiée par AOMakity avant sa première publication.");
+  if (loaded.orgStatus !== "approved") return fail(403, "org_not_approved", "Vérifie d'abord ton entreprise dans « Mon entreprise » (site web et adresse email du même domaine).");
   if (tender.status !== "draft") return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
   const missing = missingForPublish(tender);
   if (missing.length) return fail(400, "incomplete", "Il manque des informations avant de publier.", { missing });

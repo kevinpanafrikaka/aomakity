@@ -1,3 +1,4 @@
+import { confirmCompanyCode, isCompanyVerified, sendCompanyCode } from "./company-verify";
 import type { Env, ProfileFormRequest, SetPlanRequest, UpdateAlertsRequest, UpdateCompanyRequest, UpdateOrganisationRequest, UpdateProfileRequest } from "./types";
 import { getSiteSettings, updateSiteSettings } from "./site-settings";
 import { authenticate } from "./auth-middleware";
@@ -91,7 +92,7 @@ export default {
 
     // Entreprise : l'identifiant vient de la base et non du jeton de connexion (15 min), et un membre d'équipe ne la
     // modifie pas (seul l'admin le peut). Voir team.ts / liveCompany.
-    if (url.pathname === "/organisation" || url.pathname === "/organisation/basics" || url.pathname === "/company" || url.pathname === "/company/logo" || url.pathname === "/company/cover") {
+    if (url.pathname === "/organisation" || url.pathname === "/organisation/basics" || url.pathname.startsWith("/organisation/verify/") || url.pathname === "/company" || url.pathname === "/company/logo" || url.pathname === "/company/cover") {
       const live = await liveCompany(env, sessionAuth);
       auth = live.auth;
       if (request.method !== "GET" && live.isMember) {
@@ -130,7 +131,10 @@ export default {
     // Identité de la session pour le worker issuer (24/12/2026), qui n'a pas JWT_SECRET : ne renvoie que les informations
     // de la personne qui présente ce cookie, donc rien qu'elle ne sache déjà.
     if (request.method === "GET" && url.pathname === "/internal/whoami") {
-      return Response.json({ ok: true, userId: auth.userId, isAdmin: auth.isAdmin });
+      // companyVerified (27/12/2026) : l'entreprise a confirmé une adresse sur le domaine de son site ; le worker issuer
+      // en déduit qu'une organisation émettrice est vérifiée (plus d'examen manuel).
+      const live = await liveCompany(env, sessionAuth);
+      return Response.json({ ok: true, userId: auth.userId, isAdmin: auth.isAdmin, companyVerified: await isCompanyVerified(env, live.auth.companyId) });
     }
 
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);
@@ -165,6 +169,16 @@ export default {
       const parsed = await parseJsonBody<unknown>(request);
       if (!parsed.ok) return parsed.response;
       return saveBasics(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/organisation/verify/send") {
+      const parsed = await parseJsonBody<{ email?: unknown }>(request);
+      if (!parsed.ok) return parsed.response;
+      return sendCompanyCode(env, auth, parsed.data);
+    }
+    if (request.method === "POST" && url.pathname === "/organisation/verify/confirm") {
+      const parsed = await parseJsonBody<{ code?: unknown }>(request);
+      if (!parsed.ok) return parsed.response;
+      return confirmCompanyCode(env, auth, parsed.data);
     }
     if (request.method === "PUT" && url.pathname === "/organisation") {
       const parsed = await parseJsonBody<UpdateOrganisationRequest>(request);

@@ -21,6 +21,19 @@ interface OrgInput {
 // Décision de Kevin (25/12/2026) : UN compte par organisation, sans rôles ni invitations. Si plusieurs personnes
 // publient pour l'organisation, elles partagent ce compte. La table issuer_members garde une seule ligne par organisation
 // (sa colonne role n'est plus lue).
+// Vérification (27/12/2026, décision de Kevin) : une organisation émettrice est validée dès que l'entreprise du compte
+// est vérifiée dans « Mon entreprise » (site web + adresse email du même domaine confirmée par code). Plus d'examen
+// manuel pour l'ouverture ; l'administrateur garde la suspension. Une organisation refusée ou suspendue n'est pas rouverte.
+export async function syncVerified(env: Env, viewer: Viewer): Promise<void> {
+  if (!viewer.companyVerified) return;
+  await env.DB.prepare(
+    `UPDATE issuer_orgs SET status = 'approved', reviewed_at = datetime('now'), review_note = NULL, updated_at = datetime('now')
+     WHERE status = 'pending' AND id = (SELECT org_id FROM issuer_members WHERE user_id = ?)`
+  )
+    .bind(viewer.userId)
+    .run();
+}
+
 export async function orgOf(env: Env, userId: string): Promise<OrgRow | null> {
   return env.DB.prepare(`SELECT o.* FROM issuer_members m JOIN issuer_orgs o ON o.id = m.org_id WHERE m.user_id = ?`)
     .bind(userId)
