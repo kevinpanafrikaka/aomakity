@@ -4,9 +4,9 @@ import { activateLaunchTrial, fetchLaunchTrial, type LaunchTrialInfo } from "../
 
 // Offre de lancement (décision de Kevin du 23/12/2026) : un mois Entreprise offert, sans code, aux organisations
 // inscrites du 12/01 au 07/02/2027. Ce bandeau (fil d'accueil) :
-// - active l'essai TOUT SEUL dès que le compte y a droit (email vérifié + profil Organisation complet), sans clic :
+// - active l'essai TOUT SEUL dès que le compte y a droit (email vérifié + entreprise vérifiée), sans clic :
 //   c'est le « automatique » voulu par Kevin ;
-// - invite à décrire l'organisation tant que le profil est incomplet (RCCM et NIF servent au contrôle « une fois par
+// - invite à faire vérifier l'entreprise tant qu'elle ne l'est pas (le domaine vérifié sert au contrôle « une fois par
 //   organisation ») ;
 // - confirme l'essai actif (masquable) ; ne montre rien dans les autres cas (hors période, déjà abonné, déjà utilisé).
 
@@ -69,8 +69,8 @@ export default function LaunchTrialBanner({ onActivated }: { onActivated?: () =>
     action = { href: "/app/alertes", label: "Régler mes alertes" };
   } else if (info.status === "needs_organisation") {
     title = `${info.days} jours du forfait Nimba offerts`;
-    text = `Offre de lancement${info.endsOn ? ` jusqu'au ${longDate(`${info.endsOn}T00:00:00Z`)}` : ""} : décris ton organisation (avec son RCCM et son NIF) et ton mois Nimba démarre tout seul.`;
-    action = { href: "/app/organisation", label: "Décrire mon organisation" };
+    text = `Offre de lancement${info.endsOn ? ` jusqu'au ${longDate(`${info.endsOn}T00:00:00Z`)}` : ""} : fais vérifier ton entreprise (son site web et une adresse email sur ce site) et ton mois Nimba démarre tout seul.`;
+    action = { href: "/app/organisation#verification", label: "Vérifier mon entreprise" };
   } else {
     // needs_email : anciens comptes créés avant la vérification par code (29/09/2026), sans écran pour la faire ;
     // rien à leur proposer ici.

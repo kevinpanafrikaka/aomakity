@@ -33,8 +33,8 @@ export default function EntreprisePage() {
   const [editing, setEditing] = useState(false);
   const [savedOrg, setSavedOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [verification, setVerification] = useState<CompanyVerification | null>(null);
-  // Offre de lancement : tant que le profil Organisation empêche le mois Entreprise offert, on demande les champs du
-  // forfait Entreprise (RCCM, NIF, email pro, site, personne à facturer) ; l'essai démarre à l'enregistrement.
+  // Offre de lancement (décision de Kevin du 27/12/2026) : le mois Nimba offert exige l'entreprise vérifiée (site +
+  // email du même domaine), plus le RCCM ni le NIF. L'essai démarre dès que la vérification réussit.
   const [trialOffer, setTrialOffer] = useState(false);
   const [trialStarted, setTrialStarted] = useState<string | null>(null);
 
@@ -79,6 +79,22 @@ export default function EntreprisePage() {
     };
   }, []);
 
+  // Entreprise vérifiée : si l'offre de lancement est ouverte, le mois Nimba offert démarre tout de suite.
+  async function handleVerified(v: CompanyVerification) {
+    setVerification(v);
+    if (!trialOffer || !v.verified) return;
+    try {
+      const trial = await activateLaunchTrial();
+      if (trial.status === "active" && trial.trialEndsAt) {
+        setTrialStarted(trial.trialEndsAt);
+        setTrialOffer(false);
+        setMe((m) => (m ? { ...m, plan: "entreprise" } : m));
+      }
+    } catch {
+      // Domaine déjà utilisé par une autre organisation, ou offre fermée : la vérification reste acquise.
+    }
+  }
+
   function startEdit(section: ProfileSection) {
     setSaved(false);
     setError(null);
@@ -99,7 +115,7 @@ export default function EntreprisePage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaved(false);
-    const strict = me?.plan === "entreprise" || trialOffer;
+    const strict = me?.plan === "entreprise";
     const p = organisationProblem(org, strict);
     if (p) {
       setError(p);
@@ -114,18 +130,6 @@ export default function EntreprisePage() {
       setSavedOrg(org);
       setEditing(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (trialOffer) {
-        try {
-          const trial = await activateLaunchTrial();
-          if (trial.status === "active" && trial.trialEndsAt) {
-            setTrialStarted(trial.trialEndsAt);
-            setTrialOffer(false);
-            setMe((m) => (m ? { ...m, plan: "entreprise" } : m));
-          }
-        } catch {
-          // Organisation déjà utilisée (même RCCM ou NIF) ou offre fermée : le profil est enregistré quand même.
-        }
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
     } finally {
@@ -189,7 +193,7 @@ export default function EntreprisePage() {
               onEdit={startEdit}
             />
             {verification && !verification.verified && (
-              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={setVerification} />
+              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />
             )}
           </>
         )}
@@ -210,14 +214,12 @@ export default function EntreprisePage() {
             <form id="org-edit-form" onSubmit={handleSave} noValidate className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
-                {trialOffer
-                  ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Nimba démarre dès l'enregistrement."
-                  : me.plan === "entreprise"
+                {me.plan === "entreprise"
                   ? "Forfait Nimba : RCCM, NIF, email professionnel et site web sont obligatoires."
                   : "Seuls le nom et le statut sont obligatoires. Le site web sert à faire vérifier ton entreprise."}
               </p>
               <div className="mt-5">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} extended />
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise"} extended />
               </div>
 
               {error && (

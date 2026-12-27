@@ -41,6 +41,8 @@ interface OrgInfo {
   companyId: string | null;
   rccmKey: string | null;
   nifKey: string | null;
+  verified?: boolean;
+  domainKey?: string | null;
 }
 
 async function internalGet<T>(env: Env, path: string): Promise<T> {
@@ -73,10 +75,12 @@ async function evaluate(env: Env, auth: AuthedUser, now: number): Promise<Evalua
   if (!verified) return { status: "needs_email" };
 
   const org = await internalGet<OrgInfo>(env, `/internal/organisation-complete?userId=${encodeURIComponent(auth.userId)}`);
-  if (!org.complete || !org.companyId || !org.rccmKey || !org.nifKey) return { status: "needs_organisation" };
+  // Décision de Kevin (27/12/2026) : même vérification que pour répondre aux AO (site + email du domaine), plus de
+  // RCCM ni de NIF exigés. Une fois par organisation : company_id et domaine vérifié.
+  if (!org.companyId || !org.verified || !org.domainKey) return { status: "needs_organisation" };
 
-  const taken = await env.DB.prepare(`SELECT 1 FROM launch_trials WHERE company_id = ? OR rccm_key = ? OR nif_key = ?`)
-    .bind(org.companyId, org.rccmKey, org.nifKey)
+  const taken = await env.DB.prepare(`SELECT 1 FROM launch_trials WHERE company_id = ? OR domain_key = ?`)
+    .bind(org.companyId, org.domainKey)
     .first();
   if (taken) return { status: "used", org };
   return { status: "eligible", org };
@@ -122,13 +126,13 @@ export async function activateLaunchTrial(env: Env, auth: AuthedUser): Promise<R
     return Response.json({ ...view(env, evaluation), ok: false, error: { code: evaluation.status, message: MESSAGES[evaluation.status] } }, { status: 409 });
   }
 
-  const { companyId, rccmKey, nifKey } = evaluation.org;
+  const { companyId, rccmKey, nifKey, domainKey } = evaluation.org;
   const endsAt = new Date(now + TRIAL_DAYS * DAY_MS).toISOString();
   // L'index unique tranche entre deux demandes simultanées (deux onglets, deux comptes de la même organisation).
   const claimed = await env.DB.prepare(
-    `INSERT OR IGNORE INTO launch_trials (user_id, company_id, rccm_key, nif_key, ends_at) VALUES (?, ?, ?, ?, ?)`
+    `INSERT OR IGNORE INTO launch_trials (user_id, company_id, domain_key, rccm_key, nif_key, ends_at) VALUES (?, ?, ?, ?, ?, ?)`
   )
-    .bind(auth.userId, companyId, rccmKey, nifKey, endsAt)
+    .bind(auth.userId, companyId, domainKey, rccmKey, nifKey, endsAt)
     .run();
   if (!claimed.meta.changes) {
     const again = await evaluate(env, auth, now);
@@ -155,7 +159,7 @@ const MESSAGES: Record<TrialStatus, string> = {
   closed: "L'offre de lancement est terminée",
   eligible: "",
   needs_email: "Vérifie ton email pour profiter du mois offert",
-  needs_organisation: "Décris ton organisation (RCCM et NIF compris) pour profiter du mois offert",
+  needs_organisation: "Fais vérifier ton entreprise pour profiter du mois offert",
   subscribed: "Tu as déjà un abonnement en cours",
   used: "Ton organisation a déjà profité du mois offert",
   active: "",

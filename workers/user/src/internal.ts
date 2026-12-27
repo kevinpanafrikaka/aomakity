@@ -1,3 +1,4 @@
+import { companyDomain } from "./company-verify";
 import { missingForEntreprise, readOrganisation } from "./organisation";
 import { recomputePlan, syncTeam } from "./team";
 import type { Env, SetPlanRequest } from "./types";
@@ -28,6 +29,11 @@ export async function isOrganisationComplete(env: Env, userId: string): Promise<
   const user = await env.DB.prepare(`SELECT company_id FROM users WHERE id = ?`).bind(userId).first<{ company_id: string }>();
   const organisation = user ? await readOrganisation(env, user.company_id) : null;
   const missing = missingForEntreprise(organisation);
+  const verifyRow = user
+    ? await env.DB.prepare(`SELECT website, domain_verified_at FROM companies WHERE id = ?`)
+        .bind(user.company_id)
+        .first<{ website: string | null; domain_verified_at: string | null }>()
+    : null;
   // Offre de lancement (23/12/2026) : payment limite le mois Entreprise offert à une fois par organisation. Clés
   // normalisées (décision de Kevin) : majuscules, sans espaces, points, tirets ni barres obliques, pour que
   // « GN.TCC.2024.B.04538 » et « gn tcc 2024 b 04538 » soient la même entreprise.
@@ -39,6 +45,10 @@ export async function isOrganisationComplete(env: Env, userId: string): Promise<
     companyId: user?.company_id ?? null,
     rccmKey: key(organisation?.registration_number),
     nifKey: key(organisation?.nif),
+    // Offre de lancement (27/12/2026) : le mois Nimba offert exige l'entreprise vérifiée (site + email du domaine) ;
+    // le domaine vérifié sert de clé « une fois par organisation ».
+    verified: Boolean(verifyRow?.domain_verified_at),
+    domainKey: verifyRow?.domain_verified_at ? companyDomain(verifyRow.website) : null,
   });
 }
 
