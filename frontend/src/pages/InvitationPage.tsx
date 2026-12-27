@@ -65,8 +65,8 @@ export default function InvitationPage() {
     <div className="min-h-screen bg-[#f7f9f5]">
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex h-16 max-w-xl items-center px-5">
-          <a href="/" className="font-head text-2xl font-bold tracking-tight text-ink">
-            AOMakity<span className="text-lime">.</span>
+          <a href="/" className="inline-flex min-h-11 shrink-0 items-center">
+            <img src="/brand/logo-sombre.png" alt="AOMakity" width={150} height={30} className="h-7 w-auto" />
           </a>
         </div>
       </header>
