@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
+import { Bookmark, Globe, House, Megaphone, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 import { Coin } from "../aom/Aom";
@@ -70,7 +70,12 @@ export default function AppLayout({
     window.scrollTo({ top: 0 });
   }
 
+  // Compte émetteur (27/12/2026) : son espace vient en premier dans les deux menus.
+  const issuer = me.space === "emetteur";
+  const issuerItem = { key: "emetteur", label: "Espace émetteur", Icon: Megaphone, active: section === "emetteur", onClick: () => navigate("/app/emetteur") };
+
   const navGroups: NavItem[][] = [
+    ...(issuer ? [[issuerItem]] : []),
     [
       { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
       { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
@@ -88,9 +93,11 @@ export default function AppLayout({
   ];
 
   const bottomNav: BottomNavItem[] = [
+    ...(issuer ? [{ ...issuerItem, short: "Publier" }] : []),
     { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     // Favoris déplacé dans la barre du haut (08/10/2026, demande de Kevin) : cette place accueille AOM Radar.
-    { key: "radar", label: "AOM Radar", short: "Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
+    // Cinq entrées au plus : chez un émetteur, « Publier » prend cette place.
+    ...(issuer ? [] : [{ key: "radar", label: "AOM Radar", short: "Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") }]),
     { key: "projets", label: "AOM Projets", short: "Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
     { key: "monde", label: "AOM World", short: "World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
     { key: "resultats", label: "AOM Awards", short: "Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },

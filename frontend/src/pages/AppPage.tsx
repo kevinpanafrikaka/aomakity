@@ -67,6 +67,8 @@ export default function AppPage() {
   const [sharedTender, setSharedTender] = useState<TenderCard | null | undefined>(undefined); // AO ouvert par un lien partagé (/ao/:id) ; null = introuvable
   const [openNotif, setOpenNotif] = useState<string | null>(null); // notification à ouvrir (clic sur une notification de l'appareil)
   const section = sectionOf(pathname);
+  // Arrivée simple sur /app (connexion), sans lien d'AO partagé ni de notification : lu une fois, avant que l'adresse change.
+  const plainEntry = useRef(/^\/app\/?$/.test(pathname) && !locationSearch);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
   // Favoris : filtres et tuile appliqués ici (la liste entière est chargée), favoris retirés pendant la visite (annulation possible).
@@ -108,7 +110,12 @@ export default function AppPage() {
         if (cancelled) return;
         if (!profile) navigate("/inscription", { replace: true });
         else if (!profile.profileCompleted || !profile.companyReady) navigate("/profil", { replace: true });
-        else setMe(profile);
+        else {
+          setMe(profile);
+          // Un émetteur arrive dans son espace, pas sur le fil des soumissionnaires (27/12/2026) ; le menu y mène ensuite.
+          if (profile.space === "emetteur" && plainEntry.current) navigate("/app/emetteur", { replace: true });
+          plainEntry.current = false; // une seule fois : cet effet rejoue quand l'adresse change
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Impossible de charger ton espace. Vérifie ta connexion et réessaie.");
@@ -416,7 +423,7 @@ export default function AppPage() {
       }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
-      right={<RightRail me={me} />}
+      right={section === "emetteur" ? null : <RightRail me={me} />}
     >
       {section ? (
         <EmbeddedProvider>
