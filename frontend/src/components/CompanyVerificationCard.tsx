@@ -271,12 +271,11 @@ export default function CompanyVerificationCard({
         )}
       </div>
 
-      <p className="mt-4 text-xs leading-relaxed text-ink-soft">
-        Une difficulté ?{" "}
+      <p className="mt-4 text-center text-sm text-ink-soft">
+        Besoin d'aide ?{" "}
         <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Vérification de mon entreprise")}`} className={LINK}>
-          Écris-nous à {CONTACT_EMAIL}
+          Contacte-nous
         </a>
-        .
       </p>
     </section>
   );
