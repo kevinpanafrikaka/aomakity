@@ -1,6 +1,6 @@
 import { fail, ok, readJson, text } from "./http";
 import { PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
-import { debit, expireOrg, MAX_PUBLICATION_DAYS, publicationDays, notEnough, quote, refund, toMs, tooLong, usableCredits } from "./credits";
+import { AOM_PER_SLICE, balance, debit, MAX_PUBLICATION_DAYS, publicationDays, quote, refund, toMs, tooLong } from "./aom";
 import { orgOf } from "./orgs";
 import { publishToFeed, updateFeedTender } from "./publish";
 import type { Env, IssuerTenderRow, OrgRow, Viewer } from "./types";
@@ -36,7 +36,7 @@ function view(t: IssuerTenderRow) {
     status: t.status,
     tenderId: t.tender_id,
     publishedAt: t.published_at,
-    creditsPaid: t.credits_paid,
+    aomPaid: t.credits_paid * AOM_PER_SLICE, // credits_paid = tranches de 15 jours déjà payées
     createdAt: t.created_at,
     updatedAt: t.updated_at,
   };
@@ -170,29 +170,35 @@ export async function updateTender(request: Request, env: Env, viewer: Viewer, i
   const entries = Object.entries(values);
   if (entries.length === 0) return ok({ tender: view(tender) });
 
-  // Report d'un AO publié : on paie la différence entre les crédits de la nouvelle durée (comptée depuis la publication)
-  // et ceux déjà payés. Le débit passe avant l'enregistrement ; si l'enregistrement échoue, les crédits sont rendus.
-  let extraCredits = 0;
+  // Report d'un AO publié : on paie les tranches de 15 jours ajoutées (durée comptée depuis la publication). Le débit passe
+  // avant l'enregistrement ; si l'enregistrement échoue, les AOM sont rendus.
+  let extendRef: string | null = null;
   if (tender.status === "published" && values.deadline_at && values.deadline_at !== tender.deadline_at && tender.published_at) {
     const q = quote(toMs(tender.published_at), values.deadline_at, tender.credits_paid);
     if (q.tooLong) return tooLong();
     if (q.toPay > 0) {
-      await expireOrg(env, loaded.org.id);
-      if (!(await debit(env, loaded.org.id, q.toPay, "extend", id))) {
-        const fresh = await env.DB.prepare(`SELECT credits, credits_expire_at FROM issuer_orgs WHERE id = ?`).bind(loaded.org.id).first<OrgRow>();
-        return notEnough(q.toPay, fresh ? usableCredits(fresh) : 0);
-      }
-      extraCredits = q.toPay;
-      values.credits_paid = String(q.total);
+      const paid = await debit(env, viewer.userId, q.toPay, "extend", tender.title);
+      if (!paid.ok) return paid.response;
+      extendRef = paid.ref;
+      values.credits_paid = String(q.slices);
     }
   }
   const keys = Object.keys(values);
   try {
-    await env.DB.prepare(`UPDATE issuer_tenders SET ${keys.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now') WHERE id = ?`)
-      .bind(...keys.map((k) => (k === "credits_paid" ? Number(values[k]) : values[k])), id)
+    // Report payé : l'écriture ne passe que si rien n'a changé depuis la lecture (deux reports envoyés en même temps ne
+    // font payer qu'une fois).
+    const saved = await env.DB.prepare(
+      `UPDATE issuer_tenders SET ${keys.map((k) => `${k} = ?`).join(", ")}, updated_at = datetime('now')
+       WHERE id = ?${extendRef ? " AND status = 'published' AND credits_paid = ?" : ""}`
+    )
+      .bind(...keys.map((k) => (k === "credits_paid" ? Number(values[k]) : values[k])), id, ...(extendRef ? [tender.credits_paid] : []))
       .run();
+    if (extendRef && !saved.meta.changes) {
+      await refund(env, "extend", extendRef);
+      return fail(409, "retry", "Cet appel d'offres vient de changer. Recharge la page et réessaie.");
+    }
   } catch (err) {
-    if (extraCredits) await refund(env, loaded.org.id, extraCredits, id, "report non enregistré");
+    if (extendRef) await refund(env, "extend", extendRef);
     throw err;
   }
   const updated = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
@@ -265,7 +271,7 @@ export function missingForPublish(t: IssuerTenderRow, now = new Date()): string[
   else {
     const deadline = new Date(t.deadline_at.replace(" ", "T") + ":00Z").getTime();
     if (deadline < now.getTime() + 24 * 3600 * 1000) missing.push("deadlineTooSoon");
-    // Durée maximale d'une publication : MAX_PUBLICATION_DAYS (4 crédits), comptée à partir d'aujourd'hui.
+    // Durée maximale d'une publication : MAX_PUBLICATION_DAYS, comptée à partir d'aujourd'hui.
     if (publicationDays(now.getTime(), t.deadline_at) > MAX_PUBLICATION_DAYS) missing.push("deadlineTooFar");
   }
   return missing;
@@ -280,38 +286,35 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   const missing = missingForPublish(tender);
   if (missing.length) return fail(400, "incomplete", "Il manque des informations avant de publier.", { missing });
 
-  // Coût : 1 crédit par tranche de 15 jours entre maintenant et la date limite (quote). Débit d'abord : sans crédits, rien n'est publié.
+  // Coût : 25 AOM par tranche de 15 jours entre maintenant et la date limite. Débit d'abord : sans AOM, rien n'est publié.
   const q = quote(Date.now(), tender.deadline_at!, 0);
   if (q.tooLong) return tooLong();
-  await expireOrg(env, loaded.org.id);
-  if (!(await debit(env, loaded.org.id, q.total, "publish", id))) {
-    const fresh = await env.DB.prepare(`SELECT credits, credits_expire_at FROM issuer_orgs WHERE id = ?`).bind(loaded.org.id).first<OrgRow>();
-    return notEnough(q.total, fresh ? usableCredits(fresh) : 0);
-  }
+  const paid = await debit(env, viewer.userId, q.toPay, "publish", tender.title);
+  if (!paid.ok) return paid.response;
 
-  // Réservation atomique : deux clics simultanés ne publient pas deux fois (le second rend ses crédits).
+  // Réservation atomique : deux clics simultanés ne publient pas deux fois (les AOM du second sont rendus).
   const tenderId = `src_aomakity_${tender.id}`;
   const claim = await env.DB.prepare(
     `UPDATE issuer_tenders SET status = 'published', tender_id = ?, published_at = datetime('now'), credits_paid = ?, updated_at = datetime('now')
      WHERE id = ? AND status = 'draft'`
   )
-    .bind(tenderId, q.total, id)
+    .bind(tenderId, q.slices, id)
     .run();
   if (!claim.meta.changes) {
-    await refund(env, loaded.org.id, q.total, id, "publication en double");
+    await refund(env, "publish", paid.ref);
     return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
   }
   const published = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   try {
     await publishToFeed(env, published, loaded.orgName, loaded.buyerId);
   } catch (err) {
-    // Échec chez nous : retour au brouillon et crédits rendus, pour permettre un nouvel essai.
+    // Échec chez nous : retour au brouillon et AOM rendus, pour permettre un nouvel essai.
     await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL, credits_paid = 0 WHERE id = ?`).bind(id).run();
-    await refund(env, loaded.org.id, q.total, id, "publication échouée");
+    const refunded = await refund(env, "publish", paid.ref);
     console.log(JSON.stringify({ level: "error", worker: "issuer", tender: id, message: `publication : ${String(err)}` }));
-    return fail(502, "publish_failed", "La publication a échoué. Tes crédits ont été rendus. Réessaie dans un instant.");
+    return fail(502, "publish_failed", refunded ? "La publication a échoué. Tes AOM ont été rendus. Réessaie dans un instant." : "La publication a échoué. Écris-nous : tes AOM te seront rendus.");
   }
-  return ok({ tender: view(published), creditsUsed: q.total, url: `${env.FRONTEND_URL}/ao/${tenderId}` });
+  return ok({ tender: view(published), aomUsed: q.toPay, url: `${env.FRONTEND_URL}/ao/${tenderId}` });
 }
 
 // Clôture (l'émetteur arrête l'appel avant ou après la date) ou annulation. La carte du fil disparaît (status du fil).
@@ -325,15 +328,15 @@ export async function endTender(env: Env, viewer: Viewer, id: string, status: "c
   return ok({ tender: view(updated) });
 }
 
-// GET /issuer/tenders/:id/quote?deadlineAt=… : crédits nécessaires pour publier (brouillon) ou reporter (publié) avec cette
-// date limite, et solde disponible. Sert au site à afficher « Cette publication coûte 2 crédits » avant le clic.
+// GET /issuer/tenders/:id/quote?deadlineAt=… : AOM nécessaires pour publier (brouillon) ou reporter (publié) avec cette
+// date limite, et solde disponible. Sert au site à afficher « Cette publication coûte 50 AOM » avant le clic.
 export async function quoteTender(env: Env, viewer: Viewer, id: string, url: URL): Promise<Response> {
   const loaded = await loadOwned(env, viewer, id);
   if (!loaded.ok) return loaded.response;
-  const { tender, org } = loaded;
+  const { tender } = loaded;
   const deadline = parseDeadline(url.searchParams.get("deadlineAt")) ?? tender.deadline_at;
   if (!deadline) return fail(400, "invalid_deadline", "Indique une date limite.");
   const published = tender.status === "published" && tender.published_at;
   const q = quote(published ? toMs(tender.published_at!) : Date.now(), deadline, published ? tender.credits_paid : 0);
-  return ok({ ...q, maxDays: MAX_PUBLICATION_DAYS, have: usableCredits(org) });
+  return ok({ ...q, maxDays: MAX_PUBLICATION_DAYS, have: await balance(env, viewer.userId) });
 }

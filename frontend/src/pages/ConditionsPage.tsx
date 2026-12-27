@@ -37,10 +37,12 @@ const SECTIONS: LegalSection[] = [
     title: "Forfaits et paiement",
     paragraphs: [
       "AOMakity propose un forfait Gratuit et deux forfaits payants : Nakry, qui alerte sur les appels d'offres situés à Conakry, et Nimba, qui alerte sur ceux de toute la Guinée. Ils sont payables en francs guinéens, au mois ou pour une durée longue (12 mois pour Nakry, 6 mois pour Nimba). Le contenu et le prix de chaque forfait sont ceux affichés sur la page des tarifs au moment du paiement.",
-      "Il n'y a pas de prélèvement automatique : à la fin de la période payée, ton compte repasse au forfait Gratuit, sauf si tu paies une nouvelle période. Un nouveau paiement du même forfait s'ajoute à la fin de la période en cours.",
-      "Offre de lancement : les organisations qui s'inscrivent entre le 12 janvier et le 7 février 2027 peuvent utiliser le forfait Nimba gratuitement pendant 30 jours, une seule fois par organisation, après avoir vérifié leur adresse email et complété leur profil d'entreprise. À la fin de l'essai, le compte repasse au forfait Gratuit sans aucun paiement.",
+      "Les forfaits et la publication d'appels d'offres se paient en AOM, les points d'AOMakity. 1 AOM vaut 10 000 GNF. Tu recharges ton solde par Mobile Money ou par carte ; chaque recharge donne lieu à un reçu envoyé par email. Les AOM s'utilisent seulement sur AOMakity : ils ne sont ni transférables à un autre compte, ni remboursables en argent.",
+      "Le réabonnement automatique est activé quand tu prends un forfait. À la fin de chaque période, le prix du forfait est retiré de ton solde AOM ; nous te prévenons 3 jours avant. Tu peux le couper à tout moment dans Mon solde. Si ton solde est insuffisant, rien n'est retiré et ton compte repasse au forfait Gratuit. Aucun prélèvement n'est jamais fait sur ton compte Mobile Money ou ta carte.",
+      "Prolonger le même forfait ajoute la nouvelle période à la fin de celle en cours. Passer de Nakry à Nimba prend effet tout de suite et met fin à la période Nakry. Passer de Nimba à Nakry se fait à la fin de la période Nimba.",
+      "Offre de lancement : un compte créé entre le 12 janvier et le 7 février 2027 reçoit 20 AOM offerts une fois son entreprise vérifiée (site web et code reçu à une adresse email du même domaine). L'offre est valable une seule fois par organisation.",
       "Le paiement est traité par un prestataire de paiement externe. AOMakity ne conserve pas tes données de carte ou de paiement mobile.",
-      "Tu peux résilier ton abonnement à tout moment : l'accès reste actif jusqu'à la fin de la période déjà payée. Les sommes versées ne sont pas remboursables, sauf erreur de facturation de notre part.",
+      "Tu peux arrêter ton forfait à tout moment en coupant le réabonnement automatique : l'accès reste actif jusqu'à la fin de la période déjà payée. Les sommes versées ne sont pas remboursables, sauf erreur de facturation de notre part.",
       "Nous pouvons faire évoluer les prix et le contenu des forfaits. Une modification ne s'applique jamais à une période déjà payée.",
     ],
   },
@@ -56,8 +58,7 @@ const SECTIONS: LegalSection[] = [
     title: "Publier un appel d'offres (émetteurs)",
     paragraphs: [
       "Avant sa première publication, une organisation émettrice est vérifiée par AOMakity. Nous pouvons refuser une organisation, retirer un avis ou suspendre un compte émetteur en cas de faux avis, d'information trompeuse ou de contenu illégal.",
-      "Publier un appel d'offres se paie en crédits : un crédit couvre 15 jours de publication, et un avis peut rester en ligne 60 jours au plus. Repousser la date limite coûte les crédits correspondant aux jours ajoutés.",
-      "Les crédits sont valables 12 mois à compter du dernier achat ; tout nouvel achat prolonge l'ensemble du solde. Ils ne sont ni remboursables ni transférables, y compris en cas d'annulation d'un avis. Chaque achat donne lieu à un reçu de paiement envoyé par email.",
+      "Publier un appel d'offres coûte 25 AOM par tranche de 15 jours, et un avis peut rester en ligne 60 jours au plus. Repousser la date limite coûte les tranches ajoutées. Les AOM dépensés ne sont pas rendus en cas d'annulation d'un avis.",
       "L'émetteur est seul responsable du contenu de son avis, du déroulement de sa procédure et du choix de l'attributaire. AOMakity fournit l'outil de publication et de réception des candidatures, mais n'est pas partie au marché.",
     ],
   },
@@ -111,13 +112,13 @@ export default function ConditionsPage() {
     <LegalLayout
       path="/conditions"
       title="Conditions d'utilisation"
-      updated="26 décembre 2026"
+      updated="27 décembre 2026"
       intro="Les règles qui s'appliquent quand tu utilises AOMakity : ton compte, les forfaits, les alertes, la publication et le dépôt des candidatures."
       summary={
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Les résumés sont faits par l'IA : vérifie toujours le document officiel avant de déposer une offre.</li>
-          <li>Pas de prélèvement automatique : tu paies chaque période, sans remboursement une fois payée.</li>
-          <li>Les crédits émetteurs sont valables 12 mois et ne sont pas remboursables.</li>
+          <li>Les forfaits se paient avec ton solde AOM. Tu peux couper le réabonnement automatique quand tu veux ; rien n'est prélevé sur ton Mobile Money.</li>
+          <li>Les AOM ne sont ni remboursables ni transférables.</li>
           <li>Tes données servent seulement à faire fonctionner le service. Nous ne les vendons pas.</li>
         </ul>
       }

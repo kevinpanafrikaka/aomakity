@@ -16,7 +16,6 @@ export function periodDays(plan: Plan, period: Period): number {
   return period === "annual" ? LONG_DAYS[plan] : 30;
 }
 
-export function periodLabel(plan: Plan, period: Period): string {
-  if (period === "monthly") return "mensuel";
-  return plan === "entreprise" ? "semestriel" : "annuel";
+export function planName(plan: Plan): string {
+  return plan === "entreprise" ? "Nimba" : "Nakry";
 }

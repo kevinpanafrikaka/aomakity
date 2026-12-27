@@ -1,6 +1,5 @@
 import { fail, ok, readJson, text } from "./http";
 import { ORG_KINDS } from "./lists";
-import { usableCredits } from "./credits";
 import type { Env, OrgKind, OrgRow, Viewer } from "./types";
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -55,8 +54,6 @@ function publicOrg(org: OrgRow) {
     status: org.status,
     reviewNote: org.status === "rejected" || org.status === "suspended" ? org.review_note : null,
     linkedToBuyer: org.buyer_id !== null,
-    credits: usableCredits(org),
-    creditsExpireAt: usableCredits(org) > 0 ? org.credits_expire_at : null,
     createdAt: org.created_at,
   };
 }
@@ -87,7 +84,6 @@ function validate(input: OrgInput, partial: boolean): { ok: true; values: Record
   if (input.phone !== undefined) values.phone = text(input.phone, 40);
   if (input.city !== undefined) values.city = text(input.city, 80);
   if (input.description !== undefined) values.description = text(input.description, 1000);
-  // Coordonnées de facturation : figurent sur le reçu des achats de crédits.
   if (input.address !== undefined) values.address = text(input.address, 300);
   if (input.nif !== undefined) values.nif = text(input.nif, 40)?.toUpperCase() ?? null;
   return { ok: true, values };

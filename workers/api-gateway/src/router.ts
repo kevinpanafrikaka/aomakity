@@ -80,19 +80,14 @@ export function matchRoute(env: Env, pathname: string): RouteMatch | null {
   // Lien « Me désabonner » des emails : public, le jeton signé du lien fait office d'authentification (voir notification/src/unsubscribe.ts).
   if (pathname === "/api/notifications/unsubscribe") return { service: env.NOTIFICATION, path: "/unsubscribe", requireAdmin: false };
 
-  if (pathname === "/api/payment/initiate") return { service: env.PAYMENT, path: "/initiate", requireAdmin: false };
+  // Points AOM (27/12/2026) : solde, recharges, forfaits, cadeau de lancement. Liste fermée : payment a aussi des routes
+  // /internal/aom/* réservées au worker issuer, qui ne doivent jamais être joignables d'ici.
+  const aom = /^\/api\/payment\/(aom(?:\/(?:packs|gift|orders|order|buy|subscribe|auto-renew))?)$/.exec(pathname);
+  if (aom) return { service: env.PAYMENT, path: `/${aom[1]}`, requireAdmin: false };
   if (pathname === "/api/payment/transactions") return { service: env.PAYMENT, path: "/transactions", requireAdmin: false };
   if (pathname === "/api/payment/cancel") return { service: env.PAYMENT, path: "/cancel", requireAdmin: false };
   if (pathname === "/api/payment/resume") return { service: env.PAYMENT, path: "/resume", requireAdmin: false };
   if (pathname === "/api/payment/subscription") return { service: env.PAYMENT, path: "/subscription", requireAdmin: false };
-  if (pathname === "/api/payment/status") return { service: env.PAYMENT, path: "/status", requireAdmin: false };
-  if (pathname === "/api/payment/launch-trial") return { service: env.PAYMENT, path: "/launch-trial", requireAdmin: false };
-  if (pathname === "/api/payment/launch-trial/activate") return { service: env.PAYMENT, path: "/launch-trial/activate", requireAdmin: false };
-  // Crédits de l'Espace émetteur (25/12/2026) : packs (public), achat, état d'une commande, historique des reçus.
-  if (pathname === "/api/payment/credits/packs") return { service: env.PAYMENT, path: "/credits/packs", requireAdmin: false };
-  if (pathname === "/api/payment/credits/initiate") return { service: env.PAYMENT, path: "/credits/initiate", requireAdmin: false };
-  if (pathname === "/api/payment/credits/order") return { service: env.PAYMENT, path: "/credits/order", requireAdmin: false };
-  if (pathname === "/api/payment/credits/orders") return { service: env.PAYMENT, path: "/credits/orders", requireAdmin: false };
 
   // Webhook Chariow (25/12/2026) : le Pulse appelle https://api.aomakity.com/webhooks/chariow, transmis tel quel à
   // payment (corps brut et en-tête x-chariow-signature intacts : proxyRequest ne relit pas le corps). La signature est

@@ -7,10 +7,10 @@ import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
 import ProjetsPage from "./ProjetsPage";
-import LaunchTrialBanner from "../components/app/LaunchTrialBanner";
+import AomGiftBanner from "../components/app/AomGiftBanner";
 import WorldHeader from "../components/app/WorldHeader";
 import AlertesPage from "./AlertesPage";
-import CompteAbonnementPage from "./CompteAbonnementPage";
+import SoldePage from "./SoldePage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
 import EmetteurPage from "./EmetteurPage";
@@ -122,7 +122,7 @@ export default function AppPage() {
     window.scrollTo({ top: 0 });
   }, [section]);
 
-  // Mois Entreprise offert activé par le bandeau : relire le profil pour que le forfait affiché suive.
+  // Forfait prolongé depuis « Mon solde » : relire le profil pour que le forfait affiché suive.
   const reloadMe = useCallback(() => {
     fetchMyProfile()
       .then((profile) => {
@@ -447,12 +447,13 @@ export default function AppPage() {
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
             <Route path="alertes" element={<AlertesPage />} />
-            <Route path="compte" element={<CompteAbonnementPage />} />
+            <Route path="solde" element={<SoldePage onPlanChange={reloadMe} />} />
+            <Route path="compte" element={<Navigate to="/app/solde" replace />} />
             <Route path="organisation" element={<EntreprisePage />} />
             <Route path="organisation/verifier" element={<VerifierPage />} />
             <Route path="emetteur" element={<EmetteurPage />} />
             {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
-            <Route path="equipe" element={<Navigate to="/app/compte" replace />} />
+            <Route path="equipe" element={<Navigate to="/app/solde" replace />} />
             <Route path="profil" element={<MonProfilPage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>
@@ -472,7 +473,7 @@ export default function AppPage() {
       ) : (
         <>
       {tab === "mes-sources" && <WorldHeader active="mes-sources" compact onMySources={() => undefined} />}
-      {tab === "pour-toi" && <LaunchTrialBanner onActivated={reloadMe} />}
+      {tab === "pour-toi" && <AomGiftBanner />}
       {me.plan === "free" && bannerOpen && (
         <div className="relative mb-4 overflow-hidden rounded-xl bg-darker p-4 pr-12 text-white xl:hidden">
           <div className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-lime/20 blur-2xl" aria-hidden="true" />

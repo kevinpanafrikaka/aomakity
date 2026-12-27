@@ -27,13 +27,15 @@ interface Props {
   value: string;
   onChange: (value: string) => void;
   label?: string;
+  /** Numéro de paiement Mobile Money : obligatoire et guinéen seulement (exigé par Chariow). */
+  payment?: boolean;
 }
 
 // Champ numéro WhatsApp : préfixe +224 fixe et 9 chiffres formatés au fil de la frappe pour la Guinée ; un lien
 // permet de saisir le numéro d'un autre pays (diaspora). Le message d'erreur n'apparaît qu'après avoir quitté le champ.
-export default function PhoneField({ value, onChange, label = "Ton numéro WhatsApp" }: Props) {
+export default function PhoneField({ value, onChange, label = "Ton numéro WhatsApp", payment = false }: Props) {
   const id = useId();
-  const [mode, setMode] = useState<PhoneMode>(() => phoneModeOf(value));
+  const [mode, setMode] = useState<PhoneMode>(() => (payment ? "gn" : phoneModeOf(value)));
   const [touched, setTouched] = useState(false);
 
   const problem = phoneProblem(value);
@@ -50,7 +52,7 @@ export default function PhoneField({ value, onChange, label = "Ton numéro Whats
   return (
     <div>
       <label htmlFor={id} className="text-sm font-semibold text-ink">
-        {label} <span className="font-normal text-ink-soft">(facultatif)</span>
+        {label} {!payment && <span className="font-normal text-ink-soft">(facultatif)</span>}
       </label>
       <div
         className={`mt-1.5 flex w-full items-stretch overflow-hidden rounded-md border bg-white transition-shadow focus-within:ring-4 ${
@@ -85,13 +87,17 @@ export default function PhoneField({ value, onChange, label = "Ton numéro Whats
       <p id={`${id}-hint`} role={showError ? "alert" : undefined} className={`mt-1.5 text-xs ${showError ? "text-red-700" : "text-ink-soft"}`}>
         {showError
           ? problem
-          : mode === "gn"
+          : payment
+            ? "9 chiffres, commence par 6. Il sert seulement à ce paiement."
+            : mode === "gn"
             ? "Pour recevoir tes alertes WhatsApp avec le forfait Nimba (bientôt disponible)."
             : "Indicatif du pays puis numéro, sans le 0 du début. Ex. : 33 pour la France."}
       </p>
-      <button type="button" onClick={switchMode} className="mt-1 cursor-pointer text-xs font-semibold text-lime-deep underline-offset-2 hover:underline">
-        {mode === "gn" ? "Numéro d'un autre pays ?" : "Numéro guinéen ?"}
-      </button>
+      {!payment && (
+        <button type="button" onClick={switchMode} className="mt-1 cursor-pointer text-xs font-semibold text-lime-deep underline-offset-2 hover:underline">
+          {mode === "gn" ? "Numéro d'un autre pays ?" : "Numéro guinéen ?"}
+        </button>
+      )}
     </div>
   );
 }

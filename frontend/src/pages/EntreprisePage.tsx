@@ -6,7 +6,7 @@ import ImageUploader from "../components/ImageUploader";
 import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
 import CompanyVerificationCard from "../components/CompanyVerificationCard";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, activateLaunchTrial, fetchLaunchTrial, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, claimAomGift, fetchAomGift, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationCompletion, organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
@@ -33,10 +33,8 @@ export default function EntreprisePage() {
   const [editing, setEditing] = useState(false);
   const [savedOrg, setSavedOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [verification, setVerification] = useState<CompanyVerification | null>(null);
-  // Offre de lancement : tant que le profil Organisation empêche le mois Entreprise offert, on demande les champs du
-  // forfait Entreprise (RCCM, NIF, email pro, site, personne à facturer) ; l'essai démarre à l'enregistrement.
-  const [trialOffer, setTrialOffer] = useState(false);
-  const [trialStarted, setTrialStarted] = useState<string | null>(null);
+  // 20 AOM offerts au lancement : versés dès que l'entreprise est vérifiée (bandeau de confirmation).
+  const [giftMessage, setGiftMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,9 +50,6 @@ export default function EntreprisePage() {
         setMe(profile);
         setLogo(profile.companyLogoUrl);
         setCover(profile.companyCoverUrl);
-        fetchLaunchTrial()
-          .then((t) => !cancelled && setTrialOffer(t.status === "needs_organisation" || t.status === "eligible"))
-          .catch(() => undefined);
         const { form, complete, verification: v } = await fetchOrganisation();
         if (cancelled) return;
         setVerification(v);
@@ -96,11 +91,22 @@ export default function EntreprisePage() {
     setEditing(false);
   }
 
+  async function handleVerified(v: CompanyVerification) {
+    setVerification(v);
+    try {
+      if ((await fetchAomGift()).status !== "eligible") return;
+      const gift = await claimAomGift();
+      setGiftMessage(`${gift.aom} AOM offerts sont sur ton solde.`);
+    } catch {
+      // Le bandeau de l'accueil et de « Mon solde » refait la demande à la prochaine visite.
+    }
+  }
+
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     setSaved(false);
-    const strict = me?.plan === "entreprise" || trialOffer;
-    const p = organisationProblem(org, strict);
+    // RCCM et NIF ne sont plus exigés pour Nimba : la vérification par le domaine suffit (27/12/2026).
+    const p = organisationProblem(org, false);
     if (p) {
       setError(p);
       return;
@@ -108,24 +114,12 @@ export default function EntreprisePage() {
     setError(null);
     setSaving(true);
     try {
-      await saveOrganisation(org, { forEntreprise: strict });
+      await saveOrganisation(org);
       fetchOrganisation().then((r) => setVerification(r.verification)).catch(() => undefined);
       setSaved(true);
       setSavedOrg(org);
       setEditing(false);
       window.scrollTo({ top: 0, behavior: "smooth" });
-      if (trialOffer) {
-        try {
-          const trial = await activateLaunchTrial();
-          if (trial.status === "active" && trial.trialEndsAt) {
-            setTrialStarted(trial.trialEndsAt);
-            setTrialOffer(false);
-            setMe((m) => (m ? { ...m, plan: "entreprise" } : m));
-          }
-        } catch {
-          // Organisation déjà utilisée (même RCCM ou NIF) ou offre fermée : le profil est enregistré quand même.
-        }
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
     } finally {
@@ -172,10 +166,9 @@ export default function EntreprisePage() {
                 <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Profil enregistré.
               </p>
             )}
-            {trialStarted && (
+            {giftMessage && (
               <p role="status" className="rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                Ton mois du forfait Nimba offert a commencé. Il dure jusqu'au{" "}
-                {new Date(trialStarted).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}.
+                {giftMessage} <a href="/app/solde" className="font-semibold underline">Voir mon solde</a>
               </p>
             )}
             <OrganisationProfileView
@@ -189,7 +182,7 @@ export default function EntreprisePage() {
               onEdit={startEdit}
             />
             {verification && !verification.verified && (
-              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={setVerification} />
+              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />
             )}
           </>
         )}
@@ -210,14 +203,10 @@ export default function EntreprisePage() {
             <form id="org-edit-form" onSubmit={handleSave} noValidate className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">
-                {trialOffer
-                  ? "Offre de lancement : remplis tous les champs, RCCM et NIF compris, et ton mois du forfait Nimba démarre dès l'enregistrement."
-                  : me.plan === "entreprise"
-                  ? "Forfait Nimba : RCCM, NIF, email professionnel et site web sont obligatoires."
-                  : "Seuls le nom et le statut sont obligatoires. Le site web sert à faire vérifier ton entreprise."}
+                Seuls le nom et le statut sont obligatoires. Le site web sert à faire vérifier ton entreprise.
               </p>
               <div className="mt-5">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise={me.plan === "entreprise" || trialOffer} extended />
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} extended />
               </div>
 
               {error && (
@@ -228,12 +217,6 @@ export default function EntreprisePage() {
               {saved && !error && (
                 <p role="status" className="mt-4 flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
                   <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Enregistré.
-                </p>
-              )}
-              {trialStarted && (
-                <p role="status" className="mt-3 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                  Ton mois du forfait Nimba offert a commencé. Il dure jusqu'au{" "}
-                  {new Date(trialStarted).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}.
                 </p>
               )}
 

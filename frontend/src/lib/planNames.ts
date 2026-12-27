@@ -16,3 +16,14 @@ export function periodName(plan: string, period: string): string {
   if (period !== "annual") return "mensuel";
   return plan === "entreprise" ? LONG_PERIOD.entreprise.adjective : LONG_PERIOD.pro.adjective;
 }
+
+// Prix en AOM (1 AOM = 10 000 GNF) : mêmes montants que workers/payment/src/plans.ts.
+export const PLAN_AOM: Record<"pro" | "entreprise", { monthly: number; annual: number }> = {
+  pro: { monthly: 5.5, annual: 60.5 },
+  entreprise: { monthly: 11, annual: 55 },
+};
+
+export const PLAN_ZONES: Record<"pro" | "entreprise", string> = { pro: "Conakry", entreprise: "Toute la Guinée" };
+
+export const periodLength = (plan: "pro" | "entreprise", period: "monthly" | "annual"): string =>
+  period === "monthly" ? "1 mois" : `${LONG_PERIOD[plan].months} mois`;

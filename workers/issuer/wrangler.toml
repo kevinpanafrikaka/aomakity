@@ -41,9 +41,15 @@ binding = "ENRICHMENT_QUEUE"
 binding = "USER"
 service = "user"
 
-# Chaque jour à 2 h : remise à zéro des soldes de crédits expirés (credits.ts).
+# Solde d'AOM du compte : débit d'une publication, remboursement si elle échoue chez nous (aom.ts).
+[[services]]
+binding = "PAYMENT"
+service = "payment"
+
+# Plus de tâche planifiée (les crédits et leur expiration n'existent plus). Liste vide explicite : sans elle, Cloudflare
+# garderait l'ancien déclencheur de 2 h.
 [triggers]
-crons = ["0 2 * * *"]
+crons = []
 
 [[tail_consumers]]
 service = "monitoring"

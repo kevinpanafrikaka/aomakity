@@ -1,16 +1,20 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare, Sparkles } from "lucide-react";
+import { Bookmark, Globe, House, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
+import { Coin } from "../aom/Aom";
 import { adminHref } from "../../lib/urls";
 
-// Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/compte).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "compte", "organisation", "emetteur", "equipe", "profil"] as const;
+// Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/solde).
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "solde", "compte", "organisation", "emetteur", "equipe", "profil"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];
   return (SECTIONS as readonly string[]).includes(first ?? "") ? (first as Section) : null;
 }
+
+// La pièce AOM à la place d'une icône pour « Mon solde » (décision de Kevin, 27/12/2026).
+const CoinIcon = () => <Coin size={26} />;
 
 export type Tab = "pour-toi" | "notifications" | "mes-sources" | "enregistres";
 
@@ -55,7 +59,7 @@ export default function AppLayout({
     // Les entreprises n'ont pas de page à part : /entreprises(/slug) va sous l'onglet Entreprises d'AOM World (06/10/2026, demande de Kevin).
     const path = /^\/entreprises(\/|$)/.test(href)
       ? `/app/monde${href}`
-      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|compte|organisation|emetteur|equipe|profil)(\/|$)/.test(href)
+      : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|solde|compte|organisation|emetteur|equipe|profil)(\/|$)/.test(href)
         ? `/app${href}`
         : /^\/app(\/|$)/.test(href)
           ? href
@@ -79,7 +83,7 @@ export default function AppLayout({
     ],
     [
       { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-      { key: "compte", label: "Mon abonnement", Icon: Sparkles, active: section === "compte", onClick: () => navigate("/app/compte") },
+      { key: "solde", label: "Mon solde", Icon: CoinIcon, active: section === "solde", onClick: () => navigate("/app/solde") },
     ],
   ];
 
