@@ -6,7 +6,7 @@ import { Amount, PACKS, PackGrid, gnf, type Pack } from "./aom";
 // inscrit le 12/01/2027 (+20 offerts), Nimba payé le jour même (−11), recharge de 15 AOM le 20/01 → 24 AOM.
 const HISTORY = [
   { icon: ArrowDownLeft, label: "Recharge", detail: "20 janvier 2027 · 150 000 GNF · Orange Money", amount: 15, receipt: true },
-  { icon: ArrowUpRight, label: "Forfait Nimba, 1 mois", detail: "12 janvier 2027 · payé avec les AOM offerts", amount: -11 },
+  { icon: ArrowUpRight, label: "Forfait Nimba, 1 mois", detail: "12 janvier 2027", amount: -11 },
   { icon: Gift, label: "Cadeau de lancement", detail: "12 janvier 2027", amount: 20 },
 ];
 
@@ -65,10 +65,7 @@ export default function SoldePage({ openConfirm = false }: { openConfirm?: boole
           <span className="font-head text-[64px] font-bold leading-none tracking-tight">24</span>
           <span className="sr-only">AOM</span>
         </p>
-        <p className="mt-3 max-w-[15rem] text-sm leading-relaxed text-white/75 sm:max-w-xs">
-          Dont <b className="text-white">9 offerts</b>, à utiliser avant le 13 mars. Ils partent en premier.
-        </p>
-        <a href="#recharger" className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-lime-2 px-7 font-bold text-darker hover:bg-lime sm:w-auto">
+        <a href="#recharger" className="mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-lime-2 px-7 font-bold text-darker hover:bg-lime sm:w-auto">
           Recharger
         </a>
       </section>
