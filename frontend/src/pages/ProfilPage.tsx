@@ -910,13 +910,23 @@ function IssuerDone() {
           C'est immédiat : un code à 6 chiffres arrive sur cette adresse, sans document à envoyer.
         </p>
       </div>
-      <a
-        href="/app/organisation#verification"
-        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
-      >
-        Vérifier mon entreprise
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </a>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <a
+          href="/app/organisation#verification"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:bg-[#9ccc65] sm:w-auto"
+        >
+          Vérifier mon entreprise
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </a>
+        {/* La vérification n'est exigée que pour publier : on peut entrer dans l'application et la faire plus tard. */}
+        <a
+          href="/app"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-line bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:border-lime hover:bg-surface sm:w-auto"
+        >
+          Plus tard
+        </a>
+      </div>
+      <p className="mt-4 text-[13px] text-ink-soft">Tu pourras aussi la vérifier plus tard, dans « Mon entreprise » (menu de ta photo de profil).</p>
     </div>
   );
 }
