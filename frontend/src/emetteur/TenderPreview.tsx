@@ -1,10 +1,21 @@
-import { Bookmark, Calendar, Eye, FileText, MapPin, Scale, Share2, Tag, Timer } from "lucide-react";
+import { Building2, Calendar, ChevronDown, Eye, FileText, MapPin, Scale, Sparkles, Tag, Timer } from "lucide-react";
+import { Tag2 } from "../components/TenderItem";
+import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { formatRemaining, useNow } from "../lib/countdown";
-import { CARD, Picture, formatDeadline } from "./ui";
+import { shortDate } from "../lib/dates";
+import { Picture } from "./ui";
 
-// Aperçu de la carte d'un AO publié sur AOMakity : même ordre que les cartes du fil (qui publie, titre, résumé, repères,
-// échéance, actions), avec l'image et le bouton « Postuler » propres aux AO d'AOMakity. Rien n'y est cliquable.
+// Aperçu de la carte d'un AO publié sur AOMakity, calqué sur la carte du fil (components/TenderItem.tsx) : mêmes blocs, même
+// ordre. En plus : l'image, les pièces et critères, et « Postuler ». En moins : « Lancé par » (l'émetteur est déjà en tête)
+// et « Clics » (pas d'annonce externe à ouvrir). Rien n'y est cliquable (inert).
+const ACTIONS = [
+  { Icon: ViewsIcon, label: "Vues" },
+  { Icon: SavesIcon, label: "Favoris" },
+  { Icon: DownloadsIcon, label: "PDF" },
+  { Icon: SharesIcon, label: "Partages" },
+];
+
 export default function TenderPreview({
   org,
   logo,
@@ -37,11 +48,6 @@ export default function TenderPreview({
   const now = useNow(60_000);
   // Conakry est à l'heure UTC : la date saisie se lit telle quelle.
   const left = date ? Date.parse(`${date}T${time || "17:00"}:00Z`) - now : 0;
-  const tags = [
-    { icon: MapPin, value: region === "National" ? "Toute la Guinée" : region },
-    { icon: Tag, value: sector },
-    { icon: FileText, value: type },
-  ].filter((tag) => tag.value);
   const facts = [
     { icon: FileText, value: docs > 0 ? `${docs} pièce${docs > 1 ? "s" : ""} à fournir` : "" },
     { icon: Scale, value: criteria > 0 ? `${criteria} critère${criteria > 1 ? "s" : ""} de notation` : "" },
@@ -52,48 +58,50 @@ export default function TenderPreview({
       <h2 className="font-sans! mb-2.5 flex items-center gap-2 text-sm font-bold text-ink-soft">
         <Eye className="h-4 w-4" aria-hidden="true" /> Vu par les soumissionnaires
       </h2>
-      <div className={`${CARD} overflow-hidden`}>
-        <div className="flex items-center gap-3 px-4 pt-4">
-          {logo ? (
-            <img src={logo} alt="" className="h-11 w-11 shrink-0 rounded-full border border-line bg-[#ffffff] object-cover" />
-          ) : (
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-[#16211a] font-bold text-[#ffffff]">{org.charAt(0).toUpperCase()}</span>
-          )}
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="flex items-center gap-1 text-[15px] font-bold text-ink">
-              <span className="truncate">{org}</span>
-              {verified && <VerifiedBadge tone="green" />}
-            </span>
-            <span className="mt-0.5 block text-[13px] text-ink-soft">À l'instant</span>
-          </span>
-          <span className="shrink-0 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime-deep">Nouveau</span>
-        </div>
-
-        <div className="px-4 pb-3.5 pt-3">
-          <p className={`line-clamp-3 break-words text-[17px] font-bold leading-snug ${title ? "text-ink" : "text-ink-soft"}`}>{title || "Titre de l'appel d'offres"}</p>
-          {description && <p className="mt-1.5 line-clamp-2 break-words text-sm leading-relaxed text-ink-soft">{description}</p>}
-        </div>
-
-        {image && (
-          <div className="relative">
-            <Picture src={image} />
-            {left > 0 && (
-              <span className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#16211a]/90 px-2.5 py-1 text-xs font-bold tabular-nums text-[#ffffff]">
-                <Timer className="h-3.5 w-3.5 text-[#9ccc65]" aria-hidden="true" /> Reste {formatRemaining(left).text}
-              </span>
+      <article inert className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
+        <div className="px-4 pt-3">
+          <div className="flex items-center gap-3">
+            {logo ? (
+              <img src={logo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-line bg-[#ffffff] object-cover" />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-[#16211a] font-bold text-[#ffffff]">{org.charAt(0).toUpperCase()}</span>
             )}
-          </div>
-        )}
-
-        <div className="px-4 py-3.5">
-          {tags.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {tags.map(({ icon: Icon, value }) => (
-                <span key={value} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-xs font-semibold text-ink-soft">
-                  <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
-                  {value}
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="flex items-center gap-1.5 text-[15px] font-bold">
+                <span className="flex min-w-0 items-center gap-1 text-ink">
+                  <span className="truncate">{org}</span>
+                  {verified && <VerifiedBadge tone="green" />}
                 </span>
-              ))}
+                <span aria-hidden="true" className="font-normal text-ink-soft">·</span>
+                <span className="shrink-0 text-lime">Suivre</span>
+              </div>
+              <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+                aujourd'hui
+                <span className="ml-1 rounded-full bg-lime/15 px-2 py-0.5 text-xs font-bold text-lime-deep">Nouveau</span>
+              </span>
+            </div>
+          </div>
+
+          <p className={`mt-3 break-words text-[17px] font-bold leading-snug ${title ? "text-ink" : "text-ink-soft"}`}>{title || "Titre de l'appel d'offres"}</p>
+          {description && (
+            <div className="relative mt-3">
+              <p className="line-clamp-3 break-words text-[15px] leading-relaxed text-ink-soft">{description}</p>
+              {description.length > 110 && (
+                <span className="absolute bottom-0 right-0 bg-gradient-to-l from-white from-75% to-transparent pl-10 text-[15px] font-bold leading-relaxed text-ink">… Voir plus</span>
+              )}
+            </div>
+          )}
+          {image && (
+            <div className="mt-3 overflow-hidden rounded-lg">
+              <Picture src={image} />
+            </div>
+          )}
+
+          {(region || sector || type) && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {region && <Tag2 icon={MapPin}>{region}</Tag2>}
+              {sector && <Tag2 icon={Building2}>{sector}</Tag2>}
+              {type && <Tag2 icon={Tag}>{type}</Tag2>}
             </div>
           )}
           {facts.length > 0 && (
@@ -106,21 +114,35 @@ export default function TenderPreview({
               ))}
             </ul>
           )}
-          <p className="mt-3 flex items-center gap-2 text-sm font-bold text-ink">
-            <Calendar className="h-4 w-4 shrink-0 text-lime-deep" aria-hidden="true" />
-            {date ? `Limite : ${formatDeadline(`${date} ${time || "17:00"}`)}, ${(time || "17:00").replace(":", " h ")}` : "Date limite à choisir"}
-          </p>
-          <div aria-hidden="true" className="mt-3.5 flex items-center gap-2">
-            <span className="flex h-11 flex-1 items-center justify-center rounded-lg bg-lime text-[15px] font-bold text-[#16211a]">Postuler</span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line text-ink-soft">
-              <Bookmark className="h-5 w-5" />
-            </span>
-            <span className="flex h-11 w-11 items-center justify-center rounded-lg border border-line text-ink-soft">
-              <Share2 className="h-5 w-5" />
-            </span>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
+            <p className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+              <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {date ? `Limite : ${shortDate(date)}, ${(time || "17:00").replace(":", " h ")}` : "Date limite à choisir"}
+            </p>
+            {left > 0 && (
+              <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-2 py-1 text-xs font-bold tabular-nums text-ink-soft">
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" /> Reste {formatRemaining(left).text}
+              </span>
+            )}
           </div>
+          <span className="mt-3 flex h-11 items-center justify-center rounded-lg bg-lime text-[15px] font-bold text-[#16211a]">Postuler</span>
         </div>
-      </div>
+
+        <div className="mx-4 mt-3 flex border-t border-line py-1">
+          {ACTIONS.map(({ Icon, label }) => (
+            <span key={label} className="inline-flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-semibold text-ink-soft">
+              <Icon className="h-5 w-5 shrink-0" />
+              {label}
+            </span>
+          ))}
+        </div>
+        <div className="mx-4 flex items-center gap-2 border-t border-line py-2.5 text-sm font-bold text-ink-soft">
+          <Sparkles className="h-4 w-4 text-lime" aria-hidden="true" />
+          AO similaires
+          <ChevronDown className="ml-auto h-4 w-4" aria-hidden="true" />
+        </div>
+      </article>
     </aside>
   );
 }
