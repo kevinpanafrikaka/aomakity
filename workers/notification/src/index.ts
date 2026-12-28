@@ -69,8 +69,12 @@ export default {
     }
 
     // Notification d'équipe à un utilisateur (13/10/2026) : cloche + appareil, et email si demandé. Appelée par le worker user.
+    // Aussi appelée par le worker issuer (28/12/2026), avec son propre secret ISSUER_NOTIFY_SECRET : issuer n'a pas
+    // INTERNAL_SECRET, dont la valeur n'est lisible nulle part.
     if (url.pathname === "/notify-user") {
-      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+      const authorization = request.headers.get("Authorization");
+      const allowed = authorization === `Bearer ${env.INTERNAL_SECRET}` || (!!env.ISSUER_NOTIFY_SECRET && authorization === `Bearer ${env.ISSUER_NOTIFY_SECRET}`);
+      if (!allowed) {
         return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
       }
       const parsed = await parseJsonBody<{ userId?: string; title?: string; body?: string; url?: string; email?: boolean }>(request);

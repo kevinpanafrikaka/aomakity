@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag } from "lucide-react";
+import { Building2, Calendar, ChevronDown, FileUp, MapPin, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { fetchSimilar, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
@@ -8,6 +8,7 @@ import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "
 import Countdown from "./Countdown";
 import ImageGallery from "./ImageGallery";
 import { isRecent, shortDate, timeAgo } from "../lib/dates";
+import { appHref } from "../lib/urls";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -411,6 +412,15 @@ export default function TenderItem({
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>
+        {/* AO publié sur AOMakity (28/12/2026) : le dossier se dépose ici, pas sur un site externe. */}
+        {tender.source === "src_aomakity" && (tender.status ?? "active") === "active" && (
+          <a
+            href={appHref(`/app/candidature/${tender.id}`)}
+            className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-lime px-4 text-[15px] font-bold text-[#16211a] transition hover:bg-lime-2"
+          >
+            <FileUp className="h-5 w-5" aria-hidden="true" /> Déposer ma candidature
+          </a>
+        )}
       </div>
 
       <div className="mx-4 mt-3 flex border-t border-line py-1 sm:mx-5">
@@ -420,7 +430,8 @@ export default function TenderItem({
           <DownloadButton tenderId={tender.id} count={stats.downloads} images={!tender.pdf_url} />
         )}
         <ShareButton tenderId={tender.id} title={tender.display_title || tender.title} bar count={stats.shares} />
-        {tender.source_url && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
+        {/* Un AO publié sur AOMakity n'a pas d'annonce externe : son adresse ramène au fil. */}
+        {tender.source_url && tender.source !== "src_aomakity" && <OpenButton tenderId={tender.id} url={tender.source_url} count={stats.opens} />}
       </div>
       {showSimilar && tender.summary && <SimilarTenders tenderId={tender.id} />}
     </article>

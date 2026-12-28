@@ -145,7 +145,20 @@ export default {
       // companyVerified (27/12/2026) : l'entreprise a confirmé une adresse sur le domaine de son site ; le worker issuer
       // en déduit qu'une organisation émettrice est vérifiée (plus d'examen manuel).
       const live = await liveCompany(env, sessionAuth);
-      return Response.json({ ok: true, userId: auth.userId, isAdmin: auth.isAdmin, companyVerified: await isCompanyVerified(env, live.auth.companyId) });
+      // plan et nom de l'entreprise (28/12/2026) : lus en base et non dans le jeton (15 min), pour le dépôt des candidatures
+      // (il faut un forfait payant en cours) et l'en-tête du dossier vu par l'émetteur après la date limite.
+      const row = await env.DB.prepare(`SELECT u.plan, c.name AS company_name FROM users u LEFT JOIN companies c ON c.id = u.company_id WHERE u.id = ?`)
+        .bind(auth.userId)
+        .first<{ plan: string; company_name: string | null }>();
+      return Response.json({
+        ok: true,
+        userId: auth.userId,
+        isAdmin: auth.isAdmin,
+        companyVerified: await isCompanyVerified(env, live.auth.companyId),
+        companyId: live.auth.companyId,
+        companyName: row?.company_name ?? null,
+        plan: row?.plan ?? "free",
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);

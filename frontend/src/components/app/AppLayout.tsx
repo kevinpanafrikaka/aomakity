@@ -6,7 +6,7 @@ import { Coin } from "../aom/Aom";
 import { adminHref } from "../../lib/urls";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/solde).
-export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "solde", "compte", "organisation", "emetteur", "equipe", "profil"] as const;
+export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "solde", "compte", "organisation", "emetteur", "equipe", "profil", "candidature"] as const;
 export type Section = (typeof SECTIONS)[number];
 export function sectionOf(pathname: string): Section | null {
   const first = /^\/app\/([^/]+)/.exec(pathname)?.[1];

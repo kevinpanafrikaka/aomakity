@@ -152,7 +152,7 @@ function readFields(input: TenderInput): { ok: true; values: Record<string, stri
   return { ok: true, values };
 }
 
-async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
+export async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
   const org = await orgOf(env, viewer.userId);
   if (!org) return { ok: false, response: fail(404, "no_organisation", "Ce compte n'est rattaché à aucune organisation émettrice.") };
   const tender = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ? AND org_id = ?`).bind(id, org.id).first<IssuerTenderRow>();
@@ -216,7 +216,12 @@ export async function updateTender(request: Request, env: Env, viewer: Viewer, i
     const allowed = ["deadline_at", "submission", "contact_email"];
     const refused = Object.keys(values).filter((k) => !allowed.includes(k));
     if (refused.length) return fail(409, "published_locked", "Après publication, seuls la date limite, le mode de dépôt et le contact se modifient. Pour le reste, annule et publie un nouvel avis.");
-    if ("deadline_at" in values) {
+    if ("deadline_at" in values && values.deadline_at !== tender.deadline_at) {
+      // Date limite passée : les dossiers sont ouverts à l'émetteur. Reporter la date rouvrirait le dépôt à des candidats
+      // qui pourraient profiter de ce qu'il a vu, et refermerait les dossiers : refusé (28/12/2026).
+      if (tender.deadline_at && toMs(tender.deadline_at) <= Date.now()) {
+        return fail(409, "deadline_passed", "La date limite est passée : elle ne peut plus être reportée.");
+      }
       if (!values.deadline_at || (tender.deadline_at && values.deadline_at < tender.deadline_at)) {
         return fail(400, "deadline_backwards", "Une date limite publiée peut être reportée, pas avancée ni retirée.");
       }
