@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { CalendarDays, ImageIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { forwardRef, type ReactNode } from "react";
+import { ArrowLeft, CalendarDays, Check, ImageIcon } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { deadlineMs, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
 
 // Pièces communes de l'espace émetteur (28/12/2026) : un tableau de bord, pas un fil.
@@ -86,3 +86,96 @@ export function Empty({ title, text, children }: { title: string; text?: string;
     </div>
   );
 }
+
+// En-tête d'un AO (28/12/2026, demande de Kevin, d'après l'en-tête de son app Station IA) : bouton retour rond, titre,
+// statut, puis les sections dans une pilule (numéro cerclé, section ouverte remplie de vert, compteur, traits entre).
+// Sert au formulaire « Publier un AO » (étapes) et à la page d'un AO publié (L'avis, Candidatures).
+// Téléphone : titre sur sa ligne, pilule sur toute la largeur dessous ; grand écran : tout sur une ligne.
+export interface HeaderSection<K> {
+  key: K;
+  label: string;
+  count?: number; // badge à côté du nom, masqué à 0 ou absent
+}
+
+function TenderHeaderInner<K extends string | number>(
+  {
+    title,
+    state,
+    backTo,
+    sections,
+    current,
+    done,
+    disabled = false,
+    onSelect,
+  }: {
+    title: string;
+    state: TenderState;
+    backTo: string;
+    sections: HeaderSection<K>[];
+    current: K;
+    done?: (key: K) => boolean; // étapes déjà franchies du formulaire : coche à la place du numéro
+    disabled?: boolean;
+    onSelect: (key: K) => void;
+  },
+  ref: React.ForwardedRef<HTMLElement>
+) {
+  const navigate = useNavigate();
+  return (
+    <header ref={ref} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          aria-label="Retour aux publications"
+          onClick={() => navigate(backTo)}
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition hover:bg-surface"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <h2 className="min-w-0 truncate font-head text-[20px] font-bold leading-tight text-ink sm:text-[24px]" title={title}>
+          {title}
+        </h2>
+        <span className="shrink-0">
+          <StatePill state={state} />
+        </span>
+      </div>
+
+      <nav aria-label="Sections" className="shrink-0">
+        <ol className="flex items-center rounded-full border border-line bg-white px-2 py-1.5 sm:px-3">
+          {sections.map(({ key, label, count }, index) => {
+            const active = key === current;
+            const passed = !active && (done?.(key) ?? false);
+            return (
+              <li key={String(key)} className="flex min-w-0 flex-1 items-center lg:flex-none">
+                {index > 0 && <span aria-hidden="true" className="mx-1 h-px min-w-3 flex-1 bg-line sm:mx-2 lg:w-6 lg:flex-none" />}
+                <button
+                  type="button"
+                  disabled={disabled || active}
+                  aria-current={active ? "step" : undefined}
+                  onClick={() => onSelect(key)}
+                  className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-sm font-bold sm:gap-2 sm:px-2 sm:text-[15px] ${active ? "text-ink" : "cursor-pointer text-ink-soft hover:text-ink"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] ${
+                      active ? "bg-lime text-[#16211a]" : passed ? "border-2 border-lime text-lime-deep" : "border-2 border-line text-ink-soft"
+                    }`}
+                  >
+                    {passed ? <Check className="h-4 w-4" /> : index + 1}
+                  </span>
+                  <span className="truncate">{label}</span>
+                  {count !== undefined && count > 0 && (
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${active ? "bg-lime/20 text-lime-deep" : "bg-surface text-ink-soft"}`}>{count}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
+export const TenderHeader = forwardRef(TenderHeaderInner) as <K extends string | number>(
+  props: Parameters<typeof TenderHeaderInner<K>>[0] & { ref?: React.Ref<HTMLElement> }
+) => ReturnType<typeof TenderHeaderInner>;
