@@ -8,6 +8,8 @@ export const BTN =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-lime px-5 py-2.5 text-[15px] font-bold text-[#16211a] transition hover:bg-lime-2 disabled:cursor-not-allowed disabled:opacity-60";
 export const BTN_LIGHT =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-white px-5 py-2.5 text-[15px] font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60";
+export const BTN_SMALL =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60";
 export const CARD = "rounded-xl border border-line bg-white";
 export const FIELD =
   "min-h-12 w-full rounded-lg border border-[#cfd8c8] bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft dark:border-line";
