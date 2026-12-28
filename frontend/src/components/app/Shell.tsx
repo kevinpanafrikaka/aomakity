@@ -183,7 +183,7 @@ export default function Shell({
                 }}
                 aria-label="Menu du compte"
                 aria-expanded={menuOpen}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-darker font-bold text-white"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-darker font-bold text-[#ffffff] dark:bg-[#3a4d3f]"
               >
                 {personalAvatar("h-10 w-10")}
               </button>
@@ -293,7 +293,7 @@ export default function Shell({
               href={me.plan === "entreprise" ? "/app/organisation" : "/app/profil"}
               className="mt-auto flex items-center gap-3 rounded-xl border-t border-line bg-surface p-2.5 pt-4 transition-colors hover:bg-lime/10"
             >
-              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-white">
+              <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-darker text-sm font-bold text-[#ffffff] dark:bg-[#3a4d3f]">
                 {sidebarAvatar("h-10 w-10")}
               </span>
               <span className="min-w-0 flex-1">

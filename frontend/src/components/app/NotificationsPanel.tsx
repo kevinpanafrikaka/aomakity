@@ -61,6 +61,7 @@ export default function NotificationsPanel({
   onUnread,
   openId,
   onOpened,
+  issuer = false,
 }: {
   plan: "free" | "pro" | "entreprise";
   query?: string; // recherche de la barre du haut : filtre sur le titre et le texte
@@ -71,6 +72,7 @@ export default function NotificationsPanel({
   onUnread: (count: number) => void;
   openId?: string | null; // notification à ouvrir d'office (clic sur la notification de l'appareil)
   onOpened?: () => void;
+  issuer?: boolean; // Espace émetteur : titre déjà dans la barre du haut, sans réglages ni forfaits de soumissionnaire
 }) {
   const [items, setItems] = useState<InboxItem[] | null>(null);
   const [error, setError] = useState(false);
@@ -178,7 +180,7 @@ export default function NotificationsPanel({
   return (
     <div>
       <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        <div className={issuer ? "hidden" : "flex items-center gap-2"}>
           <button type="button" onClick={onBack} aria-label="Retour" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-white lg:hidden">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -192,7 +194,7 @@ export default function NotificationsPanel({
               <span className="sm:hidden">Tout lire</span>
             </button>
           )}
-          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink">
+          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className={`${issuer ? "hidden" : "inline-flex"} h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink`}>
             <Settings className="h-5 w-5" aria-hidden="true" />
           </a>
         </div>
@@ -299,6 +301,8 @@ export default function NotificationsPanel({
       {items?.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
+          {!issuer && (
+          <>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {plan === "free"
               ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Nakry, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
@@ -308,6 +312,8 @@ export default function NotificationsPanel({
             <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nakry</a>
           ) : (
             <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Mes messages</a>
+          )}
+          </>
           )}
         </div>
       )}

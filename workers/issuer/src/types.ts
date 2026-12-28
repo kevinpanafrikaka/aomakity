@@ -7,6 +7,7 @@ export interface Env {
   USER: Fetcher;
   PAYMENT: Fetcher; // solde d'AOM du compte (/internal/aom/*)
   FRONTEND_URL: string;
+  PUBLISH_OPEN: string; // "1" quand le dépôt des candidatures en ligne fonctionne (décision du 26/12/2026)
 }
 
 export interface Viewer {
@@ -38,6 +39,16 @@ export interface OrgRow {
   nif: string | null;
 }
 
+export interface RequiredDoc {
+  label: string;
+  required: boolean;
+}
+
+export interface Criterion {
+  label: string;
+  points: number;
+}
+
 export interface IssuerTenderRow {
   id: string;
   org_id: string;
@@ -54,6 +65,9 @@ export interface IssuerTenderRow {
   doc_key: string | null;
   doc_name: string | null;
   doc_size: number | null;
+  image_key: string | null;
+  required_docs: string; // JSON RequiredDoc[]
+  criteria: string; // JSON Criterion[]
   status: TenderStatus;
   tender_id: string | null;
   published_at: string | null;

@@ -5,6 +5,7 @@ import ConditionsPage from "./pages/ConditionsPage";
 import MentionsLegalesPage from "./pages/MentionsLegalesPage";
 import ProfilPage from "./pages/ProfilPage";
 import AppPage from "./pages/AppPage";
+import IssuerApp from "./emetteur/IssuerApp";
 import AbonnementPage from "./pages/AbonnementPage";
 import { SourcesListPage, SourceDetailPage } from "./pages/SourcesPage";
 import { ResultatsPage, AVenirPage } from "./pages/MarchesPage";
@@ -42,6 +43,7 @@ function App() {
         <Route path="/" element={<AppHome />} />
         <Route path="/inscription" element={<InscriptionPage />} />
         <Route path="/profil" element={<ProfilPage />} />
+        <Route path="/app/emetteur/*" element={<IssuerApp />} />
         <Route path="/app/*" element={<AppPage />} />
         {/* Séparation en 3 espaces (25/12/2026) : l'administration est sur admin.aomakity.com. */}
         <Route path="/admin/*" element={<LeaveTo base={adminHref} />} />

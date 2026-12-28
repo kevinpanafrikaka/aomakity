@@ -914,9 +914,10 @@ function IssuerDone() {
           Vérifier mon entreprise
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </a>
-        {/* La vérification n'est exigée que pour publier : on peut entrer dans l'application et la faire plus tard. */}
+        {/* La vérification n'est exigée que pour publier : on peut entrer dans l'application et la faire plus tard, depuis
+            l'Espace émetteur (27/12/2026 : il arrivait sur le fil des soumissionnaires). */}
         <a
-          href="/app"
+          href="/app/emetteur"
           className="inline-flex min-h-12 w-full items-center justify-center rounded-md border border-line bg-white px-6 py-3.5 text-[15px] font-semibold text-ink transition-colors hover:border-lime hover:bg-surface sm:w-auto"
         >
           Plus tard

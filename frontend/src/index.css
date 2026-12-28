@@ -43,6 +43,11 @@
   --color-black: #e9efe4;
 }
 
+/* Bouton vert en mode sombre : --color-ink y devient presque blanc, illisible sur le vert (27/12/2026). */
+.dark .bg-lime.text-ink {
+  color: #16211a;
+}
+
 body {
   background-color: #ffffff;
   color: var(--color-ink);

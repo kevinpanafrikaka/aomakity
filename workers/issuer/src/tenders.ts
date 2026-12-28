@@ -1,9 +1,10 @@
 import { fail, ok, readJson, text } from "./http";
 import { PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
 import { AOM_PER_SLICE, balance, debit, MAX_PUBLICATION_DAYS, publicationDays, quote, refund, toMs, tooLong } from "./aom";
+import { isLandscape, MAX_IMAGE_BYTES, MIN_HEIGHT, MIN_WIDTH, readImage } from "./image";
 import { orgOf } from "./orgs";
 import { publishToFeed, updateFeedTender } from "./publish";
-import type { Env, IssuerTenderRow, OrgRow, Viewer } from "./types";
+import type { Criterion, Env, IssuerTenderRow, OrgRow, RequiredDoc, Viewer } from "./types";
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 Mo
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -18,6 +19,45 @@ interface TenderInput {
   deadlineAt?: unknown;
   submission?: unknown;
   contactEmail?: unknown;
+  requiredDocs?: unknown;
+  criteria?: unknown;
+}
+
+const MAX_REQUIRED_DOCS = 20;
+const MAX_CRITERIA = 10;
+
+function parseList<T>(json: string): T[] {
+  try {
+    const list = JSON.parse(json);
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+// Pièces demandées aux candidats. null = liste invalide.
+function readRequiredDocs(value: unknown): RequiredDoc[] | null {
+  if (!Array.isArray(value) || value.length > MAX_REQUIRED_DOCS) return null;
+  const docs: RequiredDoc[] = [];
+  for (const item of value) {
+    const label = text((item as RequiredDoc | null)?.label, 160);
+    if (!label) return null;
+    docs.push({ label, required: (item as RequiredDoc).required !== false });
+  }
+  return docs;
+}
+
+// Critères de notation : points entiers de 1 à 100. Le total de 100 n'est exigé qu'à la publication.
+function readCriteria(value: unknown): Criterion[] | null {
+  if (!Array.isArray(value) || value.length > MAX_CRITERIA) return null;
+  const criteria: Criterion[] = [];
+  for (const item of value) {
+    const label = text((item as Criterion | null)?.label, 160);
+    const points = (item as Criterion | null)?.points;
+    if (!label || typeof points !== "number" || !Number.isInteger(points) || points < 1 || points > 100) return null;
+    criteria.push({ label, points });
+  }
+  return criteria;
 }
 
 function view(t: IssuerTenderRow) {
@@ -33,6 +73,11 @@ function view(t: IssuerTenderRow) {
     submission: t.submission,
     contactEmail: t.contact_email,
     document: t.doc_key ? { name: t.doc_name, size: t.doc_size } : null,
+    // Version dans l'adresse : une image remplacée n'est pas servie depuis le cache du navigateur.
+    image: t.image_key ? `/api/issuer/tenders/${t.id}/image?v=${t.image_key.replace(/^.*image-|\..*$/g, "")}` : null,
+    requiredDocs: parseList<RequiredDoc>(t.required_docs),
+    criteria: parseList<Criterion>(t.criteria),
+    missing: t.status === "draft" ? missingForPublish(t) : [],
     status: t.status,
     tenderId: t.tender_id,
     publishedAt: t.published_at,
@@ -94,6 +139,16 @@ function readFields(input: TenderInput): { ok: true; values: Record<string, stri
     if (v && !EMAIL.test(v)) return { ok: false, response: fail(400, "invalid_contact_email", "Adresse email de contact invalide.") };
     values.contact_email = v;
   }
+  if (input.requiredDocs !== undefined) {
+    const docs = readRequiredDocs(input.requiredDocs);
+    if (!docs) return { ok: false, response: fail(400, "invalid_required_docs", `Pièces demandées invalides (${MAX_REQUIRED_DOCS} au plus, chacune avec un nom).`) };
+    values.required_docs = JSON.stringify(docs);
+  }
+  if (input.criteria !== undefined) {
+    const criteria = readCriteria(input.criteria);
+    if (!criteria) return { ok: false, response: fail(400, "invalid_criteria", `Critères invalides (${MAX_CRITERIA} au plus, chacun avec un nom et 1 à 100 points).`) };
+    values.criteria = JSON.stringify(criteria);
+  }
   return { ok: true, values };
 }
 
@@ -136,10 +191,10 @@ export async function createTender(request: Request, env: Env, viewer: Viewer): 
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 16);
   const v = checked.values;
   await env.DB.prepare(
-    `INSERT INTO issuer_tenders (id, org_id, created_by, title, reference, description, procurement_type, sector, region, deadline_at, submission, contact_email)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    `INSERT INTO issuer_tenders (id, org_id, created_by, title, reference, description, procurement_type, sector, region, deadline_at, submission, contact_email, required_docs, criteria)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   )
-    .bind(id, org.id, viewer.userId, v.title, v.reference ?? null, v.description ?? "", v.procurement_type ?? null, v.sector ?? null, v.region ?? null, v.deadline_at ?? null, v.submission ?? null, v.contact_email ?? null)
+    .bind(id, org.id, viewer.userId, v.title, v.reference ?? null, v.description ?? "", v.procurement_type ?? null, v.sector ?? null, v.region ?? null, v.deadline_at ?? null, v.submission ?? null, v.contact_email ?? null, v.required_docs ?? "[]", v.criteria ?? "[]")
     .run();
   return getMyTender(env, viewer, id).then((r) => new Response(r.body, { status: 201, headers: r.headers }));
 }
@@ -250,10 +305,53 @@ export async function deleteDocument(env: Env, viewer: Viewer, id: string): Prom
   return ok();
 }
 
+// Image de l'avis (JPG, PNG ou WebP, paysage 16:9), envoyée telle quelle dans le corps de la requête. Brouillon seulement.
+export async function putImage(request: Request, env: Env, viewer: Viewer, id: string): Promise<Response> {
+  const loaded = await loadOwned(env, viewer, id);
+  if (!loaded.ok) return loaded.response;
+  if (loaded.tender.status !== "draft") return fail(409, "published_locked", "L'image ne se change plus après publication.");
+  if (Number(request.headers.get("Content-Length") ?? "0") > MAX_IMAGE_BYTES) return fail(413, "too_large", "L'image dépasse 5 Mo.");
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength > MAX_IMAGE_BYTES) return fail(413, "too_large", "L'image dépasse 5 Mo.");
+  const info = readImage(bytes);
+  if (!info) return fail(415, "not_image", "Choisis une image JPG, PNG ou WebP.");
+  if (info.width < MIN_WIDTH || info.height < MIN_HEIGHT) return fail(400, "image_too_small", `L'image est trop petite : ${MIN_WIDTH} × ${MIN_HEIGHT} pixels au moins.`);
+  if (!isLandscape(info)) return fail(400, "image_ratio", "L'image doit être au format paysage 16:9.");
+  const key = `ao/${id}/image-${crypto.randomUUID().slice(0, 8)}.${info.ext}`;
+  await env.FILES.put(key, bytes, { httpMetadata: { contentType: info.type }, customMetadata: { uploadedBy: viewer.userId } });
+  await env.DB.prepare(`UPDATE issuer_tenders SET image_key = ?, updated_at = datetime('now') WHERE id = ?`).bind(key, id).run();
+  if (loaded.tender.image_key) await env.FILES.delete(loaded.tender.image_key);
+  return getMyTender(env, viewer, id);
+}
+
+export async function getImage(env: Env, viewer: Viewer, id: string): Promise<Response> {
+  const loaded = await loadOwned(env, viewer, id);
+  if (!loaded.ok) return loaded.response;
+  const object = loaded.tender.image_key ? await env.FILES.get(loaded.tender.image_key) : null;
+  if (!object) return fail(404, "no_image", "Aucune image.");
+  return new Response(object.body, {
+    headers: {
+      "Content-Type": object.httpMetadata?.contentType ?? "image/jpeg",
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, max-age=86400",
+    },
+  });
+}
+
+export async function deleteImage(env: Env, viewer: Viewer, id: string): Promise<Response> {
+  const loaded = await loadOwned(env, viewer, id);
+  if (!loaded.ok) return loaded.response;
+  if (loaded.tender.status !== "draft") return fail(409, "published_locked", "L'image ne se retire plus après publication.");
+  if (loaded.tender.image_key) await env.FILES.delete(loaded.tender.image_key);
+  await env.DB.prepare(`UPDATE issuer_tenders SET image_key = NULL, updated_at = datetime('now') WHERE id = ?`).bind(id).run();
+  return getMyTender(env, viewer, id);
+}
+
 export async function deleteDraft(env: Env, viewer: Viewer, id: string): Promise<Response> {
   const loaded = await loadOwned(env, viewer, id);
   if (!loaded.ok) return loaded.response;
   if (loaded.tender.status !== "draft") return fail(409, "not_draft", "Un avis publié ne se supprime pas : annule-le.");
+  if (loaded.tender.image_key) await env.FILES.delete(loaded.tender.image_key);
   if (loaded.tender.doc_key) await env.FILES.delete(loaded.tender.doc_key);
   await env.DB.prepare(`DELETE FROM issuer_tenders WHERE id = ?`).bind(id).run();
   return ok();
@@ -265,8 +363,10 @@ export function missingForPublish(t: IssuerTenderRow, now = new Date()): string[
   if (!t.procurement_type) missing.push("procurementType");
   if (!t.sector) missing.push("sector");
   if (!t.region) missing.push("region");
-  if (!t.submission || t.submission.length < 10) missing.push("submission");
+  if (!t.image_key) missing.push("image");
   if (t.description.length < 80 && !t.doc_key) missing.push("descriptionOrDocument");
+  if (parseList<RequiredDoc>(t.required_docs).length === 0) missing.push("requiredDocs");
+  if (parseList<Criterion>(t.criteria).reduce((sum, c) => sum + c.points, 0) !== 100) missing.push("criteria");
   if (!t.deadline_at) missing.push("deadlineAt");
   else {
     const deadline = new Date(t.deadline_at.replace(" ", "T") + ":00Z").getTime();
@@ -281,6 +381,7 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   const loaded = await loadOwned(env, viewer, id);
   if (!loaded.ok) return loaded.response;
   const { tender } = loaded;
+  if (env.PUBLISH_OPEN !== "1") return fail(403, "publish_closed", "La publication ouvre bientôt. Ton brouillon est enregistré.");
   if (loaded.orgStatus !== "approved") return fail(403, "org_not_approved", "Vérifie d'abord ton entreprise dans « Mon entreprise » (site web et adresse email du même domaine).");
   if (tender.status !== "draft") return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
   const missing = missingForPublish(tender);

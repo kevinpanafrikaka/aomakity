@@ -3,6 +3,7 @@
 //   /issuer/tenders               GET (mes AO), POST (nouveau brouillon)
 //   /issuer/tenders/:id           GET, PUT (modifier), DELETE (brouillon seulement)
 //   /issuer/tenders/:id/document  GET, PUT (PDF brut), DELETE
+//   /issuer/tenders/:id/image     GET, PUT (JPG, PNG ou WebP, 16:9), DELETE
 //   /issuer/tenders/:id/publish | /close | /cancel   POST
 //   /issuer/tenders/:id/quote     GET ?deadlineAt= (AOM nécessaires pour publier ou reporter)
 //   /issuer/lists                 GET (régions, secteurs, types : mêmes listes que le fil)
@@ -16,12 +17,15 @@ import {
   createTender,
   deleteDocument,
   deleteDraft,
+  deleteImage,
   endTender,
   getDocument,
+  getImage,
   getMyTender,
   listMyTenders,
   publishTender,
   putDocument,
+  putImage,
   quoteTender,
   updateTender,
 } from "./tenders";
@@ -44,7 +48,7 @@ export default {
 
     if (parts[0] !== "issuer") return fail(404, "not_found", "Route inconnue");
     if (method === "GET" && parts[1] === "lists" && parts.length === 2) {
-      return ok({ regions: REGIONS, sectors: SECTORS, procurementTypes: PROCUREMENT_TYPES, orgKinds: ORG_KINDS });
+      return ok({ regions: REGIONS, sectors: SECTORS, procurementTypes: PROCUREMENT_TYPES, orgKinds: ORG_KINDS, publishOpen: env.PUBLISH_OPEN === "1" });
     }
 
     const viewer = await whoami(request, env);
@@ -74,6 +78,11 @@ export default {
           if (method === "GET") return getDocument(env, viewer, id);
           if (method === "PUT") return putDocument(request, env, viewer, id);
           if (method === "DELETE") return deleteDocument(env, viewer, id);
+        }
+        if (parts[3] === "image") {
+          if (method === "GET") return getImage(env, viewer, id);
+          if (method === "PUT") return putImage(request, env, viewer, id);
+          if (method === "DELETE") return deleteImage(env, viewer, id);
         }
         if (method === "GET" && parts[3] === "quote") return quoteTender(env, viewer, id, url);
         if (method === "POST" && parts[3] === "publish") return publishTender(env, viewer, id);

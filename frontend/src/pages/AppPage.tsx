@@ -13,7 +13,6 @@ import AlertesPage from "./AlertesPage";
 import SoldePage from "./SoldePage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
-import EmetteurPage from "./EmetteurPage";
 import MonProfilPage from "./MonProfilPage";
 import { Download, LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
@@ -61,12 +60,19 @@ function DayIcon({ hour }: { hour: number }) {
   return <Icon className="h-4 w-4 text-lime" aria-hidden="true" />;
 }
 
+function ToIssuer({ page }: { page: string }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`/app/emetteur/${page}${search}${hash}`} replace />;
+}
+
 export default function AppPage() {
   const navigate = useNavigate();
   const { pathname, search: locationSearch } = useLocation();
   const [sharedTender, setSharedTender] = useState<TenderCard | null | undefined>(undefined); // AO ouvert par un lien partagé (/ao/:id) ; null = introuvable
   const [openNotif, setOpenNotif] = useState<string | null>(null); // notification à ouvrir (clic sur une notification de l'appareil)
   const section = sectionOf(pathname);
+  // Arrivée simple sur /app (connexion), sans lien d'AO partagé ni de notification : lu une fois, avant que l'adresse change.
+  const plainEntry = useRef(/^\/app\/?$/.test(pathname) && !locationSearch);
   const [me, setMe] = useState<MyProfile | null>(null);
   const [unread, setUnread] = useState(0);
   // Favoris : filtres et tuile appliqués ici (la liste entière est chargée), favoris retirés pendant la visite (annulation possible).
@@ -108,7 +114,14 @@ export default function AppPage() {
         if (cancelled) return;
         if (!profile) navigate("/inscription", { replace: true });
         else if (!profile.profileCompleted || !profile.companyReady) navigate("/profil", { replace: true });
-        else setMe(profile);
+        else {
+          setMe(profile);
+          // Un émetteur arrive dans son espace, pas sur le fil des soumissionnaires (27/12/2026) ; le menu y mène ensuite.
+          if (profile.space === "emetteur" && plainEntry.current) navigate("/app/emetteur", { replace: true });
+          const notif = new URLSearchParams(window.location.search).get("notif");
+          if (profile.space === "emetteur" && notif) navigate(`/app/emetteur/notifications?notif=${encodeURIComponent(notif)}`, { replace: true });
+          plainEntry.current = false; // une seule fois : cet effet rejoue quand l'adresse change
+        }
       })
       .catch(() => {
         if (!cancelled) setError("Impossible de charger ton espace. Vérifie ta connexion et réessaie.");
@@ -447,11 +460,11 @@ export default function AppPage() {
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
             <Route path="alertes" element={<AlertesPage />} />
-            <Route path="solde" element={<SoldePage onPlanChange={reloadMe} />} />
+            {/* Un émetteur retrouve son solde et son organisation dans son propre espace (28/12/2026). */}
+            <Route path="solde" element={me.space === "emetteur" ? <ToIssuer page="solde" /> : <SoldePage onPlanChange={reloadMe} />} />
             <Route path="compte" element={<Navigate to="/app/solde" replace />} />
-            <Route path="organisation" element={<EntreprisePage />} />
+            <Route path="organisation" element={me.space === "emetteur" ? <ToIssuer page="organisation" /> : <EntreprisePage />} />
             <Route path="organisation/verifier" element={<VerifierPage />} />
-            <Route path="emetteur" element={<EmetteurPage />} />
             {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
             <Route path="equipe" element={<Navigate to="/app/solde" replace />} />
             <Route path="profil" element={<MonProfilPage />} />
