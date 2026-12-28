@@ -17,12 +17,13 @@
 ## Règles des candidatures déjà décidées
 - Dépôt uniquement sur AOMakity ; il faut un compte payant et une entreprise vérifiée (site web + code reçu sur une adresse du même domaine).
 - Un emplacement par pièce demandée, PDF avec taille maximale ; envoi impossible s'il manque une pièce obligatoire ; accusé de réception horodaté ; remplacement possible jusqu'à la date limite.
+- **Dossiers fermés jusqu'à la date limite, pour tous les AO, sans option** (décision de Kevin, 28/12/2026). Avant : l'émetteur voit seulement le nombre de dossiers, sans les noms ; le candidat peut remplacer ou retirer le sien. À l'heure limite : tout s'ouvre en même temps et l'émetteur est prévenu. Date reportée : les dossiers restent fermés jusqu'à la nouvelle.
+- Le blocage se fait **côté serveur** (worker `issuer` : refuser la liste et les fichiers avant la date limite), pas seulement à l'écran. Ne pas promettre un chiffrement qui n'existe pas.
 - Au lancement, l'émetteur note à la main. Ensuite, l'IA propose une note par critère, justifiée par un extrait et modifiable, seulement après la date limite.
 - Après la date limite : 60 jours de traitement, prolongeables une fois de 30 jours ; puis lecture seule et export jusqu'à 1 an après la date limite ; puis suppression des dossiers.
 - Le candidat voit sa note seulement si l'émetteur le choisit. Un émetteur ne postule pas à ses propres AO.
 
 ## En attente de Kevin
-- Dossiers **fermés jusqu'à la date limite** ou lisibles dès leur dépôt ? Il se renseigne : ne pas coder ce point avant sa réponse.
 - Les AOM expirent-ils ? Aujourd'hui, non.
 
 ## Méthode de travail
