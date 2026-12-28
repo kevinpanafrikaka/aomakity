@@ -297,8 +297,9 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
       type={form.procurementType}
       date={form.date}
       time={form.time}
-      docs={docs.filter((d) => d.label.trim()).length}
-      criteria={criteria.filter((c) => c.label.trim()).length}
+      docs={docs.filter((d) => d.label.trim())}
+      criteria={criteria.filter((c) => c.label.trim()).map((c) => ({ label: c.label, points: Number(c.points) || 0 }))}
+      hasDocument={Boolean(documentName)}
     />
   );
 
