@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, CircleAlert, Eye, FileText, HardHat, Lightbulb, LoaderCircle, MapPin, Minus, Package, Plus, Tag, Trash2, Upload, Wrench } from "lucide-react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, HardHat, Lightbulb, LoaderCircle, Minus, Package, Plus, Tag, Trash2, Upload, Wrench } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
@@ -21,8 +21,9 @@ import {
 } from "../lib/issuer";
 import ImageField from "./ImageField";
 import RegisterForm from "./RegisterForm";
+import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
-import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, Picture, TenderHeader, formatDeadline } from "./ui";
+import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
 // reste fermée tant que le dépôt des candidatures en ligne n'existe pas (lists.publishOpen, réglé côté serveur).
@@ -284,18 +285,20 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
   }
 
   const preview = (
-    <Preview
+    <TenderPreview
       org={org?.name ?? me.companyName ?? ""}
       logo={me.companyLogoUrl}
+      verified={verified}
       image={imageSrc}
-      title={form.title}
-      description={form.description}
-      tags={[
-        [MapPin, form.region],
-        [Tag, form.sector],
-        [FileText, form.procurementType],
-      ]}
-      deadline={form.date ? formatDeadline(`${form.date} ${form.time || "17:00"}`) : null}
+      title={form.title.trim()}
+      description={form.description.trim()}
+      region={form.region}
+      sector={form.sector}
+      type={form.procurementType}
+      date={form.date}
+      time={form.time}
+      docs={docs.filter((d) => d.label.trim()).length}
+      criteria={criteria.filter((c) => c.label.trim()).length}
     />
   );
 
@@ -321,7 +324,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                     <Labeled label="Titre" htmlFor="ao-title">
                       <input id="ao-title" className={FIELD} maxLength={300} placeholder="Fourniture de…" value={form.title} onChange={(e) => set({ title: e.target.value })} />
                     </Labeled>
-                    <Labeled label="Référence" htmlFor="ao-reference">
+                    <Labeled label="Ton n° interne" htmlFor="ao-reference">
                       <input id="ao-reference" className={FIELD} maxLength={80} placeholder="Facultatif" value={form.reference} onChange={(e) => set({ reference: e.target.value })} />
                     </Labeled>
                   </div>
@@ -466,6 +469,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                   </span>
                 }
               >
+                <p className="-mt-2 mb-4 text-[15px] text-ink-soft">Chaque offre sera notée sur 100. Donne plus de points à ce qui compte le plus.</p>
                 <div aria-hidden="true" className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface">
                   {criteria.map(
                     (c, i) => c.points > 0 && <span key={i} style={{ width: `${(c.points / Math.max(100, total)) * 100}%`, background: SHADES[i % SHADES.length] }} className="transition-[width]" />,
@@ -673,7 +677,7 @@ function PublicationStep({
         </section>
       )}
 
-      <Section title="Durée de publication">
+      <Section title="Calendrier">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {DURATIONS.map((duration, index) => {
             const on = days === duration;
@@ -716,6 +720,24 @@ function PublicationStep({
           <div className="mt-3">
             <ErrorNote>Choisis une date entre 2 et {MAX_DAYS} jours après aujourd'hui.</ErrorNote>
           </div>
+        )}
+        {ok && (
+          <ol className="mt-6 grid gap-0 sm:grid-cols-3 sm:gap-3">
+            {[
+              { label: "Début des dépôts", value: "Dès la publication" },
+              { label: "Fin des dépôts", value: `${formatDeadline(`${date} ${time || "17:00"}`)}, ${(time || "17:00").replace(":", " h ")}` },
+              { label: "Tu ouvres les dossiers", value: "Juste après la fin" },
+            ].map((point, index, all) => (
+              <li key={point.label} className="relative flex gap-3 pb-5 last:pb-0 sm:block sm:pb-0">
+                {index < all.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[7px] top-4 w-0.5 bg-line sm:-right-3 sm:bottom-auto sm:left-4 sm:top-[7px] sm:h-0.5 sm:w-auto" />}
+                <span aria-hidden="true" className={`relative mt-1 block h-4 w-4 shrink-0 rounded-full border-[3px] border-lime sm:mt-0 ${index === 1 ? "bg-lime" : "bg-white"}`} />
+                <span className="min-w-0 sm:mt-2.5 sm:block">
+                  <span className="block text-sm text-ink-soft">{point.label}</span>
+                  <span className="block text-[15px] font-bold text-ink">{point.value}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
       </Section>
 
@@ -778,66 +800,5 @@ function PublishButton({
     <button type="button" disabled={disabled || !verified || !validDate(date)} className={`${BTN} px-3.5! sm:px-5!`} onClick={() => (short > 0 ? onTopup(short) : onPublish())}>
       {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />} {short > 0 ? "Recharger mon solde" : "Publier"}
     </button>
-  );
-}
-
-function Preview({
-  org,
-  logo,
-  image,
-  title,
-  description,
-  tags,
-  deadline,
-}: {
-  org: string;
-  logo: string | null;
-  image: string | null;
-  title: string;
-  description: string;
-  tags: [typeof MapPin, string][];
-  deadline: string | null;
-}) {
-  const shown = useMemo(() => tags.filter(([, value]) => value), [tags]);
-  return (
-    <aside aria-label="Aperçu pour les soumissionnaires">
-      <div className={`${CARD} overflow-hidden`}>
-        <h2 className="font-sans! flex items-center gap-2 border-b border-line px-5 py-3 text-sm font-bold text-ink-soft">
-          <Eye className="h-4 w-4" aria-hidden="true" /> Vu par les soumissionnaires
-        </h2>
-        {image && <Picture src={image} />}
-        <div className="p-5">
-          <div className="flex items-center gap-3">
-            {logo ? (
-              <img src={logo} alt="" className="h-10 w-10 shrink-0 rounded-full border border-line bg-[#ffffff] object-cover" />
-            ) : (
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-line bg-[#16211a] text-sm font-bold text-[#ffffff]">{org.charAt(0).toUpperCase()}</span>
-            )}
-            <span className="min-w-0">
-              <span className="block truncate text-[15px] font-bold text-ink">{org}</span>
-              <span className="text-xs text-ink-soft">Publié sur AOMakity</span>
-            </span>
-          </div>
-          <p className={`mt-4 break-words text-lg font-bold leading-snug ${title ? "text-ink" : "text-ink-soft"}`}>{title || "Titre de l'appel d'offres"}</p>
-          {description && <p className="mt-2 line-clamp-4 break-words text-sm leading-relaxed text-ink-soft">{description}</p>}
-          {shown.length > 0 && (
-            <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-ink-soft">
-              {shown.map(([Icon, value]) => (
-                <span key={value} className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1">
-                  <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
-                  {value}
-                </span>
-              ))}
-            </div>
-          )}
-          {deadline && (
-            <p className="mt-4 flex items-center gap-2 text-sm font-bold text-ink">
-              <CalendarDays className="h-4 w-4 text-lime-deep" aria-hidden="true" />
-              {deadline}
-            </p>
-          )}
-        </div>
-      </div>
-    </aside>
   );
 }
