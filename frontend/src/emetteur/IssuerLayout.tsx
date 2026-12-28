@@ -12,7 +12,7 @@ export type IssuerSection = "accueil" | "publications" | "solde" | "organisation
 
 const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: typeof Home }[] = [
   { key: "accueil", label: "Accueil", short: "Accueil", to: "/app/emetteur", Icon: Home },
-  { key: "publications", label: "Mes publications", short: "Publications", to: "/app/emetteur/publications", Icon: FileText },
+  { key: "publications", label: "Publications", short: "Publications", to: "/app/emetteur/publications", Icon: FileText },
   { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde" }, // la pièce AOM, jamais une icône générique
   { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
 ];

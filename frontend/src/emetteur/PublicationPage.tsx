@@ -35,7 +35,7 @@ export default function PublicationPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <Link to="/app/emetteur/publications" className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-lime-deep">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Mes publications
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Publications
       </Link>
       <article className={`${CARD} mt-2 overflow-hidden`}>
         <Picture src={tenderImageUrl(tender)} />

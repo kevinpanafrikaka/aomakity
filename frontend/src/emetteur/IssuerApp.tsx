@@ -18,7 +18,7 @@ import { Empty } from "./ui";
 
 // Espace émetteur (28/12/2026, maquette validée par Kevin) : /app/emetteur/*. Architecture propre, sans fil ni AOM World.
 const TITLES: Record<string, { section: IssuerSection; title: string }> = {
-  publications: { section: "publications", title: "Mes publications" },
+  publications: { section: "publications", title: "Publications" },
   publier: { section: "publications", title: "Publier un AO" },
   solde: { section: "solde", title: "Solde" },
   organisation: { section: "organisation", title: "Organisation" },
