@@ -22,7 +22,7 @@ import {
 import ImageField from "./ImageField";
 import RegisterForm from "./RegisterForm";
 import { useIssuerSpace } from "./context";
-import { BTN, BTN_LIGHT, CARD, Empty, ErrorNote, FIELD, Picture, formatDeadline } from "./ui";
+import { BTN, BTN_LIGHT, CARD, Empty, ErrorNote, FIELD, Picture, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
 // reste fermée tant que le dépôt des candidatures en ligne n'existe pas (lists.publishOpen, réglé côté serveur).
@@ -31,7 +31,7 @@ type Step = 1 | 2 | 3;
 const STEPS: { n: Step; label: string }[] = [
   { n: 1, label: "L'avis" },
   { n: 2, label: "Le dossier" },
-  { n: 3, label: "Publication" },
+  { n: 3, label: "La publication" },
 ];
 
 const DAY_MS = 86_400_000;
@@ -132,7 +132,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
   const [notice, setNotice] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const pdfInput = useRef<HTMLInputElement>(null);
-  const top = useRef<HTMLOListElement>(null);
+  const top = useRef<HTMLElement>(null);
 
   useEffect(() => () => void (image && URL.revokeObjectURL(image.url)), [image]);
 
@@ -254,22 +254,16 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
 
   return (
     <>
-      <ol ref={top} className="grid grid-cols-3 gap-2 sm:gap-4">
-        {STEPS.map(({ n, label }) => (
-          <li key={n}>
-            <button
-              type="button"
-              disabled={busy !== null || n === step}
-              aria-current={n === step ? "step" : undefined}
-              onClick={() => go(n)}
-              className={`min-h-11 w-full border-t-4 pt-2.5 text-left text-sm font-bold sm:text-[15px] ${n === step ? "" : "cursor-pointer"} ${n <= step ? "border-lime text-ink" : "border-line text-ink-soft"}`}
-            >
-              {n < step ? <Check className="mr-1 inline h-4 w-4 text-lime-deep" aria-hidden="true" /> : `${n}. `}
-              {label}
-            </button>
-          </li>
-        ))}
-      </ol>
+      <TenderHeader
+        ref={top}
+        title={form.title.trim() || "Nouvel AO"}
+        backTo="/app/emetteur/publications"
+        sections={STEPS.map(({ n, label }) => ({ key: n, label, count: n === 2 ? docs.filter((d) => d.label.trim()).length : undefined }))}
+        current={step}
+        done={(n) => n < step}
+        disabled={busy !== null}
+        onSelect={go}
+      />
 
       <div className="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className={`${CARD} min-w-0 p-5 sm:p-7`}>
