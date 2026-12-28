@@ -380,7 +380,7 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
             setRequestId(crypto.randomUUID());
             setExtending(false);
             setNotice(text);
-            navigate("/app/solde", { replace: true });
+            navigate(window.location.pathname, { replace: true });
             window.scrollTo({ top: 0, behavior: "smooth" });
             void load();
             onPlanChange?.();

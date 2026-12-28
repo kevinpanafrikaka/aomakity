@@ -52,3 +52,96 @@ export async function createIssuerOrg(input: { name: string; kind: IssuerKind; e
   const body = { name: input.name, kind: input.kind, email: input.email, website: input.website || undefined, city: input.city || undefined };
   return (await call<{ organisation: IssuerOrg }>("/api/issuer/organisation", json(body))).organisation;
 }
+
+// Appels d'offres de l'émetteur (28/12/2026) : brouillons et avis publiés.
+export interface RequiredDoc {
+  label: string;
+  required: boolean;
+}
+
+export interface Criterion {
+  label: string;
+  points: number;
+}
+
+export interface IssuerTender {
+  id: string;
+  title: string;
+  reference: string | null;
+  description: string;
+  procurementType: string | null;
+  sector: string | null;
+  region: string | null;
+  deadlineAt: string | null; // « AAAA-MM-JJ HH:MM », heure de Conakry (UTC)
+  contactEmail: string | null;
+  document: { name: string; size: number } | null;
+  image: string | null; // chemin de l'API ; passer par tenderImageUrl
+  requiredDocs: RequiredDoc[];
+  criteria: Criterion[];
+  missing: string[]; // ce qui manque pour publier un brouillon
+  status: "draft" | "published" | "closed" | "cancelled";
+  tenderId: string | null;
+  publishedAt: string | null;
+  updatedAt: string;
+}
+
+export interface IssuerLists {
+  regions: string[];
+  sectors: string[];
+  procurementTypes: string[];
+  publishOpen: boolean;
+}
+
+export type TenderFields = Partial<
+  Pick<IssuerTender, "title" | "reference" | "description" | "procurementType" | "sector" | "region" | "deadlineAt" | "requiredDocs" | "criteria">
+>;
+
+export const tenderImageUrl = (tender: IssuerTender) => (tender.image ? `${API_URL}${tender.image}` : null);
+export const tenderDocumentUrl = (id: string) => `${API_URL}/api/issuer/tenders/${id}/document`;
+
+export const fetchIssuerLists = () => call<IssuerLists>("/api/issuer/lists");
+
+export async function fetchIssuerTenders(): Promise<IssuerTender[]> {
+  return (await call<{ tenders: IssuerTender[] }>("/api/issuer/tenders")).tenders;
+}
+
+export async function fetchIssuerTender(id: string): Promise<IssuerTender> {
+  return (await call<{ tender: IssuerTender }>(`/api/issuer/tenders/${id}`)).tender;
+}
+
+export async function saveIssuerTender(id: string | null, fields: TenderFields): Promise<IssuerTender> {
+  const init = { ...json(fields), method: id ? "PUT" : "POST" };
+  return (await call<{ tender: IssuerTender }>(`/api/issuer/tenders${id ? `/${id}` : ""}`, init)).tender;
+}
+
+export async function uploadTenderImage(id: string, image: Blob): Promise<void> {
+  await call(`/api/issuer/tenders/${id}/image`, { method: "PUT", body: image, headers: { "Content-Type": image.type } });
+}
+
+export async function uploadTenderDocument(id: string, file: File): Promise<void> {
+  await call(`/api/issuer/tenders/${id}/document?name=${encodeURIComponent(file.name)}`, { method: "PUT", body: file, headers: { "Content-Type": "application/pdf" } });
+}
+
+export async function deleteTenderDocument(id: string): Promise<void> {
+  await call(`/api/issuer/tenders/${id}/document`, { method: "DELETE" });
+}
+
+export async function deleteIssuerDraft(id: string): Promise<void> {
+  await call(`/api/issuer/tenders/${id}`, { method: "DELETE" });
+}
+
+export async function publishIssuerTender(id: string): Promise<void> {
+  await call(`/api/issuer/tenders/${id}/publish`, { method: "POST" });
+}
+
+// Statut affiché sur les cartes. « Attribué » arrivera avec la publication des résultats.
+export type TenderState = "Brouillon" | "En cours" | "À évaluer" | "Attribué" | "Annulé";
+
+export const deadlineMs = (deadline: string) => Date.parse(`${deadline.replace(" ", "T")}:00Z`);
+
+export function tenderState(tender: IssuerTender, now = Date.now()): TenderState {
+  if (tender.status === "draft") return "Brouillon";
+  if (tender.status === "cancelled") return "Annulé";
+  if (tender.status === "closed" || (tender.deadlineAt && deadlineMs(tender.deadlineAt) < now)) return "À évaluer";
+  return "En cours";
+}
