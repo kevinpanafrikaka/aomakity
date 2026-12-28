@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, FileText, Lock } from "lucide-react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { FileText, Lock } from "lucide-react";
+import { Navigate, useParams } from "react-router-dom";
 import { applicationPieceUrl, fetchIssuerApplications, formatSize, formatStamp, type IssuerApplications } from "../lib/candidature";
 import { fetchIssuerTender, tenderDocumentUrl, tenderImageUrl, tenderState, type IssuerTender } from "../lib/issuer";
-import { CARD, Empty, Picture, StatePill, formatDeadline } from "./ui";
+import { CARD, Empty, Picture, TenderHeader, formatDeadline } from "./ui";
 
-// Page d'un appel d'offres publié : l'avis et les candidatures (28/12/2026). Le résultat viendra avec la notation.
+// Page d'un appel d'offres publié : l'avis et les candidatures (28/12/2026), sous l'en-tête commun TenderHeader (ui.tsx).
+// La section « Résultat » viendra avec la notation.
 // Les dossiers restent fermés jusqu'à la date limite : avant, le serveur ne renvoie que leur nombre.
 export default function PublicationPage() {
   const { id = "" } = useParams();
@@ -40,38 +41,26 @@ export default function PublicationPage() {
   ].filter((fact): fact is [string, string] => !!fact[1]);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Link to="/app/emetteur/publications" className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-bold text-lime-deep">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Publications
-      </Link>
-      <div role="tablist" className="mt-2 flex gap-2">
-        {(
-          [
-            ["avis", "L'avis"],
-            ["candidatures", apps ? `Candidatures (${apps.count})` : "Candidatures"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={tab === key}
-            onClick={() => setTab(key)}
-            className={`min-h-11 cursor-pointer rounded-full px-4 text-[15px] font-bold ${tab === key ? "bg-ink text-white" : "border border-line bg-white text-ink"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="mx-auto max-w-5xl">
+      <TenderHeader
+        title={tender.title}
+        state={tenderState(tender)}
+        backTo="/app/emetteur/publications"
+        sections={[
+          { key: "avis" as const, label: "L'avis" },
+          { key: "candidatures" as const, label: "Candidatures", count: apps?.count },
+        ]}
+        current={tab}
+        onSelect={setTab}
+      />
+      <div className="mt-5 max-w-3xl">
       {tab === "candidatures" ? (
         <Applications tenderId={tender.id} apps={apps} />
       ) : (
-      <article className={`${CARD} mt-3 overflow-hidden`}>
+      <article className={`${CARD} overflow-hidden`}>
         <Picture src={tenderImageUrl(tender)} />
         <div className="p-5 sm:p-7">
-          <StatePill state={tenderState(tender)} />
-          <h2 className="mt-3 font-head text-[24px] font-bold leading-tight text-ink">{tender.title}</h2>
-          <dl className="mt-5 grid gap-4 sm:grid-cols-2">
+          <dl className="grid gap-4 sm:grid-cols-2">
             {facts.map(([label, value]) => (
               <div key={label}>
                 <dt className="text-sm text-ink-soft">{label}</dt>
@@ -88,16 +77,17 @@ export default function PublicationPage() {
         </div>
       </article>
       )}
+      </div>
     </div>
   );
 }
 
 function Applications({ tenderId, apps }: { tenderId: string; apps: IssuerApplications | null }) {
-  if (!apps) return <p className={`${CARD} mt-3 p-5 text-ink-soft`}>Chargement des candidatures…</p>;
+  if (!apps) return <p className={`${CARD} p-5 text-ink-soft`}>Chargement des candidatures…</p>;
   const plural = apps.count > 1 ? "s" : "";
   if (apps.sealed) {
     return (
-      <section className={`${CARD} mt-3 p-5 sm:p-7`}>
+      <section className={`${CARD} p-5 sm:p-7`}>
         <p className="flex items-center gap-2 text-[17px] font-bold text-ink">
           <Lock className="h-5 w-5 text-lime-deep" aria-hidden="true" />
           {apps.count} dossier{plural} déposé{plural}
@@ -108,9 +98,9 @@ function Applications({ tenderId, apps }: { tenderId: string; apps: IssuerApplic
       </section>
     );
   }
-  if (apps.applications.length === 0) return <p className={`${CARD} mt-3 p-5 text-[15px] text-ink`}>Aucun dossier déposé.</p>;
+  if (apps.applications.length === 0) return <p className={`${CARD} p-5 text-[15px] text-ink`}>Aucun dossier déposé.</p>;
   return (
-    <ul className="mt-3 space-y-3">
+    <ul className="space-y-3">
       {apps.applications.map((app) => (
         <li key={app.id} className={`${CARD} p-5`}>
           <p className="text-[17px] font-bold text-ink">{app.companyName}</p>
