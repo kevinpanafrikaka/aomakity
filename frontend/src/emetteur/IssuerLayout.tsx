@@ -1,21 +1,22 @@
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
-import { Bell, Building2, FileText, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
+import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
+import { Bell, Building2, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CompanyBadge from "../components/CompanyBadge";
 import ProfileAlert from "../components/app/ProfileAlert";
+import TendersIcon from "../components/icons/TendersIcon";
 import { Amount, Coin } from "../components/aom/Aom";
 import { logoutUser, type MyProfile } from "../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
 
 // Cadre de l'espace émetteur. Ordinateur (29/12/2026, demande de Kevin : organisation de l'écran de Claude) : tout est
-// dans le menu de gauche, repliable (pages, compte en bas), sans barre du haut. « Créer » réunit le bouton « Publier un AO » et
+// dans le menu de gauche, repliable (pages, compte en bas), sans barre du haut. « Créer un AO » réunit le bouton « Publier un AO » et
 // l'ancien onglet « Accueil » ; « Publications » reste à part ; pas de recherche sur ordinateur (demandes de Kevin, 29/12/2026).
 // Téléphone (inchangé, à revoir ensuite) : barre du haut et menu en bas.
 export type IssuerSection = "accueil" | "publications" | "solde" | "organisation" | "notifications";
 
-const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: typeof Plus }[] = [
-  { key: "accueil", label: "Créer", short: "Créer", to: "/app/emetteur", Icon: Plus },
-  { key: "publications", label: "Publications", short: "Publications", to: "/app/emetteur/publications", Icon: FileText },
+const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: ComponentType<{ className?: string }> }[] = [
+  { key: "accueil", label: "Créer un AO", short: "Créer un AO", to: "/app/emetteur", Icon: Plus },
+  { key: "publications", label: "Publications", short: "Publications", to: "/app/emetteur/publications", Icon: TendersIcon },
   { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde" }, // la pièce AOM, jamais une icône générique
   { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
 ];

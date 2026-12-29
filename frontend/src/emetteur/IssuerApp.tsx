@@ -24,7 +24,7 @@ const TITLES: Record<string, { section: IssuerSection; title: string }> = {
   organisation: { section: "organisation", title: "Organisation" },
   notifications: { section: "notifications", title: "Notifications" },
 };
-const HOME = { section: "accueil" as const, title: "Créer" };
+const HOME = { section: "accueil" as const, title: "Créer un AO" };
 
 interface Loaded {
   me: MyProfile;
