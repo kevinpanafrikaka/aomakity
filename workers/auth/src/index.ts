@@ -10,6 +10,7 @@ import { googleAuth } from "./google-auth";
 import { checkEmail } from "./check-email";
 import { logout } from "./logout";
 import { refresh } from "./refresh";
+import { sessionStatus } from "./session";
 import { sendSignupCode, verifySignupCode } from "./signup";
 import { forgotPassword } from "./forgot-password";
 import { resetPassword } from "./reset-password";
@@ -59,6 +60,10 @@ export default {
 
     if (request.method === "POST" && url.pathname === "/logout") {
       return logout(env, request);
+    }
+
+    if (request.method === "GET" && url.pathname === "/session") {
+      return sessionStatus(env, request);
     }
 
     if (request.method === "POST" && url.pathname === "/refresh") {
