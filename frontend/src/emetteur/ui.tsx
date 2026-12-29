@@ -1,7 +1,9 @@
 import { forwardRef, type ReactNode } from "react";
 import { CalendarDays, Check, ChevronLeft, ImageIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { deadlineMs, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
+import Countdown, { TimerPill } from "../components/Countdown";
+import { shortDate } from "../lib/dates";
+import { deadlineMs, draftStep, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
 
 // Pièces communes de l'espace émetteur (28/12/2026) : un tableau de bord, pas un fil.
 export const BTN =
@@ -40,26 +42,39 @@ export function Picture({ src, className = "" }: { src: string | null; className
   );
 }
 
+// Minuteur à droite de la date limite, le même que sur les cartes du fil (demande de Kevin, 29/12/2026). Il ne tourne
+// que pour un AO en cours : à l'arrêt sur un brouillon, « Clôturé » même si l'émetteur a fermé avant la date.
+function CardTimer({ state, deadline }: { state: TenderState; deadline: string | null }) {
+  if (state === "Brouillon") return <TimerPill text="Non lancé" />;
+  if (state === "En cours") return <Countdown deadline={deadline} />;
+  return state === "Annulé" ? null : <TimerPill text="Clôturé" />;
+}
+
+// Sous l'image, deux lignes seulement : le titre, puis la date limite et le minuteur.
 export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
   return (
     <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {tenders.map((tender) => {
         const state = tenderState(tender);
-        const soon = state === "En cours" && tender.deadlineAt && deadlineMs(tender.deadlineAt) - Date.now() < 2 * 86_400_000;
         return (
           <li key={tender.id}>
-            <Link to={tenderHref(tender)} className={`${CARD} flex h-full flex-col overflow-hidden transition hover:border-lime`}>
+            <Link to={tenderHref(tender)} state={state === "Brouillon" ? { step: draftStep(tender) } : undefined} className={`${CARD} flex h-full flex-col overflow-hidden transition hover:border-lime`}>
               <span className="relative block">
                 <Picture src={tenderImageUrl(tender)} />
                 <span className="absolute left-3 top-3">
                   <StatePill state={state} />
                 </span>
               </span>
-              <span className="flex flex-1 flex-col p-4">
-                <span className="line-clamp-2 text-base font-bold leading-snug text-ink">{tender.title}</span>
-                <span className={`mt-auto flex items-center gap-1.5 pt-3 text-sm ${soon ? "font-bold text-[#b3401f] dark:text-[#ff9d7d]" : "text-ink-soft"}`}>
-                  <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {tender.deadlineAt ? formatDeadline(tender.deadlineAt) : "Sans date limite"}
+              <span className="block px-4 py-3.5">
+                <span className="block truncate text-base font-bold leading-snug text-ink" title={tender.title}>
+                  {tender.title}
+                </span>
+                <span className="mt-2 flex min-h-6 items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
+                    <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{tender.deadlineAt ? `Limite : ${shortDate(tender.deadlineAt)}` : "Sans date limite"}</span>
+                  </span>
+                  <CardTimer state={state} deadline={tender.deadlineAt} />
                 </span>
               </span>
             </Link>
@@ -127,7 +142,7 @@ function TenderHeaderInner<K extends string | number>(
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          aria-label="Retour aux publications"
+          aria-label="Retour au suivi des AO"
           onClick={() => navigate(backTo)}
           className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition hover:bg-surface"
         >

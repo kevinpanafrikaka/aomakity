@@ -581,7 +581,7 @@ export default function ProfilPage() {
           {step === 5 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
           {me && step <= 2 && (
             <p className="mt-6 text-center text-sm text-ink-soft">
-              Ce n'est pas le bon compte ?{" "}
+              {me.email ? <>Connecté avec <strong className="break-all text-ink">{me.email}</strong> ·</> : "Ce n'est pas le bon compte ?"}{" "}
               <button
                 type="button"
                 onClick={() => void handleSwitchAccount()}

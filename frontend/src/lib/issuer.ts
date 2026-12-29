@@ -139,6 +139,15 @@ export type TenderState = "Brouillon" | "En cours" | "À évaluer" | "Attribué"
 
 export const deadlineMs = (deadline: string) => Date.parse(`${deadline.replace(" ", "T")}:00Z`);
 
+// Étape du formulaire où se corrige chaque élément manquant (missingForPublish du worker issuer) ; le reste (la date) = 3.
+const STEP_OF: Record<string, 1 | 2> = { title: 1, procurementType: 1, sector: 1, region: 1, image: 1, descriptionOrDocument: 1, requiredDocs: 2, criteria: 2 };
+
+// Étape du formulaire à rouvrir pour un brouillon : la première où il manque quelque chose, sinon la publication.
+export function draftStep(tender: IssuerTender): 1 | 2 | 3 {
+  const steps = tender.missing.map((key) => STEP_OF[key] ?? 3);
+  return steps.includes(1) ? 1 : steps.includes(2) ? 2 : 3;
+}
+
 export function tenderState(tender: IssuerTender, now = Date.now()): TenderState {
   if (tender.status === "draft") return "Brouillon";
   if (tender.status === "cancelled") return "Annulé";

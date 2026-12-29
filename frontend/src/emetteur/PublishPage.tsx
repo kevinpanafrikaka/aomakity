@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, HardHat, Lightbulb, LoaderCircle, Minus, Package, Plus, Tag, Trash2, Upload, Wrench } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Minus, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
 import { rememberAfterTopup } from "../lib/api";
@@ -23,6 +23,7 @@ import ImageField from "./ImageField";
 import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
+import { TYPE_ICONS } from "./typeIcons";
 import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
@@ -93,7 +94,6 @@ const MISSING: Record<string, { label: string; step: Step }> = {
   criteria: { label: "Des critères qui totalisent 100 points", step: 2 },
 };
 
-const TYPE_ICONS: Record<string, typeof Package> = { Travaux: HardHat, Fournitures: Package, Services: Wrench, Consultance: Lightbulb };
 // Une nuance par critère, la même sur la barre de répartition et devant son nom.
 const SHADES = ["#4f7a22", "#d0a92f", "#9ccc65", "#3d8a80", "#8a7bb0"];
 
@@ -160,19 +160,23 @@ export default function PublishPage() {
 function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id: string) => void }) {
   const navigate = useNavigate();
   const { me, org, lists, balance, reloadBalance, reloadTenders, verified } = useIssuerSpace();
-  const [step, setStep] = useState<Step>(1);
+  // Type de marché choisi sur l'accueil, ou étape à reprendre choisie sur la carte d'un brouillon (« Continuer »).
+  const start = useLocation().state as { procurementType?: string; step?: Step } | null;
+  const [step, setStep] = useState<Step>(initial ? (start?.step ?? 1) : 1);
+  // Reprise directe à l'étape 2 encore vide : mêmes listes proposées qu'en y passant depuis l'étape 1.
+  const proposal = step === 2 && initial?.requiredDocs.length === 0 && initial.criteria.length === 0 ? PROPOSALS[initial.procurementType ?? ""] : undefined;
   const [saved, setSaved] = useState<IssuerTender | null>(initial ?? null);
   const [form, setForm] = useState({
     title: initial?.title ?? "",
     reference: initial?.reference ?? "",
     description: initial?.description ?? "",
-    procurementType: initial?.procurementType ?? "",
+    procurementType: initial ? (initial.procurementType ?? "") : (start?.procurementType ?? ""),
     sector: initial?.sector ?? "",
     region: initial?.region ?? "",
-    date: initial?.deadlineAt?.slice(0, 10) ?? "",
+    date: initial?.deadlineAt?.slice(0, 10) ?? (step === 3 ? dayString(today() + 30) : ""),
   });
-  const [docs, setDocs] = useState<RequiredDoc[]>(initial?.requiredDocs ?? []);
-  const [criteria, setCriteria] = useState<Criterion[]>(initial?.criteria ?? []);
+  const [docs, setDocs] = useState<RequiredDoc[]>(proposal?.docs ?? initial?.requiredDocs ?? []);
+  const [criteria, setCriteria] = useState<Criterion[]>(proposal?.criteria ?? initial?.criteria ?? []);
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null); // choisie, pas encore envoyée
   const [pdf, setPdf] = useState<File | null>(null);
   const [busy, setBusy] = useState<"save" | "next" | "publish" | "delete" | null>(null);
@@ -600,7 +604,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
             </button>
           )}
         </div>
-        <div className="sticky top-[92px] hidden lg:block">{preview}</div>
+        <div className="sticky top-8 hidden lg:block">{preview}</div>
       </div>
     </>
   );

@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { BadgeCheck, Building2, CalendarDays, Camera, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, ShieldCheck, Tags, Trash2, Users } from "lucide-react";
+import { Building2, CalendarDays, Camera, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, Tags, Trash2, Users } from "lucide-react";
+import CompanyBadge from "./CompanyBadge";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
 import { deleteProfileImage, uploadProfileImage, type CompanyVerification, type OrganisationForm } from "../lib/api";
 import { COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
@@ -257,22 +258,13 @@ function Cover({ url, onChange }: { url: string | null; onChange: (url: string |
   );
 }
 
-// Badge de vérification (27/12/2026) : vert si l'entreprise a confirmé une adresse sur le domaine de son site, sinon un
-// lien gris qui mène à la carte « Vérifie ton entreprise » plus bas sur la page.
+// Badge à côté du nom : vert si vérifiée ; gris sinon, et il mène alors à la carte « Vérifie ton entreprise ».
 function VerificationChip({ verification }: { verification: CompanyVerification | null }) {
   if (!verification) return null;
-  if (verification.verified)
-    return (
-      <span
-        className="inline-flex items-center gap-1 rounded-full bg-[#e8f3dc] px-2.5 py-1 text-xs font-semibold text-[#3c6118]"
-        title={verification.domain ? `Vérifiée : adresse confirmée sur ${verification.domain}` : "Vérifiée"}
-      >
-        <BadgeCheck className="h-3.5 w-3.5" aria-hidden="true" /> Vérifiée
-      </span>
-    );
+  if (verification.verified) return <CompanyBadge verified className="h-7 w-7" />;
   return (
-    <a href="#verification" className="inline-flex items-center gap-1 rounded-full border border-line px-2.5 py-1 text-xs font-semibold text-ink-soft hover:border-ink/30 hover:text-ink">
-      <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> Non vérifiée
+    <a href="#verification" aria-label="Entreprise non vérifiée : la faire vérifier" className="inline-flex rounded-full">
+      <CompanyBadge verified={false} className="h-7 w-7" />
     </a>
   );
 }

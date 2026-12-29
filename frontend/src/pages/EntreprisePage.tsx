@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
@@ -20,6 +20,7 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 
 export default function EntreprisePage() {
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -59,9 +60,6 @@ export default function EntreprisePage() {
         setSavedOrg(initial);
         setEditing(!initial.name);
         setReady(true);
-        // Lien « Vérifier mon entreprise » (/app/organisation#verification) : amène la carte à l'écran.
-        if (window.location.hash === "#verification")
-          setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       } catch {
         if (!cancelled) {
           setError("Impossible de charger ton profil d'entreprise. Réessaie dans un instant.");
@@ -73,6 +71,14 @@ export default function EntreprisePage() {
       cancelled = true;
     };
   }, []);
+
+  // Bandeau « Ton compte doit être vérifié » et liens « Vérifier » (#verification) : amènent la carte à l'écran, à
+  // chaque clic.
+  useEffect(() => {
+    if (!ready || hash !== "#verification") return;
+    const timer = setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    return () => clearTimeout(timer);
+  }, [ready, hash, key]);
 
   function startEdit(section: ProfileSection) {
     setSaved(false);

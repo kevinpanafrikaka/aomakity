@@ -1,7 +1,7 @@
 // Badge « source vérifiée » : rosette bleue avec coche blanche, comme les badges de vérification que les gens
 // connaissent. Volontairement bleu (et non lime) pour ne pas se confondre avec les accents d'AOMakity.
 const POINTS = 16;
-const SEAL = Array.from({ length: POINTS * 2 }, (_, i) => {
+export const SEAL = Array.from({ length: POINTS * 2 }, (_, i) => {
   const radius = i % 2 === 0 ? 11.5 : 9.6;
   const angle = (Math.PI * i) / POINTS - Math.PI / 2;
   return `${(12 + radius * Math.cos(angle)).toFixed(2)},${(12 + radius * Math.sin(angle)).toFixed(2)}`;

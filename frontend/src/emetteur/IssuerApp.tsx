@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import EntreprisePage from "../pages/EntreprisePage";
 import SoldePage from "../pages/SoldePage";
-import { fetchInbox, fetchMyProfile, fetchOrganisation, fetchSources, fetchWallet, type MyProfile, type SourceProfile } from "../lib/api";
+import { COMPANY_SAVED, fetchInbox, fetchMyProfile, fetchOrganisation, fetchSources, fetchWallet, type MyProfile, type SourceProfile } from "../lib/api";
 import { EmbeddedProvider } from "../lib/embedded";
 import { syncPush } from "../lib/push";
 import { fetchIssuerLists, fetchIssuerOrg, fetchIssuerTenders, type IssuerLists, type IssuerOrg, type IssuerTender } from "../lib/issuer";
@@ -18,13 +18,13 @@ import { Empty } from "./ui";
 
 // Espace émetteur (28/12/2026, maquette validée par Kevin) : /app/emetteur/*. Architecture propre, sans fil ni AOM World.
 const TITLES: Record<string, { section: IssuerSection; title: string }> = {
-  publications: { section: "publications", title: "Publications" },
-  publier: { section: "publications", title: "Publier un AO" },
+  publications: { section: "publications", title: "Suivi des AO" },
+  publier: { section: "accueil", title: "Publier un AO" },
   solde: { section: "solde", title: "Solde" },
   organisation: { section: "organisation", title: "Organisation" },
   notifications: { section: "notifications", title: "Notifications" },
 };
-const HOME = { section: "accueil" as const, title: "Accueil" };
+const HOME = { section: "accueil" as const, title: "Créer un AO" };
 
 interface Loaded {
   me: MyProfile;
@@ -82,6 +82,16 @@ export default function IssuerApp() {
     };
   }, [navigate, reloadBalance]);
 
+  // Vérification obtenue ou retirée (page Organisation) : le badge du menu suit sans recharger.
+  useEffect(() => {
+    const refresh = () =>
+      void fetchOrganisation()
+        .then(({ verification }) => setData((current) => current && { ...current, verified: verification.verified }))
+        .catch(() => undefined);
+    window.addEventListener(COMPANY_SAVED, refresh);
+    return () => window.removeEventListener(COMPANY_SAVED, refresh);
+  }, []);
+
   // Notification de l'appareil touchée alors que l'application est déjà ouverte (message de sw.js).
   useEffect(() => {
     void syncPush();
@@ -129,7 +139,7 @@ export default function IssuerApp() {
 
   return (
     <IssuerSpaceContext.Provider value={space}>
-      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} query={query} onQuery={setQuery}>
+      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} verified={data.verified} query={query} onQuery={setQuery}>
         {data.org && (data.org.status === "suspended" || data.org.status === "rejected") && section !== "solde" && section !== "organisation" && section !== "notifications" ? (
           <Empty title="Publication suspendue" text={data.org.reviewNote ?? "Écris à contact@aomakity.com pour en savoir plus."} />
         ) : (
