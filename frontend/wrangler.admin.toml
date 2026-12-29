@@ -3,6 +3,7 @@
 # Les données restent protégées par l'API (routes /api/admin/* réservées aux comptes admin) ; Cloudflare Access,
 # à activer par Kevin dans le tableau de bord, ajoute une connexion par email avant même l'affichage de la page.
 name = "admin"
+main = "./edge/assets.js"
 compatibility_date = "2026-09-24"
 workers_dev = false
 
@@ -11,3 +12,5 @@ routes = [{ pattern = "admin.aomakity.com", custom_domain = true }]
 [assets]
 directory = "./dist-admin"
 not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/assets/*"]

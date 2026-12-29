@@ -3,6 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Fichier CSS ou JS pas encore disponible juste après une mise en ligne : on le redemande sans le cache, puis on
+         recharge la page (3 essais au plus par minute). Doit rester avant les autres balises. -->
+    <script>
+      addEventListener(
+        "error",
+        function (event) {
+          var el = event.target;
+          var url = el && (el.tagName === "LINK" ? el.rel === "stylesheet" && el.href : el.tagName === "SCRIPT" && el.src);
+          if (!url || url.indexOf(location.origin + "/assets/") !== 0 || window.__aomRetry) return;
+          try {
+            var now = Date.now();
+            var tries = JSON.parse(sessionStorage.getItem("aom:asset-retry") || "[]").filter(function (t) { return now - t < 60000; });
+            if (tries.length >= 3) return;
+            sessionStorage.setItem("aom:asset-retry", JSON.stringify(tries.concat(now)));
+          } catch (e) {
+            return;
+          }
+          window.__aomRetry = true;
+          var reload = function () { location.reload(); };
+          setTimeout(function () { fetch(url, { cache: "reload" }).then(reload, reload); }, 1500);
+        },
+        true
+      );
+    </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
