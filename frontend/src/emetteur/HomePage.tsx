@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock, FilePenLine, Plus, ShieldCheck, Tag, type LucideIcon } from "lucide-react";
+import { ArrowRight, CalendarClock, FilePenLine, Plus, Tag, type LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Coin } from "../components/aom/Aom";
 import { PUBLISH_COST } from "../lib/aom";
@@ -18,13 +18,10 @@ interface Task {
 
 const SOON_MS = 3 * 86_400_000;
 
-// Accueil émetteur : ce qui demande une action d'abord, puis les derniers appels d'offres.
+// Accueil émetteur (compte vérifié ; sinon VerifyGate) : ce qui demande une action d'abord, puis les derniers appels d'offres.
 export default function HomePage() {
-  const { me, lists, tenders, verified, balance } = useIssuerSpace();
+  const { me, lists, tenders, balance } = useIssuerSpace();
   const tasks: Task[] = [];
-  if (!verified) {
-    tasks.push({ key: "verify", Icon: ShieldCheck, title: "Vérifier ton entreprise", subject: "Site web et adresse email du même domaine", action: "Vérifier", to: "/app/emetteur/organisation#verification" });
-  }
   for (const tender of tenders) {
     if (tenderState(tender) === "En cours" && tender.deadlineAt && deadlineMs(tender.deadlineAt) - Date.now() < SOON_MS) {
       tasks.push({ key: tender.id, Icon: CalendarClock, title: `Clôture le ${formatDeadline(tender.deadlineAt)}`, subject: tender.title, action: "Voir", to: tenderHref(tender) });
@@ -34,10 +31,10 @@ export default function HomePage() {
     tasks.push({ key: tender.id, Icon: FilePenLine, title: "Brouillon à terminer", subject: tender.title, action: "Continuer", to: tenderHref(tender) });
   }
 
-  // Ordinateur seulement pour l'instant : le solde ne compte qu'une fois l'entreprise en règle pour publier 15 jours.
+  // Ordinateur seulement pour l'instant.
   const desktopTasks: Task[] =
     balance !== null && balance < PUBLISH_COST
-      ? [...tasks.slice(0, verified ? 0 : 1), { key: "topup", title: "Recharger ton solde", subject: "25 AOM pour publier 15 jours", action: "Recharger", to: "/app/emetteur/solde#recharger" }, ...tasks.slice(verified ? 0 : 1)]
+      ? [{ key: "topup", title: "Recharger ton solde", subject: "25 AOM pour publier 15 jours", action: "Recharger", to: "/app/emetteur/solde#recharger" }, ...tasks]
       : tasks;
 
   return (

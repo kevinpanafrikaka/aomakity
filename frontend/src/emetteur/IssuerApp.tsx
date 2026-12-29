@@ -9,6 +9,7 @@ import { EmbeddedProvider } from "../lib/embedded";
 import { syncPush } from "../lib/push";
 import { fetchIssuerLists, fetchIssuerOrg, fetchIssuerTenders, type IssuerLists, type IssuerOrg, type IssuerTender } from "../lib/issuer";
 import HomePage from "./HomePage";
+import VerifyGate from "./VerifyGate";
 import IssuerLayout, { type IssuerSection } from "./IssuerLayout";
 import PublicationPage from "./PublicationPage";
 import PublicationsPage from "./PublicationsPage";
@@ -139,16 +140,17 @@ export default function IssuerApp() {
 
   return (
     <IssuerSpaceContext.Provider value={space}>
-      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} verified={data.verified} query={query} onQuery={setQuery}>
+      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} verified={data.verified} hideAlert={!data.verified && /^\/app\/emetteur(\/publier)?\/?$/.test(pathname)} query={query} onQuery={setQuery}>
         {data.org && (data.org.status === "suspended" || data.org.status === "rejected") && section !== "solde" && section !== "organisation" && section !== "notifications" ? (
           <Empty title="Publication suspendue" text={data.org.reviewNote ?? "Écris à contact@aomakity.com pour en savoir plus."} />
         ) : (
           <EmbeddedProvider>
             <Routes>
-              <Route index element={<HomePage />} />
+              <Route index element={data.verified ? <HomePage /> : <VerifyGate />} />
               <Route path="publications" element={<PublicationsPage />} />
               <Route path="publications/:id" element={<PublicationPage />} />
-              <Route path="publier/:id?" element={<PublishPage />} />
+              {/* Une seule route : la couper en deux viderait le formulaire au premier enregistrement. Un brouillon existant reste ouvrable. */}
+              <Route path="publier/:id?" element={data.verified || /\/publier\/./.test(pathname) ? <PublishPage /> : <VerifyGate />} />
               <Route path="solde" element={<div className="mx-auto max-w-3xl"><SoldePage onPlanChange={reloadBalance} /></div>} />
               <Route path="organisation" element={<div className="mx-auto max-w-3xl"><EntreprisePage /></div>} />
               <Route

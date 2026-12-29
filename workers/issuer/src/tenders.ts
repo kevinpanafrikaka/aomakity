@@ -180,6 +180,8 @@ export async function createTender(request: Request, env: Env, viewer: Viewer): 
   const org = await orgOf(env, viewer.userId);
   if (!org) return fail(404, "no_organisation", "Crée d'abord ton organisation émettrice.");
   if (org.status === "suspended" || org.status === "rejected") return fail(403, "org_not_allowed", "Ton organisation ne peut pas préparer d'appel d'offres pour le moment.");
+  // Décision de Kevin (29/12/2026) : un compte non vérifié ne crée pas d'AO, même en brouillon.
+  if (!viewer.companyVerified) return fail(403, "company_not_verified", "Vérifie ton compte pour créer un appel d'offres.");
   const parsed = await readJson<TenderInput>(request);
   if (!parsed.ok) return parsed.response;
   if (parsed.data.title === undefined) return fail(400, "invalid_title", "Le titre est obligatoire.");
