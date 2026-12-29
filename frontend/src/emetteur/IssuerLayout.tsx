@@ -55,6 +55,7 @@ export default function IssuerLayout({
   unread,
   balance,
   verified,
+  hideAlert,
   query,
   onQuery,
   children,
@@ -65,6 +66,7 @@ export default function IssuerLayout({
   unread: number;
   balance: number | null;
   verified: boolean;
+  hideAlert: boolean; // l'écran affiché demande déjà la vérification
   query: string;
   onQuery: (value: string) => void;
   children: ReactNode;
@@ -258,7 +260,7 @@ export default function IssuerLayout({
       </header>
 
       <main className="mx-auto max-w-[1160px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
-        <ProfileAlert />
+        {!hideAlert && <ProfileAlert />}
         {ownTitle || <h1 className="mb-6 hidden font-head text-[28px] font-bold text-ink lg:block">{title}</h1>}
         {children}</main>
 
