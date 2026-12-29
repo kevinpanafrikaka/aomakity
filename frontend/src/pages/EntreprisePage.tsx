@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Building2, Check, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
@@ -20,6 +20,7 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 
 export default function EntreprisePage() {
   const navigate = useNavigate();
+  const { hash, key } = useLocation();
   const [me, setMe] = useState<MyProfile | null>(null);
   const [logo, setLogo] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
@@ -73,6 +74,13 @@ export default function EntreprisePage() {
       cancelled = true;
     };
   }, []);
+
+  // Bandeau « Ton profil est incomplet » (#completer) : ouvre directement le formulaire, à chaque clic.
+  useEffect(() => {
+    if (!ready || hash !== "#completer") return;
+    setEditing(true);
+    window.scrollTo({ top: 0 });
+  }, [ready, hash, key]);
 
   function startEdit(section: ProfileSection) {
     setSaved(false);

@@ -4,7 +4,7 @@ import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import EntreprisePage from "../pages/EntreprisePage";
 import SoldePage from "../pages/SoldePage";
-import { fetchInbox, fetchMyProfile, fetchOrganisation, fetchSources, fetchWallet, type MyProfile, type SourceProfile } from "../lib/api";
+import { COMPANY_SAVED, fetchInbox, fetchMyProfile, fetchOrganisation, fetchSources, fetchWallet, type MyProfile, type SourceProfile } from "../lib/api";
 import { EmbeddedProvider } from "../lib/embedded";
 import { syncPush } from "../lib/push";
 import { fetchIssuerLists, fetchIssuerOrg, fetchIssuerTenders, type IssuerLists, type IssuerOrg, type IssuerTender } from "../lib/issuer";
@@ -81,6 +81,16 @@ export default function IssuerApp() {
       cancelled = true;
     };
   }, [navigate, reloadBalance]);
+
+  // Vérification obtenue ou retirée (page Organisation) : le badge du menu suit sans recharger.
+  useEffect(() => {
+    const refresh = () =>
+      void fetchOrganisation()
+        .then(({ verification }) => setData((current) => current && { ...current, verified: verification.verified }))
+        .catch(() => undefined);
+    window.addEventListener(COMPANY_SAVED, refresh);
+    return () => window.removeEventListener(COMPANY_SAVED, refresh);
+  }, []);
 
   // Notification de l'appareil touchée alors que l'application est déjà ouverte (message de sw.js).
   useEffect(() => {

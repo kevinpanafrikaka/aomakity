@@ -703,6 +703,10 @@ export async function estimateWeeklyVolume(sectors: string[], regions: string[])
 // Envoi d'une image déjà redimensionnée (voir lib/image.ts). `target` : photo de profil ou logo d'entreprise.
 const IMAGE_PATHS = { avatar: "/api/users/me/avatar", logo: "/api/company/logo", cover: "/api/company/cover" } as const;
 
+// Prévient les écrans ouverts (bandeau « profil incomplet », badge) que l'organisation vient de changer.
+export const COMPANY_SAVED = "aom:company-saved";
+const companySaved = () => window.dispatchEvent(new Event(COMPANY_SAVED));
+
 export async function uploadProfileImage(target: "avatar" | "logo" | "cover", image: Blob): Promise<string> {
   const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, {
@@ -713,6 +717,7 @@ export async function uploadProfileImage(target: "avatar" | "logo" | "cover", im
   });
   const data = (await response.json().catch(() => null)) as { ok: boolean; key?: string; error?: { message: string } } | null;
   if (!data?.ok || !data.key) throw new Error(data?.error?.message ?? `Erreur API (${response.status})`);
+  companySaved();
   return mediaUrl(data.key) as string;
 }
 
@@ -720,6 +725,7 @@ export async function deleteProfileImage(target: "avatar" | "logo" | "cover"): P
   const path = IMAGE_PATHS[target];
   const response = await fetch(`${API_URL}${path}`, { method: "DELETE", credentials: "include" });
   if (!response.ok) throw new Error(`Erreur API (${response.status})`);
+  companySaved();
 }
 
 export async function logoutUser(): Promise<void> {
@@ -827,6 +833,7 @@ export function sendCompanyCode(email: string): Promise<{ maskedEmail: string; e
 
 export async function confirmCompanyCode(code: string): Promise<CompanyVerification> {
   const data = await postVerify<{ verification: CompanyVerification | null }>("/api/organisation/verify/confirm", { code });
+  companySaved();
   return data.verification ?? { ...NO_VERIFICATION, verified: true };
 }
 
@@ -886,6 +893,7 @@ export async function saveOrganisation(form: OrganisationForm, options: { forEnt
   });
   const data = await readJson<Record<string, never>>(response);
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
+  companySaved();
 }
 
 // Entreprise trouvée dans l'annuaire Telemo, pour préremplir le formulaire (jamais d'email ni de téléphone).

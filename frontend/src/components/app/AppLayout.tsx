@@ -1,3 +1,4 @@
+import ProfileAlert from "./ProfileAlert";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Bookmark, Globe, House, Megaphone, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
@@ -135,6 +136,7 @@ export default function AppLayout({
       onContainerClick={keepInApp}
       right={right}
     >
+      <ProfileAlert />
       {children}
     </Shell>
   );

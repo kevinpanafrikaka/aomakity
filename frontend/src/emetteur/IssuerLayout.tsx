@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Bell, Building2, FileText, Home, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import CompanyBadge from "../components/CompanyBadge";
+import ProfileAlert from "../components/app/ProfileAlert";
 import { Amount, Coin } from "../components/aom/Aom";
 import { logoutUser, type MyProfile } from "../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
@@ -224,9 +226,9 @@ export default function IssuerLayout({
           <button type="button" aria-label={`Mon compte, ${me.companyName ?? me.firstName ?? ""}, ${verified ? "vérifiée" : "non vérifiée"}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} cursor-pointer text-left ${rowTone(menuOpen)} ${collapsed ? "justify-center" : ""}`}>
             <CompanyMark me={me} small />
             {!collapsed && (
-              <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+              <span className="flex min-w-0 flex-1 items-center gap-1.5">
                 <span className="truncate font-semibold text-ink">{me.companyName ?? me.firstName}</span>
-                <span className="shrink-0 text-[13px] font-medium text-ink-soft">· {verified ? "Vérifiée" : "Non vérifiée"}</span>
+                <CompanyBadge verified={verified} className="h-[18px] w-[18px]" />
               </span>
             )}
           </button>
@@ -281,6 +283,7 @@ export default function IssuerLayout({
       </header>
 
       <main className="mx-auto max-w-[1160px] px-4 pb-28 pt-6 sm:px-6 lg:px-10 lg:pb-12 lg:pt-10">
+        <ProfileAlert />
         {ownTitle || <h1 className="mb-6 hidden font-head text-[28px] font-bold text-ink lg:block">{title}</h1>}
         {children}</main>
 
