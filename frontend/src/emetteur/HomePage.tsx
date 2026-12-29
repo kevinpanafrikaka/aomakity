@@ -103,14 +103,9 @@ function DesktopHome({ name, types, tasks, tenders }: { name: string | null; typ
 
   return (
     <div className="mx-auto hidden max-w-[820px] pt-[8vh] lg:block">
-      <h1 className="flex items-center justify-center gap-3 text-center font-head text-[38px] font-bold leading-tight text-ink">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#16211a]">
-          <img src="/brand/globe-blanc.png" alt="" className="h-7 w-7 object-contain" />
-        </span>
-        <span className="line-clamp-2">
-          {hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir"}
-          {name && `, ${name}`}
-        </span>
+      <h1 className="line-clamp-2 text-center font-head text-[38px] font-bold leading-tight text-ink">
+        {hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir"}
+        {name && `, ${name}`}
       </h1>
 
       <section className="mt-9">

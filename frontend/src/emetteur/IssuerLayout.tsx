@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Bell, Building2, FileText, Home, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { Bell, Building2, Home, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CompanyBadge from "../components/CompanyBadge";
 import ProfileAlert from "../components/app/ProfileAlert";
@@ -8,13 +8,14 @@ import { logoutUser, type MyProfile } from "../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
 
 // Cadre de l'espace émetteur. Ordinateur (29/12/2026, demande de Kevin : organisation de l'écran de Claude) : tout est
-// dans le menu de gauche, repliable (publier, recherche, pages, compte en bas), sans barre du haut.
+// dans le menu de gauche, repliable (pages, compte en bas), sans barre du haut. « Créer » réunit le bouton « Publier un AO » et
+// la liste des AO ; pas de recherche sur ordinateur (demandes de Kevin, 29/12/2026).
 // Téléphone (inchangé, à revoir ensuite) : barre du haut et menu en bas.
 export type IssuerSection = "accueil" | "publications" | "solde" | "organisation" | "notifications";
 
 const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: typeof Home }[] = [
   { key: "accueil", label: "Accueil", short: "Accueil", to: "/app/emetteur", Icon: Home },
-  { key: "publications", label: "Publications", short: "Publications", to: "/app/emetteur/publications", Icon: FileText },
+  { key: "publications", label: "Créer", short: "Créer", to: "/app/emetteur/publications", Icon: Plus },
   { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde" }, // la pièce AOM, jamais une icône générique
   { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
 ];
@@ -73,7 +74,6 @@ export default function IssuerLayout({
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  const sideSearch = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -171,44 +171,18 @@ export default function IssuerLayout({
           </button>
         </div>
 
-        <Link to="/app/emetteur/publier" title={collapsed ? "Publier un AO" : undefined} aria-label="Publier un AO" className={`${ROW} bg-lime font-bold text-[#16211a] hover:bg-lime-2`}>
-          <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
-          {!collapsed && "Publier un AO"}
-        </Link>
-
-        {collapsed ? (
-          <button
-            type="button"
-            title="Rechercher"
-            aria-label="Rechercher"
-            onClick={() => {
-              toggleMenu(false);
-              requestAnimationFrame(() => sideSearch.current?.focus());
-            }}
-            className={`${ROW} mt-1 cursor-pointer ${rowTone(false)}`}
-          >
-            <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
-          </button>
-        ) : (
-          <label className={`${ROW} mt-1 cursor-text ${rowTone(false)} focus-within:bg-white focus-within:ring-2 focus-within:ring-lime`}>
-            <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
-            <input
-              ref={sideSearch}
-              type="search"
-              value={query}
-              aria-label={section === "notifications" ? "Rechercher une notification" : "Rechercher un appel d'offres"}
-              placeholder="Rechercher"
-              onChange={(event) => search(event.target.value)}
-              onKeyDown={(event) => event.key === "Escape" && onQuery("")}
-              className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink"
-            />
-          </label>
-        )}
-
         <nav aria-label="Espace émetteur" className="mt-1 space-y-1">
           {NAV.map(({ key, label, to, Icon }) => (
             <Link key={key} to={to} title={collapsed ? label : undefined} aria-label={label} aria-current={key === section ? "page" : undefined} className={`${ROW} ${rowTone(key === section)}`}>
-              {Icon ? <Icon className="h-5 w-5 shrink-0" aria-hidden="true" /> : <Coin size={20} />}
+              {key === "publications" ? (
+                <span className="-mx-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime text-[#16211a]">
+                  <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />
+                </span>
+              ) : Icon ? (
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+              ) : (
+                <Coin size={20} />
+              )}
               {!collapsed && label}
               {!collapsed && key === "solde" && balance !== null && <Amount value={balance} coin={16} className="ml-auto text-sm font-bold" />}
             </Link>
