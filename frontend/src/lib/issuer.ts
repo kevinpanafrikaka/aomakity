@@ -142,10 +142,10 @@ export const deadlineMs = (deadline: string) => Date.parse(`${deadline.replace("
 // Étape du formulaire où se corrige chaque élément manquant (missingForPublish du worker issuer) ; le reste (la date) = 3.
 const STEP_OF: Record<string, 1 | 2> = { title: 1, procurementType: 1, sector: 1, region: 1, image: 1, descriptionOrDocument: 1, requiredDocs: 2, criteria: 2 };
 
-// Étapes déjà complètes d'un brouillon, et première étape à reprendre. La 3 n'est jamais cochée : un brouillon n'est pas publié.
-export function draftProgress(tender: IssuerTender): { done: Record<1 | 2 | 3, boolean>; next: 1 | 2 | 3 } {
-  const left = new Set<1 | 2 | 3>(tender.missing.map((key) => STEP_OF[key] ?? 3));
-  return { done: { 1: !left.has(1), 2: !left.has(2), 3: false }, next: left.has(1) ? 1 : left.has(2) ? 2 : 3 };
+// Étape du formulaire à rouvrir pour un brouillon : la première où il manque quelque chose, sinon la publication.
+export function draftStep(tender: IssuerTender): 1 | 2 | 3 {
+  const steps = tender.missing.map((key) => STEP_OF[key] ?? 3);
+  return steps.includes(1) ? 1 : steps.includes(2) ? 2 : 3;
 }
 
 export function tenderState(tender: IssuerTender, now = Date.now()): TenderState {
