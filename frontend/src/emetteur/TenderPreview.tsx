@@ -115,11 +115,6 @@ export default function TenderPreview({
               Voir plus
             </button>
           )}
-          {image && (
-            <div className="mt-3 overflow-hidden rounded-lg">
-              <Picture src={image} />
-            </div>
-          )}
 
           {open && (
             <div className="mt-4 space-y-4">
@@ -190,6 +185,11 @@ export default function TenderPreview({
               </span>
             )}
           </div>
+          {image && (
+            <div className="mt-3 overflow-hidden rounded-lg">
+              <Picture src={image} />
+            </div>
+          )}
           <span className="mt-3 flex h-11 items-center justify-center rounded-lg bg-lime text-[15px] font-bold text-[#16211a]">Postuler</span>
         </div>
 
