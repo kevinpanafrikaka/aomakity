@@ -8,7 +8,10 @@ Fichiers d'origine, à ne pas modifier (ni recadrage, ni retouche, ni redessin) 
 - `icone-app.jpeg` (335 × 327) : globe seul sur fond sombre (première version, non utilisée).
 - `icone-carree-1024.jpeg` (1024 × 1024) : icône de l'application, globe sur fond vert très sombre.
 
-Copies réduites utilisées par le site (mêmes proportions, 700 × 160, PNG transparent) :
+Copies utilisées par le site (PNG transparent, 810 × 160) : la seule bande transparente vide autour du texte est
+coupée (zone gardée : x 89 à 2024, y 33 à 415 sur 2099 × 480, soit 3 pixels de marge autour du dessin), puis l'image est
+réduite sans autre retouche. Sans cette coupe, le logo paraissait environ 20 % plus petit que l'ancien à la même hauteur.
+Avec elle, il a les mêmes proportions que l'ancien logo (environ 5,1 pour 1), donc la même place dans les pages :
 - `frontend/public/brand/logo-blanc.png` ← `logo-blanc-transparent.png` (fonds sombres : menu du site, pied de page, espace émetteur, thème sombre, photos).
 - `frontend/public/brand/logo-sombre.png` ← `logo-noir-transparent.png` (fonds clairs).
 
