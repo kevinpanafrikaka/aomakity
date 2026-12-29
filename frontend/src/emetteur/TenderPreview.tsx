@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Building2, Calendar, ChevronDown, Eye, FileText, MapPin, Scale, Sparkles, Tag, Timer } from "lucide-react";
+import { Building2, Calendar, ChevronDown, FileText, MapPin, Scale, Sparkles, Tag, Timer } from "lucide-react";
 import { Tag2 } from "../components/TenderItem";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
@@ -70,9 +70,6 @@ export default function TenderPreview({
 
   return (
     <aside aria-label="Aperçu pour les soumissionnaires">
-      <h2 className="font-sans! mb-2.5 flex items-center gap-2 text-sm font-bold text-ink-soft">
-        <Eye className="h-4 w-4" aria-hidden="true" /> Vu par les soumissionnaires
-      </h2>
       <article className="overflow-hidden rounded-xl border border-line bg-white shadow-[0_1px_2px_rgba(22,33,26,0.04)]">
         <div className="px-4 pt-3">
           <div className="flex items-center gap-3">
