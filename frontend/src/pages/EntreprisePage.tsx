@@ -60,9 +60,6 @@ export default function EntreprisePage() {
         setSavedOrg(initial);
         setEditing(!initial.name);
         setReady(true);
-        // Lien « Vérifier mon entreprise » (/app/organisation#verification) : amène la carte à l'écran.
-        if (window.location.hash === "#verification")
-          setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
       } catch {
         if (!cancelled) {
           setError("Impossible de charger ton profil d'entreprise. Réessaie dans un instant.");
@@ -75,11 +72,12 @@ export default function EntreprisePage() {
     };
   }, []);
 
-  // Bandeau « Ton profil est incomplet » (#completer) : ouvre directement le formulaire, à chaque clic.
+  // Bandeau « Ton compte doit être vérifié » et liens « Vérifier » (#verification) : amènent la carte à l'écran, à
+  // chaque clic.
   useEffect(() => {
-    if (!ready || hash !== "#completer") return;
-    setEditing(true);
-    window.scrollTo({ top: 0 });
+    if (!ready || hash !== "#verification") return;
+    const timer = setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    return () => clearTimeout(timer);
   }, [ready, hash, key]);
 
   function startEdit(section: ProfileSection) {
