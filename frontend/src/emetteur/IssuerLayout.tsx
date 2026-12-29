@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Bell, Building2, ChevronsUpDown, FileText, Home, LogOut, Moon, PanelLeft, Plus, Search, ShieldAlert, ShieldCheck, Sun, X } from "lucide-react";
+import { Bell, Building2, FileText, Home, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Amount, Coin } from "../components/aom/Aom";
 import { logoutUser, type MyProfile } from "../lib/api";
-import type { IssuerTender } from "../lib/issuer";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
-import { tenderHref } from "./ui";
 
 // Cadre de l'espace émetteur. Ordinateur (29/12/2026, demande de Kevin : organisation de l'écran de Claude) : tout est
-// dans le menu de gauche, repliable (publier, recherche, pages, AO récents, compte en bas), sans barre du haut.
+// dans le menu de gauche, repliable (publier, recherche, pages, compte en bas), sans barre du haut.
 // Téléphone (inchangé, à revoir ensuite) : barre du haut et menu en bas.
 export type IssuerSection = "accueil" | "publications" | "solde" | "organisation" | "notifications";
 
@@ -34,15 +32,16 @@ function readCollapsed(): boolean {
   }
 }
 
-function CompanyMark({ me }: { me: MyProfile }) {
-  if (me.companyLogoUrl) return <img src={me.companyLogoUrl} alt="" className="h-10 w-10 rounded-full border border-line bg-[#ffffff] object-cover" />;
+function CompanyMark({ me, small = false }: { me: MyProfile; small?: boolean }) {
+  const size = small ? "h-7 w-7" : "h-10 w-10";
+  if (me.companyLogoUrl) return <img src={me.companyLogoUrl} alt="" className={`${size} shrink-0 rounded-full border border-line bg-[#ffffff] object-cover`} />;
   const initials = (me.companyName ?? me.firstName ?? "?")
     .split(/\s+/)
     .slice(0, 2)
     .map((word) => word[0] ?? "")
     .join("")
     .toUpperCase();
-  return <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#16211a] text-xs font-bold text-[#ffffff]">{initials}</span>;
+  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-[#16211a] font-bold text-[#ffffff] ${small ? "text-[10px]" : "text-xs"}`}>{initials}</span>;
 }
 
 export default function IssuerLayout({
@@ -52,7 +51,6 @@ export default function IssuerLayout({
   unread,
   balance,
   verified,
-  tenders,
   query,
   onQuery,
   children,
@@ -63,7 +61,6 @@ export default function IssuerLayout({
   unread: number;
   balance: number | null;
   verified: boolean;
-  tenders: IssuerTender[];
   query: string;
   onQuery: (value: string) => void;
   children: ReactNode;
@@ -223,33 +220,14 @@ export default function IssuerLayout({
           </Link>
         </nav>
 
-        {!collapsed && tenders.length > 0 && (
-          <div className="mt-6 min-h-0 flex-1 overflow-y-auto">
-            <p className="px-2.5 pb-1 text-[13px] font-semibold text-ink-soft">Récents</p>
-            {tenders.slice(0, 8).map((tender) => (
-              <Link key={tender.id} to={tenderHref(tender)} title={tender.title} className={`${ROW} ${rowTone(false)}`}>
-                <span className="truncate">{tender.title}</span>
-              </Link>
-            ))}
-          </div>
-        )}
-
-        <div data-account className="relative mt-auto border-t border-line pt-2">
-          <button type="button" aria-label="Mon compte" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`flex w-full cursor-pointer items-center gap-2.5 rounded-lg py-1.5 text-left hover:bg-ink/5 ${collapsed ? "justify-center" : "px-1.5"}`}>
-            <span className="shrink-0">
-              <CompanyMark me={me} />
-            </span>
+        <div data-account className="relative mt-auto">
+          <button type="button" aria-label={`Mon compte, ${me.companyName ?? me.firstName ?? ""}, ${verified ? "vérifiée" : "non vérifiée"}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} cursor-pointer text-left ${rowTone(menuOpen)} ${collapsed ? "justify-center" : ""}`}>
+            <CompanyMark me={me} small />
             {!collapsed && (
-              <>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-bold leading-tight text-ink">{me.companyName ?? me.firstName}</span>
-                  <span className={`mt-0.5 flex items-center gap-1 text-[13px] ${verified ? "font-semibold text-lime-deep" : "text-ink-soft"}`}>
-                    {verified ? <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" /> : <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {verified ? "Vérifiée" : "Non vérifiée"}
-                  </span>
-                </span>
-                <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
-              </>
+              <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+                <span className="truncate font-semibold text-ink">{me.companyName ?? me.firstName}</span>
+                <span className="shrink-0 text-[13px] font-medium text-ink-soft">· {verified ? "Vérifiée" : "Non vérifiée"}</span>
+              </span>
             )}
           </button>
           {menuOpen && <div className="absolute bottom-full left-0 mb-2 w-60 rounded-xl border border-line bg-white p-2 shadow-lg">{accountMenu}</div>}

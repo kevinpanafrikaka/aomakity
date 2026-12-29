@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, HardHat, Lightbulb, LoaderCircle, Minus, Package, Plus, Tag, Trash2, Upload, Wrench } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Minus, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
@@ -23,6 +23,7 @@ import ImageField from "./ImageField";
 import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
+import { TYPE_ICONS } from "./typeIcons";
 import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
@@ -93,7 +94,6 @@ const MISSING: Record<string, { label: string; step: Step }> = {
   criteria: { label: "Des critères qui totalisent 100 points", step: 2 },
 };
 
-const TYPE_ICONS: Record<string, typeof Package> = { Travaux: HardHat, Fournitures: Package, Services: Wrench, Consultance: Lightbulb };
 // Une nuance par critère, la même sur la barre de répartition et devant son nom.
 const SHADES = ["#4f7a22", "#d0a92f", "#9ccc65", "#3d8a80", "#8a7bb0"];
 
@@ -161,11 +161,11 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
   const navigate = useNavigate();
   const { me, org, lists, balance, reloadBalance, reloadTenders, verified } = useIssuerSpace();
   // Titre et type déjà donnés sur l'accueil (champ central).
-  const start = useLocation().state as { title?: string; procurementType?: string } | null;
+  const start = useLocation().state as { procurementType?: string } | null;
   const [step, setStep] = useState<Step>(1);
   const [saved, setSaved] = useState<IssuerTender | null>(initial ?? null);
   const [form, setForm] = useState({
-    title: initial?.title ?? start?.title ?? "",
+    title: initial?.title ?? "",
     reference: initial?.reference ?? "",
     description: initial?.description ?? "",
     procurementType: initial ? (initial.procurementType ?? "") : (start?.procurementType ?? ""),
