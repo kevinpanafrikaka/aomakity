@@ -152,6 +152,7 @@ export type Plan = "free" | "pro" | "entreprise";
 
 export interface MyProfile {
   plan: Plan;
+  email: string | null;
   firstName: string | null;
   fullFirstName: string | null; // prénom complet, pour préremplir le formulaire de profil
   lastName: string | null;
@@ -193,6 +194,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     ok: boolean;
     user?: {
       plan: Plan;
+      email?: string;
       first_name: string | null;
       last_name: string | null;
       job_role: string | null;
@@ -216,6 +218,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
   setSessionHint(true);
   return {
     plan: data.user.plan,
+    email: data.user.email ?? null,
     // Seul le premier mot sert aux salutations (« Kevin Kandet Bomboh » → « Kevin ») ; « Jean-Pierre » reste entier.
     firstName: data.user.first_name?.trim().split(/\s+/)[0] || null,
     fullFirstName: data.user.first_name?.trim() || null,

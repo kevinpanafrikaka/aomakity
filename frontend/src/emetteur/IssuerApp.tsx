@@ -129,7 +129,7 @@ export default function IssuerApp() {
 
   return (
     <IssuerSpaceContext.Provider value={space}>
-      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} query={query} onQuery={setQuery}>
+      <IssuerLayout me={data.me} section={section} title={title} unread={unread} balance={balance} verified={data.verified} tenders={data.tenders} query={query} onQuery={setQuery}>
         {data.org && (data.org.status === "suspended" || data.org.status === "rejected") && section !== "solde" && section !== "organisation" && section !== "notifications" ? (
           <Empty title="Publication suspendue" text={data.org.reviewNote ?? "Écris à contact@aomakity.com pour en savoir plus."} />
         ) : (

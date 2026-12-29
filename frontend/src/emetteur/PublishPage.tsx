@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, HardHat, Lightbulb, LoaderCircle, Minus, Package, Plus, Tag, Trash2, Upload, Wrench } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
 import { rememberAfterTopup } from "../lib/api";
@@ -160,13 +160,15 @@ export default function PublishPage() {
 function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id: string) => void }) {
   const navigate = useNavigate();
   const { me, org, lists, balance, reloadBalance, reloadTenders, verified } = useIssuerSpace();
+  // Titre et type déjà donnés sur l'accueil (champ central).
+  const start = useLocation().state as { title?: string; procurementType?: string } | null;
   const [step, setStep] = useState<Step>(1);
   const [saved, setSaved] = useState<IssuerTender | null>(initial ?? null);
   const [form, setForm] = useState({
-    title: initial?.title ?? "",
+    title: initial?.title ?? start?.title ?? "",
     reference: initial?.reference ?? "",
     description: initial?.description ?? "",
-    procurementType: initial?.procurementType ?? "",
+    procurementType: initial ? (initial.procurementType ?? "") : (start?.procurementType ?? ""),
     sector: initial?.sector ?? "",
     region: initial?.region ?? "",
     date: initial?.deadlineAt?.slice(0, 10) ?? "",
@@ -600,7 +602,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
             </button>
           )}
         </div>
-        <div className="sticky top-[92px] hidden lg:block">{preview}</div>
+        <div className="sticky top-8 hidden lg:block">{preview}</div>
       </div>
     </>
   );
