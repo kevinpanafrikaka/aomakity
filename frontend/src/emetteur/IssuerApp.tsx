@@ -18,13 +18,13 @@ import { Empty } from "./ui";
 
 // Espace émetteur (28/12/2026, maquette validée par Kevin) : /app/emetteur/*. Architecture propre, sans fil ni AOM World.
 const TITLES: Record<string, { section: IssuerSection; title: string }> = {
-  publications: { section: "publications", title: "Créer" },
-  publier: { section: "publications", title: "Publier un AO" },
+  publications: { section: "publications", title: "Publications" },
+  publier: { section: "accueil", title: "Publier un AO" },
   solde: { section: "solde", title: "Solde" },
   organisation: { section: "organisation", title: "Organisation" },
   notifications: { section: "notifications", title: "Notifications" },
 };
-const HOME = { section: "accueil" as const, title: "Accueil" };
+const HOME = { section: "accueil" as const, title: "Créer" };
 
 interface Loaded {
   me: MyProfile;
