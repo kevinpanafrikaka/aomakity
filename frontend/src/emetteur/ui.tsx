@@ -1,7 +1,8 @@
 import { forwardRef, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronLeft, ImageIcon } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, ChevronLeft, ImageIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
-import { deadlineMs, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
+import { useNow } from "../lib/countdown";
+import { deadlineMs, draftProgress, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
 
 // Pièces communes de l'espace émetteur (28/12/2026) : un tableau de bord, pas un fil.
 export const BTN =
@@ -40,15 +41,67 @@ export function Picture({ src, className = "" }: { src: string | null; className
   );
 }
 
+// Minuteur d'un AO en cours (demande de Kevin, 29/12/2026) : il descend à la seconde jusqu'à la date limite, heure de Conakry.
+function DeadlineTimer({ deadline }: { deadline: string }) {
+  const left = Math.max(0, Math.floor((deadlineMs(deadline) - useNow(1000)) / 1000));
+  const soon = left < 2 * 86_400;
+  const parts: [number, string][] = [
+    [Math.floor(left / 86_400), "jour"],
+    [Math.floor((left % 86_400) / 3600), "heure"],
+    [Math.floor((left % 3600) / 60), "min"],
+    [left % 60, "sec"],
+  ];
+  return (
+    <span className="mt-3 grid grid-cols-4 gap-1.5" aria-hidden="true">
+      {parts.map(([value, unit]) => (
+        <span key={unit} className={`rounded-lg py-1.5 text-center ${soon ? "bg-[#fbe5df] text-[#96351a]" : "bg-surface text-ink"}`}>
+          <span className="block text-lg font-bold leading-tight tabular-nums">{String(value).padStart(2, "0")}</span>
+          <span className={`block text-xs ${soon ? "" : "text-ink-soft"}`}>{unit.length > 3 && value > 1 ? `${unit}s` : unit}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const DRAFT_STEPS = [
+  { n: 1, label: "Avis" },
+  { n: 2, label: "Dossier" },
+  { n: 3, label: "Publication" },
+] as const;
+
+// Bas de carte d'un brouillon : les trois étapes du formulaire, cochées une à une, puis le bouton qui ouvre la bonne étape.
+function DraftSteps({ tender }: { tender: IssuerTender }) {
+  const { done, next } = draftProgress(tender);
+  const ready = tender.missing.length === 0;
+  return (
+    <span className="mt-auto block pt-4">
+      <span className="grid grid-cols-3 gap-1.5">
+        {DRAFT_STEPS.map(({ n, label }) => (
+          <span key={n} className="min-w-0">
+            <span className={`block h-1.5 rounded-full ${done[n] ? "bg-lime" : "bg-line"}`} />
+            <span className={`mt-1.5 flex items-center gap-1 whitespace-nowrap text-[13px] ${done[n] ? "font-semibold text-lime-deep" : n === next ? "font-bold text-ink" : "text-ink-soft"}`}>
+              {done[n] && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
+              {label}
+              <span className="sr-only">{done[n] ? " : terminé" : " : à compléter"}</span>
+            </span>
+          </span>
+        ))}
+      </span>
+      <span className={`${BTN} mt-4 w-full`}>
+        {ready ? "Relire et publier" : "Continuer"} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </span>
+    </span>
+  );
+}
+
 export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
   return (
     <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {tenders.map((tender) => {
         const state = tenderState(tender);
-        const soon = state === "En cours" && tender.deadlineAt && deadlineMs(tender.deadlineAt) - Date.now() < 2 * 86_400_000;
         return (
           <li key={tender.id}>
-            <Link to={tenderHref(tender)} className={`${CARD} flex h-full flex-col overflow-hidden transition hover:border-lime`}>
+            <Link to={tenderHref(tender)} state={state === "Brouillon" ? { step: draftProgress(tender).next } : undefined} className={`${CARD} flex h-full flex-col overflow-hidden transition hover:border-lime`}>
               <span className="relative block">
                 <Picture src={tenderImageUrl(tender)} />
                 <span className="absolute left-3 top-3">
@@ -57,10 +110,17 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
               </span>
               <span className="flex flex-1 flex-col p-4">
                 <span className="line-clamp-2 text-base font-bold leading-snug text-ink">{tender.title}</span>
-                <span className={`mt-auto flex items-center gap-1.5 pt-3 text-sm ${soon ? "font-bold text-[#b3401f] dark:text-[#ff9d7d]" : "text-ink-soft"}`}>
-                  <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {tender.deadlineAt ? formatDeadline(tender.deadlineAt) : "Sans date limite"}
-                </span>
+                {state === "Brouillon" ? (
+                  <DraftSteps tender={tender} />
+                ) : (
+                  <span className="mt-auto block pt-3">
+                    <span className="flex items-center gap-1.5 text-sm text-ink-soft">
+                      <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {tender.deadlineAt ? formatDeadline(tender.deadlineAt) : "Sans date limite"}
+                    </span>
+                    {state === "En cours" && tender.deadlineAt && <DeadlineTimer deadline={tender.deadlineAt} />}
+                  </span>
+                )}
               </span>
             </Link>
           </li>

@@ -44,7 +44,7 @@ export default function PublicationsPage() {
           })}
         </div>
         <Link to="/app/emetteur/publier" className={BTN}>
-          <Plus className="h-5 w-5" aria-hidden="true" /> Publier un AO
+          <Plus className="h-5 w-5" aria-hidden="true" /> Créer un AO
         </Link>
       </div>
       <div className="mt-6">

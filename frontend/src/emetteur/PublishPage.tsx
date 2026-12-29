@@ -160,9 +160,11 @@ export default function PublishPage() {
 function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id: string) => void }) {
   const navigate = useNavigate();
   const { me, org, lists, balance, reloadBalance, reloadTenders, verified } = useIssuerSpace();
-  // Titre et type déjà donnés sur l'accueil (champ central).
-  const start = useLocation().state as { procurementType?: string } | null;
-  const [step, setStep] = useState<Step>(1);
+  // Type de marché choisi sur l'accueil, ou étape à reprendre choisie sur la carte d'un brouillon (« Continuer »).
+  const start = useLocation().state as { procurementType?: string; step?: Step } | null;
+  const [step, setStep] = useState<Step>(initial ? (start?.step ?? 1) : 1);
+  // Reprise directe à l'étape 2 encore vide : mêmes listes proposées qu'en y passant depuis l'étape 1.
+  const proposal = step === 2 && initial?.requiredDocs.length === 0 && initial.criteria.length === 0 ? PROPOSALS[initial.procurementType ?? ""] : undefined;
   const [saved, setSaved] = useState<IssuerTender | null>(initial ?? null);
   const [form, setForm] = useState({
     title: initial?.title ?? "",
@@ -171,10 +173,10 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
     procurementType: initial ? (initial.procurementType ?? "") : (start?.procurementType ?? ""),
     sector: initial?.sector ?? "",
     region: initial?.region ?? "",
-    date: initial?.deadlineAt?.slice(0, 10) ?? "",
+    date: initial?.deadlineAt?.slice(0, 10) ?? (step === 3 ? dayString(today() + 30) : ""),
   });
-  const [docs, setDocs] = useState<RequiredDoc[]>(initial?.requiredDocs ?? []);
-  const [criteria, setCriteria] = useState<Criterion[]>(initial?.criteria ?? []);
+  const [docs, setDocs] = useState<RequiredDoc[]>(proposal?.docs ?? initial?.requiredDocs ?? []);
+  const [criteria, setCriteria] = useState<Criterion[]>(proposal?.criteria ?? initial?.criteria ?? []);
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null); // choisie, pas encore envoyée
   const [pdf, setPdf] = useState<File | null>(null);
   const [busy, setBusy] = useState<"save" | "next" | "publish" | "delete" | null>(null);
