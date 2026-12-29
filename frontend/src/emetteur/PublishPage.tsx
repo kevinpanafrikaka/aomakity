@@ -170,7 +170,6 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
     sector: initial?.sector ?? "",
     region: initial?.region ?? "",
     date: initial?.deadlineAt?.slice(0, 10) ?? "",
-    time: initial?.deadlineAt?.slice(11, 16) ?? "17:00",
   });
   const [docs, setDocs] = useState<RequiredDoc[]>(initial?.requiredDocs ?? []);
   const [criteria, setCriteria] = useState<Criterion[]>(initial?.criteria ?? []);
@@ -207,7 +206,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
       procurementType: form.procurementType || null,
       sector: form.sector || null,
       region: form.region || null,
-      deadlineAt: date ? `${date}T${form.time || "17:00"}` : null,
+      deadlineAt: date || null, // date seule : le serveur ferme le dépôt à 23 h 59 ce jour-là
       requiredDocs: docs.filter((d) => d.label.trim()),
       criteria: filledCriteria,
     });
@@ -296,7 +295,6 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
       sector={form.sector}
       type={form.procurementType}
       date={form.date}
-      time={form.time}
       docs={docs.filter((d) => d.label.trim())}
       criteria={criteria.filter((c) => c.label.trim()).map((c) => ({ label: c.label, points: Number(c.points) || 0 }))}
       hasDocument={Boolean(documentName)}
@@ -515,7 +513,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
           )}
 
           {step === 3 && (
-            <PublicationStep date={form.date} time={form.time} onChange={set} balance={balance} missing={(saved?.missing ?? []).filter((key) => MISSING[key])} onFix={go} verified={verified} />
+            <PublicationStep date={form.date} onChange={set} balance={balance} missing={(saved?.missing ?? []).filter((key) => MISSING[key])} onFix={go} verified={verified} />
           )}
 
           {step === 3 && <div className="lg:hidden">{preview}</div>}
@@ -633,7 +631,6 @@ const validDate = (date: string) => !!date && daysUntil(date) >= 2 && daysUntil(
 
 function PublicationStep({
   date,
-  time,
   onChange,
   balance,
   missing,
@@ -641,8 +638,7 @@ function PublicationStep({
   verified,
 }: {
   date: string;
-  time: string;
-  onChange: (values: { date?: string; time?: string }) => void;
+  onChange: (values: { date: string }) => void;
   balance: number | null;
   missing: string[];
   onFix: (step: Step) => void;
@@ -701,7 +697,7 @@ function PublicationStep({
             );
           })}
         </div>
-        <div className="mt-5 grid grid-cols-[minmax(0,1fr)_7.5rem] gap-3">
+        <div className="mt-5">
           <Labeled label="Date limite de dépôt" htmlFor="ao-date">
             <input
               id="ao-date"
@@ -713,9 +709,6 @@ function PublicationStep({
               onChange={(e) => onChange({ date: e.target.value })}
             />
           </Labeled>
-          <Labeled label="Heure" htmlFor="ao-time">
-            <input id="ao-time" type="time" className={`${FIELD} dark:[color-scheme:dark]`} value={time} onChange={(e) => onChange({ time: e.target.value })} />
-          </Labeled>
         </div>
         {!ok && (
           <div className="mt-3">
@@ -726,8 +719,8 @@ function PublicationStep({
           <ol className="mt-6 grid gap-0 sm:grid-cols-3 sm:gap-3">
             {[
               { label: "Début des dépôts", value: "Dès la publication" },
-              { label: "Fin des dépôts", value: `${formatDeadline(`${date} ${time || "17:00"}`)}, ${(time || "17:00").replace(":", " h ")}` },
-              { label: "Tu ouvres les dossiers", value: "Juste après la fin" },
+              { label: "Fin des dépôts", value: `${formatDeadline(`${date} 23:59`)} inclus` },
+              { label: "Tu ouvres les dossiers", value: "Le lendemain" },
             ].map((point, index, all) => (
               <li key={point.label} className="relative flex gap-3 pb-5 last:pb-0 sm:block sm:pb-0">
                 {index < all.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[7px] top-4 w-0.5 bg-line sm:-right-3 sm:bottom-auto sm:left-4 sm:top-[7px] sm:h-0.5 sm:w-auto" />}

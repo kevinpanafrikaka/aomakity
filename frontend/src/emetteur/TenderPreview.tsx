@@ -38,7 +38,6 @@ export default function TenderPreview({
   sector,
   type,
   date,
-  time,
   docs,
   criteria,
   hasDocument,
@@ -53,15 +52,14 @@ export default function TenderPreview({
   sector: string;
   type: string;
   date: string;
-  time: string;
   docs: { label: string; required: boolean }[];
   criteria: { label: string; points: number }[];
   hasDocument: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const now = useNow(60_000);
-  // Conakry est à l'heure UTC : la date saisie se lit telle quelle.
-  const left = date ? Date.parse(`${date}T${time || "17:00"}:00Z`) - now : 0;
+  // Dépôt ouvert jusqu'à 23 h 59 le jour choisi (Conakry est à l'heure UTC).
+  const left = date ? Date.parse(`${date}T23:59:00Z`) - now : 0;
   const facts = [
     { icon: FileText, value: docs.length > 0 ? `${docs.length} pièce${docs.length > 1 ? "s" : ""} à fournir` : "" },
     { icon: Scale, value: criteria.length > 0 ? `${criteria.length} critère${criteria.length > 1 ? "s" : ""} de notation` : "" },
@@ -177,7 +175,7 @@ export default function TenderPreview({
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
             <p className="flex items-center gap-1.5 text-[13px] text-ink-soft">
               <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {date ? `Limite : ${shortDate(date)}, ${(time || "17:00").replace(":", " h ")}` : "Date limite à choisir"}
+              {date ? `Limite : ${shortDate(date)}` : "Date limite à choisir"}
             </p>
             {left > 0 && (
               <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-2 py-1 text-xs font-bold tabular-nums text-ink-soft">
