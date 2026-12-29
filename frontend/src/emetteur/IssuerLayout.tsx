@@ -10,13 +10,13 @@ import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
 
 // Cadre de l'espace émetteur. Ordinateur (29/12/2026, demande de Kevin : organisation de l'écran de Claude) : tout est
 // dans le menu de gauche, repliable (pages, compte en bas), sans barre du haut. « Créer un AO » réunit le bouton « Publier un AO » et
-// l'ancien onglet « Accueil » ; « Publications » reste à part ; pas de recherche sur ordinateur (demandes de Kevin, 29/12/2026).
+// l'ancien onglet « Accueil » ; « Suivi des AO » (ex-« Publications ») reste à part ; pas de recherche sur ordinateur (demandes de Kevin, 29/12/2026).
 // Téléphone (inchangé, à revoir ensuite) : barre du haut et menu en bas.
 export type IssuerSection = "accueil" | "publications" | "solde" | "organisation" | "notifications";
 
 const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: ComponentType<{ className?: string }> }[] = [
   { key: "accueil", label: "Créer un AO", short: "Créer un AO", to: "/app/emetteur", Icon: Plus },
-  { key: "publications", label: "Publications", short: "Publications", to: "/app/emetteur/publications", Icon: TendersIcon },
+  { key: "publications", label: "Suivi des AO", short: "Suivi des AO", to: "/app/emetteur/publications", Icon: TendersIcon },
   { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde" }, // la pièce AOM, jamais une icône générique
   { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
 ];

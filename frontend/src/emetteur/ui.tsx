@@ -127,7 +127,7 @@ function TenderHeaderInner<K extends string | number>(
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          aria-label="Retour aux publications"
+          aria-label="Retour au suivi des AO"
           onClick={() => navigate(backTo)}
           className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition hover:bg-surface"
         >
