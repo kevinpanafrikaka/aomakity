@@ -31,6 +31,7 @@ import {
   fetchTenders,
   fetchTenderCount,
   fetchMyProfile,
+  logoutUser,
   submitProfile,
   takeNext,
   type MyProfile,
@@ -355,6 +356,13 @@ export default function ProfilPage() {
   const stepLabels = issuer ? (["Ton organisation", "Vérification"] as const) : (["Ton organisation", "Ce que tu cherches"] as const);
   const showSteps = (step === 1 || step === 2) && !companyOnly;
 
+  // Compte créé mais formulaire pas fini : sans cette sortie, on ne pouvait plus se connecter avec un autre compte
+  // (l'app ramenait toujours ici).
+  async function handleSwitchAccount() {
+    await logoutUser().catch(() => undefined);
+    navigate("/inscription", { replace: true });
+  }
+
   function chooseSpace(next: Space) {
     rememberSpace(next);
     setSpace(next);
@@ -571,6 +579,18 @@ export default function ProfilPage() {
         )}
           </div>
           {step === 5 && error && <div className="mt-6"><ErrorMessage message={error} /></div>}
+          {me && step <= 2 && (
+            <p className="mt-6 text-center text-sm text-ink-soft">
+              Ce n'est pas le bon compte ?{" "}
+              <button
+                type="button"
+                onClick={() => void handleSwitchAccount()}
+                className="inline-flex min-h-11 cursor-pointer items-center font-semibold text-ink underline underline-offset-2 hover:text-lime-deep"
+              >
+                Changer de compte
+              </button>
+            </p>
+          )}
         </main>
       </div>
     </div>
