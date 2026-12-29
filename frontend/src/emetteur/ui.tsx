@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
-import { CalendarDays, ImageIcon } from "lucide-react";
-import { Link } from "react-router-dom";
+import { forwardRef, type ReactNode } from "react";
+import { CalendarDays, Check, ChevronLeft, ImageIcon } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { deadlineMs, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
 
 // Pièces communes de l'espace émetteur (28/12/2026) : un tableau de bord, pas un fil.
@@ -8,6 +8,8 @@ export const BTN =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-lime px-5 py-2.5 text-[15px] font-bold text-[#16211a] transition hover:bg-lime-2 disabled:cursor-not-allowed disabled:opacity-60";
 export const BTN_LIGHT =
   "inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-white px-5 py-2.5 text-[15px] font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60";
+export const BTN_SMALL =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-white px-3.5 text-sm font-bold text-ink transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60";
 export const CARD = "rounded-xl border border-line bg-white";
 export const FIELD =
   "min-h-12 w-full rounded-lg border border-[#cfd8c8] bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft dark:border-line";
@@ -86,3 +88,99 @@ export function Empty({ title, text, children }: { title: string; text?: string;
     </div>
   );
 }
+
+// En-tête d'un AO (28/12/2026, demande de Kevin, d'après l'en-tête de son app Station IA) : bouton retour rond, titre,
+// statut, puis les sections dans une pilule (numéro cerclé, section ouverte remplie de vert, compteur, traits entre).
+// Sert au formulaire « Publier un AO » (étapes) et à la page d'un AO publié (L'avis, Candidatures).
+// Téléphone : titre sur sa ligne, pilule dessous où seule la section ouverte montre son nom (sinon les noms sont coupés) ; grand écran : tout sur une ligne.
+export interface HeaderSection<K> {
+  key: K;
+  label: string;
+  count?: number; // badge à côté du nom, masqué à 0 ou absent
+}
+
+function TenderHeaderInner<K extends string | number>(
+  {
+    title,
+    state,
+    backTo,
+    sections,
+    current,
+    done,
+    disabled = false,
+    onSelect,
+  }: {
+    title: string;
+    state?: TenderState; // absent dans le formulaire (demande de Kevin) : un AO en cours d'écriture est toujours un brouillon
+    backTo: string;
+    sections: HeaderSection<K>[];
+    current: K;
+    done?: (key: K) => boolean; // étapes déjà franchies du formulaire : coche à la place du numéro
+    disabled?: boolean;
+    onSelect: (key: K) => void;
+  },
+  ref: React.ForwardedRef<HTMLElement>
+) {
+  const navigate = useNavigate();
+  return (
+    <header ref={ref} className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between xl:gap-6">
+      <div className="flex min-w-0 items-center gap-3">
+        <button
+          type="button"
+          aria-label="Retour aux publications"
+          onClick={() => navigate(backTo)}
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition hover:bg-surface"
+        >
+          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <h2 className="min-w-0 line-clamp-2 font-head text-[20px] font-bold leading-tight text-ink sm:text-[24px]" title={title}>
+          {title}
+        </h2>
+        {state && (
+          <span className="shrink-0">
+            <StatePill state={state} />
+          </span>
+        )}
+      </div>
+
+      <nav aria-label="Sections" className="shrink-0">
+        <ol className="flex items-center rounded-full border border-line bg-white px-2 py-1.5 sm:px-3">
+          {sections.map(({ key, label, count }, index) => {
+            const active = key === current;
+            const passed = !active && (done?.(key) ?? false);
+            return (
+              <li key={String(key)} className={`flex items-center xl:flex-none ${index > 0 ? "flex-1" : ""}`}>
+                {index > 0 && <span aria-hidden="true" className="mx-1 h-px min-w-3 flex-1 bg-line sm:mx-2 xl:w-6 xl:flex-none" />}
+                <button
+                  type="button"
+                  disabled={disabled || active}
+                  aria-current={active ? "step" : undefined}
+                  aria-label={count ? `${label} (${count})` : label}
+                  onClick={() => onSelect(key)}
+                  className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-sm font-bold sm:gap-2 sm:px-2 sm:text-[15px] ${active ? "text-ink" : "cursor-pointer text-ink-soft hover:text-ink"}`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] ${
+                      active ? "bg-lime text-[#16211a]" : passed ? "border-2 border-lime text-lime-deep" : "border-2 border-line text-ink-soft"
+                    }`}
+                  >
+                    {passed ? <Check className="h-4 w-4" /> : index + 1}
+                  </span>
+                  <span className={active ? "whitespace-nowrap" : "hidden whitespace-nowrap sm:inline"}>{label}</span>
+                  {count !== undefined && count > 0 && (
+                    <span className={`shrink-0 ${active ? "" : "hidden sm:inline"} rounded-full px-2 py-0.5 text-xs ${active ? "bg-lime/20 text-lime-deep" : "bg-surface text-ink-soft"}`}>{count}</span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    </header>
+  );
+}
+
+export const TenderHeader = forwardRef(TenderHeaderInner) as <K extends string | number>(
+  props: Parameters<typeof TenderHeaderInner<K>>[0] & { ref?: React.Ref<HTMLElement> }
+) => ReturnType<typeof TenderHeaderInner>;

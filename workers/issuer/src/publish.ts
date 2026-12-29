@@ -8,9 +8,8 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
 }
 
 function formatDeadline(deadline: string): string {
-  const [date = "", time = "23:59"] = deadline.split(" ");
-  const [y, m, d] = date.split("-");
-  return `${d}/${m}/${y} à ${time.replace(":", " h ")} (heure de Conakry)`;
+  const [y, m, d] = deadline.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
 }
 
 // Faits fournis par l'émetteur lui-même : placés avant le texte du document pour le résumé IA (enrichment/official-facts.ts).

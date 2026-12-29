@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Building2, LoaderCircle, Upload } from "lucide-react";
+import { Building2, ImagePlus, LoaderCircle } from "lucide-react";
 import { cropArea, cropTenderImage, logoTenderImage, openTenderImage } from "../lib/tenderImage";
-import { BTN, BTN_LIGHT, ErrorNote, Picture } from "./ui";
+import { BTN, BTN_LIGHT, BTN_SMALL, ErrorNote, Picture } from "./ui";
 
 // Image de l'avis : photo de l'émetteur (recadrée en 16:9) ou logo de son entreprise.
 export default function ImageField({ src, logoUrl, onImage }: { src: string | null; logoUrl: string | null; onImage: (image: Blob) => void }) {
@@ -51,7 +51,7 @@ export default function ImageField({ src, logoUrl, onImage }: { src: string | nu
   if (photo) {
     const area = cropArea(photo.bitmap.width, photo.bitmap.height, position);
     return (
-      <div className="mt-1.5 rounded-lg border border-line p-3">
+      <div>
         <img
           src={photo.url}
           alt="Aperçu du cadrage"
@@ -85,23 +85,35 @@ export default function ImageField({ src, logoUrl, onImage }: { src: string | nu
   }
 
   return (
-    <div className="mt-1.5">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-        <Picture src={src} className="rounded-lg sm:!w-52 sm:shrink-0" />
-        <div className="min-w-0">
-          <div className="flex flex-wrap gap-2.5">
-            <button type="button" disabled={busy} className={BTN_LIGHT} onClick={() => input.current?.click()}>
-              {busy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />} {src ? "Changer" : "Choisir une image"}
+    <div>
+      {src ? (
+        <Picture src={src} className="rounded-lg" />
+      ) : (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          className="flex aspect-[16/9] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#a9b8a0] bg-surface px-4 text-[15px] font-bold text-lime-deep transition hover:border-lime dark:border-line"
+        >
+          {busy ? <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-6 w-6" aria-hidden="true" />}
+          Choisir une image
+          <span className="text-center text-xs font-normal text-ink-soft">1 280 × 720 pixels au moins, 5 Mo max.</span>
+        </button>
+      )}
+      {(src || logoUrl) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {src && (
+            <button type="button" disabled={busy} className={BTN_SMALL} onClick={() => input.current?.click()}>
+              Changer
             </button>
-            {logoUrl && (
-              <button type="button" disabled={busy} className={BTN_LIGHT} onClick={() => run(async () => onImage(await logoTenderImage(logoUrl)))}>
-                <Building2 className="h-4 w-4" aria-hidden="true" /> Mettre mon logo
-              </button>
-            )}
-          </div>
-          <p className="mt-2 text-sm text-ink-soft">JPG, PNG ou WebP, 1 280 × 720 pixels au moins, 5 Mo max.</p>
+          )}
+          {logoUrl && (
+            <button type="button" disabled={busy} className={BTN_SMALL} onClick={() => run(async () => onImage(await logoTenderImage(logoUrl)))}>
+              <Building2 className="h-4 w-4" aria-hidden="true" /> Mettre mon logo
+            </button>
+          )}
         </div>
-      </div>
+      )}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="hidden" aria-label="Image de l'appel d'offres" />
       {error && (
         <div className="mt-3">
