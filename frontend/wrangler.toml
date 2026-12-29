@@ -1,4 +1,5 @@
 name = "frontend"
+main = "./edge/assets.js"
 compatibility_date = "2026-09-24"
 
 # Domaine personnalisé (24/12/2026) : app.aomakity.com, en plus de frontend.makony.workers.dev
@@ -11,3 +12,5 @@ routes = [{ pattern = "app.aomakity.com", custom_domain = true }]
 [assets]
 directory = "./dist"
 not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/assets/*"]

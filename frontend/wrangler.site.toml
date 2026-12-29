@@ -2,6 +2,7 @@
 # (décision de Kevin). Construit par `pnpm run build:site` (AOM_TARGET=site) dans dist-site/.
 # Le code est le même dossier frontend/ que l'application : seul le point d'entrée change (src/main-site.tsx).
 name = "site"
+main = "./edge/assets.js"
 compatibility_date = "2026-09-24"
 workers_dev = false
 
@@ -13,3 +14,5 @@ routes = [
 [assets]
 directory = "./dist-site"
 not_found_handling = "single-page-application"
+binding = "ASSETS"
+run_worker_first = ["/assets/*"]
