@@ -24,7 +24,7 @@ import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
 import { TYPE_ICONS } from "./typeIcons";
-import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
+import { BTN, BTN_LIGHT, BTN_SMALL, CARD, CRITERIA_SHADES, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
 // reste fermée tant que le dépôt des candidatures en ligne n'existe pas (lists.publishOpen, réglé côté serveur).
@@ -94,8 +94,6 @@ const MISSING: Record<string, { label: string; step: Step }> = {
   criteria: { label: "Des critères qui totalisent 100 points", step: 2 },
 };
 
-// Une nuance par critère, la même sur la barre de répartition et devant son nom.
-const SHADES = ["#4f7a22", "#d0a92f", "#9ccc65", "#3d8a80", "#8a7bb0"];
 
 const today = () => Math.floor(Date.now() / DAY_MS);
 const dayString = (day: number) => new Date(day * DAY_MS).toISOString().slice(0, 10);
@@ -475,7 +473,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 <p className="-mt-2 mb-4 text-[15px] text-ink-soft">Chaque offre sera notée sur 100. Donne plus de points à ce qui compte le plus.</p>
                 <div aria-hidden="true" className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface">
                   {criteria.map(
-                    (c, i) => c.points > 0 && <span key={i} style={{ width: `${(c.points / Math.max(100, total)) * 100}%`, background: SHADES[i % SHADES.length] }} className="transition-[width]" />,
+                    (c, i) => c.points > 0 && <span key={i} style={{ width: `${(c.points / Math.max(100, total)) * 100}%`, background: CRITERIA_SHADES[i % CRITERIA_SHADES.length] }} className="transition-[width]" />,
                   )}
                 </div>
                 <ul className="divide-y divide-line border-y border-line empty:hidden">
@@ -484,7 +482,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                     const name = criterion.label || `critère ${index + 1}`;
                     return (
                       <li key={index} className="flex min-h-14 items-center gap-1 py-1.5">
-                        <span aria-hidden="true" style={{ background: SHADES[index % SHADES.length] }} className="h-3 w-3 shrink-0 rounded-full" />
+                        <span aria-hidden="true" style={{ background: CRITERIA_SHADES[index % CRITERIA_SHADES.length] }} className="h-3 w-3 shrink-0 rounded-full" />
                         <NameField
                           label={`Critère ${index + 1}`}
                           value={criterion.label}

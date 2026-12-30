@@ -16,6 +16,9 @@ export const CARD = "rounded-xl border border-line bg-white";
 export const FIELD =
   "min-h-12 w-full rounded-lg border border-[#cfd8c8] bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft dark:border-line";
 
+// Une nuance par critère, la même sur la barre de répartition et devant son nom.
+export const CRITERIA_SHADES = ["#4f7a22", "#d0a92f", "#9ccc65", "#3d8a80", "#8a7bb0"];
+
 const STATE_CLASS: Record<TenderState, string> = {
   Brouillon: "bg-[#eceff0] text-[#4a555c]",
   "En cours": "bg-[#e6f2d8] text-[#3f6419]",
@@ -82,6 +85,22 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
         );
       })}
     </ul>
+  );
+}
+
+// Bloc numéroté de la page d'un AO (30/12/2026) : rond numéroté et titre sur la même ligne.
+export function NumberedCard({ n, title, aside, children }: { n: number; title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={`${CARD} p-5 sm:p-6`}>
+      <div className="mb-4 flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-bold text-[#16211a]">
+          {n}
+        </span>
+        <h3 className="font-sans! min-w-0 flex-1 text-[17px] font-bold text-ink">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 
