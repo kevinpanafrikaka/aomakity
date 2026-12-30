@@ -6,7 +6,6 @@ import type { IssuerLists, IssuerOrg, IssuerTender } from "../lib/issuer";
 export interface IssuerSpace {
   me: MyProfile;
   org: IssuerOrg | null;
-  setOrg: (org: IssuerOrg) => void;
   verified: boolean;
   lists: IssuerLists;
   tenders: IssuerTender[];

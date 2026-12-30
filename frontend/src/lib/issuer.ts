@@ -6,13 +6,6 @@ import { API_URL } from "./api";
 
 export type IssuerKind = "public" | "bailleur" | "ong" | "prive";
 
-export const ISSUER_KINDS: { value: IssuerKind; label: string }[] = [
-  { value: "public", label: "Organisme public" },
-  { value: "bailleur", label: "Bailleur de fonds ou agence de coopération" },
-  { value: "ong", label: "ONG ou association" },
-  { value: "prive", label: "Entreprise privée" },
-];
-
 export interface IssuerOrg {
   id: string;
   name: string;
@@ -46,11 +39,6 @@ const json = (body: unknown): RequestInit => ({ method: "POST", headers: { "Cont
 
 export async function fetchIssuerOrg(): Promise<IssuerOrg | null> {
   return (await call<{ organisation: IssuerOrg | null }>("/api/issuer/organisation")).organisation;
-}
-
-export async function createIssuerOrg(input: { name: string; kind: IssuerKind; email: string; website: string; city: string }): Promise<IssuerOrg> {
-  const body = { name: input.name, kind: input.kind, email: input.email, website: input.website || undefined, city: input.city || undefined };
-  return (await call<{ organisation: IssuerOrg }>("/api/issuer/organisation", json(body))).organisation;
 }
 
 // Appels d'offres de l'émetteur (28/12/2026) : brouillons et avis publiés.

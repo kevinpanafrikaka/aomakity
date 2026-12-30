@@ -131,7 +131,6 @@ export default function IssuerApp() {
   const { section, title } = TITLES[pathname.split("/")[3] ?? ""] ?? HOME;
   const space: IssuerSpace = {
     ...data,
-    setOrg: (org) => setData((current) => current && { ...current, org }),
     reloadTenders,
     balance,
     reloadBalance,
