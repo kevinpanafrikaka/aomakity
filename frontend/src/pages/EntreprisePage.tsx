@@ -19,7 +19,7 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
 
-export default function EntreprisePage({ issuer = false }: { issuer?: boolean }) {
+export default function EntreprisePage() {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   const [me, setMe] = useState<MyProfile | null>(null);
@@ -215,7 +215,6 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
                   </form>
                 )
               }
-              wide={issuer}
             >
               {verification && !verification.verified && (
                 <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />

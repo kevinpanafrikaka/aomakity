@@ -113,7 +113,7 @@ function AddLink({ onClick, children }: { onClick: () => void; children: ReactNo
 // Une ligne d'information : pictogramme, intitulé discret, valeur (ou lien « Ajouter … »).
 function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
+    <div className="flex min-w-0 gap-3 py-3.5 first:pt-0 last:pb-0 sm:py-0">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-lime-deep">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft/80">{label}</p>
@@ -123,17 +123,18 @@ function Row({ icon, label, children }: { icon: ReactNode; label: string; childr
   );
 }
 
+// Carte horizontale (30/12/2026, demande de Kevin) : toute la largeur, informations côte à côte ; empilées sur téléphone.
 // `form` : la carte est en cours de modification, ses champs remplacent ses lignes. `locked` : une autre carte l'est.
 function Card({ id, title, icon, note, onEdit, form, locked, saved, children }: { id: string; title: string; icon: ReactNode; note?: string; onEdit: () => void; form: ReactNode; locked: boolean; saved: boolean; children: ReactNode }) {
   return (
     <section id={id} className={`${CARD} scroll-mt-24 p-5 sm:p-6`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-h-10 min-w-0 flex-wrap items-center gap-x-3">
           <h2 className="flex items-center gap-2 font-head text-lg font-bold text-ink">
             {icon}
             {title}
           </h2>
-          {note && <p className="mt-0.5 text-sm text-ink-soft">{note}</p>}
+          {note && <p className="text-sm text-ink-soft">{note}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {saved && (
@@ -144,7 +145,7 @@ function Card({ id, title, icon, note, onEdit, form, locked, saved, children }: 
           {!form && !locked && <EditButton onClick={onEdit} label={`Modifier : ${title}`} />}
         </div>
       </div>
-      {form ? <div className="mt-4">{form}</div> : <div className="mt-4 divide-y divide-line">{children}</div>}
+      {form ? <div className="mt-4">{form}</div> : <div className="mt-4 divide-y divide-line sm:grid sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] sm:gap-x-6 sm:gap-y-5 sm:divide-y-0">{children}</div>}
     </section>
   );
 }
@@ -290,7 +291,6 @@ export default function OrganisationProfileView({
   editing,
   form,
   savedSection,
-  wide = false,
   children,
 }: {
   org: OrganisationForm;
@@ -304,7 +304,6 @@ export default function OrganisationProfileView({
   editing: ProfileSection | null; // carte en cours de modification
   form: ReactNode; // ses champs, avec « Annuler » et « Enregistrer »
   savedSection: ProfileSection | null;
-  wide?: boolean; // espace émetteur sur ordinateur : la place permet deux colonnes
   children?: ReactNode; // carte de vérification, juste sous l'en-tête
 }) {
   const place = [org.city, org.cityRegion && org.cityRegion !== org.city ? org.cityRegion : ""].filter(Boolean).join(", ");
@@ -379,8 +378,6 @@ export default function OrganisationProfileView({
 
       {children}
 
-      <div className={`grid gap-5 ${wide ? "lg:grid-cols-2 lg:items-start" : ""}`}>
-      <div className="space-y-5">
       {/* À propos : type et siège sont déjà sous le nom, ils ne reviennent ici que s'ils manquent. */}
       <Card {...card("about")} title="À propos" icon={<OrganisationIcon className="h-6 w-6" />} onEdit={about}>
         {!natureLine(org) && (
@@ -416,7 +413,6 @@ export default function OrganisationProfileView({
           {org.nif ? <span className="font-mono text-[14px]">{org.nif}</span> : <AddLink onClick={ids}>Ajouter le NIF</AddLink>}
         </Row>
       </Card>
-      </div>
 
       {/* Coordonnées */}
       <Card {...card("contact")} title="Coordonnées et réseaux" icon={<OrgIcon name="web" />} onEdit={contact}>
@@ -461,7 +457,6 @@ export default function OrganisationProfileView({
           )}
         </Row>
       </Card>
-      </div>
     </div>
   );
 }
