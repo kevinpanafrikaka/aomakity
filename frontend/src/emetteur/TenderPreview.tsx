@@ -71,6 +71,8 @@ export default function TenderPreview({
                   <span className="truncate">{org}</span>
                   {verified && <VerifiedBadge tone="green" />}
                 </span>
+                <span aria-hidden="true" className="text-ink-soft">·</span>
+                <span className="shrink-0 text-lime">Suivre</span>
               </div>
               <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
                 aujourd'hui

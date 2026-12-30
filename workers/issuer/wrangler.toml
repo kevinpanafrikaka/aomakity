@@ -10,6 +10,8 @@ workers_dev = false
 FRONTEND_URL = "https://app.aomakity.com"
 # Publication fermée ("0") tant que le dépôt des candidatures en ligne n'existe pas (décision de Kevin du 26/12/2026).
 PUBLISH_OPEN = "0"
+# Adresse publique des images (logo sur la fiche de l'émetteur).
+API_URL = "https://api.aomakity.com"
 
 # Base propre au worker : organisations émettrices, membres, AO rédigés.
 [[d1_databases]]

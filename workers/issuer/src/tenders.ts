@@ -1,3 +1,4 @@
+import { ensurePage } from "./page";
 import { fail, ok, readJson, text } from "./http";
 import { PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
 import { AOM_PER_SLICE, balance, debit, MAX_PUBLICATION_DAYS, publicationDays, quote, refund, toMs, tooLong } from "./aom";
@@ -433,7 +434,8 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   }
   const published = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   try {
-    await publishToFeed(env, published, loaded.orgName, loaded.buyerId, viewer.companyCard?.logoKey ?? null);
+    const buyerId = await ensurePage(env, loaded.org, viewer); // fiche à suivre
+    await publishToFeed(env, published, loaded.orgName, buyerId, viewer.companyCard?.logoKey ?? null);
   } catch (err) {
     // Échec chez nous : retour au brouillon et AOM rendus, pour permettre un nouvel essai.
     await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL, credits_paid = 0 WHERE id = ?`).bind(id).run();

@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useBuyerFollow } from "../lib/buyerFollow";
 import { Building2, Calendar, ChevronDown, FileUp, MapPin, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { fetchSimilar, parseIssuerCard, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
+import { fetchSimilar, parseIssuerCard, parseSummaryDetails, recordEvent, rememberNext, toggleBuyerFollow, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
@@ -256,6 +257,7 @@ export default function TenderItem({
   const [followBusy, setFollowBusy] = useState(false);
   const [followMenu, setFollowMenu] = useState(false);
   const following = source?.following ?? false;
+  const [buyerFollowing, setBuyerFollowing] = useBuyerFollow(tender);
   // Plusieurs sources pour le même avis : un seul bouton, un petit menu avec l'état de chacune.
   const allSources = source ? [source, ...alsoSources] : [];
   const followedCount = allSources.filter((s) => s.following).length;
@@ -271,6 +273,23 @@ export default function TenderItem({
         return;
       }
       onFollowChange?.(target.slug, result);
+    } catch {
+      // échec réseau : l'état ne change pas
+    } finally {
+      setFollowBusy(false);
+    }
+  }
+  async function handleBuyerFollow() {
+    if (!tender.buyer_slug || followBusy) return;
+    setFollowBusy(true);
+    try {
+      const result = await toggleBuyerFollow(tender.buyer_slug);
+      if (result === null) {
+        rememberNext(window.location.pathname + window.location.search);
+        navigate("/inscription");
+        return;
+      }
+      setBuyerFollowing(result);
     } catch {
       // échec réseau : l'état ne change pas
     } finally {
@@ -324,7 +343,8 @@ export default function TenderItem({
           )}
           <div className="min-w-0 flex-1 leading-tight">
             {issuer && (
-              <p className="flex items-center gap-1 text-[15px] font-bold text-ink">
+              <p className="flex items-center gap-1.5 text-[15px] font-bold text-ink">
+                <span className="flex min-w-0 items-center gap-1">
                 {tender.buyer_slug ? (
                   <a href={`/acheteurs/${tender.buyer_slug}`} className="truncate hover:underline">
                     {issuer.org}
@@ -334,6 +354,21 @@ export default function TenderItem({
                 )}
                 {/* Seule une entreprise vérifiée peut publier (workers/issuer/src/tenders.ts). */}
                 <VerifiedBadge tone="green" />
+                </span>
+                {tender.buyer_slug && (
+                  <>
+                    <span aria-hidden="true" className="text-ink-soft">·</span>
+                    <button
+                      type="button"
+                      onClick={handleBuyerFollow}
+                      disabled={followBusy}
+                      aria-pressed={buyerFollowing}
+                      className={`shrink-0 cursor-pointer font-bold ${buyerFollowing ? "text-ink-soft hover:text-ink" : "text-lime hover:underline"}`}
+                    >
+                      {buyerFollowing ? "Suivi" : "Suivre"}
+                    </button>
+                  </>
+                )}
               </p>
             )}
             {!issuer && source && (
