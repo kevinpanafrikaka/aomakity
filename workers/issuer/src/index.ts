@@ -45,10 +45,17 @@ import {
   quoteTender,
   updateTender,
 } from "./tenders";
+import { isTester } from "./testers";
 import type { Env } from "./types";
 
 const ID = /^[0-9a-f]{16}$/;
 const INDEX = /^\d{1,2}$/;
+
+// Pendant l'essai, le bouton « Publier » ne s'ouvre que pour les comptes de test (testers.ts).
+async function testerRequest(request: Request, env: Env): Promise<boolean> {
+  const viewer = await whoami(request, env);
+  return !!viewer && isTester(env.TENDERS_DB, viewer.userId);
+}
 
 export default {
   // Toutes les 15 minutes : prévient les émetteurs dont les dossiers viennent de s'ouvrir (date limite passée).
@@ -70,7 +77,7 @@ export default {
 
     if (parts[0] !== "issuer") return fail(404, "not_found", "Route inconnue");
     if (method === "GET" && parts[1] === "lists" && parts.length === 2) {
-      return ok({ regions: REGIONS, sectors: SECTORS, procurementTypes: PROCUREMENT_TYPES, orgKinds: ORG_KINDS, publishOpen: env.PUBLISH_OPEN === "1" });
+      return ok({ regions: REGIONS, sectors: SECTORS, procurementTypes: PROCUREMENT_TYPES, orgKinds: ORG_KINDS, publishOpen: env.PUBLISH_OPEN === "1" || (await testerRequest(request, env)) });
     }
 
     const viewer = await whoami(request, env);

@@ -1,3 +1,4 @@
+import { isTester } from "./testers";
 import { ensurePage } from "./page";
 import { fail, ok, readJson, text } from "./http";
 import { PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
@@ -408,7 +409,9 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   const loaded = await loadOwned(env, viewer, id);
   if (!loaded.ok) return loaded.response;
   const { tender } = loaded;
-  if (env.PUBLISH_OPEN !== "1") return fail(403, "publish_closed", "La publication ouvre bientôt. Ton brouillon est enregistré.");
+  // Compte de test : l'AO reste caché aux autres et ne prévient personne (tenders.status = 'test'), sans fiche publique.
+  const test = await isTester(env.TENDERS_DB, viewer.userId);
+  if (env.PUBLISH_OPEN !== "1" && !test) return fail(403, "publish_closed", "La publication ouvre bientôt. Ton brouillon est enregistré.");
   if (loaded.orgStatus !== "approved") return fail(403, "org_not_approved", "Vérifie d'abord ton entreprise dans « Mon entreprise » (site web et adresse email du même domaine).");
   if (tender.status !== "draft") return fail(409, "already_published", "Cet appel d'offres est déjà publié.");
   const missing = missingForPublish(tender);
@@ -434,8 +437,8 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   }
   const published = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   try {
-    const buyerId = await ensurePage(env, loaded.org, viewer); // fiche à suivre
-    await publishToFeed(env, published, loaded.orgName, buyerId, viewer.companyCard?.logoKey ?? null);
+    const buyerId = test ? null : await ensurePage(env, loaded.org, viewer); // fiche à suivre
+    await publishToFeed(env, published, loaded.orgName, buyerId, viewer.companyCard?.logoKey ?? null, test);
   } catch (err) {
     // Échec chez nous : retour au brouillon et AOM rendus, pour permettre un nouvel essai.
     await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL, credits_paid = 0 WHERE id = ?`).bind(id).run();

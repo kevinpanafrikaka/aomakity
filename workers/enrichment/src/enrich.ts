@@ -229,5 +229,7 @@ export async function enrichTender(env: Env, message: EnrichmentQueueMessage): P
   // Détails du résumé : message séparé (jamais bloquant pour l'alerte), seulement si assez de texte a été lu.
   if (text.length >= 600) await env.NOTICE_SELF.send({ tenderId: message.tenderId, pdfKey: message.pdfKey, detailsOnly: true });
 
-  await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });
+  // AO de test (essai complet) : résumé comme les autres, mais aucune alerte.
+  const row = await env.DB.prepare(`SELECT status FROM tenders WHERE id = ?`).bind(message.tenderId).first<{ status: string }>();
+  if (row?.status !== "test") await env.NOTIFICATION_QUEUE.send({ tenderId: message.tenderId });
 }

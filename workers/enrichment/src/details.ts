@@ -75,7 +75,7 @@ export async function writeDetails(env: Env, tenderId: string, opts: { refresh?:
   const row = await env.DB.prepare(`SELECT title, buyer, published_at, source_text, summary_details, status, notice_type FROM tenders WHERE id = ?`)
     .bind(tenderId)
     .first<{ title: string; buyer: string | null; published_at: string | null; source_text: string | null; summary_details: string | null; status: string; notice_type: string | null }>();
-  if (!row || row.status !== "active" || (row.notice_type && row.notice_type !== "opportunity")) return;
+  if (!row || !["active", "test"].includes(row.status) || (row.notice_type && row.notice_type !== "opportunity")) return;
   const source = `${row.title}\n${row.source_text ?? ""}`;
   if ((row.source_text ?? "").length < MIN_TEXT_FOR_DETAILS) return; // trop peu de texte : le modèle inventerait
 
@@ -131,7 +131,7 @@ export async function writeContexte(env: Env, tenderId: string): Promise<void> {
   const row = await env.DB.prepare(`SELECT title, buyer, source_text, summary_details, status, notice_type FROM tenders WHERE id = ?`)
     .bind(tenderId)
     .first<{ title: string; buyer: string | null; source_text: string | null; summary_details: string | null; status: string; notice_type: string | null }>();
-  if (!row || row.status !== "active" || (row.notice_type && row.notice_type !== "opportunity") || !row.summary_details) return;
+  if (!row || !["active", "test"].includes(row.status) || (row.notice_type && row.notice_type !== "opportunity") || !row.summary_details) return;
   let current: Record<string, unknown>;
   try {
     current = JSON.parse(row.summary_details) as Record<string, unknown>;

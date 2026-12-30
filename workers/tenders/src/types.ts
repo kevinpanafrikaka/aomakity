@@ -62,7 +62,8 @@ export interface SearchParams {
   prefProcurementTypes?: string[];
   newOnly?: boolean; // seulement les AO nouveaux pour l'utilisateur (sources suivies)
   newFirst?: boolean; // AO nouveaux d'abord
-  userId?: string; // rempli par listTenders, jamais par l'URL
+  userId?: string;
+  tester?: boolean; // compte de l'essai complet : voit aussi les AO de test // rempli par listTenders, jamais par l'URL
   ids?: string[]; // identifiants précis (détail d'une notification)
   sources?: string[]; // slugs de sources (fiches publiques)
   buyers?: string[]; // slugs d'acheteurs (fiches publiques)
