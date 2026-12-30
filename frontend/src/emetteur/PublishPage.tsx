@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, Plus, Trash2 } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
@@ -25,6 +25,7 @@ import ImageField from "./ImageField";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
 import { CardIcon, typeIcon } from "../components/icons/CardIcon";
+import { PieceIcon } from "../components/icons/MenuImages";
 import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
@@ -385,7 +386,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 <Section title="Dossier PDF">
                   {documentName ? (
                     <div className="flex aspect-[16/9] flex-col items-center justify-center rounded-lg border border-line bg-surface p-4 text-center">
-                      <FileText className="h-8 w-8 shrink-0 text-lime-deep" aria-hidden="true" />
+                      <CardIcon name="dossier" className="h-14 w-14" />
                       {pdf || !saved ? (
                         <span className="mt-2 line-clamp-2 break-all text-[15px] font-bold text-ink">{documentName}</span>
                       ) : (
@@ -397,7 +398,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                     </div>
                   ) : (
                     <button type="button" onClick={() => pdfInput.current?.click()} className={DROP}>
-                      <Upload className="h-6 w-6" aria-hidden="true" />
+                      <CardIcon name="dossier" className="h-14 w-14" />
                       Ajouter le PDF
                       <span className="text-xs font-normal text-ink-soft">10 Mo max.</span>
                     </button>
@@ -424,7 +425,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 <ul className="divide-y divide-line border-y border-line empty:hidden">
                   {docs.map((doc, index) => (
                     <li key={index} className="flex min-h-14 items-center gap-1 py-1.5">
-                      <FileText className={`h-5 w-5 shrink-0 ${doc.required ? "text-lime-deep" : "text-ink-soft"}`} aria-hidden="true" />
+                      <PieceIcon label={doc.label} />
                       <NameField label={`Pièce ${index + 1}`} value={doc.label} placeholder="Nom de la pièce" onChange={(label) => setDocs(docs.map((d, i) => (i === index ? { ...d, label } : d)))} />
                       <RemoveButton label={`Retirer ${doc.label || "la pièce"}`} onClick={() => setDocs(docs.filter((_, i) => i !== index))} />
                       <button

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ImagePlus, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
+import { CardIcon } from "../components/icons/CardIcon";
 import { cropArea, cropTenderImage, openTenderImage } from "../lib/tenderImage";
 import { BTN, BTN_LIGHT, BTN_SMALL, ErrorNote, Picture } from "./ui";
 
@@ -95,7 +96,7 @@ export default function ImageField({ src, onImage }: { src: string | null; onIma
           onClick={() => input.current?.click()}
           className="flex aspect-[16/9] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#a9b8a0] bg-surface px-4 text-[15px] font-bold text-lime-deep transition hover:border-lime dark:border-line"
         >
-          {busy ? <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-6 w-6" aria-hidden="true" />}
+          {busy ? <LoaderCircle className="h-14 w-6 animate-spin" aria-hidden="true" /> : <CardIcon name="image" className="h-14 w-14" />}
           Choisir une image
           <span className="text-center text-xs font-normal text-ink-soft">Paysage, 1 280 × 720 pixels au moins, 5 Mo max.</span>
         </button>
