@@ -184,6 +184,15 @@ export async function confirmCompanyCode(env: Env, auth: AuthedUser, body: { cod
     .bind(row.id)
     .run();
   if (!done.meta.changes) return invalid();
+
+  // Prévient l'administrateur (nom + domaine). Un email raté n'annule jamais la vérification.
+  const alert = await env.NOTIFICATION.fetch("https://notification/send-company-verified", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env.INTERNAL_SECRET}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ name: row.name, domain: host, email: row.verify_email, companyId: row.id }),
+  }).catch(() => null);
+  if (!alert?.ok) console.error(JSON.stringify({ level: "error", message: "email « entreprise vérifiée » non envoyé", companyId: row.id, status: alert?.status ?? null }));
+
   const updated = await readRow(env, row.id);
   return Response.json({ ok: true, verification: updated ? verificationOf(updated) : null });
 }

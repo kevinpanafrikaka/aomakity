@@ -1,3 +1,4 @@
+import { companyVerifiedEmail } from "./company-verified-email";
 import type { Env, NotificationQueueMessage } from "./types";
 import { handleNewTender } from "./handle-new-tender";
 import { runDigest } from "./digest";
@@ -49,6 +50,22 @@ export default {
       }
       const escaped = parsed.data.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\n/g, "<br>");
       await sendEmail(env, env.ADMIN_EMAIL, parsed.data.subject.slice(0, 150), `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5">${escaped}</div>`);
+      return Response.json({ ok: true });
+    }
+    // Entreprise qui vient d'être vérifiée (30/12/2026, accord de Kevin) : email à ADMIN_EMAIL avec le nom et le domaine.
+    // Le code prouve la possession du site, pas que le nom est le bon : c'est une personne qui compare les deux.
+    if (url.pathname === "/send-company-verified") {
+      if (request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
+        return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
+      }
+      const parsed = await parseJsonBody<{ name?: string; domain?: string; email?: string; companyId?: string }>(request);
+      if (!parsed.ok) return parsed.response;
+      const { name, domain, email, companyId } = parsed.data;
+      if (!env.ADMIN_EMAIL || !name || !domain || !email || !companyId) {
+        return Response.json({ ok: false, error: { code: "bad_request", message: "name, domain, email et companyId requis (ADMIN_EMAIL configuré)" } }, { status: 400 });
+      }
+      const message = companyVerifiedEmail(name, domain, email, companyId);
+      await sendEmail(env, env.ADMIN_EMAIL, message.subject, message.emailBody);
       return Response.json({ ok: true });
     }
     // Invitation d'équipe (13/10/2026) : appelée par le worker user, authentifiée par le secret interne partagé.
