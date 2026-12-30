@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, Gift, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, Gift, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
 import AomGiftBanner from "../components/app/AomGiftBanner";
 import { Amount, PackGrid, Switch } from "../components/aom/Aom";
 import PhoneField from "../components/PhoneField";
@@ -33,13 +33,14 @@ const parseDate = (value: string) => new Date(value.includes("T") ? value : `${v
 const dateFr = (value: string, year = true) =>
   parseDate(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC", ...(year ? { year: "numeric" } : {}) });
 
-const REASONS: Record<AomReason, { label: string; Icon: LucideIcon }> = {
-  purchase: { label: "Recharge", Icon: ArrowDownLeft },
+// `image` : icônes fournies par Kevin (30/12/2026), transparentes, réduites à 128 px.
+const REASONS: Record<AomReason, { label: string; Icon: LucideIcon } | { label: string; image: string }> = {
+  purchase: { label: "Recharge", image: "/aom/recharge.webp" },
   gift: { label: "Cadeau de lancement", Icon: Gift },
   subscription: { label: "Forfait", Icon: ArrowUpRight },
   renewal: { label: "Réabonnement", Icon: ArrowUpRight },
-  publish: { label: "Publication d'un appel d'offres", Icon: ArrowUpRight },
-  extend: { label: "Report de la date limite", Icon: ArrowUpRight },
+  publish: { label: "Publication d'un appel d'offres", image: "/aom/publication.webp" },
+  extend: { label: "Report de la date limite", image: "/aom/publication.webp" },
   refund: { label: "AOM rendus", Icon: RotateCcw },
 };
 
@@ -345,9 +346,6 @@ export default function SoldePage({ onPlanChange, issuer = false }: { onPlanChan
         <button type="button" disabled={paying} onClick={() => void pay()} className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime px-5 font-bold text-darker hover:bg-lime-2 disabled:cursor-wait disabled:opacity-60">
           {paying ? <LoaderCircle className="h-5 w-5 animate-spin" aria-label="Ouverture du paiement" /> : <>Payer {gnf(pack.price)} GNF<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
         </button>
-        <p className="mt-2.5 text-center text-sm text-ink-soft">
-          Orange Money, MoMo ou Visa. <span className="whitespace-nowrap">Ton solde passera à {aom(wallet.balance + pack.total)} AOM.</span>
-        </p>
       </section>
 
       {!issuer && (
@@ -375,14 +373,18 @@ export default function SoldePage({ onPlanChange, issuer = false }: { onPlanChan
         ) : (
           <ul className="mt-3 divide-y divide-line">
             {wallet.moves.map((row) => {
-              const { label, Icon } = REASONS[row.reason] ?? REASONS.refund;
+              const reason = REASONS[row.reason] ?? REASONS.refund;
               const plus = row.amount > 0;
               const detail = row.reason === "gift" ? null : row.label;
               return (
                 <li key={row.id} className="flex items-center gap-3 py-3.5">
-                  <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${plus ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft"}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  {"image" in reason ? (
+                    <img src={reason.image} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+                  ) : (
+                    <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${plus ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft"}`}><reason.Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  )}
                   <p className="min-w-0 flex-1 text-[15px]">
-                    <b className="block text-ink">{label}</b>
+                    <b className="block text-ink">{reason.label}</b>
                     <span className="block break-words text-sm text-ink-soft">{detail ? `${detail} · ` : ""}{dateFr(row.createdAt)}</span>
                   </p>
                   <Amount value={Math.abs(row.amount)} sign={plus ? "+" : "−"} className={`font-bold ${plus ? "text-lime-deep" : "text-ink"}`} />
@@ -391,7 +393,6 @@ export default function SoldePage({ onPlanChange, issuer = false }: { onPlanChan
             })}
           </ul>
         )}
-        <p className="mt-3 text-sm text-ink-soft">Les AOM s'utilisent seulement sur AOMakity. Ils ne se transfèrent pas et ne se remboursent pas.</p>
       </section>
 
       {extending && running && (
