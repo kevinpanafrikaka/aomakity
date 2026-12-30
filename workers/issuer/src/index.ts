@@ -1,5 +1,5 @@
 // Worker issuer (24/12/2026) : Espace émetteur, étape 1 « Publier un AO ». Joignable seulement par api-gateway :
-//   /issuer/organisation          GET (la mienne), POST (demande d'ouverture), PUT (modifier)
+//   /issuer/organisation          GET (créée et tenue à jour depuis « Mon entreprise », voir orgs.ts)
 //   /issuer/tenders               GET (mes AO), POST (nouveau brouillon)
 //   /issuer/tenders/:id           GET, PUT (modifier), DELETE (brouillon seulement)
 //   /issuer/tenders/:id/document  GET, PUT (PDF brut), DELETE
@@ -28,7 +28,7 @@ import {
 import { whoami } from "./auth";
 import { fail, ok } from "./http";
 import { ORG_KINDS, PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
-import { adminListOrgs, adminReviewOrg, createOrg, getMyOrg, syncVerified, updateOrg } from "./orgs";
+import { adminListOrgs, adminReviewOrg, getMyOrg, syncVerified } from "./orgs";
 import {
   createTender,
   deleteDocument,
@@ -75,13 +75,10 @@ export default {
 
     const viewer = await whoami(request, env);
     if (!viewer) return fail(401, "unauthorized", "Connecte-toi pour accéder à l'espace émetteur.");
-    await syncVerified(env, viewer);
+    // Pas pour un candidat (/apply) : il n'a pas besoin d'organisation émettrice.
+    if (parts[1] !== "apply") await syncVerified(env, viewer);
 
-    if (parts[1] === "organisation" && parts.length === 2) {
-      if (method === "GET") return getMyOrg(env, viewer);
-      if (method === "POST") return createOrg(request, env, viewer);
-      if (method === "PUT") return updateOrg(request, env, viewer);
-    }
+    if (method === "GET" && parts[1] === "organisation" && parts.length === 2) return getMyOrg(env, viewer);
 
     // Candidat : dépôt d'un dossier sur un AO publié (identifiant de la carte du fil, src_aomakity_<16 hex>).
     if (parts[1] === "apply" && parts[2]) {

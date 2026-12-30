@@ -22,7 +22,6 @@ import {
   type RequiredDoc,
 } from "../lib/issuer";
 import ImageField from "./ImageField";
-import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
 import { CardIcon, typeIcon } from "../components/icons/CardIcon";
@@ -131,11 +130,10 @@ function NameField({ label, value, placeholder, max = 160, onChange }: { label: 
 
 export default function PublishPage() {
   const { id } = useParams();
-  const { org, setOrg, tenders } = useIssuerSpace();
+  const { tenders } = useIssuerSpace();
   const [created, setCreated] = useState<string | null>(null);
   const existing = id ? tenders.find((tender) => tender.id === id) : undefined;
 
-  if (!org) return <RegisterForm onCreated={setOrg} />;
   // `created` : le brouillon vient d'être enregistré par cet éditeur, qui garde sa saisie.
   if (id && id !== created && (!existing || existing.status !== "draft")) return <Empty title="Brouillon introuvable" />;
   return <Editor key={id && id !== created ? id : "nouveau"} initial={id === created ? undefined : existing} onCreated={setCreated} />;
