@@ -1,15 +1,19 @@
-import { ArrowRight, CalendarClock, FilePenLine, Plus, Tag, type LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import { ArrowRight, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Coin } from "../components/aom/Aom";
 import { PUBLISH_COST } from "../lib/aom";
 import { deadlineMs, tenderState, type IssuerTender } from "../lib/issuer";
 import { useIssuerSpace } from "./context";
-import { TYPE_ICONS } from "./typeIcons";
+import { CardIcon, typeIcon } from "../components/icons/CardIcon";
+import TendersIcon from "../components/icons/TendersIcon";
+
+const DeadlineIcon = ({ className }: { className?: string }) => <CardIcon name="limite" className={className} />;
 import { BTN, CARD, Empty, TenderCards, formatDeadline, tenderHref } from "./ui";
 
 interface Task {
   key: string;
-  Icon?: LucideIcon; // absente : la pièce AOM
+  Icon?: ComponentType<{ className?: string }>; // absente : la pièce AOM
   title: string;
   subject: string;
   action: string;
@@ -24,11 +28,11 @@ export default function HomePage() {
   const tasks: Task[] = [];
   for (const tender of tenders) {
     if (tenderState(tender) === "En cours" && tender.deadlineAt && deadlineMs(tender.deadlineAt) - Date.now() < SOON_MS) {
-      tasks.push({ key: tender.id, Icon: CalendarClock, title: `Clôture le ${formatDeadline(tender.deadlineAt)}`, subject: tender.title, action: "Voir", to: tenderHref(tender) });
+      tasks.push({ key: tender.id, Icon: DeadlineIcon, title: `Clôture le ${formatDeadline(tender.deadlineAt)}`, subject: tender.title, action: "Voir", to: tenderHref(tender) });
     }
   }
   for (const tender of tenders.filter((t) => t.status === "draft").slice(0, 3)) {
-    tasks.push({ key: tender.id, Icon: FilePenLine, title: "Brouillon à terminer", subject: tender.title, action: "Continuer", to: tenderHref(tender) });
+    tasks.push({ key: tender.id, Icon: TendersIcon, title: "Brouillon à terminer", subject: tender.title, action: "Continuer", to: tenderHref(tender) });
   }
 
   // Ordinateur seulement pour l'instant.
@@ -49,7 +53,7 @@ export default function HomePage() {
               <li key={key}>
                 <Link to={to} className="flex min-h-16 items-center gap-3 px-4 py-3.5 hover:bg-surface sm:gap-4 sm:px-5">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface">
-                    {Icon && <Icon className="h-5 w-5 text-lime-deep" aria-hidden="true" />}
+                    {Icon ? <Icon className="h-7 w-7" /> : <Coin size={22} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold text-ink">{title}</span>
@@ -99,7 +103,7 @@ function DesktopHome({ name, types, tasks, tenders }: { name: string | null; typ
   const hour = new Date().getHours();
 
   return (
-    <div className="mx-auto hidden max-w-[820px] pt-[8vh] lg:block">
+    <div className="mx-auto hidden max-w-[880px] pt-[8vh] lg:block">
       <h1 className="line-clamp-2 text-center font-head text-[38px] font-bold leading-tight text-ink">
         {hour >= 5 && hour < 18 ? "Bonjour" : "Bonsoir"}
         {name && `, ${name}`}
@@ -108,19 +112,14 @@ function DesktopHome({ name, types, tasks, tenders }: { name: string | null; typ
       <section className="mt-9">
         <h2 className="text-center font-sans! text-[17px] font-medium text-ink-soft">Quel type d'appel d'offres veux-tu publier ?</h2>
         <ul className="mt-5 grid grid-cols-4 gap-3">
-          {types.map((type) => {
-            const Icon = TYPE_ICONS[type] ?? Tag;
-            return (
+          {types.map((type) => (
               <li key={type}>
                 <Link to="/app/emetteur/publier" state={{ procurementType: type }} className={`${CARD} flex h-32 flex-col items-center justify-center gap-3 text-[15px] font-bold text-ink transition hover:border-lime hover:shadow-md`}>
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-lime/15">
-                    <Icon className="h-6 w-6 text-lime-deep" aria-hidden="true" />
-                  </span>
+                  <CardIcon name={typeIcon(type)} className="h-14 w-14" />
                   {type}
                 </Link>
               </li>
-            );
-          })}
+          ))}
         </ul>
       </section>
 
@@ -131,7 +130,7 @@ function DesktopHome({ name, types, tasks, tenders }: { name: string | null; typ
             {tasks.slice(0, 4).map(({ key, Icon, title: label, subject, to }) => (
               <li key={key} className="min-w-0">
                 <Link to={to} className={`${CARD} flex h-full items-center gap-3 px-4 py-3.5 transition hover:border-lime`}>
-                  {Icon ? <Icon className="h-5 w-5 shrink-0 text-lime-deep" aria-hidden="true" /> : <Coin size={22} />}
+                  {Icon ? <Icon className="h-8 w-8 shrink-0" /> : <Coin size={22} />}
                   <span className="min-w-0 flex-1">
                     <span className="block text-[15px] font-bold text-ink">{label}</span>
                     <span className="block truncate text-sm text-ink-soft">{subject}</span>
