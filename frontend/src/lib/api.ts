@@ -990,7 +990,7 @@ export async function fetchWallet(): Promise<{ balance: number; moves: AomMove[]
   };
 }
 
-export type AomGiftStatus = "not_open" | "closed" | "account_too_old" | "needs_verification" | "eligible" | "used" | "received";
+export type AomGiftStatus = "not_open" | "closed" | "needs_verification" | "eligible" | "used" | "received";
 export const fetchAomGift = () => aomCall<{ status: AomGiftStatus; aom: number; endsOn: string | null }>("/gift");
 export const claimAomGift = () => aomCall<{ status: AomGiftStatus; aom: number }>("/gift", {});
 

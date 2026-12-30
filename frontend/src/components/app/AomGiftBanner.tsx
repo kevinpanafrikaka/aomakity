@@ -3,8 +3,8 @@ import { X } from "lucide-react";
 import { claimAomGift, fetchAomGift } from "../../lib/api";
 import { Coin } from "../aom/Aom";
 
-// 20 AOM offerts au lancement (décisions de Kevin du 27/12/2026) : une fois par entreprise vérifiée, pour les comptes créés du
-// 12/01 au 07/02/2027. Dès que le compte y a droit, les AOM sont versés sans clic ; avant, on invite à vérifier l'entreprise.
+// 20 AOM offerts au lancement (décisions de Kevin du 27/12/2026) : une fois par entreprise vérifiée, à partir du
+// 12/01/2027, pour les comptes créés au plus tard le 07/02/2027 (inscrits avant le 12/01 compris). Dès que le compte y a droit, les AOM sont versés sans clic ; avant, on invite à vérifier l'entreprise.
 export default function AomGiftBanner({ onReceived }: { onReceived?: () => void }) {
   const [view, setView] = useState<"hidden" | "verify" | "received">("hidden");
   const [amount, setAmount] = useState(20);

@@ -24,7 +24,7 @@ export function cheapest(need: number): Pack[] {
   return best[target]!;
 }
 
-// Cadeau de lancement : 20 AOM par entreprise vérifiée, pour les comptes créés pendant la période (heure de Conakry = UTC).
+// Cadeau de lancement : 20 AOM par entreprise vérifiée, versé à partir du 12/01, comptes créés jusqu'au 07/02/2027 (heure de Conakry = UTC).
 // Le serveur décide (vars AOM_GIFT_* de payment) ; ces dates ne servent qu'à l'affichage des pages publiques.
 export const GIFT_AOM = 20;
 const GIFT_START = Date.UTC(2027, 0, 12);
