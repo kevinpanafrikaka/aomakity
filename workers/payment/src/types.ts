@@ -13,7 +13,7 @@ export interface Env {
   CHARIOW_PRODUCT_AOM_15?: string;
   CHARIOW_PRODUCT_AOM_30?: string;
   CHARIOW_PRODUCT_AOM_100?: string;
-  // 20 AOM offerts (aom-gift.ts) : période de création du compte, AAAA-MM-JJ inclus, heure de Conakry (= UTC).
+  // 20 AOM offerts (aom-gift.ts) : début des versements et dernier jour de création du compte, AAAA-MM-JJ inclus, heure de Conakry (= UTC).
   AOM_GIFT_START?: string;
   AOM_GIFT_END?: string;
 }

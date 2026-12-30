@@ -2,14 +2,15 @@ import { fail, log, move, UNITS } from "./aom";
 import type { AuthedUser, Env } from "./types";
 
 // 20 AOM offerts au lancement (décisions de Kevin du 27/12/2026). Remplace le mois Nimba offert et le −50 % des émetteurs.
-//   - compte créé pendant la période (vars AOM_GIFT_START / AOM_GIFT_END, dates incluses, heure de Conakry = UTC) ;
+//   - versement à partir de AOM_GIFT_START, compte créé au plus tard le AOM_GIFT_END (vars, dates incluses, heure de Conakry = UTC).
+//     Un compte créé AVANT la période y a droit aussi (décision de Kevin du 30/12/2026 : ne pas pénaliser les premiers inscrits) ;
 //   - entreprise vérifiée (site web + code reçu sur une adresse du même domaine) ;
 //   - une seule fois par organisation : company_id ET domaine uniques dans aom_gifts.
 // Ces AOM sont comme les autres : même validité, même ordre de dépense.
 
 export const GIFT_AOM = 20;
 
-type GiftStatus = "not_open" | "closed" | "account_too_old" | "needs_verification" | "eligible" | "used" | "received";
+type GiftStatus = "not_open" | "closed" | "needs_verification" | "eligible" | "used" | "received";
 
 interface CompanyInfo {
   createdAt: string | null; // création du compte, « AAAA-MM-JJ HH:MM:SS » (UTC)
@@ -36,9 +37,8 @@ async function evaluate(env: Env, userId: string, now: number): Promise<{ status
   if (!res.ok) throw new Error(`user /internal/company-status : HTTP ${res.status}`);
   const info = await res.json<CompanyInfo>();
   const created = info.createdAt ? Date.parse(`${info.createdAt.replace(" ", "T").replace(/Z$/, "")}Z`) : NaN;
-  if (!(created >= window.start)) return { status: "account_too_old" };
-  // Un compte créé après la période n'y a pas droit ; un compte créé pendant peut finir sa vérification après.
-  if (created > window.end) return { status: "closed" };
+  // Un compte créé après la période (ou sans date lisible) n'y a pas droit ; les autres peuvent finir leur vérification après.
+  if (!(created <= window.end)) return { status: "closed" };
   if (!info.verified || !info.companyId || !info.domainKey) return { status: "needs_verification" };
   const taken = await env.DB.prepare(`SELECT 1 FROM aom_gifts WHERE company_id = ? OR domain_key = ?`).bind(info.companyId, info.domainKey).first();
   return { status: taken ? "used" : "eligible", info };
@@ -55,7 +55,6 @@ export async function getGift(env: Env, auth: AuthedUser): Promise<Response> {
 const MESSAGES: Record<GiftStatus, string> = {
   not_open: "L'offre de lancement n'a pas encore commencé.",
   closed: "L'offre de lancement est terminée.",
-  account_too_old: "L'offre est réservée aux comptes créés pendant la période de lancement.",
   needs_verification: "Vérifie ton entreprise pour recevoir les AOM offerts.",
   eligible: "",
   used: "Ton entreprise a déjà reçu les AOM offerts.",

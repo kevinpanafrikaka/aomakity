@@ -14,7 +14,7 @@ CHARIOW_PRODUCT_AOM_6 = "prd_f44qx7dd"
 CHARIOW_PRODUCT_AOM_15 = "prd_uhe7smy4"
 CHARIOW_PRODUCT_AOM_30 = "prd_ad7z9ph8"
 CHARIOW_PRODUCT_AOM_100 = "prd_4r6e4wgf"
-# 20 AOM offerts aux entreprises vérifiées dont le compte est créé pendant cette période (aom-gift.ts).
+# 20 AOM offerts aux entreprises vérifiées : versés à partir de START, comptes créés jusqu’à END (aom-gift.ts).
 AOM_GIFT_START = "2027-01-12"
 AOM_GIFT_END = "2027-02-07"
 
