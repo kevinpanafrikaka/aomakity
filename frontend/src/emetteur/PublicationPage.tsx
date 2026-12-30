@@ -1,15 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { FileText, ListChecks, Lock } from "lucide-react";
+import { FileText, ListChecks } from "lucide-react";
 import { Navigate, useParams } from "react-router-dom";
 import Countdown from "../components/Countdown";
+import { fetchIssuerApplications, type IssuerApplications } from "../lib/candidature";
 import { PRIORITY_LABELS, fetchIssuerTender, tenderDocumentUrl, tenderImageUrl, tenderState, type IssuerTender } from "../lib/issuer";
+import Applications from "./Applications";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
 import { CARD, Empty, NumberedCard, TenderHeader, formatDeadline } from "./ui";
 
 // Page d'un appel d'offres publié (30/12/2026, disposition d'après l'app Station IA de Kevin) : même en-tête que
 // « Créer un AO », blocs numérotés à gauche, carte vue par les soumissionnaires à droite.
-// « Candidatures » et « Résultat » se rempliront avec le dépôt en ligne.
+// « Résultat » se remplira avec l'évaluation des dossiers.
 type Tab = "avis" | "candidatures" | "resultat";
 const TABS: { key: Tab; label: string }[] = [
   { key: "avis", label: "L'avis" },
@@ -21,6 +23,8 @@ export default function PublicationPage() {
   const { id = "" } = useParams();
   const [tender, setTender] = useState<IssuerTender | null>(null);
   const [failed, setFailed] = useState(false);
+  const [applications, setApplications] = useState<IssuerApplications | null>(null);
+  const [applicationsFailed, setApplicationsFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("avis");
 
   useEffect(() => {
@@ -33,16 +37,29 @@ export default function PublicationPage() {
     };
   }, [id]);
 
+  // Chargées dès l'ouverture : le nombre de dossiers s'affiche à côté du nom de l'onglet.
+  const published = !!tender && tender.status !== "draft";
+  useEffect(() => {
+    if (!published) return;
+    let cancelled = false;
+    fetchIssuerApplications(id)
+      .then((value) => !cancelled && setApplications(value))
+      .catch(() => !cancelled && setApplicationsFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [id, published]);
+
   if (failed) return <Empty title="Appel d'offres introuvable" />;
   if (!tender) return null;
   if (tender.status === "draft") return <Navigate to={`/app/emetteur/publier/${tender.id}`} replace />;
 
   return (
     <>
-      <TenderHeader title={tender.title} state={tenderState(tender)} backTo="/app/emetteur/publications" sections={TABS} current={tab} onSelect={setTab} />
+      <TenderHeader title={tender.title} state={tenderState(tender)} backTo="/app/emetteur/publications" sections={TABS.map((t) => (t.key === "candidatures" ? { ...t, count: applications?.count } : t))} current={tab} onSelect={setTab} />
       <div className="mt-6">
         {tab === "avis" && <Notice tender={tender} />}
-        {tab === "candidatures" && <Applications tender={tender} />}
+        {tab === "candidatures" && <Applications tender={tender} data={applications} failed={applicationsFailed} />}
         {tab === "resultat" && <Empty title="Pas encore de résultat" text="Il se publie ici une fois les dossiers évalués." />}
       </div>
     </>
@@ -146,21 +163,6 @@ function Notice({ tender }: { tender: IssuerTender }) {
           />
         </div>
       </section>
-    </div>
-  );
-}
-
-// Dossiers fermés jusqu'à la date limite (décision de Kevin, 28/12/2026) : avant, ni noms ni pièces.
-function Applications({ tender }: { tender: IssuerTender }) {
-  if (tenderState(tender) !== "En cours") return <Empty title="Aucun dossier reçu" />;
-  return (
-    <div className={`${CARD} flex flex-col items-center px-6 py-14 text-center`}>
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-lime/15 text-lime-deep">
-        <Lock className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <h3 className="mt-4 font-head text-[22px] font-bold text-ink">Dossiers fermés</h3>
-      {tender.deadlineAt && <p className="mb-4 mt-2 max-w-md text-[15px] text-ink-soft">Ils s'ouvriront tous ensemble après le {formatDeadline(tender.deadlineAt)}.</p>}
-      <Countdown deadline={tender.deadlineAt} />
     </div>
   );
 }

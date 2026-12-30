@@ -8,7 +8,7 @@
 - Interface émetteur, tranche 1 : PR n° 64 (accueil, Publications, « Publier un AO »). Migration 096 déjà appliquée en production.
 
 ## À faire, dans l'ordre
-1. **Dépôt des candidatures** côté soumissionnaire, puis leur examen par l'émetteur (dans la page de l'AO : L'avis / Candidatures / Résultat, pas d'onglet séparé).
+1. **Dépôt des candidatures** : tranche 1 dans la PR « Dépôt des candidatures » (dépôt, accusé, remplacement, retrait, dossiers fermés jusqu'à la date limite, liste et pièces pour l'émetteur après). Avant la fusion : appliquer la migration 097 sur db-issuer (accord de Kevin) et poser `ISSUER_NOTIFY_SECRET` sur `issuer` et `notification`. Reste : notation par l'émetteur et onglet Résultat, délais de conservation puis suppression.
 2. À la publication, transmettre au fil l'image, les pièces et les exigences (aujourd'hui gardés dans `db-issuer` seulement).
 3. Admin : pouvoir retirer une image inadaptée.
 4. Tester une vraie publication de bout en bout, puis passer `PUBLISH_OPEN` à `"1"` (worker `issuer`). **Pas avant que le dépôt fonctionne.**

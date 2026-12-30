@@ -163,7 +163,7 @@ function readFields(input: TenderInput): { ok: true; values: Record<string, stri
   return { ok: true, values };
 }
 
-async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
+export async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
   const org = await orgOf(env, viewer.userId);
   if (!org) return { ok: false, response: fail(404, "no_organisation", "Ce compte n'est rattaché à aucune organisation émettrice.") };
   const tender = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ? AND org_id = ?`).bind(id, org.id).first<IssuerTenderRow>();
@@ -177,7 +177,14 @@ export async function listMyTenders(env: Env, viewer: Viewer): Promise<Response>
   const { results } = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE org_id = ? ORDER BY updated_at DESC LIMIT 200`)
     .bind(org.id)
     .all<IssuerTenderRow>();
-  return ok({ tenders: results.map(view) });
+  // Nombre de dossiers déposés, seule information visible avant la date limite (ni noms ni pièces).
+  const { results: counts } = await env.DB.prepare(
+    `SELECT a.tender_id, COUNT(*) AS n FROM issuer_applications a JOIN issuer_tenders t ON t.id = a.tender_id WHERE t.org_id = ? AND a.status = 'submitted' GROUP BY a.tender_id`
+  )
+    .bind(org.id)
+    .all<{ tender_id: string; n: number }>();
+  const byTender = new Map(counts.map((c) => [c.tender_id, c.n]));
+  return ok({ tenders: results.map((t) => ({ ...view(t), applications: byTender.get(t.id) ?? 0 })) });
 }
 
 export async function getMyTender(env: Env, viewer: Viewer, id: string): Promise<Response> {
@@ -229,7 +236,12 @@ export async function updateTender(request: Request, env: Env, viewer: Viewer, i
     const allowed = ["deadline_at", "submission", "contact_email"];
     const refused = Object.keys(values).filter((k) => !allowed.includes(k));
     if (refused.length) return fail(409, "published_locked", "Après publication, seuls la date limite, le mode de dépôt et le contact se modifient. Pour le reste, annule et publie un nouvel avis.");
-    if ("deadline_at" in values) {
+    if ("deadline_at" in values && values.deadline_at !== tender.deadline_at) {
+      // Date limite passée : les dossiers sont ouverts à l'émetteur. Reporter la date rouvrirait le dépôt à des candidats
+      // qui pourraient profiter de ce qu'il a vu, et refermerait les dossiers : refusé (28/12/2026).
+      if (tender.deadline_at && toMs(tender.deadline_at) <= Date.now()) {
+        return fail(409, "deadline_passed", "La date limite est passée : elle ne peut plus être reportée.");
+      }
       if (!values.deadline_at || (tender.deadline_at && values.deadline_at < tender.deadline_at)) {
         return fail(400, "deadline_backwards", "Une date limite publiée peut être reportée, pas avancée ni retirée.");
       }

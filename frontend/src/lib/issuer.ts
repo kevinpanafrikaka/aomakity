@@ -70,6 +70,7 @@ export interface Criteria {
 export const PRIORITY_LABELS: Record<Priority, string> = { prix: "Le prix", qualite: "La qualité", equilibre: "Les deux" };
 
 export interface IssuerTender {
+  applications?: number; // dossiers déposés, seulement dans la liste
   id: string;
   title: string;
   reference: string | null;

@@ -6,9 +6,25 @@
 //   /issuer/tenders/:id/image     GET, PUT (JPG, PNG ou WebP, 16:9), DELETE
 //   /issuer/tenders/:id/publish | /close | /cancel   POST
 //   /issuer/tenders/:id/quote     GET ?deadlineAt= (AOM nécessaires pour publier ou reporter)
+//   /issuer/tenders/:id/applications                    GET (émetteur : nombre seul avant la date limite, dossiers après)
+//   /issuer/tenders/:id/applications/:appId/docs/:n     GET (pièce d'un dossier, refusée avant la date limite)
+//   /issuer/apply/:feedId                GET (candidat : l'AO, ses pièces demandées, mon dossier)
+//   /issuer/apply/:feedId/docs/:n        GET, PUT (PDF brut), DELETE
+//   /issuer/apply/:feedId/submit | /withdraw   POST
 //   /issuer/lists                 GET (régions, secteurs, types : mêmes listes que le fil)
 //   /admin/issuer/orgs            GET (?status=pending…)          — requireAdmin côté api-gateway
 //   /admin/issuer/orgs/:id/review POST {decision, note, buyerSlug}  — requireAdmin côté api-gateway
+import {
+  deletePiece,
+  getApplicationPiece,
+  getMyApplication,
+  getMyPiece,
+  listApplications,
+  notifyOpenings,
+  putPiece,
+  submitApplication,
+  withdrawApplication,
+} from "./applications";
 import { whoami } from "./auth";
 import { fail, ok } from "./http";
 import { ORG_KINDS, PROCUREMENT_TYPES, REGIONS, SECTORS } from "./lists";
@@ -32,9 +48,15 @@ import {
 import type { Env } from "./types";
 
 const ID = /^[0-9a-f]{16}$/;
+const INDEX = /^\d{1,2}$/;
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  // Toutes les 15 minutes : prévient les émetteurs dont les dossiers viennent de s'ouvrir (date limite passée).
+  async scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(notifyOpenings(env));
+  },
+
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const parts = url.pathname.split("/").filter(Boolean);
     const method = request.method;
@@ -59,6 +81,21 @@ export default {
       if (method === "GET") return getMyOrg(env, viewer);
       if (method === "POST") return createOrg(request, env, viewer);
       if (method === "PUT") return updateOrg(request, env, viewer);
+    }
+
+    // Candidat : dépôt d'un dossier sur un AO publié (identifiant de la carte du fil, src_aomakity_<16 hex>).
+    if (parts[1] === "apply" && parts[2]) {
+      const feedId = parts[2];
+      if (parts.length === 3 && method === "GET") return getMyApplication(env, viewer, feedId);
+      if (parts.length === 4 && method === "POST" && parts[3] === "submit") return submitApplication(env, viewer, feedId, ctx);
+      if (parts.length === 4 && method === "POST" && parts[3] === "withdraw") return withdrawApplication(env, viewer, feedId);
+      if (parts.length === 5 && parts[3] === "docs" && INDEX.test(parts[4]!)) {
+        const index = Number(parts[4]);
+        if (method === "GET") return getMyPiece(env, viewer, feedId, index);
+        if (method === "PUT") return putPiece(request, env, viewer, feedId, index);
+        if (method === "DELETE") return deletePiece(env, viewer, feedId, index);
+      }
+      return fail(404, "not_found", "Route inconnue");
     }
 
     if (parts[1] === "tenders") {
@@ -88,6 +125,10 @@ export default {
         if (method === "POST" && parts[3] === "publish") return publishTender(env, viewer, id);
         if (method === "POST" && parts[3] === "close") return endTender(env, viewer, id, "closed");
         if (method === "POST" && parts[3] === "cancel") return endTender(env, viewer, id, "cancelled");
+        if (method === "GET" && parts[3] === "applications") return listApplications(env, viewer, id);
+      }
+      if (parts.length === 7 && method === "GET" && parts[3] === "applications" && ID.test(parts[4]!) && parts[5] === "docs" && INDEX.test(parts[6]!)) {
+        return getApplicationPiece(env, viewer, id, parts[4]!, Number(parts[6]));
       }
     }
     return fail(404, "not_found", "Route inconnue");

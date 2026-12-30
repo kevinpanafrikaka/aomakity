@@ -64,6 +64,11 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
                 <span className="absolute left-3 top-3">
                   <StatePill state={state} />
                 </span>
+                {!!tender.applications && (
+                  <span className="absolute right-3 top-3 rounded-full bg-[#000000]/65 px-3 py-1 text-[13px] font-bold text-[#ffffff]">
+                    {tender.applications} candidature{tender.applications > 1 ? "s" : ""}
+                  </span>
+                )}
               </span>
               <span className="block px-4 py-3.5">
                 <span className="block truncate text-base font-bold leading-snug text-ink" title={tender.title}>
