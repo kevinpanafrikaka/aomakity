@@ -48,11 +48,11 @@ service = "user"
 binding = "PAYMENT"
 service = "payment"
 
-# Cloche, appareil et email : accusé de réception d'un dossier, ouverture des dossiers à la date limite (28/12/2026).
-# Secret ISSUER_NOTIFY_SECRET à poser ici ET sur le worker notification (même valeur) ; sans lui, rien n'est envoyé.
-[[services]]
-binding = "NOTIFICATION"
-service = "notification"
+# Cloche, appareil et email : accusé de réception d'un dossier, ouverture des dossiers à la date limite. Passe par la
+# file du worker notification (30/12/2026) : seul un worker de ce compte peut y écrire, donc pas de secret à poser.
+[[queues.producers]]
+queue = "notification-queue"
+binding = "NOTIFICATION_QUEUE"
 
 # Toutes les 15 minutes : prévient l'émetteur quand les dossiers d'un de ses AO s'ouvrent (date limite passée).
 [triggers]

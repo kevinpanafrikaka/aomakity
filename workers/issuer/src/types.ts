@@ -8,8 +8,7 @@ export interface Env {
   PAYMENT: Fetcher; // solde d'AOM du compte (/internal/aom/*)
   FRONTEND_URL: string;
   PUBLISH_OPEN: string; // "1" quand le dépôt des candidatures en ligne fonctionne (décision du 26/12/2026)
-  NOTIFICATION: Fetcher; // cloche, appareil et email (/notify-user) : accusé de réception, ouverture des dossiers
-  ISSUER_NOTIFY_SECRET?: string; // secret partagé avec notification ; absent = pas de notification (le reste marche)
+  NOTIFICATION_QUEUE: Queue; // cloche, appareil et email : accusé de réception, ouverture des dossiers
 }
 
 // Fiche de l'entreprise candidate, telle que l'émetteur la lira après la date limite (sans RCCM ni NIF).
