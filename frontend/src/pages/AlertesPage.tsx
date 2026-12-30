@@ -458,7 +458,7 @@ export default function AlertesPage() {
                         key={`s-${f.slug}`}
                         checked={f.notify}
                         label={f.name}
-                        hint="Source"
+                        hint={plan === "pro" ? "Source · appels d'offres de Conakry" : "Source"}
                         onChange={(v) => {
                           setFollows((all) => ({ ...all, sources: all.sources.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
                           void setFollowNotify("sources", f.slug, v).then(() => setMessage({ kind: "ok", text: "Enregistré." })).catch(() => setFollows((all) => ({ ...all, sources: all.sources.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));
