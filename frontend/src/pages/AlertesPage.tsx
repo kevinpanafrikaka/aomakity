@@ -469,9 +469,8 @@ export default function AlertesPage() {
                       <Switch
                         key={`b-${f.slug}`}
                         checked={f.notify}
-                        disabled={plan !== "entreprise"}
                         label={f.name}
-                        hint={plan === "entreprise" ? "Émetteur" : "Émetteur · notification réservée au forfait Nimba"}
+                        hint={plan === "pro" ? "Émetteur · appels d'offres de Conakry" : "Émetteur"}
                         onChange={(v) => {
                           setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: v } : x)) }));
                           void setFollowNotify("buyers", f.slug, v).then(() => setMessage({ kind: "ok", text: "Enregistré." })).catch(() => setFollows((all) => ({ ...all, buyers: all.buyers.map((x) => (x.slug === f.slug ? { ...x, notify: !v } : x)) })));

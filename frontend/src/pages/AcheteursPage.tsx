@@ -163,7 +163,7 @@ export function BuyersListPage({
                 <span className="min-w-0">
                   <span className="flex items-center gap-1 font-bold text-ink">
                     <span className="truncate">{b.name}</span>
-                    {b.verified === 1 && <VerifiedBadge />}
+                    {b.verified === 1 && <VerifiedBadge tone={b.managed_by === "source" ? "green" : "blue"} />}
                   </span>
                   <span className="block truncate text-[13px] text-ink-soft">
                     <strong className="text-ink">{b.open_count}</strong> en cours
@@ -418,7 +418,7 @@ export function BuyerDetailPage() {
               <div className="min-w-0">
                 <h1 className="flex items-center gap-2 font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">
                   <span className="min-w-0 break-words">{buyer.name}</span>
-                  {buyer.verified === 1 && <VerifiedBadge className="h-6 w-6 shrink-0" />}
+                  {buyer.verified === 1 && <VerifiedBadge tone={buyer.managed_by === "source" ? "green" : "blue"} className="h-6 w-6 shrink-0" />}
                 </h1>
                 <p className="mt-0.5 text-[13px] leading-snug text-ink-soft sm:text-sm">
                   {KIND_LABEL[buyer.kind]} · {buyer.managed_by === "makony" ? "fiche gérée par AOMakity" : "fiche gérée par l'émetteur"}

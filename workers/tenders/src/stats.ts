@@ -46,12 +46,12 @@ export async function attachStats<T extends { id: string }>(
   env: Env,
   tenders: T[],
   auth: AuthedUser | null
-): Promise<Array<T & { stats: TenderStats; saved?: boolean }>> {
+): Promise<Array<T & { stats: TenderStats; saved?: boolean; buyer_following?: boolean }>> {
   if (tenders.length === 0) return [];
   const ids = tenders.map((t) => t.id);
   const marks = placeholders(ids.length);
 
-  const [events, saves, mine] = await Promise.all([
+  const [events, saves, mine, follows] = await Promise.all([
     env.DB.prepare(`SELECT tender_id, kind, COUNT(*) AS n FROM tender_events WHERE tender_id IN (${marks}) GROUP BY tender_id, kind`)
       .bind(...ids)
       .all<{ tender_id: string; kind: Kind; n: number }>(),
@@ -62,6 +62,12 @@ export async function attachStats<T extends { id: string }>(
       ? env.DB.prepare(`SELECT tender_id FROM favorites WHERE user_id = ? AND tender_id IN (${marks})`)
           .bind(auth.userId, ...ids)
           .all<{ tender_id: string }>()
+      : Promise.resolve(null),
+    // Émetteur suivi : bouton « Suivre » de la carte d'un AO publié sur AOMakity.
+    auth
+      ? env.DB.prepare(`SELECT t.id FROM tenders t JOIN buyer_follows f ON f.buyer_id = t.buyer_id WHERE f.user_id = ? AND t.id IN (${marks})`)
+          .bind(auth.userId, ...ids)
+          .all<{ id: string }>()
       : Promise.resolve(null),
   ]);
 
@@ -80,9 +86,12 @@ export async function attachStats<T extends { id: string }>(
   }
   const savedIds = mine ? new Set(mine.results.map((r) => r.tender_id)) : null;
 
+  const followedIds = follows ? new Set(follows.results.map((r) => r.id)) : null;
+
   return tenders.map((t) => ({
     ...t,
     stats: stats.get(t.id) as TenderStats,
     ...(savedIds ? { saved: savedIds.has(t.id) } : {}),
+    ...(followedIds ? { buyer_following: followedIds.has(t.id) } : {}),
   }));
 }

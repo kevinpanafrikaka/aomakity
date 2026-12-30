@@ -326,6 +326,7 @@ export interface TenderCard {
   id: string;
   title: string;
   buyer_slug?: string | null; // fiche publique de l'acheteur, si elle existe
+  buyer_following?: boolean; // émetteur suivi (utilisateur connecté)
   display_title?: string | null; // titre lisible écrit par l'IA quand le titre d'origine est un nom de fichier (ARMP)
   summary: string | null;
   summary_details?: string | null; // JSON du résumé détaillé (accroche + rubriques), voir parseSummaryDetails

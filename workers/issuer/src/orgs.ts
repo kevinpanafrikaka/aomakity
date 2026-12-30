@@ -1,5 +1,6 @@
 import { fail, ok, readJson, text } from "./http";
 import { ORG_KINDS } from "./lists";
+import { pageId, syncPageLogo } from "./page";
 import type { Env, OrgKind, OrgRow, Viewer } from "./types";
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -91,6 +92,7 @@ function validate(input: OrgInput, partial: boolean): { ok: true; values: Record
 
 export async function getMyOrg(env: Env, viewer: Viewer): Promise<Response> {
   const org = await orgOf(env, viewer.userId);
+  if (org) await syncPageLogo(env, org, viewer).catch((err) => console.log(JSON.stringify({ level: "warn", worker: "issuer", org: org.id, message: `logo de la fiche : ${String(err)}` })));
   return ok({ organisation: org ? publicOrg(org) : null });
 }
 
@@ -182,5 +184,7 @@ export async function adminReviewOrg(request: Request, env: Env, orgId: string):
   )
     .bind(status, note, buyerId, org.id)
     .run();
+  // Une organisation suspendue ou refusée perd sa fiche publique, sans l'effacer (réversible).
+  await env.TENDERS_DB.prepare(`UPDATE buyers SET profile_public = ? WHERE id = ?`).bind(status === "approved" ? 1 : 0, pageId(org.id)).run();
   return ok({ id: org.id, status, buyerId });
 }

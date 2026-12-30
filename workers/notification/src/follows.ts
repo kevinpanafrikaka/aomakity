@@ -2,8 +2,9 @@ import type { Env, Tender } from "./types";
 import { logoUrl, pushToUser } from "./push";
 
 // Notifications de la cloche pour les sources et acheteurs suivis (30/09/2026, décisions de Kevin) :
-//  - Pro et Entreprise : un AO publié par une source suivie ;
-//  - Entreprise seulement : un AO lancé par un acheteur suivi, en instantané.
+//  - Nakry et Nimba : un AO publié par une source suivie ;
+//  - Nakry et Nimba : un AO lancé par un émetteur suivi, dans la zone du forfait (Nakry = Conakry). Depuis le 26/12/2026 la
+//    zone est la seule différence entre les deux forfaits ; avant, les émetteurs suivis étaient réservés à Entreprise.
 // Une seule notification par utilisateur et par AO (index unique), même s'il suit à la fois la source et l'acheteur.
 // Renvoie, par utilisateur, les phrases « Tu suis … » pour le bloc « Pourquoi tu reçois cette alerte » de l'email Entreprise.
 // Pastille affichée dans la liste des notifications (logo de l'acheteur ou de la source, sinon initiales colorées).
@@ -57,11 +58,11 @@ export async function notifyFollowers(env: Env, tender: Tender): Promise<Map<str
   const tenderTitle = tender.display_title || tender.title;
   for (const user of users) {
     const viaSource = bySource.has(user.id);
-    const viaBuyer = byBuyer.has(user.id) && user.plan === "entreprise"; // acheteurs suivis : Entreprise seulement
+    const viaBuyer = byBuyer.has(user.id) && (user.plan === "entreprise" || tender.region === "Conakry");
     if (!viaSource && !viaBuyer) continue;
 
     const list: string[] = [];
-    if (viaBuyer && buyerName) list.push(`Tu suis l'acheteur ${buyerName}`);
+    if (viaBuyer && buyerName) list.push(`Tu suis l'émetteur ${buyerName}`);
     if (viaSource) list.push(`Tu suis la source ${sourceName}`);
     reasons.set(user.id, list);
 

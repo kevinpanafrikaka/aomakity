@@ -7,6 +7,7 @@ export interface Env {
   USER: Fetcher;
   PAYMENT: Fetcher; // solde d'AOM du compte (/internal/aom/*)
   FRONTEND_URL: string;
+  API_URL: string;
   PUBLISH_OPEN: string; // "1" quand le dépôt des candidatures en ligne fonctionne (décision du 26/12/2026)
   NOTIFICATION_QUEUE: Queue; // cloche, appareil et email : accusé de réception, ouverture des dossiers
 }
