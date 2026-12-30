@@ -2,8 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { LoaderCircle } from "lucide-react";
 import CompanyBadge from "../components/CompanyBadge";
 import Countdown from "../components/Countdown";
-import { OrgIcon, OrganisationIcon } from "../components/icons/MenuImages";
-import TendersIcon from "../components/icons/TendersIcon";
+import { OrgIcon, OrganisationIcon, PieceIcon } from "../components/icons/MenuImages";
 import { natureLine, sizeLabel } from "../components/OrganisationProfileView";
 import { mediaUrl } from "../lib/api";
 import { applicationPieceUrl, formatSize, formatStamp, type Candidate, type IssuerApplications } from "../lib/candidature";
@@ -165,7 +164,7 @@ function Detail({ candidate: a, tender }: { candidate: Candidate; tender: Issuer
               const file = files.get(index);
               return (
                 <li key={index} className="flex min-h-11 items-center gap-3 py-2 text-[15px]">
-                  <TendersIcon className={`h-7 w-7 shrink-0 ${file ? "" : "opacity-40 grayscale"}`} />
+                  <PieceIcon label={doc.label} className={`h-8 w-8 ${file ? "" : "opacity-40 grayscale"}`} />
                   <span className="min-w-0 flex-1 break-words font-semibold text-ink">
                     {doc.label}
                     {file && <span className="block text-sm font-normal text-ink-soft">{formatSize(file.size)}</span>}

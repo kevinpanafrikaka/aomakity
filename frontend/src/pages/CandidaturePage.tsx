@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, CalendarDays, CircleCheck, FileText, LoaderCircle, Lock, Upload } from "lucide-react";
+import { PieceIcon } from "../components/icons/MenuImages";
 import { BTN, BTN_LIGHT, CARD, formatDeadline } from "../emetteur/ui";
 import { IssuerApiError } from "../lib/issuer";
 import {
@@ -144,6 +145,8 @@ export default function CandidaturePage() {
             return (
               <li key={index} className="px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                  <PieceIcon label={doc.label} className="h-9 w-9" />
                   <div className="min-w-0">
                     <p className="text-[15px] font-bold text-ink">{doc.label}</p>
                     <p className="text-sm text-ink-soft">{doc.required ? "Obligatoire" : "Facultative"}</p>
@@ -154,6 +157,7 @@ export default function CandidaturePage() {
                         <span className="shrink-0 font-normal text-ink-soft">· {formatSize(file.size)}</span>
                       </a>
                     )}
+                  </div>
                   </div>
                   {(canWrite || canRemove) && (
                     <div className="flex shrink-0 gap-2">
