@@ -1,8 +1,9 @@
 import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
-import { Bell, Building2, LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
+import { LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import CompanyBadge from "../components/CompanyBadge";
 import ProfileAlert from "../components/app/ProfileAlert";
+import { BellIcon, OrganisationIcon } from "../components/icons/MenuImages";
 import TendersIcon from "../components/icons/TendersIcon";
 import WalletIcon from "../components/icons/WalletIcon";
 import { Amount } from "../components/aom/Aom";
@@ -19,7 +20,7 @@ const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon:
   { key: "accueil", label: "Créer un AO", short: "Créer un AO", to: "/app/emetteur", Icon: Plus },
   { key: "publications", label: "Suivi des AO", short: "Suivi des AO", to: "/app/emetteur/publications", Icon: TendersIcon },
   { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde", Icon: WalletIcon },
-  { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
+  { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: OrganisationIcon },
 ];
 
 const ICON_BUTTON = "relative inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-surface";
@@ -190,7 +191,7 @@ export default function IssuerLayout({
             </Link>
           ))}
           <Link to="/app/emetteur/notifications" title={collapsed ? "Notifications" : undefined} aria-label={unread ? `Notifications, ${unread} non lues` : "Notifications"} aria-current={section === "notifications" ? "page" : undefined} className={`${ROW} relative ${rowTone(section === "notifications")}`}>
-            <Bell className="h-5 w-5 shrink-0" aria-hidden="true" />
+            <BellIcon className="h-5 w-5 shrink-0" />
             {!collapsed && "Notifications"}
             {unread > 0 && (
               <span className={collapsed ? "absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-lime" : "ml-auto min-w-5 rounded-full bg-lime px-1.5 text-center text-xs font-bold leading-5 text-[#16211a]"}>{!collapsed && (unread > 99 ? "99+" : unread)}</span>
@@ -235,7 +236,7 @@ export default function IssuerLayout({
             {searchOpen ? <X className="h-[22px] w-[22px]" aria-hidden="true" /> : <Search className="h-[22px] w-[22px]" aria-hidden="true" />}
           </button>
           <Link to="/app/emetteur/notifications" className={ICON_BUTTON} aria-label={unread ? `Notifications, ${unread} non lues` : "Notifications"}>
-            <Bell className="h-[22px] w-[22px]" aria-hidden="true" />
+            <BellIcon className="h-[22px] w-[22px]" />
             {unread > 0 && (
               <span className="absolute right-0.5 top-0.5 min-w-5 rounded-full border-2 border-white bg-lime px-1 text-center text-[10px] font-bold leading-4 text-[#16211a]">{unread > 99 ? "99+" : unread}</span>
             )}
