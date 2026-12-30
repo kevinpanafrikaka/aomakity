@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, Tags, Trash2, Users } from "lucide-react";
+import { Building2, Camera, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { OrganisationIcon, OrgIcon } from "./icons/MenuImages";
 import CompanyBadge from "./CompanyBadge";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
 import { deleteProfileImage, uploadProfileImage, type CompanyVerification, type OrganisationForm } from "../lib/api";
@@ -113,7 +114,7 @@ function AddLink({ onClick, children }: { onClick: () => void; children: ReactNo
 function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-lime-deep">{icon}</span>
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-lime-deep">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft/80">{label}</p>
         <div className="mt-0.5 break-words text-[15px] text-ink">{children}</div>
@@ -354,20 +355,20 @@ export default function OrganisationProfileView({
       <div className={`grid gap-5 ${wide ? "lg:grid-cols-2 lg:items-start" : ""}`}>
       <div className="space-y-5">
       {/* À propos : type et siège sont déjà sous le nom, ils ne reviennent ici que s'ils manquent. */}
-      <Card title="À propos" icon={<Building2 className="h-4 w-4 text-lime-deep" aria-hidden="true" />} onEdit={about}>
+      <Card title="À propos" icon={<OrganisationIcon className="h-6 w-6" />} onEdit={about}>
         {!natureLine(org) && (
-          <Row icon={<Tags className="h-4 w-4" aria-hidden="true" />} label="Type d'organisation">
+          <Row icon={<OrgIcon name="type" />} label="Type d'organisation">
             <AddLink onClick={about}>Préciser le type</AddLink>
           </Row>
         )}
-        <Row icon={<Users className="h-4 w-4" aria-hidden="true" />} label="Effectif">
+        <Row icon={<OrgIcon name="effectif" />} label="Effectif">
           {sizeLabel(org.companySize) || <AddLink onClick={about}>Ajouter l'effectif</AddLink>}
         </Row>
-        <Row icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />} label="Création">
+        <Row icon={<OrgIcon name="creation" />} label="Création">
           {ageLine(org.foundedYear) || <AddLink onClick={about}>Ajouter l'année de création</AddLink>}
         </Row>
         {!place && (
-          <Row icon={<MapPin className="h-4 w-4" aria-hidden="true" />} label="Siège">
+          <Row icon={<OrgIcon name="siege" />} label="Siège">
             <AddLink onClick={about}>Ajouter le siège</AddLink>
           </Row>
         )}
@@ -376,7 +377,7 @@ export default function OrganisationProfileView({
       {/* Identifiants officiels */}
       <Card
         title="Identifiants officiels"
-        icon={<Lock className="h-4 w-4 text-lime-deep" aria-hidden="true" />}
+        icon={<OrgIcon name="identifiants" />}
         note="Visibles par toi seul."
         onEdit={ids}
       >
@@ -390,8 +391,8 @@ export default function OrganisationProfileView({
       </div>
 
       {/* Coordonnées */}
-      <Card title="Coordonnées et réseaux" icon={<Globe className="h-4 w-4 text-lime-deep" aria-hidden="true" />} onEdit={contact}>
-        <Row icon={<Mail className="h-4 w-4" aria-hidden="true" />} label="Email professionnel">
+      <Card title="Coordonnées et réseaux" icon={<OrgIcon name="web" />} onEdit={contact}>
+        <Row icon={<OrgIcon name="email" />} label="Email professionnel">
           {org.proEmail ? (
             <a href={`mailto:${org.proEmail}`} className="text-ink hover:underline">
               {org.proEmail}
@@ -400,7 +401,7 @@ export default function OrganisationProfileView({
             <AddLink onClick={contact}>Ajouter un email professionnel</AddLink>
           )}
         </Row>
-        <Row icon={<Globe className="h-4 w-4" aria-hidden="true" />} label="Site web">
+        <Row icon={<OrgIcon name="web" />} label="Site web">
           {org.website ? (
             <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="font-semibold text-lime-deep hover:underline">
               {hostOf(org.website)}
@@ -409,7 +410,7 @@ export default function OrganisationProfileView({
             <AddLink onClick={contact}>Ajouter le site web</AddLink>
           )}
         </Row>
-        <Row icon={<SocialIcon network="linkedin" />} label="Réseaux sociaux">
+        <Row icon={<OrgIcon name="reseaux" />} label="Réseaux sociaux">
           {socials.length > 0 ? (
             <ul className="mt-1 flex flex-wrap gap-2">
               {socials.map((n) => (
