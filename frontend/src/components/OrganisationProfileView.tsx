@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Building2, Camera, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { Building2, Camera, Check, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { OrganisationIcon, OrgIcon } from "./icons/MenuImages";
 import CompanyBadge from "./CompanyBadge";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
@@ -123,9 +123,10 @@ function Row({ icon, label, children }: { icon: ReactNode; label: string; childr
   );
 }
 
-function Card({ title, icon, note, onEdit, children }: { title: string; icon: ReactNode; note?: string; onEdit: () => void; children: ReactNode }) {
+// `form` : la carte est en cours de modification, ses champs remplacent ses lignes. `locked` : une autre carte l'est.
+function Card({ id, title, icon, note, onEdit, form, locked, saved, children }: { id: string; title: string; icon: ReactNode; note?: string; onEdit: () => void; form: ReactNode; locked: boolean; saved: boolean; children: ReactNode }) {
   return (
-    <section className={`${CARD} p-5 sm:p-6`}>
+    <section id={id} className={`${CARD} scroll-mt-24 p-5 sm:p-6`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 font-head text-lg font-bold text-ink">
@@ -134,9 +135,16 @@ function Card({ title, icon, note, onEdit, children }: { title: string; icon: Re
           </h2>
           {note && <p className="mt-0.5 text-sm text-ink-soft">{note}</p>}
         </div>
-        <EditButton onClick={onEdit} label={`Modifier : ${title}`} />
+        <div className="flex shrink-0 items-center gap-2">
+          {saved && (
+            <span role="status" className="inline-flex items-center gap-1 text-sm font-semibold text-lime-deep">
+              <Check className="h-4 w-4" aria-hidden="true" /> Enregistré
+            </span>
+          )}
+          {!form && !locked && <EditButton onClick={onEdit} label={`Modifier : ${title}`} />}
+        </div>
       </div>
-      <div className="mt-4 divide-y divide-line">{children}</div>
+      {form ? <div className="mt-4">{form}</div> : <div className="mt-4 divide-y divide-line">{children}</div>}
     </section>
   );
 }
@@ -279,6 +287,9 @@ export default function OrganisationProfileView({
   verification,
   completion,
   onEdit,
+  editing,
+  form,
+  savedSection,
   wide = false,
   children,
 }: {
@@ -290,6 +301,9 @@ export default function OrganisationProfileView({
   verification: CompanyVerification | null;
   completion: { percent: number };
   onEdit: (section: ProfileSection) => void;
+  editing: ProfileSection | null; // carte en cours de modification
+  form: ReactNode; // ses champs, avec « Annuler » et « Enregistrer »
+  savedSection: ProfileSection | null;
   wide?: boolean; // espace émetteur sur ordinateur : la place permet deux colonnes
   children?: ReactNode; // carte de vérification, juste sous l'en-tête
 }) {
@@ -298,6 +312,11 @@ export default function OrganisationProfileView({
   const about = () => onEdit("about");
   const ids = () => onEdit("ids");
   const contact = () => onEdit("contact");
+  const card = (s: ProfileSection) => ({ id: `org-card-${s}`, form: editing === s ? form : null, locked: editing !== null, saved: savedSection === s });
+  // « Compléter » ouvre la première carte où il manque quelque chose.
+  const aboutDone = natureLine(org) && org.sectors.length > 0 && org.city && org.foundedYear && (org.companySize || org.nature === "independant");
+  const idsDone = org.nature !== "entreprise" || (org.registrationNumber && org.nif);
+  const complete = !aboutDone ? about : !idsDone ? ids : !org.proEmail || !org.website ? contact : null;
 
   return (
     <div className="space-y-5">
@@ -308,7 +327,7 @@ export default function OrganisationProfileView({
           <div className="-mt-12 flex items-end justify-between gap-4 sm:-mt-14">
             <LogoAvatar url={logo} name={org.name} onChange={onLogoChange} />
             <div className="pb-1">
-              <EditButton onClick={about} label="Modifier le profil de l'organisation" />
+              {!editing && <EditButton onClick={about} label="Modifier le profil de l'organisation" />}
             </div>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -338,9 +357,11 @@ export default function OrganisationProfileView({
             <div className="mt-5 rounded-xl bg-surface p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-sm font-semibold text-ink">Profil complet à {completion.percent} %</p>
-                <button type="button" onClick={about} className="cursor-pointer text-sm font-semibold text-lime-deep hover:underline">
-                  Compléter
-                </button>
+                {complete && !editing && (
+                  <button type="button" onClick={complete} className="cursor-pointer text-sm font-semibold text-lime-deep hover:underline">
+                    Compléter
+                  </button>
+                )}
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completion.percent} aria-label="Profil complet">
                 <div className="h-full rounded-full bg-lime" style={{ width: `${completion.percent}%` }} />
@@ -355,7 +376,7 @@ export default function OrganisationProfileView({
       <div className={`grid gap-5 ${wide ? "lg:grid-cols-2 lg:items-start" : ""}`}>
       <div className="space-y-5">
       {/* À propos : type et siège sont déjà sous le nom, ils ne reviennent ici que s'ils manquent. */}
-      <Card title="À propos" icon={<OrganisationIcon className="h-6 w-6" />} onEdit={about}>
+      <Card {...card("about")} title="À propos" icon={<OrganisationIcon className="h-6 w-6" />} onEdit={about}>
         {!natureLine(org) && (
           <Row icon={<OrgIcon name="type" />} label="Type d'organisation">
             <AddLink onClick={about}>Préciser le type</AddLink>
@@ -376,6 +397,7 @@ export default function OrganisationProfileView({
 
       {/* Identifiants officiels */}
       <Card
+        {...card("ids")}
         title="Identifiants officiels"
         icon={<OrgIcon name="identifiants" />}
         note="Visibles par toi seul."
@@ -391,7 +413,7 @@ export default function OrganisationProfileView({
       </div>
 
       {/* Coordonnées */}
-      <Card title="Coordonnées et réseaux" icon={<OrgIcon name="web" />} onEdit={contact}>
+      <Card {...card("contact")} title="Coordonnées et réseaux" icon={<OrgIcon name="web" />} onEdit={contact}>
         <Row icon={<OrgIcon name="email" />} label="Email professionnel">
           {org.proEmail ? (
             <a href={`mailto:${org.proEmail}`} className="text-ink hover:underline">

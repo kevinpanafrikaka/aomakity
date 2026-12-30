@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, X } from "lucide-react";
+import { Building2, Check, Lock, TriangleAlert, X } from "lucide-react";
 import {
   lookupCompanies,
   type CompanyMatch,
@@ -23,6 +23,19 @@ import {
 
 export const INPUT_CLASS =
   "w-full rounded-md border border-line bg-white px-4 py-3 text-[15px] text-ink outline-none transition-shadow placeholder:text-ink-soft/60 focus:border-lime focus:ring-4 focus:ring-lime/20";
+
+// Domaine d'un site, sans www ni page : même règle que le serveur (company-verify.ts).
+export function siteDomain(url: string): string {
+  const t = url.trim();
+  if (!t) return "";
+  try {
+    return new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return "";
+  }
+}
+
+export type OrganisationSection = "about" | "ids" | "contact";
 
 function Field({
   id,
@@ -56,21 +69,29 @@ export default function OrganisationFields({
   onChange,
   forEntreprise,
   extended = false,
+  section,
+  verifiedDomain = null,
 }: {
   org: OrganisationForm;
   onChange: (next: OrganisationForm) => void;
   forEntreprise: boolean;
   // « Mon entreprise » seulement : année de création et réseaux sociaux (pas dans le tunnel d'abonnement).
   extended?: boolean;
+  // Une seule partie du formulaire, dans la carte qu'on modifie (30/12/2026). Absent : tout le formulaire.
+  section?: OrganisationSection;
+  // Entreprise vérifiée : nom verrouillé, et avertissement si le domaine du site change (perte du badge).
+  verifiedDomain?: string | null;
 }) {
   const [matches, setMatches] = useState<CompanyMatch[]>([]);
   const [query, setQuery] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const seq = useRef(0);
+  const nameLocked = verifiedDomain !== null;
+  const show = (s: OrganisationSection) => !section || section === s;
 
   // Recherche dans l'annuaire Telemo, 450 ms après la dernière frappe (nom, RCCM ou NIF).
   useEffect(() => {
-    if (!query || query.trim().length < 3 || dismissed) {
+    if (!query || query.trim().length < 3 || dismissed || nameLocked || (section && section !== "about")) {
       setMatches([]);
       return;
     }
@@ -83,7 +104,7 @@ export default function OrganisationFields({
         .catch(() => undefined);
     }, 450);
     return () => clearTimeout(timer);
-  }, [query, dismissed]);
+  }, [query, dismissed, nameLocked, section]);
 
   function set<K extends keyof OrganisationForm>(
     key: K,
@@ -113,9 +134,21 @@ export default function OrganisationFields({
   const optional = !forEntreprise;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className={`grid gap-4 sm:grid-cols-2 ${section ? "lg:grid-cols-1 lg:[&>*]:col-span-1" : ""}`}>
+      {show("about") && (<>
       <div className="sm:col-span-2">
         <Field id="orgName" label="Nom de l'organisation">
+          {nameLocked ? (
+            <>
+              <p id="orgName" className="flex items-center gap-2 rounded-md border border-line bg-surface px-4 py-3 text-[15px] font-semibold text-ink">
+                <Lock className="h-4 w-4 shrink-0 text-ink-soft" aria-hidden="true" />
+                <span className="min-w-0 break-words">{org.name}</span>
+              </p>
+              <p className="mt-1 text-xs text-ink-soft">
+                Nom vérifié. Pour le changer : <a href="mailto:contact@aomakity.com" className="font-semibold text-lime-deep hover:underline">contact@aomakity.com</a>
+              </p>
+            </>
+          ) : (
           <input
             id="orgName"
             maxLength={120}
@@ -128,6 +161,7 @@ export default function OrganisationFields({
             }}
             className={INPUT_CLASS}
           />
+          )}
         </Field>
         {matches.length > 0 && !dismissed && (
           <div
@@ -332,9 +366,12 @@ export default function OrganisationFields({
         </select>
       </Field>
 
-      <p id="org-section-ids" className="scroll-mt-24 pt-2 text-xs font-bold uppercase tracking-wide text-ink-soft sm:col-span-2">
-        Identifiants officiels
-      </p>
+      </>)}
+
+      {show("ids") && (<>
+      {!section && (
+        <p className="pt-2 text-xs font-bold uppercase tracking-wide text-ink-soft sm:col-span-2">Identifiants officiels</p>
+      )}
       <Field id="orgReg" label="Numéro RCCM" optional={optional}>
         <input
           id="orgReg"
@@ -362,6 +399,9 @@ export default function OrganisationFields({
           className={INPUT_CLASS}
         />
       </Field>
+      </>)}
+
+      {show("contact") && (<>
       <Field
         id="orgEmail"
         label="Email professionnel"
@@ -394,6 +434,12 @@ export default function OrganisationFields({
           placeholder="www.exemple.com"
           className={INPUT_CLASS}
         />
+        {verifiedDomain && siteDomain(org.website) !== verifiedDomain && (
+          <p role="alert" className="mt-2 flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Ton badge est lié à {verifiedDomain}. Avec un autre site, tu devras refaire la vérification.</span>
+          </p>
+        )}
       </Field>
 
       {extended && (
@@ -421,6 +467,8 @@ export default function OrganisationFields({
             />
           </Field>
         ))}
+
+      </>)}
 
       {forEntreprise && (
         <div className="sm:col-span-2">
