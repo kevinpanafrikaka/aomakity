@@ -1,6 +1,7 @@
 import { forwardRef, type ReactNode } from "react";
-import { CalendarDays, Check, ChevronLeft, ImageIcon } from "lucide-react";
+import { Check, ChevronLeft, ImageIcon } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
+import { CardIcon } from "../components/icons/CardIcon";
 import Countdown, { TimerPill } from "../components/Countdown";
 import { shortDate } from "../lib/dates";
 import { deadlineMs, draftStep, tenderImageUrl, tenderState, type IssuerTender, type TenderState } from "../lib/issuer";
@@ -74,12 +75,17 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
                 <span className="block truncate text-base font-bold leading-snug text-ink" title={tender.title}>
                   {tender.title}
                 </span>
-                <span className="mt-2 flex min-h-6 items-center justify-between gap-2">
+                <span className="@container mt-2 block">
+                <span className="flex min-h-6 items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
-                    <CalendarDays className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{tender.deadlineAt ? `Limite : ${shortDate(tender.deadlineAt)}` : "Sans date limite"}</span>
+                    <CardIcon name="limite" className="h-5 w-5 shrink-0" />
+                    <span className="truncate">
+                      {/* Carte étroite (accueil) : l'icône suffit, sinon la date serait coupée. */}
+                      {tender.deadlineAt ? <><span className="sr-only @[17rem]:not-sr-only">Limite : </span>{shortDate(tender.deadlineAt)}</> : "Sans date limite"}
+                    </span>
                   </span>
                   <CardTimer state={state} deadline={tender.deadlineAt} />
+                </span>
                 </span>
               </span>
             </Link>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Plus, Trash2, Upload } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
@@ -25,7 +25,7 @@ import ImageField from "./ImageField";
 import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
-import { TYPE_ICONS } from "./typeIcons";
+import { CardIcon, typeIcon } from "../components/icons/CardIcon";
 import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
@@ -334,7 +334,6 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 <div className="space-y-5">
                   <div role="group" aria-label="Type de marché" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                     {lists.procurementTypes.map((type) => {
-                      const Icon = TYPE_ICONS[type] ?? Tag;
                       const on = form.procurementType === type;
                       return (
                         <button
@@ -344,7 +343,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                           onClick={() => set({ procurementType: type })}
                           className={`flex min-h-14 min-w-0 cursor-pointer items-center gap-2 rounded-lg border-2 px-3 text-sm font-bold sm:flex-col sm:justify-center sm:py-3.5 ${on ? "border-lime bg-lime/10 text-ink" : "border-line bg-white text-ink-soft hover:border-lime"}`}
                         >
-                          <Icon className={`h-5 w-5 shrink-0 ${on ? "text-lime-deep" : ""}`} aria-hidden="true" />
+                          <CardIcon name={typeIcon(type)} className="h-7 w-7 shrink-0" />
                           {type}
                         </button>
                       );
