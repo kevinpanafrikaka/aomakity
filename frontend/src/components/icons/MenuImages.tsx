@@ -10,6 +10,14 @@ export function BellIcon({ className = "" }: Props) {
   return <img src="/brand/notifications.webp" alt="" width={24} height={24} className={`${className} scale-115 object-contain`} />;
 }
 
+// Icônes des notifications : planche fournie par Kevin (30/12/2026), découpée, 112 px. candidature, cloture, evaluer, resultat et
+// report attendent leurs messages (dépôt des candidatures en ligne).
+export type NoticeIconName = "annonce" | "candidature" | "cloture" | "evaluer" | "resultat" | "report" | "rapport" | "rappel" | "suivi";
+
+export function NoticeIcon({ name, className = "h-9 w-9" }: Props & { name: NoticeIconName }) {
+  return <img src={`/brand/notifications/${name}.webp`} alt="" width={36} height={36} className={`${className} shrink-0 object-contain`} />;
+}
+
 // Icônes à l'intérieur de la page Organisation : planche fournie par Kevin (30/12/2026), découpée, 112 px.
 export type OrgIconName = "type" | "effectif" | "creation" | "siege" | "identifiants" | "email" | "web" | "verification" | "reseaux";
 

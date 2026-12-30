@@ -47,14 +47,17 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
     ...reports.results.map((r) => {
       let tenderIds: string[] = [];
       let meta: { avatar?: unknown; deadline?: string } = {};
+      // /notify-user enregistre tout sous kind « team » : un lien vers le solde signale un message de forfait, pas d'équipe.
+      let account = false;
       try {
-        const data = JSON.parse(r.data ?? "{}") as { tenderIds?: string[]; avatar?: unknown; deadline?: string };
+        const data = JSON.parse(r.data ?? "{}") as { tenderIds?: string[]; avatar?: unknown; deadline?: string; link?: string };
+        account = r.kind === "team" && data.link === "/app/solde";
         tenderIds = data.tenderIds ?? [];
         meta = { avatar: data.avatar ?? undefined, deadline: typeof data.deadline === "string" ? data.deadline : undefined };
       } catch {
         tenderIds = [];
       }
-      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : r.kind === "team" ? "team" : "report") as "report" | "follow" | "reminder" | "team", title: r.title, body: r.body, link: r.kind === "team" ? "/app/equipe" : null, tenderIds, meta, createdAt: r.created_at, read: r.read_at !== null };
+      return { id: r.id, type: (r.kind === "followed" ? "follow" : r.kind === "fav_reminder" ? "reminder" : r.kind === "team" ? (account ? "account" : "team") : "report") as "report" | "follow" | "reminder" | "team" | "account", title: r.title, body: r.body, link: account ? "/app/solde" : r.kind === "team" ? "/app/equipe" : null, tenderIds, meta, createdAt: r.created_at, read: r.read_at !== null };
     }),
     ...announcements.results.map((a) => ({
       id: a.id,
@@ -73,10 +76,10 @@ export async function listInbox(env: Env, auth: AuthedUser): Promise<Response> {
 }
 
 export async function markRead(env: Env, auth: AuthedUser, body: { type?: string; id?: string }): Promise<Response> {
-  if (!body.id || (body.type !== "report" && body.type !== "follow" && body.type !== "reminder" && body.type !== "team" && body.type !== "announcement")) {
+  if (!body.id || (body.type !== "report" && body.type !== "follow" && body.type !== "reminder" && body.type !== "team" && body.type !== "account" && body.type !== "announcement")) {
     return Response.json({ ok: false, error: { code: "bad_request", message: "Notification inconnue" } }, { status: 400 });
   }
-  if (body.type === "report" || body.type === "follow" || body.type === "reminder" || body.type === "team") {
+  if (body.type === "report" || body.type === "follow" || body.type === "reminder" || body.type === "team" || body.type === "account") {
     await env.DB.prepare(`UPDATE notifications SET read_at = datetime('now') WHERE id = ? AND user_id = ? AND read_at IS NULL`).bind(body.id, auth.userId).run();
   } else {
     await env.DB.prepare(`INSERT OR IGNORE INTO announcement_reads (user_id, announcement_id) SELECT ?, id FROM announcements WHERE id = ?`).bind(auth.userId, body.id).run();
