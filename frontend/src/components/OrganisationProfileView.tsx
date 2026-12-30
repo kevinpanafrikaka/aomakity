@@ -179,10 +179,10 @@ function LogoAvatar({ url, name, onChange }: { url: string | null; name: string;
   return (
     <div className="shrink-0">
       <div className="relative h-24 w-24 sm:h-28 sm:w-28">
-        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-[#16211a] text-3xl font-bold text-[#ffffff] shadow-md">
+        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-4 border-white bg-[#16211a] text-3xl dark:bg-[#2f4a35] font-bold text-[#ffffff] shadow-md">
           {url ? <img src={url} alt={`Logo de ${name}`} className="h-full w-full object-cover" /> : initials || <Building2 className="h-10 w-10 text-[#ffffff]/70" aria-hidden="true" />}
           {busy && (
-            <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
+            <span className="absolute inset-0 flex items-center justify-center rounded-full bg-white/70">
               <LoaderCircle className="h-6 w-6 animate-spin text-ink" aria-label="Envoi en cours" />
             </span>
           )}
@@ -194,7 +194,7 @@ function LogoAvatar({ url, name, onChange }: { url: string | null; name: string;
           onClick={() => inputRef.current?.click()}
           aria-label={url ? "Changer le logo" : "Ajouter un logo"}
           title={url ? "Changer le logo" : "Ajouter un logo"}
-          className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-lime text-[#16211a] shadow hover:bg-[#9ccc65] disabled:opacity-60"
+          className="absolute bottom-0 right-0 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-lime text-[#16211a] shadow hover:bg-[#9ccc65] disabled:opacity-60"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -324,29 +324,35 @@ export default function OrganisationProfileView({
       <section className={`${CARD} overflow-hidden`}>
         <Cover url={cover} onChange={onCoverChange} />
         <div className="px-5 pb-5 sm:px-7 sm:pb-6">
-          <div className="-mt-12 flex items-end justify-between gap-4 sm:-mt-14">
-            <LogoAvatar url={logo} name={org.name} onChange={onLogoChange} />
-            <div className="pb-1">
+          {/* Sur ordinateur, le nom et le siège sont à côté de la photo, posés sur la même ligne basse. Seule la photo monte
+              sur la couverture : un nom long pousse la ligne vers le bas au lieu de passer sur l'image. */}
+          <div className="flex flex-wrap items-end justify-between gap-x-5 sm:flex-nowrap">
+            <div className="-mt-12 sm:-mt-10">
+              <LogoAvatar url={logo} name={org.name} onChange={onLogoChange} />
+            </div>
+            <div className="order-last mt-3 w-full min-w-0 sm:order-none sm:w-auto sm:flex-1">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">{org.name || "Mon organisation"}</h1>
+                <VerificationChip verification={verification} />
+              </div>
+              <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm leading-5 text-ink-soft">
+                {natureLine(org) && <span>{natureLine(org)}</span>}
+                {place && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                    {place}
+                  </span>
+                )}
+              </p>
+            </div>
+            <div className="shrink-0">
               {!editing && <EditButton onClick={about} label="Modifier le profil de l'organisation" />}
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <h1 className="font-head text-2xl font-bold leading-tight text-ink sm:text-3xl">{org.name || "Mon organisation"}</h1>
-            <VerificationChip verification={verification} />
-          </div>
-          <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
-            {natureLine(org) && <span>{natureLine(org)}</span>}
-            {place && (
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                {place}
-              </span>
-            )}
-          </p>
           {org.sectors.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Secteurs d'activité">
+            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Secteurs d'activité">
               {org.sectors.map((s, i) => (
-                <li key={s} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? "bg-[#16211a] text-[#ffffff]" : "bg-surface text-ink"}`}>
+                <li key={s} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? "bg-[#16211a] text-[#ffffff] dark:bg-[#2f4a35]" : "bg-surface text-ink"}`}>
                   {s}
                 </li>
               ))}
