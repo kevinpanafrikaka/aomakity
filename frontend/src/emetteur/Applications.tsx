@@ -1,8 +1,8 @@
 import { useEffect, type ReactNode } from "react";
-import { LoaderCircle } from "lucide-react";
+import { ChevronLeft, ChevronRight, LoaderCircle } from "lucide-react";
 import CompanyBadge from "../components/CompanyBadge";
 import Countdown from "../components/Countdown";
-import { OrgIcon, OrganisationIcon, PieceIcon } from "../components/icons/MenuImages";
+import { NoticeIcon, OrgIcon, OrganisationIcon, PieceIcon } from "../components/icons/MenuImages";
 import { natureLine, sizeLabel } from "../components/OrganisationProfileView";
 import { mediaUrl } from "../lib/api";
 import { applicationPieceUrl, formatSize, formatStamp, type Candidate, type IssuerApplications } from "../lib/candidature";
@@ -41,8 +41,8 @@ export default function Applications({
   if (data.sealed) return <Sealed tender={tender} count={data.count} />;
   if (data.applications.length === 0) return <Empty title="Aucun dossier reçu" />;
 
-  const open = data.applications.find((a) => a.id === openId);
-  if (open) return <Detail candidate={open} tender={tender} />;
+  const index = data.applications.findIndex((a) => a.id === openId);
+  if (index >= 0) return <Detail candidate={data.applications[index]} tender={tender} position={index} all={data.applications} onOpen={onOpen} />;
   return (
     <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
       {data.applications.map((a) => (
@@ -109,28 +109,68 @@ function Info({ icon, label, wide = false, children }: { icon: ReactNode; label:
   );
 }
 
-function Detail({ candidate: a, tender }: { candidate: Candidate; tender: IssuerTender }) {
+// Repère de la carte du haut : ce qui concerne la candidature, jamais ce que « L'entreprise » dit déjà dessous.
+function Fact({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center">{icon}</span>
+      <div className="min-w-0">
+        <dt className="text-sm text-ink-soft">{label}</dt>
+        <dd className="break-words text-[15px] font-bold text-ink">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+const PAGER = "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line text-ink transition hover:border-lime disabled:cursor-default disabled:opacity-35 disabled:hover:border-line";
+
+function Detail({ candidate: a, tender, position, all, onOpen }: { candidate: Candidate; tender: IssuerTender; position: number; all: Candidate[]; onOpen: (id: string) => void }) {
+  const previous = all[position - 1];
+  const next = all[position + 1];
+  const given = a.files.length;
+  const asked = tender.requiredDocs.length;
   const c = a.company;
   const files = new Map(a.files.map((f) => [f.index, f]));
   const site = c?.website ? (/^https?:\/\//i.test(c.website) ? c.website : `https://${c.website}`) : null;
   const link = "text-lime-deep hover:underline";
   return (
     <div className="space-y-5">
-      <section className={`${CARD} flex flex-wrap items-center gap-4 p-5`}>
-        <Logo candidate={a} className="h-20 w-20 text-3xl" />
-        <div className="min-w-0 flex-1">
-          <h3 className="flex items-center gap-2 font-head text-[24px] font-bold text-ink">
+      <section className={CARD}>
+        <div className="flex flex-wrap items-center gap-4 p-5">
+          <Logo candidate={a} className="h-16 w-16 text-2xl" />
+          <h3 className="flex min-w-0 flex-1 items-center gap-2 font-head text-[24px] font-bold text-ink">
             <span className="min-w-0 break-words">{a.companyName}</span>
             <CompanyBadge verified />
           </h3>
-          <p className="text-[15px] text-ink-soft">{subtitle(a)}</p>
+          {all.length > 1 && (
+            <nav aria-label="Autres candidatures" className="flex w-full items-center justify-between gap-3 sm:w-auto">
+              <button type="button" disabled={!previous} onClick={() => previous && onOpen(previous.id)} aria-label={previous ? `Candidature précédente : ${previous.companyName}` : "Candidature précédente"} className={PAGER}>
+                <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <span className="text-[15px] font-semibold tabular-nums text-ink-soft">
+                {position + 1} sur {all.length}
+              </span>
+              <button type="button" disabled={!next} onClick={() => next && onOpen(next.id)} aria-label={next ? `Candidature suivante : ${next.companyName}` : "Candidature suivante"} className={PAGER}>
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </nav>
+          )}
         </div>
-        {a.submittedAt && (
-          <p className="text-[15px] text-ink-soft sm:text-right">
-            Déposé le <span className="font-bold text-ink">{formatStamp(a.submittedAt)}</span>
-            <span className="block text-sm">Reçu {a.receiptNo}</span>
-          </p>
-        )}
+        <dl className="grid gap-4 border-t border-line px-5 py-4 sm:grid-cols-3">
+          <Fact icon={<NoticeIcon name="evaluer" className="h-9 w-9" />} label="Dossier">
+            {given === asked ? `Complet, ${given} pièce${given > 1 ? "s" : ""}` : `${given} pièce${given > 1 ? "s" : ""} sur ${asked}`}
+          </Fact>
+          {a.submittedAt && (
+            <Fact icon={<OrgIcon name="creation" className="h-9 w-9" />} label="Déposé le">
+              {formatStamp(a.submittedAt)}
+            </Fact>
+          )}
+          {a.receiptNo && (
+            <Fact icon={<PieceIcon label="attestation" className="h-9 w-9" />} label="Accusé de réception">
+              {a.receiptNo}
+            </Fact>
+          )}
+        </dl>
       </section>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <NumberedCard n={1} title="L'entreprise">
