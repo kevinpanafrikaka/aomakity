@@ -26,13 +26,15 @@ export async function getTenderPdf(env: Env, id: string): Promise<Response> {
 // PDF ; le contenu ne change jamais pour une clé donnée, donc cache long.
 export async function getTenderImage(env: Env, id: string, n: string): Promise<Response> {
   const index = Number(n) - 1;
-  const row = await env.DB.prepare(`SELECT image_keys FROM tenders WHERE id = ? AND status = 'active'`).bind(id).first<{ image_keys: string | null }>();
+  const row = await env.DB.prepare(`SELECT image_keys, json_extract(issuer_card, '$.imageKey') AS card_image FROM tenders WHERE id = ? AND status = 'active'`).bind(id).first<{ image_keys: string | null; card_image: string | null }>();
   let keys: string[] = [];
   try {
     keys = row?.image_keys ? (JSON.parse(row.image_keys) as string[]) : [];
   } catch {
     keys = [];
   }
+  // AO publié sur AOMakity : une seule image, celle de la carte.
+  if (row?.card_image) keys = [row.card_image];
   const key = Number.isInteger(index) && index >= 0 ? keys[index] : undefined;
   if (!key) return new Response("Introuvable", { status: 404 });
   const object = await env.PDFS.get(key);

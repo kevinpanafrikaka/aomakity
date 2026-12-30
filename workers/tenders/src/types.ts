@@ -41,6 +41,7 @@ export interface TenderRow {
   pdf_url: string | null;
   status: string;
   enriched: number;
+  issuer_card?: string | null; // JSON propre aux AO publiés sur AOMakity (migration 098, écrit par issuer/src/publish.ts)
   created_at?: string | null; // arrivée dans AOMakity (UTC)
   also_sources?: string | null; // autres sources qui ont publié le même avis (doublons masqués), identifiants séparés par des virgules
 }

@@ -1,4 +1,5 @@
 import type { Env, IssuerTenderRow } from "./types";
+import { parseCriteria, parseList } from "./tenders";
 
 const SOURCE = "src_aomakity";
 
@@ -25,7 +26,7 @@ function officialFacts(t: IssuerTenderRow, orgName: string): string {
 
 // Inscrit l'AO publié dans le fil (db-tenders), comme un avis collecté : même chaîne de résumé, de classement et d'alertes
 // (enrichment-queue). La région, le secteur et le type choisis par l'émetteur priment sur ceux de l'IA (enrichment/enrich.ts).
-export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: string, buyerId: string | null): Promise<void> {
+export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: string, buyerId: string | null, logoKey: string | null): Promise<void> {
   const tenderId = t.tender_id!;
   let pdfKey: string | null = null;
   let pdfHash: string | null = null;
@@ -38,11 +39,21 @@ export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: strin
     await env.PDFS.put(pdfKey, bytes, { httpMetadata: { contentType: "application/pdf" } });
   }
 
+  // Image copiée comme le document : le compartiment de l'émetteur reste privé, celui du fil est servi par le worker tenders.
+  let imageKey: string | null = null;
+  if (t.image_key) {
+    const image = await env.FILES.get(t.image_key);
+    if (!image) throw new Error(`image introuvable : ${t.image_key}`);
+    imageKey = `images/${SOURCE}/${tenderId}/carte.${t.image_key.split(".").pop()}`;
+    await env.PDFS.put(imageKey, await image.arrayBuffer(), { httpMetadata: { contentType: image.httpMetadata?.contentType ?? "image/jpeg" } });
+  }
+  const card = JSON.stringify({ org: orgName, logoKey, imageKey, requiredDocs: parseList(t.required_docs), criteria: parseCriteria(t.criteria) });
+
   await env.TENDERS_DB.prepare(
     `INSERT OR IGNORE INTO tenders
       (id, reference, title, description, buyer, buyer_id, source, source_url, region, sector, procurement_type, market_type,
-       published_at, deadline_at, pdf_url, pdf_hash, status, notice_type, official_facts)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appel_offres', date('now'), ?, ?, ?, 'active', 'opportunity', ?)`
+       published_at, deadline_at, pdf_url, pdf_hash, status, notice_type, official_facts, issuer_card)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appel_offres', date('now'), ?, ?, ?, 'active', 'opportunity', ?, ?)`
   )
     .bind(
       tenderId,
@@ -59,7 +70,8 @@ export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: strin
       t.deadline_at ? t.deadline_at.slice(0, 10) : null,
       pdfKey,
       pdfHash,
-      officialFacts(t, orgName)
+      officialFacts(t, orgName),
+      card
     )
     .run();
 

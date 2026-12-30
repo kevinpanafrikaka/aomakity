@@ -5,7 +5,7 @@ const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
 
 const SELECT_FIELDS = `id, reference, title, description, summary, summary_details, buyer, source, source_url, country, region, sector,
-  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title, created_at,
+  market_type, procurement_type, published_at, deadline_at, budget_amount, budget_currency, pdf_url, status, enriched, display_title, created_at, issuer_card,
   (SELECT slug FROM buyers b WHERE b.id = tenders.buyer_id AND b.profile_public = 1) AS buyer_slug,
   CASE WHEN image_keys IS NULL THEN 0 ELSE json_array_length(image_keys) END AS image_count,
   (SELECT group_concat(DISTINCT d.source) FROM tenders d WHERE d.duplicate_of = tenders.id AND d.status = 'duplicate' AND d.source != tenders.source) AS also_sources`;

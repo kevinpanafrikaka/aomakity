@@ -27,7 +27,7 @@ const MAX_REQUIRED_DOCS = 20;
 const MAX_REQUIREMENTS = 20;
 const PRIORITIES = ["prix", "qualite", "equilibre"];
 
-function parseList<T>(json: string): T[] {
+export function parseList<T>(json: string): T[] {
   try {
     const list = JSON.parse(json);
     return Array.isArray(list) ? list : [];
@@ -63,7 +63,7 @@ function readCriteria(value: unknown): Criteria | null {
   return { priority, items };
 }
 
-function parseCriteria(json: string): Criteria {
+export function parseCriteria(json: string): Criteria {
   try {
     return readCriteria(JSON.parse(json)) ?? { priority: null, items: [] };
   } catch {
@@ -433,7 +433,7 @@ export async function publishTender(env: Env, viewer: Viewer, id: string): Promi
   }
   const published = (await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ?`).bind(id).first<IssuerTenderRow>())!;
   try {
-    await publishToFeed(env, published, loaded.orgName, loaded.buyerId);
+    await publishToFeed(env, published, loaded.orgName, loaded.buyerId, viewer.companyCard?.logoKey ?? null);
   } catch (err) {
     // Échec chez nous : retour au brouillon et AOM rendus, pour permettre un nouvel essai.
     await env.DB.prepare(`UPDATE issuer_tenders SET status = 'draft', tender_id = NULL, published_at = NULL, credits_paid = 0 WHERE id = ?`).bind(id).run();

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Images, X } from "lucide-react";
 import { API_URL } from "../lib/api";
 
-const imageUrl = (tenderId: string, page: number) => `${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/images/${page}`;
+export const imageUrl = (tenderId: string, page: number) => `${API_URL}/api/tenders/${encodeURIComponent(tenderId)}/images/${page}`;
 
 // Pages de l'annonce quand la source la publie en images (224 Business) : aperçu de la première page sur la carte,
 // puis visionneuse plein écran avec toutes les pages, à faire défiler.
