@@ -1,3 +1,4 @@
+import type { Criteria } from "./issuer";
 import { setSessionHint } from "./session";
 
 export const API_URL = import.meta.env.VITE_API_URL as string;
@@ -342,6 +343,8 @@ export interface TenderCard {
   saved?: boolean; // présent seulement quand l'utilisateur est connecté
   status?: string; // active, closed (attribué), cancelled...
   saved_at?: string; // date d'enregistrement (liste des favoris)
+  description?: string | null;
+  issuer_card?: string | null; // AO publié sur AOMakity : image, pièces, exigences (voir parseIssuerCard)
   is_new?: boolean; // AO d'une source suivie arrivé depuis la dernière consultation de « Mes sources »
   also_sources?: string | null; // autres sources qui ont publié le même avis (identifiants séparés par des virgules)
 }
@@ -361,6 +364,32 @@ export function parseSummaryDetails(value: string | null | undefined): SummaryDe
     if (typeof parsed.accroche !== "string" || !parsed.accroche.trim()) return null;
     const contexte = typeof parsed.contexte === "string" && parsed.contexte.trim() ? parsed.contexte.trim() : undefined;
     return { accroche: parsed.accroche, contexte, nature_avis: String(parsed.nature_avis ?? ""), details: parsed.details ?? {} };
+  } catch {
+    return null;
+  }
+}
+
+// Carte d'un AO publié sur AOMakity (workers/issuer/src/publish.ts) : null pour un avis collecté ou un contenu illisible.
+export interface IssuerCard {
+  org: string;
+  logoUrl: string | null;
+  hasImage: boolean;
+  docs: { label: string; required: boolean }[];
+  criteria: Criteria;
+}
+
+export function parseIssuerCard(value: string | null | undefined): IssuerCard | null {
+  if (!value) return null;
+  try {
+    const card = JSON.parse(value) as { org?: string; logoKey?: string | null; imageKey?: string | null; requiredDocs?: IssuerCard["docs"]; criteria?: Partial<Criteria> };
+    if (!card.org) return null;
+    return {
+      org: card.org,
+      logoUrl: mediaUrl(card.logoKey),
+      hasImage: Boolean(card.imageKey),
+      docs: Array.isArray(card.requiredDocs) ? card.requiredDocs : [],
+      criteria: { priority: card.criteria?.priority ?? null, items: Array.isArray(card.criteria?.items) ? card.criteria.items : [] },
+    };
   } catch {
     return null;
   }

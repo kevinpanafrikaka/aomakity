@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from "react";
-import { Building2, Calendar, ChevronDown, FileText, ListChecks, MapPin, Sparkles, Tag, Timer } from "lucide-react";
+import { useState } from "react";
+import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag, Timer } from "lucide-react";
+import { NoticeFacts, NoticeText } from "../components/IssuerNotice";
 import { Tag2 } from "../components/TenderItem";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { formatRemaining, useNow } from "../lib/countdown";
 import { shortDate } from "../lib/dates";
-import { PRIORITY_LABELS, type Criteria } from "../lib/issuer";
+import type { Criteria } from "../lib/issuer";
 import { Picture } from "./ui";
 
 // Aperçu de la carte d'un AO publié sur AOMakity, calqué sur la carte du fil (components/TenderItem.tsx) : mêmes blocs, même
@@ -18,15 +19,6 @@ const ACTIONS = [
   { Icon: DownloadsIcon, label: "PDF" },
   { Icon: SharesIcon, label: "Partages" },
 ];
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h3 className="font-sans! text-sm font-bold text-ink">{title}</h3>
-      <div className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{children}</div>
-    </section>
-  );
-}
 
 export default function TenderPreview({
   org,
@@ -61,14 +53,7 @@ export default function TenderPreview({
   const now = useNow(60_000);
   // Dépôt ouvert jusqu'à 23 h 59 le jour choisi (Conakry est à l'heure UTC).
   const left = date ? Date.parse(`${date}T23:59:00Z`) - now : 0;
-  const { items, priority } = criteria;
-  const facts = [
-    { icon: FileText, value: docs.length > 0 ? `${docs.length} pièce${docs.length > 1 ? "s" : ""} à fournir` : "" },
-    { icon: ListChecks, value: items.length > 0 ? `${items.length} exigence${items.length > 1 ? "s" : ""}` : "" },
-  ].filter((fact) => fact.value);
-
   const intro = description || (hasDocument ? "Le résumé de ton document s'affichera ici après la publication." : "");
-  const more = description.length > 110 || docs.length > 0 || items.length > 0 || hasDocument;
 
   return (
     <aside aria-label="Aperçu pour les soumissionnaires">
@@ -86,8 +71,6 @@ export default function TenderPreview({
                   <span className="truncate">{org}</span>
                   {verified && <VerifiedBadge tone="green" />}
                 </span>
-                <span aria-hidden="true" className="font-normal text-ink-soft">·</span>
-                <span className="shrink-0 text-lime">Suivre</span>
               </div>
               <span className="flex items-center gap-1.5 text-[13px] text-ink-soft">
                 aujourd'hui
@@ -97,62 +80,14 @@ export default function TenderPreview({
           </div>
 
           <p className={`mt-3 break-words text-[17px] font-bold leading-snug ${title ? "text-ink" : "text-ink-soft"}`}>{title || "Titre de l'appel d'offres"}</p>
-          {intro && (
-            <div className="relative mt-3">
-              <p className={`whitespace-pre-line break-words text-[15px] leading-relaxed text-ink-soft ${open ? "" : "line-clamp-3"}`}>{intro}</p>
-              {more && !open && intro.length > 110 && (
-                <button type="button" onClick={() => setOpen(true)} aria-expanded={false} className="absolute bottom-0 right-0 cursor-pointer bg-gradient-to-l from-white from-75% to-transparent pl-10 text-[15px] font-bold leading-relaxed text-ink">
-                  … Voir plus
-                </button>
-              )}
-            </div>
-          )}
-          {more && !open && intro.length <= 110 && (
-            <button type="button" onClick={() => setOpen(true)} aria-expanded={false} className="mt-1 cursor-pointer text-[15px] font-bold leading-relaxed text-ink">
-              Voir plus
-            </button>
-          )}
-
-          {open && (
-            <div className="mt-4 space-y-4">
-              {docs.length > 0 && (
-                <Section title="Pièces à fournir">
-                  <ul className="space-y-1">
-                    {docs.map((doc, i) => (
-                      <li key={i} className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 break-words">{doc.label}</span>
-                        {!doc.required && <span className="shrink-0 text-[13px]">Facultative</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </Section>
-              )}
-              {items.length > 0 && (
-                <Section title="Exigences">
-                  <ul className="space-y-1">
-                    {items.map((item, i) => (
-                      <li key={i} className="flex items-baseline justify-between gap-3">
-                        <span className="min-w-0 break-words">{item.label}</span>
-                        {!item.required && <span className="shrink-0 text-[13px]">Un plus</span>}
-                      </li>
-                    ))}
-                  </ul>
-                  {priority && <p className="mt-2">Ce qui compte le plus : <b className="text-ink">{priority === "equilibre" ? "le prix et la qualité" : PRIORITY_LABELS[priority].toLowerCase()}</b></p>}
-                </Section>
-              )}
-              {hasDocument && (
-                <div className="rounded-lg bg-surface p-3.5">
-                  <h3 className="font-sans! flex items-center gap-1.5 text-sm font-bold text-ink">
-                    <Sparkles className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" /> Résumé du document par l'IA
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Écrit à partir de ton PDF après la publication : lots, garantie, durée, visite des lieux.</p>
-                </div>
-              )}
-              <button type="button" onClick={() => setOpen(false)} aria-expanded className="cursor-pointer text-[15px] font-bold text-ink">
-                Voir moins
-              </button>
-            </div>
-          )}
+          <NoticeText
+            intro={intro}
+            docs={docs}
+            criteria={criteria}
+            ai={hasDocument ? <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">Écrit à partir de ton PDF après la publication : lots, garantie, durée, visite des lieux.</p> : null}
+            open={open}
+            onToggle={setOpen}
+          />
 
           {(region || sector || type) && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -161,16 +96,7 @@ export default function TenderPreview({
               {type && <Tag2 icon={Tag}>{type}</Tag2>}
             </div>
           )}
-          {!open && facts.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-soft">
-              {facts.map(({ icon: Icon, value }) => (
-                <li key={value} className="inline-flex items-center gap-1.5">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {value}
-                </li>
-              ))}
-            </ul>
-          )}
+          {!open && <NoticeFacts docs={docs} criteria={criteria} />}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
             <p className="flex items-center gap-1.5 text-[13px] text-ink-soft">

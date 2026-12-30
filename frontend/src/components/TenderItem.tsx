@@ -1,12 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Building2, Calendar, ChevronDown, FileUp, MapPin, Sparkles, Tag } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { fetchSimilar, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
+import { fetchSimilar, parseIssuerCard, parseSummaryDetails, recordEvent, rememberNext, toggleFollow, type SourceProfile, type SummaryDetails, type TenderCard } from "../lib/api";
 import { SourceAvatar } from "./SourceBadge";
 import VerifiedBadge from "./icons/VerifiedBadge";
 import { DownloadButton, OpenButton, SaveButton, ShareButton, ViewsStat } from "./TenderActions";
 import Countdown from "./Countdown";
-import ImageGallery from "./ImageGallery";
+import ImageGallery, { imageUrl } from "./ImageGallery";
+import { NoticeFacts, NoticeText } from "./IssuerNotice";
 import { daysUntil, isRecent, shortDate, timeAgo } from "../lib/dates";
 import { appHref } from "../lib/urls";
 
@@ -68,6 +69,36 @@ function DetailSections({ summary }: { summary: SummaryDetails }) {
         </div>
       ))}
       <p className="text-xs text-ink-soft/80">Résumé écrit par l'IA à partir de l'avis : vérifie les détails importants dans le document.</p>
+    </div>
+  );
+}
+
+// Résumé du document d'un AO publié sur AOMakity. Pièces, exigences et mode de dépôt viennent de l'émetteur : on ne les répète
+// pas, et le dossier peut parler d'un dépôt sur place alors que tout se dépose ici.
+const FROM_ISSUER = new Set(["Pièces à fournir", "Critères d'évaluation", "Dépôt de l'offre"]);
+
+function DocumentSummary({ tender, detailed }: { tender: TenderCard; detailed: SummaryDetails | null }) {
+  const sections = detailed ? detailSections(detailed).filter((section) => !FROM_ISSUER.has(section.label)) : [];
+  const text = sections.length > 0 ? null : tender.summary;
+  if (sections.length === 0 && !text) return <p className="mt-1.5 text-sm text-ink-soft">Résumé en préparation. Tu peux déjà consulter le document.</p>;
+  return (
+    <div className="mt-2 space-y-2.5 text-sm leading-relaxed text-ink-soft">
+      {text && <p className="whitespace-pre-line">{text}</p>}
+      {sections.map(({ label, value }) => (
+        <div key={label}>
+          <p className="font-bold text-ink">{label}</p>
+          {Array.isArray(value) ? (
+            <ul className="list-disc pl-5">
+              {value.map((item, index) => (
+                <li key={index}>{item}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="whitespace-pre-line">{value}</p>
+          )}
+        </div>
+      ))}
+      <p className="text-xs">Écrit par l'IA : vérifie les détails importants dans le document.</p>
     </div>
   );
 }
@@ -248,6 +279,9 @@ export default function TenderItem({
   }
   const ref = useViewOnce(tender.id);
   const detailed = useMemo(() => parseSummaryDetails(tender.summary_details), [tender.summary_details]);
+  const issuer = useMemo(() => parseIssuerCard(tender.issuer_card), [tender.issuer_card]);
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  const title = issuer ? tender.title : tender.display_title || tender.title;
   const deadline = formatDate(tender.deadline_at);
   const stats = tender.stats;
 
@@ -268,7 +302,15 @@ export default function TenderItem({
           </p>
         )}
         <div className="flex items-center gap-3">
-          {source && (
+          {issuer &&
+            (issuer.logoUrl ? (
+              <img src={issuer.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-full border border-line bg-[#ffffff] object-cover" />
+            ) : (
+              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#16211a] font-bold text-[#ffffff] dark:bg-[#2f4a35]">
+                {issuer.org.charAt(0).toUpperCase()}
+              </span>
+            ))}
+          {!issuer && source && (
             <div className="flex shrink-0 items-center">
               <a href={`/sources/${source.slug}`} aria-label={`Fiche de ${source.name}`} className="shrink-0">
                 <SourceAvatar source={source} size={40} />
@@ -281,7 +323,20 @@ export default function TenderItem({
             </div>
           )}
           <div className="min-w-0 flex-1 leading-tight">
-            {source && (
+            {issuer && (
+              <p className="flex items-center gap-1 text-[15px] font-bold text-ink">
+                {tender.buyer_slug ? (
+                  <a href={`/acheteurs/${tender.buyer_slug}`} className="truncate hover:underline">
+                    {issuer.org}
+                  </a>
+                ) : (
+                  <span className="truncate">{issuer.org}</span>
+                )}
+                {/* Seule une entreprise vérifiée peut publier (workers/issuer/src/tenders.ts). */}
+                <VerifiedBadge tone="green" />
+              </p>
+            )}
+            {!issuer && source && (
               <div className="flex items-center gap-1.5">
                 <a href={`/sources/${source.slug}`} className="flex min-w-0 items-center gap-1 text-[15px] font-bold text-ink hover:underline">
                   <span className="truncate">{source.name}</span>
@@ -369,13 +424,13 @@ export default function TenderItem({
           </div>
         </div>
 
-        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{tender.display_title || tender.title}</h3>
-        {tender.display_title && tender.display_title !== tender.title && (
+        <h3 className="mt-3 !font-sans text-[17px] font-bold leading-snug text-ink sm:text-[19px]">{title}</h3>
+        {tender.display_title && title !== tender.title && (
           <p className="mt-0.5 truncate text-xs text-ink-soft/80" title={tender.title}>
             Titre d'origine : {tender.title}
           </p>
         )}
-        {tender.buyer && (
+        {!issuer && tender.buyer && (
           <p className="mt-0.5 text-sm text-ink-soft">
             Lancé par :{" "}
             {tender.buyer_slug ? (
@@ -388,7 +443,16 @@ export default function TenderItem({
           </p>
         )}
 
-        {detailed ? (
+        {issuer ? (
+          <NoticeText
+            intro={tender.description?.trim() || detailed?.contexte || detailed?.accroche || tender.summary || ""}
+            docs={issuer.docs}
+            criteria={issuer.criteria}
+            ai={tender.pdf_url ? <DocumentSummary tender={tender} detailed={detailed} /> : null}
+            open={noticeOpen}
+            onToggle={setNoticeOpen}
+          />
+        ) : detailed ? (
           <Summary text={detailed.contexte ?? detailed.accroche} more={detailSections(detailed).length > 0 ? <DetailSections summary={detailed} /> : undefined} />
         ) : tender.summary ? (
           <Summary text={tender.summary} />
@@ -404,6 +468,7 @@ export default function TenderItem({
           {tender.sector && <Tag2 icon={Building2}>{tender.sector}</Tag2>}
           {tender.procurement_type && <Tag2 icon={Tag}>{tender.procurement_type}</Tag2>}
         </div>
+        {issuer && !noticeOpen && <NoticeFacts docs={issuer.docs} criteria={issuer.criteria} />}
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
@@ -412,6 +477,7 @@ export default function TenderItem({
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>
+        {issuer?.hasImage && <img src={imageUrl(tender.id, 1)} alt="" loading="lazy" className="mt-3 aspect-[16/9] w-full rounded-lg bg-surface object-cover" />}
         {/* AO publié sur AOMakity (28/12/2026) : le dossier se dépose ici, pas sur un site externe. */}
         {tender.source === "src_aomakity" && (tender.status ?? "active") === "active" && (daysUntil(tender.deadline_at) ?? 0) >= 0 && (
           <a
