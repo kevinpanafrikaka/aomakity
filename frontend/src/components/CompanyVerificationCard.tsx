@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Check, Globe, LoaderCircle, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
+import { OrgIcon } from "./icons/MenuImages";
 import { INPUT_CLASS } from "./OrganisationFields";
 import { CONTACT_EMAIL } from "../lib/contact";
 import { confirmCompanyCode, sendCompanyCode, type CompanyVerification } from "../lib/api";
@@ -23,7 +24,7 @@ const PRIMARY =
   "inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-6 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100";
 const SECONDARY =
   "inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-line px-5 text-[15px] font-semibold text-ink-soft hover:border-ink/30 hover:text-ink";
-const LINK = "cursor-pointer font-semibold text-[#4F7A22] underline-offset-2 hover:underline";
+const LINK = "cursor-pointer font-semibold text-lime-deep underline-offset-2 hover:underline";
 
 function Progress({ step }: { step: Step }) {
   return (
@@ -35,7 +36,7 @@ function Progress({ step }: { step: Step }) {
           <li key={s.n} aria-current={current ? "step" : undefined}>
             <span className={`block h-1.5 rounded-full ${done || current ? "bg-lime" : "bg-line"}`} />
             <span className={`mt-1.5 flex items-center gap-1 text-xs font-semibold ${current ? "text-ink" : "text-ink-soft"}`}>
-              {done && <Check className="h-3 w-3 text-[#4F7A22]" aria-hidden="true" />}
+              {done && <Check className="h-3 w-3 text-lime-deep" aria-hidden="true" />}
               {s.label}
             </span>
           </li>
@@ -116,9 +117,7 @@ export default function CompanyVerificationCard({
   return (
     <section id="verification" aria-labelledby="verification-title" className="scroll-mt-24 rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-lime/15 ring-1 ring-lime/30">
-          <ShieldCheck className="h-5 w-5 text-[#4F7A22]" aria-hidden="true" />
-        </span>
+        <OrgIcon name="verification" className="h-9 w-9" />
         <h2 id="verification-title" className="font-head text-xl font-bold leading-tight text-ink">
           Vérifie ton entreprise
         </h2>
@@ -130,7 +129,7 @@ export default function CompanyVerificationCard({
 
       <Progress step={step} />
 
-      <div className="mt-6 rounded-xl bg-[#f6f8f3] p-4 sm:p-5" aria-live="polite">
+      <div className="mt-6 rounded-xl bg-surface p-4 sm:p-5" aria-live="polite">
         {/* Étape 1 : le site web */}
         {step === 1 && (
           <div className="space-y-4">
@@ -143,7 +142,7 @@ export default function CompanyVerificationCard({
             </StepHead>
             {domain && (
               <p className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2.5 text-[15px] font-semibold text-ink">
-                <Globe className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />
+                <OrgIcon name="web" className="h-5 w-5" />
                 {domain}
               </p>
             )}
@@ -252,7 +251,7 @@ export default function CompanyVerificationCard({
             ) : (
               <div className="rounded-lg border border-line bg-white p-3 text-sm text-ink-soft">
                 <p className="flex items-start gap-2">
-                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#4F7A22]" aria-hidden="true" />
+                  <OrgIcon name="email" className="mt-0.5 h-5 w-5" />
                   <span>
                     Regarde dans les courriers indésirables. L'envoi peut prendre une minute.{" "}
                     <button type="button" disabled={busy} onClick={() => onSend()} className={LINK}>

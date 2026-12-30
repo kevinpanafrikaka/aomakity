@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
-import { Building2, CalendarDays, Camera, Globe, ImagePlus, LoaderCircle, Lock, Mail, MapPin, Pencil, Plus, Tags, Trash2, Users } from "lucide-react";
+import { Building2, Camera, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { OrganisationIcon, OrgIcon } from "./icons/MenuImages";
 import CompanyBadge from "./CompanyBadge";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
 import { deleteProfileImage, uploadProfileImage, type CompanyVerification, type OrganisationForm } from "../lib/api";
@@ -102,7 +103,7 @@ function EditButton({ onClick, label }: { onClick: () => void; label: string }) 
 
 function AddLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-[#4F7A22] hover:underline">
+    <button type="button" onClick={onClick} className="inline-flex cursor-pointer items-center gap-1 text-sm font-semibold text-lime-deep hover:underline">
       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
       {children}
     </button>
@@ -113,7 +114,7 @@ function AddLink({ onClick, children }: { onClick: () => void; children: ReactNo
 function Row({ icon, label, children }: { icon: ReactNode; label: string; children: ReactNode }) {
   return (
     <div className="flex gap-3 py-3.5 first:pt-0 last:pb-0">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f1f5ec] text-[#4F7A22]">{icon}</span>
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-lime-deep">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft/80">{label}</p>
         <div className="mt-0.5 break-words text-[15px] text-ink">{children}</div>
@@ -170,8 +171,8 @@ function LogoAvatar({ url, name, onChange }: { url: string | null; name: string;
   return (
     <div className="shrink-0">
       <div className="relative h-24 w-24 sm:h-28 sm:w-28">
-        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-darker text-3xl font-bold text-white shadow-md">
-          {url ? <img src={url} alt={`Logo de ${name}`} className="h-full w-full object-cover" /> : initials || <Building2 className="h-10 w-10 text-white/70" aria-hidden="true" />}
+        <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl border-4 border-white bg-[#16211a] text-3xl font-bold text-[#ffffff] shadow-md">
+          {url ? <img src={url} alt={`Logo de ${name}`} className="h-full w-full object-cover" /> : initials || <Building2 className="h-10 w-10 text-[#ffffff]/70" aria-hidden="true" />}
           {busy && (
             <span className="absolute inset-0 flex items-center justify-center rounded-2xl bg-white/70">
               <LoaderCircle className="h-6 w-6 animate-spin text-ink" aria-label="Envoi en cours" />
@@ -185,7 +186,7 @@ function LogoAvatar({ url, name, onChange }: { url: string | null; name: string;
           onClick={() => inputRef.current?.click()}
           aria-label={url ? "Changer le logo" : "Ajouter un logo"}
           title={url ? "Changer le logo" : "Ajouter un logo"}
-          className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-lime text-ink shadow hover:bg-[#9ccc65] disabled:opacity-60"
+          className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-lime text-[#16211a] shadow hover:bg-[#9ccc65] disabled:opacity-60"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -233,7 +234,7 @@ function Cover({ url, onChange }: { url: string | null; onChange: (url: string |
     }
   }
 
-  const pill = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-semibold text-white backdrop-blur-sm hover:bg-black/70 disabled:opacity-60";
+  const pill = "inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#000000]/55 px-3 text-xs font-semibold text-[#ffffff] backdrop-blur-sm hover:bg-[#000000]/70 disabled:opacity-60";
   return (
     <div className={`relative ${url ? "aspect-[3/1]" : "h-24 sm:h-28"} bg-[linear-gradient(120deg,#16211A_0%,#1F2A22_55%,#2f4a1f_100%)]`}>
       {url && <img src={url} alt="Image de couverture de l'organisation" className="h-full w-full object-cover" />}
@@ -278,6 +279,8 @@ export default function OrganisationProfileView({
   verification,
   completion,
   onEdit,
+  wide = false,
+  children,
 }: {
   org: OrganisationForm;
   logo: string | null;
@@ -285,8 +288,10 @@ export default function OrganisationProfileView({
   cover: string | null;
   onCoverChange: (url: string | null) => void;
   verification: CompanyVerification | null;
-  completion: { percent: number; missing: string[] };
+  completion: { percent: number };
   onEdit: (section: ProfileSection) => void;
+  wide?: boolean; // espace émetteur sur ordinateur : la place permet deux colonnes
+  children?: ReactNode; // carte de vérification, juste sous l'en-tête
 }) {
   const place = [org.city, org.cityRegion && org.cityRegion !== org.city ? org.cityRegion : ""].filter(Boolean).join(", ");
   const socials = SOCIAL_NETWORKS.filter((n) => org.socialLinks[n.key]);
@@ -318,17 +323,11 @@ export default function OrganisationProfileView({
                 {place}
               </span>
             )}
-            {org.website && (
-              <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-[#4F7A22] hover:underline">
-                <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                {hostOf(org.website)}
-              </a>
-            )}
           </p>
           {org.sectors.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Secteurs d'activité">
               {org.sectors.map((s, i) => (
-                <li key={s} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? "bg-darker text-white" : "bg-[#f1f5ec] text-ink"}`}>
+                <li key={s} className={`rounded-full px-2.5 py-1 text-xs font-semibold ${i === 0 ? "bg-[#16211a] text-[#ffffff]" : "bg-surface text-ink"}`}>
                   {s}
                 </li>
               ))}
@@ -336,46 +335,50 @@ export default function OrganisationProfileView({
           )}
 
           {completion.percent < 100 && (
-            <div className="mt-5 rounded-xl bg-[#f6f8f3] p-4">
+            <div className="mt-5 rounded-xl bg-surface p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-sm font-semibold text-ink">Profil complet à {completion.percent} %</p>
-                <button type="button" onClick={about} className="cursor-pointer text-sm font-semibold text-[#4F7A22] hover:underline">
+                <button type="button" onClick={about} className="cursor-pointer text-sm font-semibold text-lime-deep hover:underline">
                   Compléter
                 </button>
               </div>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={completion.percent} aria-label="Profil complet">
                 <div className="h-full rounded-full bg-lime" style={{ width: `${completion.percent}%` }} />
               </div>
-              <p className="mt-2 text-xs text-ink-soft">
-                Il manque {completion.missing.slice(0, 3).join(", ")}
-                {completion.missing.length > 3 ? ` et ${completion.missing.length - 3} autre${completion.missing.length - 3 > 1 ? "s" : ""}` : ""}. Un profil complet inspire confiance aux émetteurs.
-              </p>
             </div>
           )}
         </div>
       </section>
 
-      {/* À propos */}
-      <Card title="À propos" icon={<Building2 className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />} onEdit={about}>
-        <Row icon={<Tags className="h-4 w-4" aria-hidden="true" />} label="Type d'organisation">
-          {natureLine(org) || <AddLink onClick={about}>Préciser le type</AddLink>}
-        </Row>
-        <Row icon={<Users className="h-4 w-4" aria-hidden="true" />} label="Effectif">
+      {children}
+
+      <div className={`grid gap-5 ${wide ? "lg:grid-cols-2 lg:items-start" : ""}`}>
+      <div className="space-y-5">
+      {/* À propos : type et siège sont déjà sous le nom, ils ne reviennent ici que s'ils manquent. */}
+      <Card title="À propos" icon={<OrganisationIcon className="h-6 w-6" />} onEdit={about}>
+        {!natureLine(org) && (
+          <Row icon={<OrgIcon name="type" />} label="Type d'organisation">
+            <AddLink onClick={about}>Préciser le type</AddLink>
+          </Row>
+        )}
+        <Row icon={<OrgIcon name="effectif" />} label="Effectif">
           {sizeLabel(org.companySize) || <AddLink onClick={about}>Ajouter l'effectif</AddLink>}
         </Row>
-        <Row icon={<CalendarDays className="h-4 w-4" aria-hidden="true" />} label="Création">
+        <Row icon={<OrgIcon name="creation" />} label="Création">
           {ageLine(org.foundedYear) || <AddLink onClick={about}>Ajouter l'année de création</AddLink>}
         </Row>
-        <Row icon={<MapPin className="h-4 w-4" aria-hidden="true" />} label="Siège">
-          {place || <AddLink onClick={about}>Ajouter le siège</AddLink>}
-        </Row>
+        {!place && (
+          <Row icon={<OrgIcon name="siege" />} label="Siège">
+            <AddLink onClick={about}>Ajouter le siège</AddLink>
+          </Row>
+        )}
       </Card>
 
       {/* Identifiants officiels */}
       <Card
         title="Identifiants officiels"
-        icon={<Lock className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />}
-        note="Visibles par toi seul. Ils servent à vérifier ton organisation et au forfait Nimba."
+        icon={<OrgIcon name="identifiants" />}
+        note="Visibles par toi seul."
         onEdit={ids}
       >
         <Row icon={<span className="text-[11px] font-bold">RC</span>} label="Numéro RCCM">
@@ -385,10 +388,11 @@ export default function OrganisationProfileView({
           {org.nif ? <span className="font-mono text-[14px]">{org.nif}</span> : <AddLink onClick={ids}>Ajouter le NIF</AddLink>}
         </Row>
       </Card>
+      </div>
 
       {/* Coordonnées */}
-      <Card title="Coordonnées et réseaux" icon={<Globe className="h-4 w-4 text-[#4F7A22]" aria-hidden="true" />} onEdit={contact}>
-        <Row icon={<Mail className="h-4 w-4" aria-hidden="true" />} label="Email professionnel">
+      <Card title="Coordonnées et réseaux" icon={<OrgIcon name="web" />} onEdit={contact}>
+        <Row icon={<OrgIcon name="email" />} label="Email professionnel">
           {org.proEmail ? (
             <a href={`mailto:${org.proEmail}`} className="text-ink hover:underline">
               {org.proEmail}
@@ -397,16 +401,16 @@ export default function OrganisationProfileView({
             <AddLink onClick={contact}>Ajouter un email professionnel</AddLink>
           )}
         </Row>
-        <Row icon={<Globe className="h-4 w-4" aria-hidden="true" />} label="Site web">
+        <Row icon={<OrgIcon name="web" />} label="Site web">
           {org.website ? (
-            <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#4F7A22] hover:underline">
+            <a href={hrefOf(org.website)} target="_blank" rel="noopener noreferrer" className="font-semibold text-lime-deep hover:underline">
               {hostOf(org.website)}
             </a>
           ) : (
             <AddLink onClick={contact}>Ajouter le site web</AddLink>
           )}
         </Row>
-        <Row icon={<SocialIcon network="linkedin" />} label="Réseaux sociaux">
+        <Row icon={<OrgIcon name="reseaux" />} label="Réseaux sociaux">
           {socials.length > 0 ? (
             <ul className="mt-1 flex flex-wrap gap-2">
               {socials.map((n) => (
@@ -417,7 +421,7 @@ export default function OrganisationProfileView({
                     rel="noopener noreferrer"
                     aria-label={n.label}
                     title={n.label}
-                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink hover:border-ink/30 hover:bg-[#f6f8f3]"
+                    className="flex h-9 w-9 items-center justify-center rounded-full border border-line text-ink hover:border-ink/30 hover:bg-surface"
                   >
                     <SocialIcon network={n.key} />
                   </a>
@@ -429,6 +433,7 @@ export default function OrganisationProfileView({
           )}
         </Row>
       </Card>
+      </div>
     </div>
   );
 }

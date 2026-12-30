@@ -19,7 +19,7 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
 
-export default function EntreprisePage() {
+export default function EntreprisePage({ issuer = false }: { issuer?: boolean }) {
   const navigate = useNavigate();
   const { hash, key } = useLocation();
   const [me, setMe] = useState<MyProfile | null>(null);
@@ -185,11 +185,13 @@ export default function EntreprisePage() {
               verification={verification}
               completion={organisationCompletion(savedOrg, Boolean(logo))}
               onEdit={startEdit}
-            />
-            {verification && !verification.verified && (
-              <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />
-            )}
-            {justVerified && <CompanyVerifiedCard issuer={me.space === "emetteur"} gift={giftMessage} />}
+              wide={issuer}
+            >
+              {verification && !verification.verified && (
+                <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />
+              )}
+              {justVerified && <CompanyVerifiedCard issuer={me.space === "emetteur"} gift={giftMessage} />}
+            </OrganisationProfileView>
           </div>
         )}
 
@@ -275,7 +277,7 @@ function CompletionCard({ percent, missing }: { percent: number; missing: string
       {missing.length > 0 ? (
         <p className="mt-3 text-sm text-ink-soft">
           Il manque {shown.join(", ")}
-          {rest > 0 ? ` et ${rest} autre${rest > 1 ? "s" : ""} élément${rest > 1 ? "s" : ""}` : ""}. Une fiche complète inspire confiance aux émetteurs et prépare le forfait Nimba.
+          {rest > 0 ? ` et ${rest} autre${rest > 1 ? "s" : ""} élément${rest > 1 ? "s" : ""}` : ""}.
         </p>
       ) : (
         <p className="mt-3 text-sm text-ink-soft">Tout est renseigné. Pense à la mettre à jour si quelque chose change.</p>
