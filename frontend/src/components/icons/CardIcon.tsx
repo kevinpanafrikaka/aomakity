@@ -13,6 +13,9 @@ const FILES = {
   region: "organisation/siege",
   emetteur: "organisation",
   pieces: "notifications/evaluer",
+  // Cadres « Image » et « Dossier PDF » du formulaire d'AO (160 px, affichées à 56 px).
+  image: "formulaire/image",
+  dossier: "formulaire/dossier",
 };
 
 export type CardIconName = keyof typeof FILES;
