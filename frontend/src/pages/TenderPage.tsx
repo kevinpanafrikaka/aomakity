@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Building2, Calendar, LoaderCircle, Lock, MapPin, Tag } from "lucide-react";
+import { LoaderCircle, Lock } from "lucide-react";
+import { CardIcon, typeIcon, type CardIconName } from "../components/icons/CardIcon";
 import { ShareButton, StatsRow } from "../components/TenderActions";
 import SourceBadge from "../components/SourceBadge";
 import Countdown from "../components/Countdown";
@@ -15,10 +16,10 @@ import { fetchSources, fetchTender, parseSummaryDetails, recordEvent, rememberNe
 // revient sur cet AO dans son espace. L'ouverture compte comme une vue.
 
 
-function Chip({ icon: Icon, children }: { icon: typeof MapPin; children: string }) {
+function Chip({ icon, children }: { icon: CardIconName; children: string }) {
   return (
     <span className="inline-flex items-center gap-1.5 rounded-md bg-[#f3f6ef] px-2.5 py-1 text-xs font-semibold text-ink-soft">
-      <Icon className="h-3.5 w-3.5 text-lime" aria-hidden="true" />
+      <CardIcon name={icon} />
       {children}
     </span>
   );
@@ -132,9 +133,9 @@ export default function TenderPage() {
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {tender.procurement_type && <Chip icon={Tag}>{tender.procurement_type}</Chip>}
-        {tender.region && <Chip icon={MapPin}>{tender.region}</Chip>}
-        {tender.sector && <Chip icon={Building2}>{tender.sector}</Chip>}
+        {tender.procurement_type && <Chip icon={typeIcon(tender.procurement_type)}>{tender.procurement_type}</Chip>}
+        {tender.region && <Chip icon="region">{tender.region}</Chip>}
+        {tender.sector && <Chip icon="secteur">{tender.sector}</Chip>}
       </div>
       <h1 className="mt-3 font-head text-2xl font-bold leading-snug text-ink sm:text-3xl">{tender.display_title || tender.title}</h1>
       {tender.buyer && <p className="mt-1.5 font-semibold text-ink-soft">{tender.buyer}</p>}
@@ -146,7 +147,7 @@ export default function TenderPage() {
         </div>
         <div>
           <dt className="flex items-center gap-1 text-ink-soft">
-            <Calendar className="h-3.5 w-3.5" aria-hidden="true" /> Date limite
+            <CardIcon name="limite" /> Date limite
           </dt>
           <dd className="font-semibold text-ink">{deadline ?? "Non précisée"}</dd>
           {tender.deadline_at && (

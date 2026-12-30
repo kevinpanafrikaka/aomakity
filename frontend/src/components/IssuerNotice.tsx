@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { FileText, ListChecks, Sparkles } from "lucide-react";
+import { CardIcon } from "./icons/CardIcon";
 import { PRIORITY_LABELS, type Criteria } from "../lib/issuer";
 
 // Contenu propre à un appel d'offres publié sur AOMakity, commun à la carte du fil (TenderItem.tsx) et à l'aperçu de
@@ -102,7 +102,7 @@ export function NoticeText({
           {ai && (
             <div className="rounded-lg bg-surface p-3.5">
               <h4 className="font-sans! flex items-center gap-1.5 text-sm font-bold text-ink">
-                <Sparkles className="h-4 w-4 shrink-0 text-lime" aria-hidden="true" /> Résumé du document par l'IA
+                <CardIcon name="resume" /> Résumé du document par l'IA
               </h4>
               {ai}
             </div>
@@ -119,15 +119,15 @@ export function NoticeText({
 // « 5 pièces à fournir · 4 exigences », sous les repères de la carte fermée.
 export function NoticeFacts({ docs, criteria }: { docs: NoticeDoc[]; criteria: Criteria }) {
   const facts = [
-    { icon: FileText, count: docs.length, one: "pièce à fournir", many: "pièces à fournir" },
-    { icon: ListChecks, count: criteria.items.length, one: "exigence", many: "exigences" },
+    { icon: "pieces" as const, count: docs.length, one: "pièce à fournir", many: "pièces à fournir" },
+    { icon: "exigences" as const, count: criteria.items.length, one: "exigence", many: "exigences" },
   ].filter((fact) => fact.count > 0);
   if (facts.length === 0) return null;
   return (
     <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[13px] text-ink-soft">
-      {facts.map(({ icon: Icon, count, one, many }) => (
+      {facts.map(({ icon, count, one, many }) => (
         <li key={one} className="inline-flex items-center gap-1.5">
-          <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <CardIcon name={icon} />
           {count} {count > 1 ? many : one}
         </li>
       ))}

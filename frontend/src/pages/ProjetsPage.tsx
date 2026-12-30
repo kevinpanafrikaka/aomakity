@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Building2, CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -341,7 +341,7 @@ function ProjectCard({ project }: { project: DevProject }) {
         )}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {project.sector && <Tag2 icon={Building2}>{project.sector}</Tag2>}
+          {project.sector && <Tag2 icon="secteur">{project.sector}</Tag2>}
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${phase?.tone ?? "bg-lime/20 text-lime-deep"}`}>
             {phase?.label ?? STATUS_LABEL[project.status ?? "other"] ?? "Statut inconnu"}
           </span>

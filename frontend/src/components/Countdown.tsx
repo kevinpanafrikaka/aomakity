@@ -1,4 +1,4 @@
-import { Timer } from "lucide-react";
+import { CardIcon } from "./icons/CardIcon";
 import { deadlineEnd, formatRemaining, useNow } from "../lib/countdown";
 
 // « Temps restant » : « 3 j 4 h » puis, sous 24 h, un décompte HH:MM:SS qui court jusqu'à 23h59 du jour limite.
@@ -25,7 +25,7 @@ export function TimerPill({ text, tone = "off" }: { text: string; tone?: keyof t
       className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${TONES[tone]}`}
       title="Temps restant avant la date limite"
     >
-      <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+      <CardIcon name="minuteur" />
       {text}
     </span>
   );

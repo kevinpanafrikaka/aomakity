@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
 import ComingSoon from "../components/app/ComingSoon";
-import { Building2, Calendar, CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Tag, Target, Trophy } from "lucide-react";
+import { CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Target, Trophy } from "lucide-react";
 import {
   AccessError,
   fetchAwards,
@@ -30,6 +30,7 @@ import { SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/Interactio
 import ShareSheet from "../components/ShareSheet";
 import Countdown from "../components/Countdown";
 import { Summary, Tag2 } from "../components/TenderItem";
+import { CardIcon, typeIcon } from "../components/icons/CardIcon";
 import { isRecent, shortDate, timeAgo } from "../lib/dates";
 
 // Deux pages publiques tirées des avis qui ne sont pas des appels d'offres :
@@ -420,13 +421,13 @@ function AwardCard({ a, src, onFollowChange }: { a: AwardItem; src?: SourceProfi
         {(summaryText || lotsMore) && <Summary text={summaryText} more={lotsMore} />}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {a.sector && <Tag2 icon={Building2}>{a.sector}</Tag2>}
+          {a.sector && <Tag2 icon="secteur">{a.sector}</Tag2>}
           {a.lots.length > 1 && <Tag2 icon={Layers}>{`${a.lots.length} lots`}</Tag2>}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
-            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <CardIcon name="limite" />
             <span className="truncate">{date ? `Attribué le : ${date}` : "Date d'attribution inconnue"}</span>
           </p>
           <span
@@ -778,13 +779,13 @@ function PlannedCard({
         {details && <p className="mt-2 text-sm text-ink-soft">{details}</p>}
 
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {p.sector && <Tag2 icon={Building2}>{p.sector}</Tag2>}
-          {p.procurement_type && <Tag2 icon={Tag}>{p.procurement_type}</Tag2>}
+          {p.sector && <Tag2 icon="secteur">{p.sector}</Tag2>}
+          {p.procurement_type && <Tag2 icon={typeIcon(p.procurement_type)}>{p.procurement_type}</Tag2>}
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <p className="flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
-            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <CardIcon name="limite" />
             <span className="truncate">{p.deadline_at ? `Dépôt prévu : ${shortDate(p.deadline_at)}` : "Sans date de dépôt connue"}</span>
           </p>
           <Countdown deadline={p.deadline_at} />
