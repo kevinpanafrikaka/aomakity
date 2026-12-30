@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Bell, CalendarClock, CheckCheck, ChevronRight, LoaderCircle, Megaphone, Rss, Bookmark, Settings, Users } from "lucide-react";
+import { ArrowLeft, Bell, CheckCheck, ChevronRight, LoaderCircle, Settings } from "lucide-react";
+import { NoticeIcon, OrgIcon } from "../icons/MenuImages";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
 import { PushPrompt } from "./PushSettings";
@@ -20,7 +21,7 @@ function relative(createdAt: string): string {
   return days === 1 ? "Hier" : `Il y a ${days} j`;
 }
 
-type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "team" | "announcement";
+type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "account" | "team" | "announcement";
 
 const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
   { key: "all", label: "Toutes", test: () => true },
@@ -28,9 +29,21 @@ const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => bo
   { key: "report", label: "Rapports", test: (item) => item.type === "report" },
   { key: "reminder", label: "Rappels", test: (item) => item.type === "reminder" },
   { key: "follow", label: "Suivis", test: (item) => item.type === "follow" },
+  { key: "account", label: "Solde", test: (item) => item.type === "account" },
   { key: "team", label: "Équipe", test: (item) => item.type === "team" },
   { key: "announcement", label: "AOMakity", test: (item) => item.type === "announcement" },
 ];
+
+const LABELS: Record<InboxItem["type"], string> = { report: "Rapport du jour", follow: "Suivi", reminder: "Rappel", account: "Solde", team: "Équipe", announcement: "AOMakity" };
+
+function ItemIcon({ type }: { type: InboxItem["type"] }) {
+  if (type === "account") return <img src="/aom/recharge.webp" alt="" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />;
+  if (type === "team") return <OrgIcon name="effectif" className="h-9 w-9" />;
+  return <NoticeIcon name={type === "report" ? "rapport" : type === "follow" ? "suivi" : type === "reminder" ? "rappel" : "annonce"} />;
+}
+
+// Messages sans appels d'offres à charger : leur texte se suffit.
+const isMessage = (item: InboxItem) => item.type === "announcement" || item.type === "team" || item.type === "account";
 
 // Titre de groupe : la liste est déjà triée du plus récent au plus ancien.
 function dayGroup(createdAt: string): string {
@@ -107,7 +120,7 @@ export default function NotificationsPanel({
   }, [openId, items]);
 
   useEffect(() => {
-    if (!opened || opened.type === "announcement" || opened.type === "team") {
+    if (!opened || isMessage(opened)) {
       setTenders(null);
       return;
     }
@@ -154,13 +167,13 @@ export default function NotificationsPanel({
           <p className="text-xs font-semibold text-ink-soft">{relative(opened.createdAt)}</p>
           <h2 className="mt-1 font-head text-xl font-bold text-ink">{opened.title}</h2>
           {opened.body && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{opened.body}</p>}
-          {(opened.type === "announcement" || opened.type === "team") && opened.link && (
-            <a href={opened.link} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
-              {opened.type === "team" ? "Ouvrir mon équipe" : "Voir"}
+          {(opened.type === "announcement" || opened.type === "account") && opened.link && (
+            <a href={issuer && opened.link === "/app/solde" ? "/app/emetteur/solde" : opened.link} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
+              {opened.type === "account" ? "Voir mon solde" : "Voir"}
             </a>
           )}
         </div>
-        {opened.type !== "announcement" && opened.type !== "team" && (
+        {!isMessage(opened) && (
           <div className="mt-3 space-y-4">
             {tenders === null && (
               <div className="flex justify-center py-8">
@@ -177,30 +190,32 @@ export default function NotificationsPanel({
     );
   }
 
+  const readAllButton = unread > 0 && (
+    <button type="button" onClick={() => void readAll()} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-3 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
+              <CheckCheck className="h-4 w-4" aria-hidden="true" />
+              <span className="hidden sm:inline">Tout marquer comme lu</span>
+              <span className="sm:hidden">Tout lire</span>
+            </button>
+  );
+
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <div className={issuer ? "hidden" : "flex items-center gap-2"}>
+      <div className={issuer ? "hidden" : "flex items-center justify-between gap-3"}>
+        <div className="flex items-center gap-2">
           <button type="button" onClick={onBack} aria-label="Retour" className="inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-ink-soft hover:bg-white lg:hidden">
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
           </button>
           <h1 className="font-head text-2xl font-bold text-ink">Notifications</h1>
         </div>
         <div className="flex items-center gap-1">
-          {unread > 0 && (
-            <button type="button" onClick={() => void readAll()} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded px-3 text-sm font-semibold text-ink-soft hover:bg-white hover:text-ink">
-              <CheckCheck className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Tout marquer comme lu</span>
-              <span className="sm:hidden">Tout lire</span>
-            </button>
-          )}
-          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className={`${issuer ? "hidden" : "inline-flex"} h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink`}>
+          {readAllButton}
+          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink">
             <Settings className="h-5 w-5" aria-hidden="true" />
           </a>
         </div>
       </div>
 
-      {items && items.length > 0 && (
+      {!issuer && items && items.length > 0 && (
         <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
           {FILTERS.filter((f) => f.key === "all" || f.key === "unread" || items.some(f.test)).map((f) => {
             const count = f.key === "unread" ? items.filter(f.test).length : 0;
@@ -217,6 +232,21 @@ export default function NotificationsPanel({
               </button>
             );
           })}
+        </div>
+      )}
+
+      {/* Espace émetteur : une seule barre arrondie, comme les filtres de « Suivi des AO ». */}
+      {issuer && items && items.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-white p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer les notifications">
+            {FILTERS.filter((f) => f.key === "all" || f.key === "unread" || items.some(f.test)).map((f) => (
+              <button key={f.key} type="button" onClick={() => setFilter(f.key)} aria-pressed={filter === f.key} className={`inline-flex min-h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold ${filter === f.key ? "bg-darker text-[#ffffff] dark:bg-lime dark:text-darker" : "text-ink-soft hover:text-ink"}`}>
+                {f.label}
+                <span className={`rounded-full px-1.5 text-xs font-bold leading-5 ${filter === f.key ? "bg-[#ffffff]/20" : "bg-surface"}`}>{items.filter(f.test).length}</span>
+              </button>
+            ))}
+          </div>
+          {readAllButton}
         </div>
       )}
 
@@ -262,13 +292,13 @@ export default function NotificationsPanel({
                               <SourceAvatar source={avatar} size={40} />
                             </span>
                           ) : (
-                            <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-lime">
-                              {item.type === "report" ? <CalendarClock className="h-5 w-5" aria-hidden="true" /> : item.type === "follow" ? <Rss className="h-5 w-5" aria-hidden="true" /> : item.type === "reminder" ? <Bookmark className="h-5 w-5" aria-hidden="true" /> : item.type === "team" ? <Users className="h-5 w-5" aria-hidden="true" /> : <Megaphone className="h-5 w-5" aria-hidden="true" />}
+                            <span className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl dark:bg-[#ffffff]/10">
+                              <ItemIcon type={item.type} />
                             </span>
                           )}
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{item.type === "report" ? "Rapport du jour" : item.type === "follow" ? "Suivi" : item.type === "reminder" ? "Rappel" : item.type === "team" ? "Équipe" : "AOMakity"}</span>
+                              <span className="text-[11px] font-bold uppercase tracking-wide text-ink-soft">{LABELS[item.type]}</span>
                               {tag && <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tag.urgent ? "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300" : "bg-line text-ink-soft"}`}>{tag.text}</span>}
                             </span>
                             <span className={`block text-[15px] text-ink ${item.read ? "font-semibold" : "font-bold"}`}>{item.title}</span>
@@ -300,6 +330,7 @@ export default function NotificationsPanel({
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
       {items?.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
+          <img src="/brand/notifications.webp" alt="" width={56} height={56} className="mx-auto mb-3 h-14 w-14 object-contain" />
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           {!issuer && (
           <>
