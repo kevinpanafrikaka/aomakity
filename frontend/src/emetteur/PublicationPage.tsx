@@ -1,11 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { FileText, Lock } from "lucide-react";
+import { FileText, ListChecks, Lock } from "lucide-react";
 import { Navigate, useParams } from "react-router-dom";
 import Countdown from "../components/Countdown";
-import { fetchIssuerTender, tenderDocumentUrl, tenderImageUrl, tenderState, type IssuerTender } from "../lib/issuer";
+import { PRIORITY_LABELS, fetchIssuerTender, tenderDocumentUrl, tenderImageUrl, tenderState, type IssuerTender } from "../lib/issuer";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
-import { CARD, CRITERIA_SHADES, Empty, NumberedCard, TenderHeader, formatDeadline } from "./ui";
+import { CARD, Empty, NumberedCard, TenderHeader, formatDeadline } from "./ui";
 
 // Page d'un appel d'offres publié (30/12/2026, disposition d'après l'app Station IA de Kevin) : même en-tête que
 // « Créer un AO », blocs numérotés à gauche, carte vue par les soumissionnaires à droite.
@@ -101,21 +101,21 @@ function Notice({ tender }: { tender: IssuerTender }) {
           </ul>
         </NumberedCard>
 
-        <NumberedCard n={3} title="Critères de notation">
-          <div aria-hidden="true" className="mb-3 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface">
-            {tender.criteria.map((c, i) => (
-              <span key={i} style={{ width: `${c.points}%`, background: CRITERIA_SHADES[i % CRITERIA_SHADES.length] }} />
-            ))}
-          </div>
+        <NumberedCard n={3} title="Exigences">
           <ul className="divide-y divide-line">
-            {tender.criteria.map((c, i) => (
+            {tender.criteria.items.map((item, i) => (
               <li key={i} className="flex min-h-11 items-center gap-2.5 py-2 text-[15px]">
-                <span aria-hidden="true" style={{ background: CRITERIA_SHADES[i % CRITERIA_SHADES.length] }} className="h-3 w-3 shrink-0 rounded-full" />
-                <span className="min-w-0 flex-1 break-words font-semibold text-ink">{c.label}</span>
-                <span className="shrink-0 font-bold tabular-nums text-ink">{c.points} pts</span>
+                <ListChecks className={`h-5 w-5 shrink-0 ${item.required ? "text-lime-deep" : "text-ink-soft"}`} aria-hidden="true" />
+                <span className="min-w-0 flex-1 break-words font-semibold text-ink">{item.label}</span>
+                <span className="shrink-0 text-sm text-ink-soft">{item.required ? "Obligatoire" : "Un plus"}</span>
               </li>
             ))}
           </ul>
+          {tender.criteria.priority && (
+            <p className="mt-3 border-t border-line pt-4 text-[15px] text-ink-soft">
+              Ce qui compte le plus : <b className="text-ink">{tender.criteria.priority === "equilibre" ? "le prix et la qualité" : PRIORITY_LABELS[tender.criteria.priority].toLowerCase()}</b>
+            </p>
+          )}
         </NumberedCard>
 
         <NumberedCard n={4} title="Calendrier" aside={running && <Countdown deadline={tender.deadlineAt} />}>

@@ -44,9 +44,12 @@ export interface RequiredDoc {
   required: boolean;
 }
 
-export interface Criterion {
-  label: string;
-  points: number;
+// Exigences de l'émetteur, en phrases (décision de Kevin, 30/12/2026, à la place des critères à points).
+export type Priority = "prix" | "qualite" | "equilibre";
+
+export interface Criteria {
+  priority: Priority | null; // ce qui départage deux offres qui respectent les exigences
+  items: { label: string; required: boolean }[]; // required : obligatoire ; sinon « un plus »
 }
 
 export interface IssuerTenderRow {
@@ -67,7 +70,7 @@ export interface IssuerTenderRow {
   doc_size: number | null;
   image_key: string | null;
   required_docs: string; // JSON RequiredDoc[]
-  criteria: string; // JSON Criterion[]
+  criteria: string; // JSON Criteria ("[]" tant que rien n'est saisi)
   status: TenderStatus;
   tender_id: string | null;
   published_at: string | null;

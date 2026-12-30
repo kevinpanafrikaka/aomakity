@@ -1,16 +1,17 @@
 import { useState, type ReactNode } from "react";
-import { Building2, Calendar, ChevronDown, FileText, MapPin, Scale, Sparkles, Tag, Timer } from "lucide-react";
+import { Building2, Calendar, ChevronDown, FileText, ListChecks, MapPin, Sparkles, Tag, Timer } from "lucide-react";
 import { Tag2 } from "../components/TenderItem";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
 import VerifiedBadge from "../components/icons/VerifiedBadge";
 import { formatRemaining, useNow } from "../lib/countdown";
 import { shortDate } from "../lib/dates";
+import { PRIORITY_LABELS, type Criteria } from "../lib/issuer";
 import { Picture } from "./ui";
 
 // Aperçu de la carte d'un AO publié sur AOMakity, calqué sur la carte du fil (components/TenderItem.tsx) : mêmes blocs, même
-// ordre. En plus : l'image, les pièces et critères, et « Postuler ». En moins : « Lancé par » (l'émetteur est déjà en tête)
+// ordre. En plus : l'image, les pièces et exigences, et « Postuler ». En moins : « Lancé par » (l'émetteur est déjà en tête)
 // et « Clics » (pas d'annonce externe à ouvrir). Seul « Voir plus » fonctionne : il montre l'ordre décidé par Kevin le
-// 28/12/2026, d'abord ce que l'émetteur a écrit (description, pièces, critères), puis le résumé de l'IA, à part.
+// 28/12/2026, d'abord ce que l'émetteur a écrit (description, pièces, exigences), puis le résumé de l'IA, à part.
 const ACTIONS = [
   { Icon: ViewsIcon, label: "Vues" },
   { Icon: SavesIcon, label: "Favoris" },
@@ -53,20 +54,21 @@ export default function TenderPreview({
   type: string;
   date: string;
   docs: { label: string; required: boolean }[];
-  criteria: { label: string; points: number }[];
+  criteria: Criteria;
   hasDocument: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const now = useNow(60_000);
   // Dépôt ouvert jusqu'à 23 h 59 le jour choisi (Conakry est à l'heure UTC).
   const left = date ? Date.parse(`${date}T23:59:00Z`) - now : 0;
+  const { items, priority } = criteria;
   const facts = [
     { icon: FileText, value: docs.length > 0 ? `${docs.length} pièce${docs.length > 1 ? "s" : ""} à fournir` : "" },
-    { icon: Scale, value: criteria.length > 0 ? `${criteria.length} critère${criteria.length > 1 ? "s" : ""} de notation` : "" },
+    { icon: ListChecks, value: items.length > 0 ? `${items.length} exigence${items.length > 1 ? "s" : ""}` : "" },
   ].filter((fact) => fact.value);
 
   const intro = description || (hasDocument ? "Le résumé de ton document s'affichera ici après la publication." : "");
-  const more = description.length > 110 || docs.length > 0 || criteria.length > 0 || hasDocument;
+  const more = description.length > 110 || docs.length > 0 || items.length > 0 || hasDocument;
 
   return (
     <aside aria-label="Aperçu pour les soumissionnaires">
@@ -125,16 +127,17 @@ export default function TenderPreview({
                   </ul>
                 </Section>
               )}
-              {criteria.length > 0 && (
-                <Section title="Critères de notation">
+              {items.length > 0 && (
+                <Section title="Exigences">
                   <ul className="space-y-1">
-                    {criteria.map((item, i) => (
+                    {items.map((item, i) => (
                       <li key={i} className="flex items-baseline justify-between gap-3">
                         <span className="min-w-0 break-words">{item.label}</span>
-                        <span className="shrink-0 font-bold tabular-nums text-ink">{item.points} pts</span>
+                        {!item.required && <span className="shrink-0 text-[13px]">Un plus</span>}
                       </li>
                     ))}
                   </ul>
+                  {priority && <p className="mt-2">Ce qui compte le plus : <b className="text-ink">{priority === "equilibre" ? "le prix et la qualité" : PRIORITY_LABELS[priority].toLowerCase()}</b></p>}
                 </Section>
               )}
               {hasDocument && (

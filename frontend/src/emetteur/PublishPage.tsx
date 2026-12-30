@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Minus, Plus, Tag, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, FileText, LoaderCircle, Plus, Tag, Trash2, Upload } from "lucide-react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { Amount } from "../components/aom/Aom";
 import Dropdown from "../components/app/Dropdown";
@@ -15,7 +15,9 @@ import {
   tenderImageUrl,
   uploadTenderDocument,
   uploadTenderImage,
-  type Criterion,
+  PRIORITY_LABELS,
+  type Criteria,
+  type Priority,
   type IssuerTender,
   type RequiredDoc,
 } from "../lib/issuer";
@@ -24,7 +26,7 @@ import RegisterForm from "./RegisterForm";
 import TenderPreview from "./TenderPreview";
 import { useIssuerSpace } from "./context";
 import { TYPE_ICONS } from "./typeIcons";
-import { BTN, BTN_LIGHT, BTN_SMALL, CARD, CRITERIA_SHADES, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
+import { BTN, BTN_LIGHT, BTN_SMALL, CARD, Empty, ErrorNote, FIELD, TenderHeader, formatDeadline } from "./ui";
 
 // « Publier un AO » (28/12/2026) : trois étapes, enregistrées en brouillon à chaque passage. La publication elle-même
 // reste fermée tant que le dépôt des candidatures en ligne n'existe pas (lists.publishOpen, réglé côté serveur).
@@ -48,38 +50,22 @@ const BASE_DOCS: RequiredDoc[] = [
   { label: "Offre financière", required: true },
   { label: "RCCM et NIF", required: true },
 ];
-const PROPOSALS: Record<string, { docs: RequiredDoc[]; criteria: Criterion[] }> = {
+const PROPOSALS: Record<string, { docs: RequiredDoc[]; examples: string[] }> = {
   Travaux: {
     docs: [...BASE_DOCS, { label: "Planning d'exécution", required: true }, { label: "Références de travaux similaires", required: false }],
-    criteria: [
-      { label: "Prix", points: 40 },
-      { label: "Expérience de travaux similaires", points: 35 },
-      { label: "Délai d'exécution", points: 25 },
-    ],
+    examples: ["Avoir réalisé au moins 2 chantiers similaires", "Terminer les travaux en 6 mois au plus", "Garantir les travaux pendant 1 an"],
   },
   Fournitures: {
     docs: [...BASE_DOCS, { label: "Fiches techniques des produits", required: true }],
-    criteria: [
-      { label: "Prix", points: 50 },
-      { label: "Conformité technique", points: 30 },
-      { label: "Délai de livraison", points: 20 },
-    ],
+    examples: ["Livrer en 30 jours au plus", "Fournir du matériel neuf, garanti 1 an", "Assurer le service après-vente en Guinée"],
   },
   Services: {
     docs: [...BASE_DOCS, { label: "Références de prestations similaires", required: false }],
-    criteria: [
-      { label: "Prix", points: 40 },
-      { label: "Qualité de l'offre technique", points: 35 },
-      { label: "Expérience", points: 25 },
-    ],
+    examples: ["Avoir réalisé au moins 2 prestations similaires", "Commencer dans les 15 jours après la signature", "Avoir une équipe basée en Guinée"],
   },
   Consultance: {
     docs: [...BASE_DOCS, { label: "CV des experts", required: true }, { label: "Références de missions similaires", required: false }],
-    criteria: [
-      { label: "Méthodologie", points: 40 },
-      { label: "Qualification des experts", points: 35 },
-      { label: "Prix", points: 25 },
-    ],
+    examples: ["Chef de mission avec au moins 5 ans d'expérience", "Avoir réalisé au moins 2 missions similaires", "Remettre le rapport final en français"],
   },
 };
 
@@ -91,7 +77,7 @@ const MISSING: Record<string, { label: string; step: Step }> = {
   image: { label: "L'image", step: 1 },
   descriptionOrDocument: { label: "Une description de 80 caractères ou le dossier PDF", step: 1 },
   requiredDocs: { label: "Les pièces à fournir", step: 2 },
-  criteria: { label: "Des critères qui totalisent 100 points", step: 2 },
+  criteria: { label: "Une exigence au moins, et ce qui compte le plus", step: 2 },
 };
 
 
@@ -129,13 +115,13 @@ function Section({ title, aside, children }: { title: string; aside?: ReactNode;
 }
 
 // Nom d'une pièce ou d'un critère : passe à la ligne au lieu d'être coupé sur téléphone.
-function NameField({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (value: string) => void }) {
+function NameField({ label, value, placeholder, max = 160, onChange }: { label: string; value: string; placeholder: string; max?: number; onChange: (value: string) => void }) {
   return (
     <textarea
       aria-label={label}
       rows={1}
       value={value}
-      maxLength={160}
+      maxLength={max}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, " "))}
       className="block w-full min-w-0 flex-1 resize-none rounded-md bg-transparent px-2 py-2.5 text-[15px] font-semibold leading-snug text-ink [field-sizing:content] placeholder:font-normal placeholder:text-ink-soft"
@@ -162,7 +148,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
   const start = useLocation().state as { procurementType?: string; step?: Step } | null;
   const [step, setStep] = useState<Step>(initial ? (start?.step ?? 1) : 1);
   // Reprise directe à l'étape 2 encore vide : mêmes listes proposées qu'en y passant depuis l'étape 1.
-  const proposal = step === 2 && initial?.requiredDocs.length === 0 && initial.criteria.length === 0 ? PROPOSALS[initial.procurementType ?? ""] : undefined;
+  const proposal = step === 2 && initial?.requiredDocs.length === 0 && initial.criteria.items.length === 0 ? PROPOSALS[initial.procurementType ?? ""] : undefined;
   const [saved, setSaved] = useState<IssuerTender | null>(initial ?? null);
   const [form, setForm] = useState({
     title: initial?.title ?? "",
@@ -174,7 +160,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
     date: initial?.deadlineAt?.slice(0, 10) ?? (step === 3 ? dayString(today() + 30) : ""),
   });
   const [docs, setDocs] = useState<RequiredDoc[]>(proposal?.docs ?? initial?.requiredDocs ?? []);
-  const [criteria, setCriteria] = useState<Criterion[]>(proposal?.criteria ?? initial?.criteria ?? []);
+  const [criteria, setCriteria] = useState<Criteria>(initial?.criteria ?? { priority: null, items: [] });
   const [image, setImage] = useState<{ blob: Blob; url: string } | null>(null); // choisie, pas encore envoyée
   const [pdf, setPdf] = useState<File | null>(null);
   const [busy, setBusy] = useState<"save" | "next" | "publish" | "delete" | null>(null);
@@ -192,15 +178,20 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
   const imageSrc = image?.url ?? (saved ? tenderImageUrl(saved) : null);
   const documentName = pdf?.name ?? saved?.document?.name ?? null;
   const documentSize = pdf?.size ?? saved?.document?.size ?? 0;
-  const total = criteria.reduce((sum, c) => sum + c.points, 0);
+  const filledCriteria: Criteria = { ...criteria, items: criteria.items.filter((c) => c.label.trim()) };
+  // Exemples ajoutés d'un clic, jamais posés d'office : une exigence publiée engage l'émetteur.
+  const examples = (PROPOSALS[form.procurementType]?.examples ?? []).filter((label) => !criteria.items.some((c) => c.label === label));
+  const changeCriteria = (next: Criteria) => {
+    setNotice(false);
+    setCriteria(next);
+  };
+  const setItems = (items: Criteria["items"]) => changeCriteria({ ...criteria, items });
 
   async function save(date = form.date): Promise<IssuerTender> {
     if (form.title.trim().length < 10) {
       setStep(1);
       throw new Error("Écris un titre d'au moins 10 caractères.");
     }
-    const filledCriteria = criteria.filter((c) => c.label.trim());
-    if (filledCriteria.some((c) => c.points < 1)) throw new Error("Donne au moins 1 point à chaque critère.");
     let tender = await saveIssuerTender(saved?.id ?? null, {
       title: form.title.trim(),
       reference: form.reference.trim() || null,
@@ -249,12 +240,9 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
 
   function go(next: Step) {
     void run("next", async () => {
-      if (next === 2 && docs.length === 0 && criteria.length === 0) {
+      if (next === 2 && docs.length === 0) {
         const proposal = PROPOSALS[form.procurementType];
-        if (proposal) {
-          setDocs(proposal.docs);
-          setCriteria(proposal.criteria);
-        }
+        if (proposal) setDocs(proposal.docs);
       }
       // Première visite de l'étape 3 : 30 jours proposés, enregistrés tout de suite avec le brouillon.
       const date = next === 3 && !form.date ? dayString(today() + 30) : form.date;
@@ -298,7 +286,7 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
       type={form.procurementType}
       date={form.date}
       docs={docs.filter((d) => d.label.trim())}
-      criteria={criteria.filter((c) => c.label.trim()).map((c) => ({ label: c.label, points: Number(c.points) || 0 }))}
+      criteria={filledCriteria}
       hasDocument={Boolean(documentName)}
     />
   );
@@ -461,55 +449,69 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 {docs.length < 20 && <AddButton onClick={() => setDocs([...docs, { label: "", required: true }])}>Ajouter une pièce</AddButton>}
               </Section>
 
-              <Section
-                title="Critères de notation"
-                aside={
-                  <span role="status" className={`inline-flex shrink-0 items-center gap-1.5 text-[15px] font-bold ${total === 100 ? "text-lime-deep" : "text-[#b3401f] dark:text-[#ff9d7d]"}`}>
-                    {total === 100 && <Check className="h-4 w-4" strokeWidth={3} aria-hidden="true" />}
-                    {total === 100 ? "100 points" : total < 100 ? `Reste ${100 - total} sur 100` : `${total - 100} de trop`}
-                  </span>
-                }
-              >
-                <p className="-mt-2 mb-4 text-[15px] text-ink-soft">Chaque offre sera notée sur 100. Donne plus de points à ce qui compte le plus.</p>
-                <div aria-hidden="true" className="mb-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-surface">
-                  {criteria.map(
-                    (c, i) => c.points > 0 && <span key={i} style={{ width: `${(c.points / Math.max(100, total)) * 100}%`, background: CRITERIA_SHADES[i % CRITERIA_SHADES.length] }} className="transition-[width]" />,
-                  )}
-                </div>
+              <Section title="Tes exigences">
+                <p className="-mt-2 mb-3 text-[15px] text-ink-soft">Une phrase par exigence, la plus précise possible.</p>
                 <ul className="divide-y divide-line border-y border-line empty:hidden">
-                  {criteria.map((criterion, index) => {
-                    const setPoints = (points: number) => setCriteria(criteria.map((c, i) => (i === index ? { ...c, points: Math.max(0, Math.min(100, points)) } : c)));
-                    const name = criterion.label || `critère ${index + 1}`;
+                  {criteria.items.map((item, index) => {
+                    const update = (values: Partial<typeof item>) => setItems(criteria.items.map((c, i) => (i === index ? { ...c, ...values } : c)));
                     return (
-                      <li key={index} className="flex min-h-14 items-center gap-1 py-1.5">
-                        <span aria-hidden="true" style={{ background: CRITERIA_SHADES[index % CRITERIA_SHADES.length] }} className="h-3 w-3 shrink-0 rounded-full" />
-                        <NameField
-                          label={`Critère ${index + 1}`}
-                          value={criterion.label}
-                          placeholder="Nom du critère"
-                          onChange={(label) => setCriteria(criteria.map((c, i) => (i === index ? { ...c, label } : c)))}
-                        />
-                        <RemoveButton label={`Retirer ${criterion.label || "le critère"}`} onClick={() => setCriteria(criteria.filter((_, i) => i !== index))} />
-                        <span className="flex shrink-0 items-center rounded-lg border border-[#cfd8c8] dark:border-line">
-                          <button type="button" aria-label={`Moins 5 points : ${name}`} onClick={() => setPoints(criterion.points - 5)} className={`${STEP_BTN} hidden sm:flex`}>
-                            <Minus className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                          <input
-                            aria-label={`Points : ${name}`}
-                            inputMode="numeric"
-                            value={criterion.points || ""}
-                            onChange={(e) => setPoints(Number(e.target.value.replace(/\D/g, "")))}
-                            className="h-11 w-13 rounded-lg bg-transparent text-center text-base font-bold text-ink"
-                          />
-                          <button type="button" aria-label={`Plus 5 points : ${name}`} onClick={() => setPoints(criterion.points + 5)} className={`${STEP_BTN} hidden sm:flex`}>
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                          </button>
+                      <li key={index} className="flex flex-wrap items-center gap-x-1 py-1.5 sm:flex-nowrap">
+                        <span className="flex min-w-0 flex-1 basis-full items-center gap-1 sm:basis-0">
+                          <NameField label={`Exigence ${index + 1}`} value={item.label} max={300} placeholder="Ex. : Livrer en 30 jours au plus" onChange={(label) => update({ label })} />
+                          <RemoveButton label={`Retirer l'exigence ${index + 1}`} onClick={() => setItems(criteria.items.filter((_, i) => i !== index))} />
+                        </span>
+                        <span role="group" aria-label={`Exigence ${index + 1}`} className="mb-1 ml-2 flex shrink-0 rounded-lg bg-surface p-1 sm:mb-0 sm:ml-0">
+                          {[true, false].map((required) => (
+                            <button
+                              key={String(required)}
+                              type="button"
+                              aria-pressed={item.required === required}
+                              onClick={() => update({ required })}
+                              className={`h-9 cursor-pointer rounded-md px-3 text-sm font-semibold transition ${item.required !== required ? "text-ink-soft hover:text-ink" : required ? "bg-[#4f7a22] text-[#ffffff]" : "bg-white text-ink shadow-sm dark:bg-[#2f4a35]"}`}
+                            >
+                              {required ? "Obligatoire" : "Un plus"}
+                            </button>
+                          ))}
                         </span>
                       </li>
                     );
                   })}
                 </ul>
-                {criteria.length < 10 && <AddButton onClick={() => setCriteria([...criteria, { label: "", points: Math.max(0, 100 - total) }])}>Ajouter un critère</AddButton>}
+                {examples.length > 0 && (
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-semibold text-ink-soft">Exemples</span>
+                    {examples.map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => setItems([...criteria.items.filter((c) => c.label.trim()), { label, required: true }])}
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-left text-sm font-semibold text-ink hover:bg-surface"
+                      >
+                        <Plus className="h-3.5 w-3.5 shrink-0 text-lime-deep" aria-hidden="true" />
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {criteria.items.length < 20 && <AddButton onClick={() => setItems([...criteria.items, { label: "", required: true }])}>Ajouter une exigence</AddButton>}
+
+                <fieldset className="mt-6 border-t border-line pt-5">
+                  <legend className="float-left mb-3 w-full text-[15px] font-bold text-ink">Entre deux bonnes offres, qu'est-ce qui compte le plus ?</legend>
+                  <div className="clear-both grid grid-cols-3 gap-2">
+                    {(Object.keys(PRIORITY_LABELS) as Priority[]).map((key) => {
+                      const on = criteria.priority === key;
+                      return (
+                        <label
+                          key={key}
+                          className={`flex min-h-12 cursor-pointer items-center justify-center rounded-lg border px-2 text-center text-[15px] font-semibold text-ink has-focus-visible:ring-2 has-focus-visible:ring-lime ${on ? "border-lime-deep bg-lime/15 ring-1 ring-lime-deep" : "border-line hover:bg-surface"}`}
+                        >
+                          <input type="radio" name="priority" className="sr-only" checked={on} onChange={() => changeCriteria({ ...criteria, priority: key })} />
+                          {PRIORITY_LABELS[key]}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               </Section>
             </>
           )}
@@ -610,7 +612,6 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
 
 const DROP =
   "flex aspect-[16/9] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-[#a9b8a0] bg-surface px-4 text-[15px] font-bold text-lime-deep transition hover:border-lime dark:border-line";
-const STEP_BTN = "h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-ink-soft hover:bg-surface hover:text-ink";
 
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (

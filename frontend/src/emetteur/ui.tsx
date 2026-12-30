@@ -16,9 +16,6 @@ export const CARD = "rounded-xl border border-line bg-white";
 export const FIELD =
   "min-h-12 w-full rounded-lg border border-[#cfd8c8] bg-white px-3.5 py-2.5 text-[15px] text-ink placeholder:text-ink-soft dark:border-line";
 
-// Une nuance par critère, la même sur la barre de répartition et devant son nom.
-export const CRITERIA_SHADES = ["#4f7a22", "#d0a92f", "#9ccc65", "#3d8a80", "#8a7bb0"];
-
 const STATE_CLASS: Record<TenderState, string> = {
   Brouillon: "bg-[#eceff0] text-[#4a555c]",
   "En cours": "bg-[#e6f2d8] text-[#3f6419]",
