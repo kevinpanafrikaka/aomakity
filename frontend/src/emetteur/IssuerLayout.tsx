@@ -4,7 +4,8 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import CompanyBadge from "../components/CompanyBadge";
 import ProfileAlert from "../components/app/ProfileAlert";
 import TendersIcon from "../components/icons/TendersIcon";
-import { Amount, Coin } from "../components/aom/Aom";
+import WalletIcon from "../components/icons/WalletIcon";
+import { Amount } from "../components/aom/Aom";
 import { logoutUser, type MyProfile } from "../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
 
@@ -14,10 +15,10 @@ import { getInitialTheme, storeTheme, type ThemeMode } from "../lib/theme";
 // Téléphone (inchangé, à revoir ensuite) : barre du haut et menu en bas.
 export type IssuerSection = "accueil" | "publications" | "solde" | "organisation" | "notifications";
 
-const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon?: ComponentType<{ className?: string }> }[] = [
+const NAV: { key: IssuerSection; label: string; short: string; to: string; Icon: ComponentType<{ className?: string }> }[] = [
   { key: "accueil", label: "Créer un AO", short: "Créer un AO", to: "/app/emetteur", Icon: Plus },
   { key: "publications", label: "Suivi des AO", short: "Suivi des AO", to: "/app/emetteur/publications", Icon: TendersIcon },
-  { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde" }, // la pièce AOM, jamais une icône générique
+  { key: "solde", label: "Solde", short: "Solde", to: "/app/emetteur/solde", Icon: WalletIcon },
   { key: "organisation", label: "Organisation", short: "Organisation", to: "/app/emetteur/organisation", Icon: Building2 },
 ];
 
@@ -181,10 +182,8 @@ export default function IssuerLayout({
                 <span className="-mx-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-lime text-[#16211a]">
                   <Plus className="h-4 w-4" strokeWidth={2.75} aria-hidden="true" />
                 </span>
-              ) : Icon ? (
-                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               ) : (
-                <Coin size={20} />
+                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
               )}
               {!collapsed && label}
               {!collapsed && key === "solde" && balance !== null && <Amount value={balance} coin={16} className="ml-auto text-sm font-bold" />}
@@ -267,7 +266,7 @@ export default function IssuerLayout({
       <nav aria-label="Espace émetteur" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-white pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2 text-center text-[11px] font-semibold lg:hidden">
         {NAV.map(({ key, short, to, Icon }) => (
           <Link key={key} to={to} aria-current={key === section ? "page" : undefined} className={`flex min-h-11 flex-col items-center justify-center gap-1 ${key === section ? "text-lime-deep" : "text-ink-soft"}`}>
-            {Icon ? <Icon className="h-5 w-5" aria-hidden="true" /> : <Coin size={20} />}
+            <Icon className="h-5 w-5" aria-hidden="true" />
             {short}
           </Link>
         ))}
