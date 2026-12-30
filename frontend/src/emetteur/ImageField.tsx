@@ -97,7 +97,7 @@ export default function ImageField({ src, onImage }: { src: string | null; onIma
         >
           {busy ? <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-6 w-6" aria-hidden="true" />}
           Choisir une image
-          <span className="text-center text-xs font-normal text-ink-soft">Format paysage, 1 280 × 720 pixels au moins, 5 Mo max.</span>
+          <span className="text-center text-xs font-normal text-ink-soft">Paysage, 1 280 × 720 pixels au moins, 5 Mo max.</span>
         </button>
       )}
       {src && (
