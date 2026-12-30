@@ -59,12 +59,18 @@ export interface RequiredDoc {
   required: boolean;
 }
 
-export interface Criterion {
-  label: string;
-  points: number;
+// Exigences de l'émetteur, en phrases (décision de Kevin, 30/12/2026, à la place des critères à points).
+export type Priority = "prix" | "qualite" | "equilibre";
+
+export interface Criteria {
+  priority: Priority | null; // ce qui départage deux offres qui respectent les exigences
+  items: { label: string; required: boolean }[]; // required : obligatoire ; sinon « un plus »
 }
 
+export const PRIORITY_LABELS: Record<Priority, string> = { prix: "Le prix", qualite: "La qualité", equilibre: "Les deux" };
+
 export interface IssuerTender {
+  applications?: number; // dossiers déposés, seulement dans la liste
   id: string;
   title: string;
   reference: string | null;
@@ -77,7 +83,7 @@ export interface IssuerTender {
   document: { name: string; size: number } | null;
   image: string | null; // chemin de l'API ; passer par tenderImageUrl
   requiredDocs: RequiredDoc[];
-  criteria: Criterion[];
+  criteria: Criteria;
   missing: string[]; // ce qui manque pour publier un brouillon
   status: "draft" | "published" | "closed" | "cancelled";
   tenderId: string | null;

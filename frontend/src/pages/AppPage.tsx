@@ -3,6 +3,7 @@ import { syncPush } from "../lib/push";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { EmbeddedProvider } from "../lib/embedded";
 import { SourcesListPage, SourceDetailPage } from "./SourcesPage";
+import CandidaturePage from "./CandidaturePage";
 import { BuyerDetailPage, BuyersListPage } from "./AcheteursPage";
 import { ResultatsPage, AVenirPage } from "./MarchesPage";
 import { MondePage } from "./MondePage";
@@ -468,6 +469,8 @@ export default function AppPage() {
             {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
             <Route path="equipe" element={<Navigate to="/app/solde" replace />} />
             <Route path="profil" element={<MonProfilPage />} />
+            {/* Dépôt d'une candidature à un AO publié sur AOMakity (28/12/2026). */}
+            <Route path="candidature/:id" element={<CandidaturePage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
           </Routes>
         </EmbeddedProvider>

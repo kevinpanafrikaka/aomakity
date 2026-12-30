@@ -21,7 +21,7 @@ function relative(createdAt: string): string {
   return days === 1 ? "Hier" : `Il y a ${days} j`;
 }
 
-type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "account" | "team" | "announcement";
+type Filter = "all" | "unread" | "report" | "reminder" | "follow" | "application" | "evaluate" | "account" | "team" | "announcement";
 
 const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => boolean }> = [
   { key: "all", label: "Toutes", test: () => true },
@@ -29,21 +29,23 @@ const FILTERS: Array<{ key: Filter; label: string; test: (item: InboxItem) => bo
   { key: "report", label: "Rapports", test: (item) => item.type === "report" },
   { key: "reminder", label: "Rappels", test: (item) => item.type === "reminder" },
   { key: "follow", label: "Suivis", test: (item) => item.type === "follow" },
+  { key: "application", label: "Candidatures", test: (item) => item.type === "application" },
+  { key: "evaluate", label: "À évaluer", test: (item) => item.type === "evaluate" },
   { key: "account", label: "Solde", test: (item) => item.type === "account" },
   { key: "team", label: "Équipe", test: (item) => item.type === "team" },
   { key: "announcement", label: "AOMakity", test: (item) => item.type === "announcement" },
 ];
 
-const LABELS: Record<InboxItem["type"], string> = { report: "Rapport du jour", follow: "Suivi", reminder: "Rappel", account: "Solde", team: "Équipe", announcement: "AOMakity" };
+const LABELS: Record<InboxItem["type"], string> = { report: "Rapport du jour", follow: "Suivi", reminder: "Rappel", application: "Candidature", evaluate: "À évaluer", account: "Solde", team: "Équipe", announcement: "AOMakity" };
 
 function ItemIcon({ type }: { type: InboxItem["type"] }) {
   if (type === "account") return <img src="/aom/recharge.webp" alt="" width={36} height={36} className="h-9 w-9 shrink-0 object-contain" />;
   if (type === "team") return <OrgIcon name="effectif" className="h-9 w-9" />;
-  return <NoticeIcon name={type === "report" ? "rapport" : type === "follow" ? "suivi" : type === "reminder" ? "rappel" : "annonce"} />;
+  return <NoticeIcon name={type === "report" ? "rapport" : type === "follow" ? "suivi" : type === "reminder" ? "rappel" : type === "application" ? "candidature" : type === "evaluate" ? "evaluer" : "annonce"} />;
 }
 
 // Messages sans appels d'offres à charger : leur texte se suffit.
-const isMessage = (item: InboxItem) => item.type === "announcement" || item.type === "team" || item.type === "account";
+const isMessage = (item: InboxItem) => !["report", "follow", "reminder"].includes(item.type);
 
 // Titre de groupe : la liste est déjà triée du plus récent au plus ancien.
 function dayGroup(createdAt: string): string {
@@ -167,9 +169,9 @@ export default function NotificationsPanel({
           <p className="text-xs font-semibold text-ink-soft">{relative(opened.createdAt)}</p>
           <h2 className="mt-1 font-head text-xl font-bold text-ink">{opened.title}</h2>
           {opened.body && <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{opened.body}</p>}
-          {(opened.type === "announcement" || opened.type === "account") && opened.link && (
+          {opened.type !== "team" && opened.link && (
             <a href={issuer && opened.link === "/app/solde" ? "/app/emetteur/solde" : opened.link} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
-              {opened.type === "account" ? "Voir mon solde" : "Voir"}
+              {opened.type === "account" ? "Voir mon solde" : opened.type === "application" ? "Voir mon dossier" : opened.type === "evaluate" ? "Voir les candidatures" : "Voir"}
             </a>
           )}
         </div>

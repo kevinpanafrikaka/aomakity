@@ -6,7 +6,7 @@ import { getProfile, updateProfile } from "./profile";
 import { getCompany, updateCompany } from "./company";
 import { getAlerts, updateAlerts } from "./alerts";
 import { submitProfile } from "./onboarding";
-import { getOrganisation, saveBasics, updateOrganisation } from "./organisation";
+import { getOrganisation, saveBasics, sectorsOf, updateOrganisation } from "./organisation";
 import { setPlan, isEmailVerified, isOrganisationComplete, companyStatus, getUserContact, listAdminUsers } from "./internal";
 import { parseJsonBody } from "./parse-json";
 import { listInbox, markAllRead, markRead } from "./notifications";
@@ -145,7 +145,36 @@ export default {
       // companyVerified (27/12/2026) : l'entreprise a confirmé une adresse sur le domaine de son site ; le worker issuer
       // en déduit qu'une organisation émettrice est vérifiée (plus d'examen manuel).
       const live = await liveCompany(env, sessionAuth);
-      return Response.json({ ok: true, userId: auth.userId, isAdmin: auth.isAdmin, companyVerified: await isCompanyVerified(env, live.auth.companyId) });
+      // plan et nom de l'entreprise (28/12/2026) : lus en base et non dans le jeton (15 min), pour le dépôt des candidatures
+      // (il faut un forfait payant en cours) et l'en-tête du dossier vu par l'émetteur après la date limite.
+      const row = await env.DB.prepare(`SELECT u.plan, c.name AS company_name, c.nature, c.org_type, c.sector, c.sectors, c.city, c.city_region, c.founded_year, c.company_size, c.website, c.pro_email, c.logo_key
+         FROM users u LEFT JOIN companies c ON c.id = u.company_id WHERE u.id = ?`)
+        .bind(auth.userId)
+        .first<{ plan: string; company_name: string | null; sector: string | null; sectors: string | null } & Record<string, string | number | null>>();
+      return Response.json({
+        ok: true,
+        userId: auth.userId,
+        isAdmin: auth.isAdmin,
+        companyVerified: await isCompanyVerified(env, live.auth.companyId),
+        companyId: live.auth.companyId,
+        companyName: row?.company_name ?? null,
+        // Fiche jointe au dossier de candidature (30/12/2026). Ni RCCM ni NIF : ils ne sortent pas de « Mon entreprise ».
+        companyCard: row?.company_name
+          ? {
+              nature: row.nature,
+              orgType: row.org_type,
+              sectors: sectorsOf(row),
+              city: row.city,
+              cityRegion: row.city_region,
+              foundedYear: row.founded_year,
+              companySize: row.company_size,
+              website: row.website,
+              email: row.pro_email,
+              logoKey: row.logo_key,
+            }
+          : null,
+        plan: row?.plan ?? "free",
+      });
     }
 
     if (request.method === "GET" && url.pathname === "/users/me") return getProfile(env, (await liveCompany(env, auth)).auth);

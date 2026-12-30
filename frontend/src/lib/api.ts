@@ -1389,7 +1389,7 @@ export async function reportBuyer(slug: string, message: string): Promise<{ ok: 
 // Notifications de la cloche : rapport du jour (Pro et Entreprise) et annonces d'AOMakity (tous les forfaits).
 export interface InboxItem {
   id: string;
-  type: "report" | "follow" | "reminder" | "team" | "account" | "announcement"; // account = solde et forfait
+  type: "report" | "follow" | "reminder" | "team" | "account" | "application" | "evaluate" | "announcement"; // account = solde et forfait ; application = dossier déposé ; evaluate = candidatures ouvertes
   title: string;
   body: string | null;
   link: string | null; // chemin interne (annonces)

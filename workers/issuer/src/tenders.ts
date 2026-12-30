@@ -4,7 +4,7 @@ import { AOM_PER_SLICE, balance, debit, MAX_PUBLICATION_DAYS, publicationDays, q
 import { isLandscape, MAX_IMAGE_BYTES, MIN_HEIGHT, MIN_WIDTH, readImage } from "./image";
 import { orgOf } from "./orgs";
 import { publishToFeed, updateFeedTender } from "./publish";
-import type { Criterion, Env, IssuerTenderRow, OrgRow, RequiredDoc, Viewer } from "./types";
+import type { Criteria, Env, IssuerTenderRow, OrgRow, RequiredDoc, Viewer } from "./types";
 
 const MAX_DOC_BYTES = 10 * 1024 * 1024; // 10 Mo
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,24}$/i;
@@ -24,7 +24,8 @@ interface TenderInput {
 }
 
 const MAX_REQUIRED_DOCS = 20;
-const MAX_CRITERIA = 10;
+const MAX_REQUIREMENTS = 20;
+const PRIORITIES = ["prix", "qualite", "equilibre"];
 
 function parseList<T>(json: string): T[] {
   try {
@@ -47,17 +48,27 @@ function readRequiredDocs(value: unknown): RequiredDoc[] | null {
   return docs;
 }
 
-// Critères de notation : points entiers de 1 à 100. Le total de 100 n'est exigé qu'à la publication.
-function readCriteria(value: unknown): Criterion[] | null {
-  if (!Array.isArray(value) || value.length > MAX_CRITERIA) return null;
-  const criteria: Criterion[] = [];
-  for (const item of value) {
-    const label = text((item as Criterion | null)?.label, 160);
-    const points = (item as Criterion | null)?.points;
-    if (!label || typeof points !== "number" || !Number.isInteger(points) || points < 1 || points > 100) return null;
-    criteria.push({ label, points });
+// Exigences : une phrase chacune, obligatoire ou « un plus », et ce qui compte le plus. null = saisie invalide.
+function readCriteria(value: unknown): Criteria | null {
+  const input = value as Partial<Criteria> | null;
+  if (!input || !Array.isArray(input.items) || input.items.length > MAX_REQUIREMENTS) return null;
+  const priority = input.priority ?? null;
+  if (priority !== null && !PRIORITIES.includes(priority)) return null;
+  const items: Criteria["items"] = [];
+  for (const item of input.items) {
+    const label = text(item?.label, 300);
+    if (!label) return null;
+    items.push({ label, required: item.required !== false });
   }
-  return criteria;
+  return { priority, items };
+}
+
+function parseCriteria(json: string): Criteria {
+  try {
+    return readCriteria(JSON.parse(json)) ?? { priority: null, items: [] };
+  } catch {
+    return { priority: null, items: [] };
+  }
 }
 
 function view(t: IssuerTenderRow) {
@@ -76,7 +87,7 @@ function view(t: IssuerTenderRow) {
     // Version dans l'adresse : une image remplacée n'est pas servie depuis le cache du navigateur.
     image: t.image_key ? `/api/issuer/tenders/${t.id}/image?v=${t.image_key.replace(/^.*image-|\..*$/g, "")}` : null,
     requiredDocs: parseList<RequiredDoc>(t.required_docs),
-    criteria: parseList<Criterion>(t.criteria),
+    criteria: parseCriteria(t.criteria),
     missing: t.status === "draft" ? missingForPublish(t) : [],
     status: t.status,
     tenderId: t.tender_id,
@@ -146,13 +157,13 @@ function readFields(input: TenderInput): { ok: true; values: Record<string, stri
   }
   if (input.criteria !== undefined) {
     const criteria = readCriteria(input.criteria);
-    if (!criteria) return { ok: false, response: fail(400, "invalid_criteria", `Critères invalides (${MAX_CRITERIA} au plus, chacun avec un nom et 1 à 100 points).`) };
+    if (!criteria) return { ok: false, response: fail(400, "invalid_criteria", `Exigences invalides (${MAX_REQUIREMENTS} au plus, une phrase de 300 caractères chacune).`) };
     values.criteria = JSON.stringify(criteria);
   }
   return { ok: true, values };
 }
 
-async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
+export async function loadOwned(env: Env, viewer: Viewer, id: string): Promise<{ ok: true; tender: IssuerTenderRow; org: OrgRow; orgStatus: string; orgName: string; buyerId: string | null } | { ok: false; response: Response }> {
   const org = await orgOf(env, viewer.userId);
   if (!org) return { ok: false, response: fail(404, "no_organisation", "Ce compte n'est rattaché à aucune organisation émettrice.") };
   const tender = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE id = ? AND org_id = ?`).bind(id, org.id).first<IssuerTenderRow>();
@@ -166,7 +177,14 @@ export async function listMyTenders(env: Env, viewer: Viewer): Promise<Response>
   const { results } = await env.DB.prepare(`SELECT * FROM issuer_tenders WHERE org_id = ? ORDER BY updated_at DESC LIMIT 200`)
     .bind(org.id)
     .all<IssuerTenderRow>();
-  return ok({ tenders: results.map(view) });
+  // Nombre de dossiers déposés, seule information visible avant la date limite (ni noms ni pièces).
+  const { results: counts } = await env.DB.prepare(
+    `SELECT a.tender_id, COUNT(*) AS n FROM issuer_applications a JOIN issuer_tenders t ON t.id = a.tender_id WHERE t.org_id = ? AND a.status = 'submitted' GROUP BY a.tender_id`
+  )
+    .bind(org.id)
+    .all<{ tender_id: string; n: number }>();
+  const byTender = new Map(counts.map((c) => [c.tender_id, c.n]));
+  return ok({ tenders: results.map((t) => ({ ...view(t), applications: byTender.get(t.id) ?? 0 })) });
 }
 
 export async function getMyTender(env: Env, viewer: Viewer, id: string): Promise<Response> {
@@ -218,7 +236,12 @@ export async function updateTender(request: Request, env: Env, viewer: Viewer, i
     const allowed = ["deadline_at", "submission", "contact_email"];
     const refused = Object.keys(values).filter((k) => !allowed.includes(k));
     if (refused.length) return fail(409, "published_locked", "Après publication, seuls la date limite, le mode de dépôt et le contact se modifient. Pour le reste, annule et publie un nouvel avis.");
-    if ("deadline_at" in values) {
+    if ("deadline_at" in values && values.deadline_at !== tender.deadline_at) {
+      // Date limite passée : les dossiers sont ouverts à l'émetteur. Reporter la date rouvrirait le dépôt à des candidats
+      // qui pourraient profiter de ce qu'il a vu, et refermerait les dossiers : refusé (28/12/2026).
+      if (tender.deadline_at && toMs(tender.deadline_at) <= Date.now()) {
+        return fail(409, "deadline_passed", "La date limite est passée : elle ne peut plus être reportée.");
+      }
       if (!values.deadline_at || (tender.deadline_at && values.deadline_at < tender.deadline_at)) {
         return fail(400, "deadline_backwards", "Une date limite publiée peut être reportée, pas avancée ni retirée.");
       }
@@ -368,7 +391,8 @@ export function missingForPublish(t: IssuerTenderRow, now = new Date()): string[
   if (!t.image_key) missing.push("image");
   if (t.description.length < 80 && !t.doc_key) missing.push("descriptionOrDocument");
   if (parseList<RequiredDoc>(t.required_docs).length === 0) missing.push("requiredDocs");
-  if (parseList<Criterion>(t.criteria).reduce((sum, c) => sum + c.points, 0) !== 100) missing.push("criteria");
+  const criteria = parseCriteria(t.criteria);
+  if (criteria.items.length === 0 || !criteria.priority) missing.push("criteria");
   if (!t.deadline_at) missing.push("deadlineAt");
   else {
     const deadline = new Date(t.deadline_at.replace(" ", "T") + ":00Z").getTime();

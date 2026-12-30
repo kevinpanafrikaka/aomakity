@@ -48,10 +48,15 @@ service = "user"
 binding = "PAYMENT"
 service = "payment"
 
-# Plus de tâche planifiée (les crédits et leur expiration n'existent plus). Liste vide explicite : sans elle, Cloudflare
-# garderait l'ancien déclencheur de 2 h.
+# Cloche, appareil et email : accusé de réception d'un dossier, ouverture des dossiers à la date limite (28/12/2026).
+# Secret ISSUER_NOTIFY_SECRET à poser ici ET sur le worker notification (même valeur) ; sans lui, rien n'est envoyé.
+[[services]]
+binding = "NOTIFICATION"
+service = "notification"
+
+# Toutes les 15 minutes : prévient l'émetteur quand les dossiers d'un de ses AO s'ouvrent (date limite passée).
 [triggers]
-crons = []
+crons = ["*/15 * * * *"]
 
 [[tail_consumers]]
 service = "monitoring"

@@ -25,13 +25,13 @@ function shortForm(value: string): string {
   return label.split(" · ")[0];
 }
 
-function natureLine(org: OrganisationForm): string {
+export function natureLine(org: Pick<OrganisationForm, "nature" | "orgType">): string {
   const nature = labelOf(NATURES, org.nature);
   if (org.nature === "entreprise" && org.orgType) return [nature, shortForm(org.orgType)].filter(Boolean).join(" · ");
   return nature;
 }
 
-function sizeLabel(value: string): string {
+export function sizeLabel(value: string): string {
   const label = labelOf([...COMPANY_SIZES, ...LEGACY_COMPANY_SIZES], value);
   if (!label) return "";
   return value === "1" ? label : `${label} personnes`;

@@ -8,8 +8,8 @@
 - Interface émetteur, tranche 1 : PR n° 64 (accueil, Publications, « Publier un AO »). Migration 096 déjà appliquée en production.
 
 ## À faire, dans l'ordre
-1. **Dépôt des candidatures** côté soumissionnaire, puis leur examen par l'émetteur (dans la page de l'AO : L'avis / Candidatures / Résultat, pas d'onglet séparé).
-2. À la publication, transmettre au fil l'image, les pièces et les critères (aujourd'hui gardés dans `db-issuer` seulement).
+1. **Dépôt des candidatures** : tranche 1 dans la PR « Dépôt des candidatures » (dépôt, accusé, remplacement, retrait, dossiers fermés jusqu'à la date limite, liste et pièces pour l'émetteur après). Avant la fusion : appliquer la migration 097 sur db-issuer (accord de Kevin) et poser `ISSUER_NOTIFY_SECRET` sur `issuer` et `notification`. Reste : notation par l'émetteur et onglet Résultat, délais de conservation puis suppression.
+2. À la publication, transmettre au fil l'image, les pièces et les exigences (aujourd'hui gardés dans `db-issuer` seulement).
 3. Admin : pouvoir retirer une image inadaptée.
 4. Tester une vraie publication de bout en bout, puis passer `PUBLISH_OPEN` à `"1"` (worker `issuer`). **Pas avant que le dépôt fonctionne.**
 5. Juste après le lancement : note proposée par l'IA.
@@ -19,7 +19,7 @@
 - Un emplacement par pièce demandée, PDF avec taille maximale ; envoi impossible s'il manque une pièce obligatoire ; accusé de réception horodaté ; remplacement possible jusqu'à la date limite.
 - **Dossiers fermés jusqu'à la date limite, pour tous les AO, sans option** (décision de Kevin, 28/12/2026). Avant : l'émetteur voit seulement le nombre de dossiers, sans les noms ; le candidat peut remplacer ou retirer le sien. À l'heure limite : tout s'ouvre en même temps et l'émetteur est prévenu. Date reportée : les dossiers restent fermés jusqu'à la nouvelle.
 - Le blocage se fait **côté serveur** (worker `issuer` : refuser la liste et les fichiers avant la date limite), pas seulement à l'écran. Ne pas promettre un chiffrement qui n'existe pas.
-- Au lancement, l'émetteur note à la main. Ensuite, l'IA propose une note par critère, justifiée par un extrait et modifiable, seulement après la date limite.
+- Au lancement, l'émetteur note à la main. Ensuite, l'IA dit pour chaque exigence « respectée / non respectée / à vérifier », avec l'extrait et la page, puis propose un classement modifiable, seulement après la date limite.
 - Après la date limite : 60 jours de traitement, prolongeables une fois de 30 jours ; puis lecture seule et export jusqu'à 1 an après la date limite ; puis suppression des dossiers.
 - Le candidat voit sa note seulement si l'émetteur le choisit. Un émetteur ne postule pas à ses propres AO.
 

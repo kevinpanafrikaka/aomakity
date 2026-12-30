@@ -64,6 +64,11 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
                 <span className="absolute left-3 top-3">
                   <StatePill state={state} />
                 </span>
+                {!!tender.applications && (
+                  <span className="absolute right-3 top-3 rounded-full bg-[#000000]/65 px-3 py-1 text-[13px] font-bold text-[#ffffff]">
+                    {tender.applications} candidature{tender.applications > 1 ? "s" : ""}
+                  </span>
+                )}
               </span>
               <span className="block px-4 py-3.5">
                 <span className="block truncate text-base font-bold leading-snug text-ink" title={tender.title}>
@@ -82,6 +87,22 @@ export function TenderCards({ tenders }: { tenders: IssuerTender[] }) {
         );
       })}
     </ul>
+  );
+}
+
+// Bloc numéroté de la page d'un AO (30/12/2026) : rond numéroté et titre sur la même ligne.
+export function NumberedCard({ n, title, aside, children }: { n: number; title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className={`${CARD} p-5 sm:p-6`}>
+      <div className="mb-4 flex items-center gap-3">
+        <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-lime text-[13px] font-bold text-[#16211a]">
+          {n}
+        </span>
+        <h3 className="font-sans! min-w-0 flex-1 text-[17px] font-bold text-ink">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
   );
 }
 

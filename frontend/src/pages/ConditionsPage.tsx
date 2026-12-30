@@ -67,7 +67,7 @@ const SECTIONS: LegalSection[] = [
     paragraphs: [
       "Pour un appel d'offres publié sur AOMakity par un émetteur, les candidatures se déposent uniquement sur AOMakity. Le dépôt est réservé aux comptes ayant un forfait payant (Nakry ou Nimba).",
       "L'émetteur fixe la liste des pièces à fournir. Tu reçois un accusé de réception horodaté. Tu peux remplacer tes pièces jusqu'à la date limite ; ensuite ton dossier est verrouillé.",
-      "Ton dossier n'est transmis qu'à l'émetteur de l'appel d'offres. Celui-ci peut s'aider d'un pré-classement établi par l'intelligence artificielle d'après sa grille de critères. Ce pré-classement est indicatif : la décision appartient à l'émetteur, et c'est lui qui choisit de te communiquer ou non ta note.",
+      "Ton dossier n'est transmis qu'à l'émetteur de l'appel d'offres. Celui-ci peut s'aider d'un pré-classement établi par l'intelligence artificielle d'après les exigences qu'il a publiées. Ce pré-classement est indicatif : la décision appartient à l'émetteur, et c'est lui qui choisit de te communiquer ou non ton évaluation.",
       "Après la date limite, l'émetteur dispose de 60 jours pour traiter les candidatures (prolongeables une fois de 30 jours). Les dossiers restent ensuite consultables par lui en lecture seule, puis ils sont supprimés un an après la date limite. La fiche de l'appel d'offres et le résultat publié sont conservés.",
     ],
   },
