@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
-import { Building2, ImagePlus, LoaderCircle } from "lucide-react";
-import { cropArea, cropTenderImage, logoTenderImage, openTenderImage } from "../lib/tenderImage";
+import { ImagePlus, LoaderCircle } from "lucide-react";
+import { cropArea, cropTenderImage, openTenderImage } from "../lib/tenderImage";
 import { BTN, BTN_LIGHT, BTN_SMALL, ErrorNote, Picture } from "./ui";
 
-// Image de l'avis : photo de l'émetteur (recadrée en 16:9) ou logo de son entreprise.
-export default function ImageField({ src, logoUrl, onImage }: { src: string | null; logoUrl: string | null; onImage: (image: Blob) => void }) {
+// Image de l'avis : visuel préparé par l'émetteur, recadré en 16:9.
+export default function ImageField({ src, onImage }: { src: string | null; onImage: (image: Blob) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<{ bitmap: ImageBitmap; url: string } | null>(null);
   const [position, setPosition] = useState(0.5);
@@ -97,22 +97,13 @@ export default function ImageField({ src, logoUrl, onImage }: { src: string | nu
         >
           {busy ? <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-6 w-6" aria-hidden="true" />}
           Choisir une image
-          <span className="text-center text-xs font-normal text-ink-soft">1 280 × 720 pixels au moins, 5 Mo max.</span>
+          <span className="text-center text-xs font-normal text-ink-soft">Paysage, 1 280 × 720 pixels au moins, 5 Mo max.</span>
         </button>
       )}
-      {(src || logoUrl) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {src && (
-            <button type="button" disabled={busy} className={BTN_SMALL} onClick={() => input.current?.click()}>
-              Changer
-            </button>
-          )}
-          {logoUrl && (
-            <button type="button" disabled={busy} className={BTN_SMALL} onClick={() => run(async () => onImage(await logoTenderImage(logoUrl)))}>
-              <Building2 className="h-4 w-4" aria-hidden="true" /> Mettre mon logo
-            </button>
-          )}
-        </div>
+      {src && (
+        <button type="button" disabled={busy} className={`${BTN_SMALL} mt-3`} onClick={() => input.current?.click()}>
+          Changer
+        </button>
       )}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" onChange={pick} className="hidden" aria-label="Image de l'appel d'offres" />
       {error && (
