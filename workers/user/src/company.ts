@@ -14,7 +14,8 @@ export async function updateCompany(env: Env, auth: AuthedUser, body: UpdateComp
   const values: unknown[] = [];
 
   if (body.name !== undefined) {
-    fields.push("name = ?");
+    // Nom verrouillé une fois l'entreprise vérifiée (30/12/2026).
+    fields.push("name = CASE WHEN domain_verified_at IS NULL THEN ? ELSE name END");
     values.push(body.name);
   }
   if (body.sector !== undefined) {

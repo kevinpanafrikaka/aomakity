@@ -56,6 +56,7 @@ export default function AbonnementPage() {
   const requestId = useMemo(() => crypto.randomUUID(), [plan, period]);
 
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
+  const [verifiedDomain, setVerifiedDomain] = useState<string | null>(null);
   const [orgComplete, setOrgComplete] = useState(true);
   const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [ready, setReady] = useState(false);
@@ -124,6 +125,7 @@ export default function AbonnementPage() {
         if (wallet) setBalance(wallet.balance);
         else setError("Impossible de lire ton solde AOM. Recharge la page.");
         setVerified(organisation?.verification.verified ?? false);
+        setVerifiedDomain(organisation?.verification.verified ? organisation.verification.domain : null);
         setOrgComplete(organisation?.entrepriseReady ?? false);
         // Nom provisoire créé à l'inscription (nom Google, début de l'email) : on ne préremplit qu'un formulaire déjà enregistré.
         if (organisation?.complete) setOrg(organisation.form);
@@ -352,7 +354,7 @@ export default function AbonnementPage() {
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
               <p className="mt-1 text-sm text-ink-soft">Ce code est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
               <div className="mt-5">
-                <OrganisationFields org={org} onChange={setOrg} forEntreprise />
+                <OrganisationFields org={org} onChange={setOrg} forEntreprise verifiedDomain={verifiedDomain} />
               </div>
             </section>
           )}

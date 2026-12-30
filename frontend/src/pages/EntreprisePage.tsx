@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Check, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Building2, LoaderCircle } from "lucide-react";
 import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
@@ -29,7 +29,8 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [section, setSection] = useState<ProfileSection | null>(null); // carte en cours de modification
+  const [savedSection, setSavedSection] = useState<ProfileSection | null>(null); // « Enregistré » sur cette carte
   // Profil en lecture par défaut ; le formulaire ne s'ouvre qu'à la demande (bouton « Modifier » d'une carte).
   // Une fiche jamais remplie (pas de nom) s'ouvre directement en modification.
   const [editing, setEditing] = useState(false);
@@ -83,21 +84,23 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
     return () => clearTimeout(timer);
   }, [ready, hash, key]);
 
-  function startEdit(section: ProfileSection) {
-    setSaved(false);
+  // Le crayon d'une carte ouvre ses seuls champs, sur place (30/12/2026). Une carte à la fois.
+  function startEdit(next: ProfileSection) {
+    setSavedSection(null);
     setError(null);
-    setEditing(true);
-    // Ouvre le formulaire, puis amène la partie demandée à l'écran.
-    requestAnimationFrame(() => {
-      const target = section === "ids" ? "org-section-ids" : section === "contact" ? "org-section-ids" : "org-edit-form";
-      document.getElementById(target)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    const target = section ?? next;
+    setSection(target);
+    showCard(target);
+  }
+
+  function showCard(target: ProfileSection) {
+    requestAnimationFrame(() => document.getElementById(`org-card-${target}`)?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
   }
 
   function cancelEdit() {
     setOrg(savedOrg);
     setError(null);
-    setEditing(false);
+    setSection(null);
   }
 
   async function handleVerified(v: CompanyVerification) {
@@ -114,22 +117,38 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
 
   async function handleSave(e: FormEvent) {
     e.preventDefault();
-    setSaved(false);
+    setSavedSection(null);
     // RCCM et NIF ne sont plus exigés pour Nimba : la vérification par le domaine suffit (27/12/2026).
     const p = organisationProblem(org, false);
     if (p) {
       setError(p);
+      // Ancien compte sans type d'organisation : le champ manquant est dans « À propos », on l'ouvre.
+      if (section && (!org.nature || (org.nature === "entreprise" && !org.orgType))) {
+        setSection("about");
+        showCard("about");
+      }
       return;
     }
     setError(null);
     setSaving(true);
     try {
       await saveOrganisation(org);
-      fetchOrganisation().then((r) => setVerification(r.verification)).catch(() => undefined);
-      setSaved(true);
       setSavedOrg(org);
+      setSavedSection(section);
+      setSection(null);
       setEditing(false);
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      if (!section) window.scrollTo({ top: 0, behavior: "smooth" });
+      const wasVerified = verification?.verified === true;
+      fetchOrganisation()
+        .then((r) => {
+          setVerification(r.verification);
+          // Changement de site : le badge est parti, on amène la carte de vérification à l'écran.
+          if (wasVerified && !r.verification.verified) {
+            setJustVerified(false);
+            setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+          }
+        })
+        .catch(() => undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
     } finally {
@@ -137,6 +156,7 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
     }
   }
 
+  const verifiedDomain = verification?.verified ? verification.domain : null;
 
   return (
     <Frame
@@ -158,7 +178,7 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
     >
         {(!ready || editing) && (
           <>
-            <h1 className="font-head text-3xl font-bold text-ink">{savedOrg.name ? "Modifier mon entreprise" : "Mon entreprise"}</h1>
+            <h1 className="font-head text-3xl font-bold text-ink">Mon entreprise</h1>
             <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
           </>
         )}
@@ -171,11 +191,6 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
 
         {ready && me && !editing && (
           <div className="space-y-5">
-            {saved && (
-              <p role="status" className="flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Profil enregistré.
-              </p>
-            )}
             <OrganisationProfileView
               org={savedOrg}
               logo={logo}
@@ -185,6 +200,21 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
               verification={verification}
               completion={organisationCompletion(savedOrg, Boolean(logo))}
               onEdit={startEdit}
+              editing={section}
+              savedSection={savedSection}
+              form={
+                section && (
+                  <form onSubmit={handleSave} noValidate>
+                    <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} extended section={section} verifiedDomain={verifiedDomain} />
+                    {error && (
+                      <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        {error}
+                      </p>
+                    )}
+                    <FormButtons saving={saving} onCancel={cancelEdit} />
+                  </form>
+                )
+              }
               wide={issuer}
             >
               {verification && !verification.verified && (
@@ -222,42 +252,31 @@ export default function EntreprisePage({ issuer = false }: { issuer?: boolean })
                   {error}
                 </p>
               )}
-              {saved && !error && (
-                <p role="status" className="mt-4 flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                  <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Enregistré.
-                </p>
-              )}
-
-              <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row">
-              {savedOrg.name && (
-                <button
-                  type="button"
-                  onClick={cancelEdit}
-                  disabled={saving}
-                  className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-md border border-line px-6 text-[15px] font-semibold text-ink-soft hover:border-ink/30 hover:text-ink sm:w-40"
-                >
-                  Annuler
-                </button>
-              )}
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-7 py-3.5 text-[15px] font-semibold text-ink transition-transform duration-150 hover:bg-[#9ccc65] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100"
-              >
-                {saving ? (
-                  <>
-                    <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    Enregistrement
-                  </>
-                ) : (
-                  "Enregistrer"
-                )}
-              </button>
-              </div>
+              <FormButtons saving={saving} />
             </form>
           </>
         )}
     </Frame>
+  );
+}
+
+function FormButtons({ saving, onCancel }: { saving: boolean; onCancel?: () => void }) {
+  return (
+    <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      {onCancel && (
+        <button type="button" onClick={onCancel} disabled={saving} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md border border-line px-5 text-[15px] font-semibold text-ink-soft hover:border-ink/30 hover:text-ink">
+          Annuler
+        </button>
+      )}
+      <button
+        type="submit"
+        disabled={saving}
+        className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-lime px-6 text-[15px] font-semibold text-[#16211a] hover:bg-[#9ccc65] disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {saving && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {saving ? "Enregistrement" : "Enregistrer"}
+      </button>
+    </div>
   );
 }
 
