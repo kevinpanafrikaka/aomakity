@@ -376,7 +376,6 @@ function Editor({ initial, onCreated }: { initial?: IssuerTender; onCreated: (id
                 <Section title="Image">
                   <ImageField
                     src={imageSrc}
-                    logoUrl={me.companyLogoUrl}
                     onImage={(blob) => {
                       setNotice(false);
                       setImage({ blob, url: URL.createObjectURL(blob) });

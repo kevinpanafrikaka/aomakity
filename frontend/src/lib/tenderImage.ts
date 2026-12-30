@@ -56,18 +56,3 @@ export async function cropTenderImage(bitmap: ImageBitmap, position: number): Pr
   context.drawImage(bitmap, area.x, area.y, area.w, area.h, 0, 0, WIDTH, HEIGHT);
   return toBlob(canvas);
 }
-
-// Logo de l'entreprise centré sur fond blanc, au format des cartes.
-export async function logoTenderImage(url: string): Promise<Blob> {
-  // « reload » : la copie en cache vient d'une balise <img>, sans l'autorisation CORS nécessaire au canvas.
-  const response = await fetch(url, { cache: "reload" });
-  if (!response.ok) throw new Error("Impossible de charger ton logo. Réessaie.");
-  const bitmap = await createImageBitmap(await response.blob());
-  const { canvas, context } = makeCanvas();
-  const scale = Math.min(360 / bitmap.width, 360 / bitmap.height);
-  const w = bitmap.width * scale;
-  const h = bitmap.height * scale;
-  context.drawImage(bitmap, (WIDTH - w) / 2, (HEIGHT - h) / 2, w, h);
-  bitmap.close();
-  return toBlob(canvas);
-}
