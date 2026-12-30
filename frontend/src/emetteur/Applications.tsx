@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronLeft, FileText, ListChecks, LoaderCircle, Lock } from "lucide-react";
+import { ChevronLeft, FileText, LoaderCircle, Lock } from "lucide-react";
 import CompanyBadge from "../components/CompanyBadge";
 import Countdown from "../components/Countdown";
 import { natureLine, sizeLabel } from "../components/OrganisationProfileView";
@@ -151,42 +151,29 @@ function Detail({ candidate: a, tender, onBack }: { candidate: Candidate; tender
             </div>
           )}
         </NumberedCard>
-        <div className="min-w-0 space-y-5">
-          <NumberedCard n={2} title="Son dossier">
-            <ul className="divide-y divide-line">
-              {tender.requiredDocs.map((doc, index) => {
-                const file = files.get(index);
-                return (
-                  <li key={index} className="flex min-h-11 items-center gap-2.5 py-2 text-[15px]">
-                    <FileText className={`h-5 w-5 shrink-0 ${file ? "text-lime-deep" : "text-ink-soft"}`} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 break-words font-semibold text-ink">
-                      {doc.label}
-                      {file && <span className="block text-sm font-normal text-ink-soft">{formatSize(file.size)}</span>}
-                    </span>
-                    {file ? (
-                      <a href={applicationPieceUrl(tender.id, a.id, index)} target="_blank" rel="noreferrer" aria-label={`Ouvrir : ${doc.label}`} className="flex min-h-11 shrink-0 items-center font-bold text-lime-deep hover:underline">
-                        Ouvrir
-                      </a>
-                    ) : (
-                      <span className="shrink-0 text-sm text-ink-soft">Non fournie</span>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </NumberedCard>
-          <NumberedCard n={3} title="Tes exigences">
-            <ul className="divide-y divide-line">
-              {tender.criteria.items.map((item, i) => (
-                <li key={i} className="flex min-h-11 items-center gap-2.5 py-2 text-[15px]">
-                  <ListChecks className={`h-5 w-5 shrink-0 ${item.required ? "text-lime-deep" : "text-ink-soft"}`} aria-hidden="true" />
-                  <span className="min-w-0 flex-1 break-words font-semibold text-ink">{item.label}</span>
-                  <span className="shrink-0 text-sm text-ink-soft">{item.required ? "Obligatoire" : "Un plus"}</span>
+        <NumberedCard n={2} title="Son dossier">
+          <ul className="divide-y divide-line">
+            {tender.requiredDocs.map((doc, index) => {
+              const file = files.get(index);
+              return (
+                <li key={index} className="flex min-h-11 items-center gap-2.5 py-2 text-[15px]">
+                  <FileText className={`h-5 w-5 shrink-0 ${file ? "text-lime-deep" : "text-ink-soft"}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1 break-words font-semibold text-ink">
+                    {doc.label}
+                    {file && <span className="block text-sm font-normal text-ink-soft">{formatSize(file.size)}</span>}
+                  </span>
+                  {file ? (
+                    <a href={applicationPieceUrl(tender.id, a.id, index)} target="_blank" rel="noreferrer" aria-label={`Ouvrir : ${doc.label}`} className="flex min-h-11 shrink-0 items-center font-bold text-lime-deep hover:underline">
+                      Ouvrir
+                    </a>
+                  ) : (
+                    <span className="shrink-0 text-sm text-ink-soft">Non fournie</span>
+                  )}
                 </li>
-              ))}
-            </ul>
-          </NumberedCard>
-        </div>
+              );
+            })}
+          </ul>
+        </NumberedCard>
       </div>
     </div>
   );
