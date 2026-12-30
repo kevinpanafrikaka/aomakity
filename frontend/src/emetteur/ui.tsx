@@ -145,6 +145,7 @@ function TenderHeaderInner<K extends string | number>(
     done,
     disabled = false,
     onSelect,
+    onBack,
   }: {
     title: string;
     state?: TenderState; // absent dans le formulaire (demande de Kevin) : un AO en cours d'écriture est toujours un brouillon
@@ -154,6 +155,7 @@ function TenderHeaderInner<K extends string | number>(
     done?: (key: K) => boolean; // étapes déjà franchies du formulaire : coche à la place du numéro
     disabled?: boolean;
     onSelect: (key: K) => void;
+    onBack?: () => void; // un détail est ouvert dans la section : la flèche et la section active ramènent à sa liste
   },
   ref: React.ForwardedRef<HTMLElement>
 ) {
@@ -163,8 +165,8 @@ function TenderHeaderInner<K extends string | number>(
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
-          aria-label="Retour au suivi des AO"
-          onClick={() => navigate(backTo)}
+          aria-label={onBack ? "Retour à la liste" : "Retour au suivi des AO"}
+          onClick={() => (onBack ? onBack() : navigate(backTo))}
           className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-ink transition hover:bg-surface"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -189,11 +191,11 @@ function TenderHeaderInner<K extends string | number>(
                 {index > 0 && <span aria-hidden="true" className="mx-1 h-px min-w-3 flex-1 bg-line sm:mx-2 xl:w-6 xl:flex-none" />}
                 <button
                   type="button"
-                  disabled={disabled || active}
+                  disabled={disabled || (active && !onBack)}
                   aria-current={active ? "step" : undefined}
                   aria-label={count ? `${label} (${count})` : label}
                   onClick={() => onSelect(key)}
-                  className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-sm font-bold sm:gap-2 sm:px-2 sm:text-[15px] ${active ? "text-ink" : "cursor-pointer text-ink-soft hover:text-ink"}`}
+                  className={`flex min-h-11 min-w-0 items-center gap-1.5 rounded-full px-1.5 text-sm font-bold sm:gap-2 sm:px-2 sm:text-[15px] ${active ? `text-ink ${onBack ? "cursor-pointer" : ""}` : "cursor-pointer text-ink-soft hover:text-ink"}`}
                 >
                   <span
                     aria-hidden="true"

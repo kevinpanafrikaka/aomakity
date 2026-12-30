@@ -26,6 +26,11 @@ export default function PublicationPage() {
   const [applications, setApplications] = useState<IssuerApplications | null>(null);
   const [applicationsFailed, setApplicationsFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("avis");
+  const [openApplication, setOpenApplication] = useState<string | null>(null);
+  const showTab = (next: Tab) => {
+    setOpenApplication(null);
+    setTab(next);
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -56,10 +61,10 @@ export default function PublicationPage() {
 
   return (
     <>
-      <TenderHeader title={tender.title} state={tenderState(tender)} backTo="/app/emetteur/publications" sections={TABS.map((t) => (t.key === "candidatures" ? { ...t, count: applications?.count } : t))} current={tab} onSelect={setTab} />
+      <TenderHeader title={tender.title} state={tenderState(tender)} backTo="/app/emetteur/publications" sections={TABS.map((t) => (t.key === "candidatures" ? { ...t, count: applications?.count } : t))} current={tab} onSelect={showTab} onBack={openApplication ? () => setOpenApplication(null) : undefined} />
       <div className="mt-6">
         {tab === "avis" && <Notice tender={tender} />}
-        {tab === "candidatures" && <Applications tender={tender} data={applications} failed={applicationsFailed} />}
+        {tab === "candidatures" && <Applications tender={tender} data={applications} failed={applicationsFailed} openId={openApplication} onOpen={setOpenApplication} />}
         {tab === "resultat" && <Empty title="Pas encore de résultat" text="Il se publie ici une fois les dossiers évalués." />}
       </div>
     </>
