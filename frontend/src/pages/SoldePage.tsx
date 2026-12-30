@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, CircleAlert, Gift, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, Gift, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
 import AomGiftBanner from "../components/app/AomGiftBanner";
 import { Amount, PackGrid, Switch } from "../components/aom/Aom";
 import PhoneField from "../components/PhoneField";
@@ -33,13 +33,14 @@ const parseDate = (value: string) => new Date(value.includes("T") ? value : `${v
 const dateFr = (value: string, year = true) =>
   parseDate(value).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC", ...(year ? { year: "numeric" } : {}) });
 
-const REASONS: Record<AomReason, { label: string; Icon: LucideIcon }> = {
-  purchase: { label: "Recharge", Icon: ArrowDownLeft },
+// `image` : icônes fournies par Kevin (30/12/2026), transparentes, réduites à 128 px.
+const REASONS: Record<AomReason, { label: string; Icon: LucideIcon } | { label: string; image: string }> = {
+  purchase: { label: "Recharge", image: "/aom/recharge.webp" },
   gift: { label: "Cadeau de lancement", Icon: Gift },
   subscription: { label: "Forfait", Icon: ArrowUpRight },
   renewal: { label: "Réabonnement", Icon: ArrowUpRight },
-  publish: { label: "Publication d'un appel d'offres", Icon: ArrowUpRight },
-  extend: { label: "Report de la date limite", Icon: ArrowUpRight },
+  publish: { label: "Publication d'un appel d'offres", image: "/aom/publication.webp" },
+  extend: { label: "Report de la date limite", image: "/aom/publication.webp" },
   refund: { label: "AOM rendus", Icon: RotateCcw },
 };
 
@@ -150,7 +151,24 @@ function ExtendSheet({ sub, balance, requestId, onClose, onDone }: { sub: Subscr
   );
 }
 
-export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void }) {
+// Côté émetteur (30/12/2026, accord de Kevin) : le prix d'une publication remplace le forfait, qui ne sert qu'aux soumissionnaires.
+function PublishPrices() {
+  return (
+    <section aria-labelledby="publication" className="mt-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
+      <h2 id="publication" className="font-head text-xl font-bold text-ink">Publier un appel d'offres</h2>
+      <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[1, 2, 3, 4].map((n) => (
+          <li key={n} className="flex flex-col items-center gap-2 rounded-xl bg-surface px-3 py-4 text-center">
+            <span className="text-[15px] font-semibold text-ink-soft">{n * 15} jours</span>
+            <Amount value={n * PUBLISH_COST} coin={30} className="font-head text-2xl font-bold leading-none text-ink" />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+export default function SoldePage({ onPlanChange, issuer = false }: { onPlanChange?: () => void; issuer?: boolean }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const orderId = params.get("commande");
@@ -160,7 +178,7 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
   const [loadError, setLoadError] = useState(false);
   const [order, setOrder] = useState<OrderView | null>(orderId ? { state: "checking" } : null);
   const [notice, setNotice] = useState<string | null>(params.get("forfait") === "1" ? "Ton forfait est actif." : null);
-  const [pack, setPack] = useState<Pack>(() => PACKS.find((p) => p.total >= need && need > 0) ?? (need > 0 ? PACKS[PACKS.length - 1]! : PACKS[1]!));
+  const [pack, setPack] = useState<Pack>(() => PACKS.find((p) => p.total >= need && need > 0) ?? (need > 0 ? PACKS[PACKS.length - 1]! : PACKS[issuer ? 2 : 1]!)); // émetteur : le premier pack qui paie une publication (25 AOM)
   const [needPhone, setNeedPhone] = useState(false);
   const [phone, setPhone] = useState("");
   const [paying, setPaying] = useState(false);
@@ -277,6 +295,10 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
         <a href="#recharger" className="mt-8 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-lime-2 px-7 font-bold text-darker hover:bg-lime sm:w-auto">Recharger</a>
       </section>
 
+      {issuer && <PublishPrices />}
+
+      {/* Un émetteur ne voit le forfait que s'il en a un en cours (réabonnement à gérer). */}
+      {(!issuer || running) && (
       <section aria-labelledby="forfait" className="mt-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -309,6 +331,7 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
           </div>
         )}
       </section>
+      )}
 
       <section id="recharger" aria-labelledby="recharge" className="mt-4 scroll-mt-20 rounded-2xl border border-line bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -323,11 +346,9 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
         <button type="button" disabled={paying} onClick={() => void pay()} className="mt-5 inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-lime px-5 font-bold text-darker hover:bg-lime-2 disabled:cursor-wait disabled:opacity-60">
           {paying ? <LoaderCircle className="h-5 w-5 animate-spin" aria-label="Ouverture du paiement" /> : <>Payer {gnf(pack.price)} GNF<ArrowRight className="h-4 w-4" aria-hidden="true" /></>}
         </button>
-        <p className="mt-2.5 text-center text-sm text-ink-soft">
-          Orange Money, MoMo ou Visa. <span className="whitespace-nowrap">Ton solde passera à {aom(wallet.balance + pack.total)} AOM.</span>
-        </p>
       </section>
 
+      {!issuer && (
       <section aria-labelledby="usage" className="mt-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
         <h2 id="usage" className="font-head text-xl font-bold text-ink">À quoi servent tes AOM</h2>
         <ul className="mt-3 divide-y divide-line">
@@ -343,6 +364,7 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
           ))}
         </ul>
       </section>
+      )}
 
       <section aria-labelledby="historique" className="mt-4 rounded-2xl border border-line bg-white p-5 sm:p-6">
         <h2 id="historique" className="font-head text-xl font-bold text-ink">Historique</h2>
@@ -351,14 +373,18 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
         ) : (
           <ul className="mt-3 divide-y divide-line">
             {wallet.moves.map((row) => {
-              const { label, Icon } = REASONS[row.reason] ?? REASONS.refund;
+              const reason = REASONS[row.reason] ?? REASONS.refund;
               const plus = row.amount > 0;
               const detail = row.reason === "gift" ? null : row.label;
               return (
                 <li key={row.id} className="flex items-center gap-3 py-3.5">
-                  <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${plus ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft"}`}><Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  {"image" in reason ? (
+                    <img src={reason.image} alt="" width={40} height={40} className="h-10 w-10 shrink-0 object-contain" />
+                  ) : (
+                    <span className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${plus ? "bg-lime/15 text-lime-deep" : "bg-surface text-ink-soft"}`}><reason.Icon className="h-5 w-5" aria-hidden="true" /></span>
+                  )}
                   <p className="min-w-0 flex-1 text-[15px]">
-                    <b className="block text-ink">{label}</b>
+                    <b className="block text-ink">{reason.label}</b>
                     <span className="block break-words text-sm text-ink-soft">{detail ? `${detail} · ` : ""}{dateFr(row.createdAt)}</span>
                   </p>
                   <Amount value={Math.abs(row.amount)} sign={plus ? "+" : "−"} className={`font-bold ${plus ? "text-lime-deep" : "text-ink"}`} />
@@ -367,7 +393,6 @@ export default function SoldePage({ onPlanChange }: { onPlanChange?: () => void 
             })}
           </ul>
         )}
-        <p className="mt-3 text-sm text-ink-soft">Les AOM s'utilisent seulement sur AOMakity. Ils ne se transfèrent pas et ne se remboursent pas.</p>
       </section>
 
       {extending && running && (

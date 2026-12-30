@@ -5,6 +5,7 @@ import { Frame } from "../lib/embedded";
 import ImageUploader from "../components/ImageUploader";
 import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
 import CompanyVerificationCard from "../components/CompanyVerificationCard";
+import CompanyVerifiedCard from "../components/CompanyVerifiedCard";
 import OrganisationFields from "../components/OrganisationFields";
 import { EMPTY_ORGANISATION, claimAomGift, fetchAomGift, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationCompletion, organisationProblem } from "../lib/organisation";
@@ -34,8 +35,10 @@ export default function EntreprisePage() {
   const [editing, setEditing] = useState(false);
   const [savedOrg, setSavedOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
   const [verification, setVerification] = useState<CompanyVerification | null>(null);
-  // 20 AOM offerts au lancement : versés dès que l'entreprise est vérifiée (bandeau de confirmation).
+  // 20 AOM offerts au lancement : versés dès que l'entreprise est vérifiée (dit sur la carte « Ton entreprise est vérifiée »).
   const [giftMessage, setGiftMessage] = useState<string | null>(null);
+  // Vrai seulement juste après la saisie du bon code : la carte de confirmation ne revient pas aux visites suivantes.
+  const [justVerified, setJustVerified] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,6 +102,7 @@ export default function EntreprisePage() {
 
   async function handleVerified(v: CompanyVerification) {
     setVerification(v);
+    setJustVerified(true);
     try {
       if ((await fetchAomGift()).status !== "eligible") return;
       const gift = await claimAomGift();
@@ -166,15 +170,10 @@ export default function EntreprisePage() {
         )}
 
         {ready && me && !editing && (
-          <>
+          <div className="space-y-5">
             {saved && (
               <p role="status" className="flex items-center gap-2 rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
                 <Check className="h-4 w-4 text-lime" aria-hidden="true" /> Profil enregistré.
-              </p>
-            )}
-            {giftMessage && (
-              <p role="status" className="rounded-md border border-lime/40 bg-lime/10 px-3 py-2 text-sm text-ink">
-                {giftMessage} <a href="/app/solde" className="font-semibold underline">Voir mon solde</a>
               </p>
             )}
             <OrganisationProfileView
@@ -190,7 +189,8 @@ export default function EntreprisePage() {
             {verification && !verification.verified && (
               <CompanyVerificationCard verification={verification} onAddWebsite={() => startEdit("contact")} onVerified={handleVerified} />
             )}
-          </>
+            {justVerified && <CompanyVerifiedCard issuer={me.space === "emetteur"} gift={giftMessage} />}
+          </div>
         )}
 
         {ready && me && editing && (

@@ -6,11 +6,8 @@
     <!-- Fichier CSS ou JS pas encore disponible juste après une mise en ligne : on le redemande sans le cache, puis on
          recharge la page (3 essais au plus par minute). Doit rester avant les autres balises. -->
     <script>
-      addEventListener(
-        "error",
-        function (event) {
-          var el = event.target;
-          var url = el && (el.tagName === "LINK" ? el.rel === "stylesheet" && el.href : el.tagName === "SCRIPT" && el.src);
+      (function () {
+        function repair(url) {
           if (!url || url.indexOf(location.origin + "/assets/") !== 0 || window.__aomRetry) return;
           try {
             var now = Date.now();
@@ -23,9 +20,23 @@
           window.__aomRetry = true;
           var reload = function () { location.reload(); };
           setTimeout(function () { fetch(url, { cache: "reload" }).then(reload, reload); }, 1500);
-        },
-        true
-      );
+        }
+        addEventListener(
+          "error",
+          function (event) {
+            var el = event.target;
+            repair(el && (el.tagName === "LINK" ? el.rel === "stylesheet" && el.href : el.tagName === "SCRIPT" && el.src));
+          },
+          true
+        );
+        // Page HTML gardée par le navigateur à la place du CSS (mises en ligne d'avant le 29/12/2026) : le navigateur ne
+        // signale alors AUCUNE erreur, la feuille est juste vide. On la contrôle donc une fois la page lue.
+        addEventListener("DOMContentLoaded", function () {
+          document.querySelectorAll('link[rel="stylesheet"]').forEach(function (link) {
+            if (link.href.indexOf(location.origin + "/assets/") === 0 && (!link.sheet || !link.sheet.cssRules.length)) repair(link.href);
+          });
+        });
+      })();
     </script>
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

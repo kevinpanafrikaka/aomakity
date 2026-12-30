@@ -151,7 +151,7 @@ export default function IssuerApp() {
               <Route path="publications/:id" element={<PublicationPage />} />
               {/* Une seule route : la couper en deux viderait le formulaire au premier enregistrement. Un brouillon existant reste ouvrable. */}
               <Route path="publier/:id?" element={data.verified || /\/publier\/./.test(pathname) ? <PublishPage /> : <VerifyGate />} />
-              <Route path="solde" element={<div className="mx-auto max-w-3xl"><SoldePage onPlanChange={reloadBalance} /></div>} />
+              <Route path="solde" element={<div className="mx-auto max-w-3xl"><SoldePage issuer onPlanChange={reloadBalance} /></div>} />
               <Route path="organisation" element={<div className="mx-auto max-w-3xl"><EntreprisePage /></div>} />
               <Route
                 path="notifications"
