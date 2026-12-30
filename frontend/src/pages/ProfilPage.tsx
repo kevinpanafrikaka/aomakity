@@ -1,23 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUpRight,
-  Bell,
-  Building2,
-  Check,
-  Compass,
-  FilePlus2,
-  Search,
-  ShieldCheck,
-  LoaderCircle,
-  MapPin,
-  Sparkles,
-  Tag,
-  Target,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Building2, Check, Compass, FilePlus2, Search, ShieldCheck, LoaderCircle, Sparkles, Target, type LucideIcon } from "lucide-react";
+import { CardIcon, typeIcon } from "../components/icons/CardIcon";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
@@ -618,20 +602,20 @@ function PreviewItem({ tender }: { tender: TenderCard }) {
   return (
     <li className="flex gap-3 rounded-xl border border-line bg-white p-4">
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-lime/15">
-        <Building2 className="h-4 w-4 text-lime" aria-hidden="true" />
+        <CardIcon name="emetteur" className="h-6 w-6" />
       </span>
       <div className="min-w-0">
         <p className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink">{tender.title}</p>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
           {tender.region && (
             <span className="inline-flex items-center gap-1">
-              <MapPin className="h-3 w-3" aria-hidden="true" />
+              <CardIcon name="region" />
               {tender.region}
             </span>
           )}
           {tender.procurement_type && (
             <span className="inline-flex items-center gap-1">
-              <Tag className="h-3 w-3" aria-hidden="true" />
+              <CardIcon name={typeIcon(tender.procurement_type)} />
               {tender.procurement_type}
             </span>
           )}

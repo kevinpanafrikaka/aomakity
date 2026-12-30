@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { Flame, Timer } from "lucide-react";
+import { Flame } from "lucide-react";
+import { CardIcon } from "../icons/CardIcon";
 import { SourceAvatar } from "../SourceBadge";
 import type { SourceProfile, TenderCard } from "../../lib/api";
 import { deadlineEnd, useNow } from "../../lib/countdown";
@@ -107,7 +108,7 @@ export default function ClosingSoon({
         <div className="relative flex items-center justify-between gap-3">
           <h2 id="closing-title-m" className="flex items-center gap-2 font-head text-base font-bold text-white">
             <span className="closing-tick inline-grid h-7 w-7 place-items-center rounded-full bg-lime/15">
-              <Timer className="h-4 w-4 text-lime-2" aria-hidden="true" />
+              <CardIcon name="minuteur" />
             </span>
             Clôturent bientôt
           </h2>
@@ -162,7 +163,7 @@ export default function ClosingSoon({
         <div>
           <h2 id="closing-title" className="flex items-center gap-2 font-head text-xl font-bold text-white">
             <span className="closing-tick inline-grid h-8 w-8 place-items-center rounded-full bg-lime/15">
-              <Timer className="h-4.5 w-4.5 text-lime-2" aria-hidden="true" />
+              <CardIcon name="minuteur" className="h-6 w-6" />
             </span>
             Clôturent bientôt
           </h2>

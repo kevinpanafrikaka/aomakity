@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
-import { Inbox, Quote, Sparkles, Timer } from "lucide-react";
+import { Inbox, Quote } from "lucide-react";
+import { CardIcon } from "../icons/CardIcon";
 
 // Visuel du hero de « Publier un AO » (26/12/2026, demande de Kevin : même esprit que l'accueil). L'Espace émetteur
 // vu de l'intérieur : une notification de dossier reçu, la carte de l'AO avec ses dossiers, et le pré-classement
@@ -49,7 +50,7 @@ export default function PublishVisual({ inline = false }: { inline?: boolean }) 
         <div className={`rounded-2xl bg-white shadow-2xl ring-1 ring-black/5 ${inline ? "rotate-[1deg] px-4 pb-8 pt-7" : "rotate-[1.5deg] p-5 xl:p-7"}`}>
           <div className="flex items-center gap-2 text-[13px] text-ink-soft">
             <span className="inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink-soft">
-              <Timer className="h-3.5 w-3.5" />
+              <CardIcon name="minuteur" />
               Clôture dans 6 j
             </span>
           </div>
@@ -67,7 +68,7 @@ export default function PublishVisual({ inline = false }: { inline?: boolean }) 
           {!inline && (
             <div className="mt-4 rounded-lg bg-[#f3f7ee] p-3 xl:p-4">
               <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-lime-deep">
-                <Sparkles className="h-3.5 w-3.5" />
+                <CardIcon name="resume" />
                 Pré-classement de l'IA
               </p>
               <ul className="mt-2.5 space-y-2.5">

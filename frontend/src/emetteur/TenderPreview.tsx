@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Building2, Calendar, ChevronDown, MapPin, Sparkles, Tag, Timer } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { CardIcon, typeIcon } from "../components/icons/CardIcon";
 import { NoticeFacts, NoticeText } from "../components/IssuerNotice";
 import { Tag2 } from "../components/TenderItem";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "../components/icons/InteractionIcons";
@@ -93,21 +94,21 @@ export default function TenderPreview({
 
           {(region || sector || type) && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              {region && <Tag2 icon={MapPin}>{region}</Tag2>}
-              {sector && <Tag2 icon={Building2}>{sector}</Tag2>}
-              {type && <Tag2 icon={Tag}>{type}</Tag2>}
+              {region && <Tag2 icon="region">{region}</Tag2>}
+              {sector && <Tag2 icon="secteur">{sector}</Tag2>}
+              {type && <Tag2 icon={typeIcon(type)}>{type}</Tag2>}
             </div>
           )}
           {!open && <NoticeFacts docs={docs} criteria={criteria} />}
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-1 gap-y-2">
             <p className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-              <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <CardIcon name="limite" />
               {date ? `Limite : ${shortDate(date)}` : "Date limite à choisir"}
             </p>
             {left > 0 && (
               <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-2 py-1 text-xs font-bold tabular-nums text-ink-soft">
-                <Timer className="h-3.5 w-3.5" aria-hidden="true" /> Reste {formatRemaining(left).text}
+                <CardIcon name="minuteur" /> Reste {formatRemaining(left).text}
               </span>
             )}
           </div>
@@ -128,7 +129,7 @@ export default function TenderPreview({
           ))}
         </div>
         <div className="mx-4 flex items-center gap-2 border-t border-line py-2.5 text-sm font-bold text-ink-soft">
-          <Sparkles className="h-4 w-4 text-lime" aria-hidden="true" />
+          <CardIcon name="resume" />
           AO similaires
           <ChevronDown className="ml-auto h-4 w-4" aria-hidden="true" />
         </div>

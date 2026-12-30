@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Bell, MapPin, Sparkles, Tag, Timer } from "lucide-react";
+import { Bell } from "lucide-react";
+import { CardIcon } from "../icons/CardIcon";
 import { SourceAvatar } from "../SourceBadge";
 import { parseSummaryDetails, type SourceProfile, type TenderCard } from "../../lib/api";
 import { deadlineEnd, formatRemaining } from "../../lib/countdown";
@@ -74,7 +75,7 @@ export default function HeroVisual({
               <span className="font-semibold text-ink">{source?.name ?? "Source"}</span>
               {remaining && !remaining.closed && (
                 <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink-soft">
-                  <Timer className="h-3.5 w-3.5" />
+                  <CardIcon name="minuteur" />
                   Reste {remaining.text}
                 </span>
               )}
@@ -83,7 +84,7 @@ export default function HeroVisual({
             {summary && !inline && (
               <div className="mt-3 rounded-lg bg-[#f3f7ee] p-3 xl:mt-4 xl:p-4">
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-lime-deep">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <CardIcon name="resume" />
                   Résumé IA
                 </p>
                 <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed xl:line-clamp-4 xl:text-[14.5px] text-ink-soft">{summary}</p>
@@ -92,13 +93,13 @@ export default function HeroVisual({
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs xl:mt-4 xl:text-[13px] text-ink-soft">
               {tender.region && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-lime" />
+                  <CardIcon name="region" />
                   {tender.region}
                 </span>
               )}
               {tender.sector && (
                 <span className="inline-flex items-center gap-1">
-                  <Tag className="h-3.5 w-3.5 text-lime" />
+                  <CardIcon name="secteur" />
                   {tender.sector}
                 </span>
               )}

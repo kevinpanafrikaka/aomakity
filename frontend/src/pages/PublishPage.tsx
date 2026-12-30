@@ -1,18 +1,8 @@
 import RotatingWord from "../components/landing/RotatingWord";
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import {
-  ArrowRight,
-  BellRing,
-  ChevronDown,
-  FileUp,
-  Gavel,
-  Inbox,
-  Search,
-  Share2,
-  Sparkles,
-  Trophy,
-} from "lucide-react";
+import { ArrowRight, BellRing, ChevronDown, FileUp, Gavel, Inbox, Search, Share2, Sparkles, Trophy } from "lucide-react";
+import { CardIcon } from "../components/icons/CardIcon";
 import PublishVisual, { RANKING } from "../components/landing/PublishVisual";
 import PricingSection from "../components/landing/PublishPricing";
 import PublicNav from "../components/landing/PublicNav";
@@ -172,7 +162,7 @@ export default function PublishPage() {
               <div className="absolute -inset-4 rounded-[2rem] bg-[#eaf2df] sm:-inset-6" />
               <div className="relative rounded-2xl bg-white p-5 shadow-2xl ring-1 ring-black/5 sm:p-7">
                 <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-lime-deep">
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <CardIcon name="resume" />
                   Pré-classement de l'IA
                 </p>
                 <ul className="mt-4 space-y-4">

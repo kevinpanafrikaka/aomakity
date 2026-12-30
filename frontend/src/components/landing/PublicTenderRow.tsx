@@ -1,4 +1,4 @@
-import { Building2, MapPin, Tag } from "lucide-react";
+import { CardIcon, type CardIconName } from "../icons/CardIcon";
 import Countdown from "../Countdown";
 import { SourceAvatar } from "../SourceBadge";
 import type { SourceProfile, TenderCard } from "../../lib/api";
@@ -23,10 +23,10 @@ function since(value: string | null): string | null {
 export default function PublicTenderRow({ tender, source }: { tender: TenderCard; source?: SourceProfile }) {
   const title = tender.display_title || tender.title;
   const published = since(tender.published_at);
-  const meta: { icon: typeof MapPin; text: string }[] = [];
-  if (tender.buyer) meta.push({ icon: Building2, text: tender.buyer });
-  if (tender.region) meta.push({ icon: MapPin, text: tender.region });
-  if (tender.sector) meta.push({ icon: Tag, text: tender.sector });
+  const meta: { icon: CardIconName; text: string }[] = [];
+  if (tender.buyer) meta.push({ icon: "emetteur", text: tender.buyer });
+  if (tender.region) meta.push({ icon: "region", text: tender.region });
+  if (tender.sector) meta.push({ icon: "secteur", text: tender.sector });
 
   return (
     <li>
@@ -47,9 +47,9 @@ export default function PublicTenderRow({ tender, source }: { tender: TenderCard
         </h3>
         {meta.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-ink-soft">
-            {meta.map(({ icon: Icon, text }) => (
+            {meta.map(({ icon, text }) => (
               <span key={text} className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                <Icon className="h-3.5 w-3.5 shrink-0 text-lime" aria-hidden="true" />
+                <CardIcon name={icon} />
                 <span className="truncate">{text}</span>
               </span>
             ))}
