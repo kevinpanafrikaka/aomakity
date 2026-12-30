@@ -1,5 +1,6 @@
 import { companyVerifiedEmail } from "./company-verified-email";
-import type { Env, NotificationQueueMessage } from "./types";
+import type { Env, NotificationQueueMessage, UserNotice } from "./types";
+import { notifyUser } from "./notify-user";
 import { handleNewTender } from "./handle-new-tender";
 import { runDigest } from "./digest";
 import { runDailyDigest } from "./daily-digest";
@@ -9,8 +10,7 @@ import { sendTestNotification } from "./send-test";
 import { sendVerificationEmail } from "./send-verification";
 import { sendPasswordResetEmail } from "./send-password-reset";
 import { sendPaymentConfirmationEmail } from "./send-payment-confirmation";
-import { aomReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, teamNoticeEmailMessage, type AomReceipt, type PaymentReceipt, companyCodeEmailMessage } from "./templates";
-import { pushToUser } from "./push";
+import { aomReceiptEmailMessage, pageClaimEmailMessage, teamInviteEmailMessage, type AomReceipt, type PaymentReceipt, companyCodeEmailMessage } from "./templates";
 import { parseJsonBody } from "./parse-json";
 import { handleUnsubscribe } from "./unsubscribe";
 import { sendEmail } from "./channels/email";
@@ -86,33 +86,15 @@ export default {
     }
 
     // Notification d'équipe à un utilisateur (13/10/2026) : cloche + appareil, et email si demandé. Appelée par le worker user.
-    // Aussi appelée par le worker issuer (28/12/2026), avec son propre secret ISSUER_NOTIFY_SECRET : issuer n'a pas
-    // INTERNAL_SECRET, dont la valeur n'est lisible nulle part.
     if (url.pathname === "/notify-user") {
-      const authorization = request.headers.get("Authorization");
-      const allowed = authorization === `Bearer ${env.INTERNAL_SECRET}` || (!!env.ISSUER_NOTIFY_SECRET && authorization === `Bearer ${env.ISSUER_NOTIFY_SECRET}`);
-      if (!allowed) {
+      if (!env.INTERNAL_SECRET || request.headers.get("Authorization") !== `Bearer ${env.INTERNAL_SECRET}`) {
         return Response.json({ ok: false, error: { code: "unauthorized", message: "Non autorisé" } }, { status: 401 });
       }
-      const parsed = await parseJsonBody<{ userId?: string; title?: string; body?: string; url?: string; email?: boolean }>(request);
+      const parsed = await parseJsonBody<UserNotice>(request);
       if (!parsed.ok) return parsed.response;
-      const { userId, title, body, email } = parsed.data;
-      const path = parsed.data.url && parsed.data.url.startsWith("/") && !parsed.data.url.startsWith("//") ? parsed.data.url : "/app/equipe";
-      if (!userId || !title || !body) {
-        return Response.json({ ok: false, error: { code: "bad_request", message: "userId, title et body requis" } }, { status: 400 });
-      }
-      const user = await env.DB_USERS.prepare(`SELECT email FROM users WHERE id = ?`).bind(userId).first<{ email: string }>();
-      if (!user) return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
-
-      const notificationId = crypto.randomUUID();
-      await env.DB_USERS.prepare(`INSERT INTO notifications (id, user_id, kind, title, body, data) VALUES (?, ?, 'team', ?, ?, ?)`)
-        .bind(notificationId, userId, title.slice(0, 200), body.slice(0, 500), JSON.stringify({ link: path }))
-        .run();
-      await pushToUser(env, userId, { title: title.slice(0, 200), body: body.slice(0, 500), url: `${path}`, tag: `team-${notificationId}` });
-      if (email) {
-        const message = teamNoticeEmailMessage(title.slice(0, 200), body.slice(0, 500), `${env.FRONTEND_URL ?? "https://app.aomakity.com"}${path}`);
-        await sendEmail(env, user.email, message.subject, message.emailBody);
-      }
+      const result = await notifyUser(env, parsed.data, crypto.randomUUID());
+      if (result === "invalid") return Response.json({ ok: false, error: { code: "bad_request", message: "userId, title et body requis" } }, { status: 400 });
+      if (result === "unknown_user") return Response.json({ ok: false, error: { code: "not_found", message: "Utilisateur introuvable" } }, { status: 404 });
       return Response.json({ ok: true });
     }
 
@@ -201,14 +183,16 @@ export default {
   async queue(batch: MessageBatch<NotificationQueueMessage>, env: Env): Promise<void> {
     for (const message of batch.messages) {
       try {
-        await handleNewTender(env, message.body);
+        // Deux sortes de messages : un nouvel AO à signaler, ou un message à une personne (worker issuer).
+        if ("notice" in message.body) await notifyUser(env, message.body.notice, message.id);
+        else await handleNewTender(env, message.body);
         message.ack();
       } catch (err) {
         console.log(
           JSON.stringify({
             level: "error",
             worker: "notification",
-            tenderId: message.body.tenderId,
+            tenderId: "tenderId" in message.body ? message.body.tenderId : null,
             message: String(err),
           })
         );

@@ -1,9 +1,9 @@
-import type { Env, NotificationQueueMessage, Tender } from "./types";
+import type { Env, NewTenderMessage, Tender } from "./types";
 import { matchUsersForTender } from "./match";
 import { notifyUser } from "./notify";
 import { notifyFollowers } from "./follows";
 
-export async function handleNewTender(env: Env, message: NotificationQueueMessage): Promise<void> {
+export async function handleNewTender(env: Env, message: NewTenderMessage): Promise<void> {
   const tender = await env.DB_TENDERS.prepare(
     `SELECT id, title, display_title, summary, buyer, region, sector, procurement_type, deadline_at, source_url, source, buyer_id,
        (pdf_url IS NOT NULL OR image_keys IS NOT NULL) AS has_file FROM tenders WHERE id = ? AND status = 'active'`

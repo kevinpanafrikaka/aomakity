@@ -9,7 +9,6 @@ export interface Env {
   INTERNAL_SECRET: string;
   ADMIN_ALERT_SECRET?: string; // secret partagé avec le worker monitoring (alertes d'administration)
   ADMIN_EMAIL?: string; // destinataire des alertes d'administration
-  ISSUER_NOTIFY_SECRET?: string; // secret partagé avec le worker issuer (candidatures : accusé de réception, ouverture)
   PAGE_CLAIM_SECRET?: string; // secret partagé avec le worker tenders (code de vérification d'une Page entreprise)
   VAPID_PUBLIC_KEY: string;
   VAPID_PRIVATE_JWK: string; // secret : clé privée VAPID (JWK)
@@ -17,9 +16,20 @@ export interface Env {
   API_URL?: string;
 }
 
-export interface NotificationQueueMessage {
+export interface NewTenderMessage {
   tenderId: string;
 }
+
+// Message à une personne (cloche, appareil, email si demandé). `url` = chemin dans l'app.
+export interface UserNotice {
+  userId: string;
+  title: string;
+  body: string;
+  url?: string;
+  email?: boolean;
+}
+
+export type NotificationQueueMessage = NewTenderMessage | { notice: UserNotice };
 
 export interface Tender {
   id: string;

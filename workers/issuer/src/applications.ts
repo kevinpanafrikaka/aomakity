@@ -41,18 +41,14 @@ async function sha256Hex(bytes: ArrayBuffer): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Cloche, appareil et email par le worker notification. Sans ISSUER_NOTIFY_SECRET, rien n'est envoyé (false).
+// Cloche, appareil et email par le worker notification, à travers sa file (notification-queue) : aucun secret à partager,
+// et un envoi raté est réessayé tout seul. false = le message n'a pas pu être mis dans la file.
 export async function notify(env: Env, userId: string, title: string, body: string, url: string): Promise<boolean> {
-  if (!env.ISSUER_NOTIFY_SECRET) return false;
   try {
-    const res = await env.NOTIFICATION.fetch("https://notification/notify-user", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${env.ISSUER_NOTIFY_SECRET}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ userId, title, body, url, email: true }),
-    });
-    return res.ok;
+    await env.NOTIFICATION_QUEUE.send({ notice: { userId, title, body, url, email: true } });
+    return true;
   } catch (err) {
-    console.log(JSON.stringify({ level: "warn", worker: "issuer", message: `notify-user : ${String(err)}` }));
+    console.log(JSON.stringify({ level: "warn", worker: "issuer", message: `notification-queue : ${String(err)}` }));
     return false;
   }
 }
@@ -353,10 +349,8 @@ export async function getApplicationPiece(env: Env, viewer: Viewer, id: string, 
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Cron : prévient l'émetteur quand ses dossiers s'ouvrent (date limite passée depuis moins de 7 jours). Sans
-// ISSUER_NOTIFY_SECRET, rien n'est marqué : les émetteurs seront prévenus dès que le secret existe.
+// Cron : prévient l'émetteur quand ses dossiers s'ouvrent (date limite passée depuis moins de 7 jours).
 export async function notifyOpenings(env: Env): Promise<void> {
-  if (!env.ISSUER_NOTIFY_SECRET) return;
   const now = new Date();
   const stamp = (d: Date) => d.toISOString().slice(0, 16).replace("T", " ");
   const { results } = await env.DB.prepare(
