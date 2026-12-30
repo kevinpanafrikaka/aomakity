@@ -32,7 +32,7 @@ export function organisationProblem(org: OrganisationForm, forEntreprise: boolea
     if (!rccm) return "Le numéro RCCM est obligatoire pour le forfait Nimba.";
     if (!nif) return "Le NIF est obligatoire pour le forfait Nimba.";
     if (!org.proEmail.trim()) return "L'email professionnel est obligatoire pour le forfait Nimba.";
-    if (!org.website.trim()) return "Le site web (ou une page Facebook ou LinkedIn) est obligatoire pour le forfait Nimba.";
+    if (!org.website.trim()) return "Le site web est obligatoire pour le forfait Nimba.";
     if (!org.billingName.trim()) return "Indique le nom de la personne à facturer.";
   }
   return null;

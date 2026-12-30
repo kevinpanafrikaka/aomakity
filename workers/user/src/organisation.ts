@@ -300,7 +300,7 @@ export async function updateOrganisation(env: Env, auth: AuthedUser, body: Updat
     if (!rccm) return bad("Numéro RCCM requis pour le forfait Nimba");
     if (!nif) return bad("NIF requis pour le forfait Nimba");
     if (!proEmail) return bad("Email professionnel requis pour le forfait Nimba");
-    if (!website) return bad("Site web, page Facebook ou LinkedIn requis pour le forfait Nimba");
+    if (!website) return bad("Site web requis pour le forfait Nimba");
   }
 
   await env.DB.prepare(

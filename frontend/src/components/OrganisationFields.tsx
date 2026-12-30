@@ -35,6 +35,13 @@ export function siteDomain(url: string): string {
   }
 }
 
+// Même règle que le serveur (company-verify.ts) : une page de réseau social ne prouve pas qu'on possède un site.
+const SOCIAL_HOSTS = ["facebook.com", "fb.com", "linkedin.com", "x.com", "twitter.com", "instagram.com", "tiktok.com", "youtube.com", "wa.me", "whatsapp.com"];
+function isSocialPage(url: string): boolean {
+  const host = siteDomain(url);
+  return SOCIAL_HOSTS.some((h) => host === h || host.endsWith(`.${h}`));
+}
+
 export type OrganisationSection = "about" | "ids" | "contact";
 
 function Field({
@@ -406,7 +413,7 @@ export default function OrganisationFields({
         id="orgEmail"
         label="Email professionnel"
         optional={optional}
-        hint="L'adresse que tu utilises pour ton activité (Gmail accepté)."
+        hint="L'adresse que tu utilises pour ton activité."
       >
         <input
           id="orgEmail"
@@ -421,8 +428,7 @@ export default function OrganisationFields({
       <Field
         id="orgWeb"
         label="Site web"
-        optional={optional}
-        hint="Ou l'adresse de ta page Facebook ou LinkedIn."
+        hint="Obligatoire pour faire vérifier ton entreprise."
       >
         <input
           id="orgWeb"
@@ -434,6 +440,12 @@ export default function OrganisationFields({
           placeholder="www.exemple.com"
           className={INPUT_CLASS}
         />
+        {isSocialPage(org.website) && (
+          <p role="alert" className="mt-2 flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Indique le site de ton entreprise : une page de réseau social ne permet pas la vérification.</span>
+          </p>
+        )}
         {verifiedDomain && siteDomain(org.website) !== verifiedDomain && (
           <p role="alert" className="mt-2 flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
             <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
