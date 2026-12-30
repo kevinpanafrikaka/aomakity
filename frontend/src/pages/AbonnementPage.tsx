@@ -352,7 +352,7 @@ export default function AbonnementPage() {
           {promoActive && plan === "entreprise" && !orgComplete && (
             <section className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-7">
               <h2 className="font-head text-xl font-bold text-ink">Décris ton organisation</h2>
-              <p className="mt-1 text-sm text-ink-soft">Ce code est lié à ton organisation : RCCM, NIF, email professionnel et site web (ou page Facebook ou LinkedIn) sont obligatoires.</p>
+              <p className="mt-1 text-sm text-ink-soft">Ce code est lié à ton organisation : RCCM, NIF, email professionnel et site web sont obligatoires.</p>
               <div className="mt-5">
                 <OrganisationFields org={org} onChange={setOrg} forEntreprise verifiedDomain={verifiedDomain} />
               </div>
