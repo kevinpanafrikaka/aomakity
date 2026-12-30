@@ -1,5 +1,6 @@
 import type { AuthedUser, Env, SearchParams, TenderRow } from "./types";
 import { attachStats } from "./stats";
+import { isTester } from "./testers";
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
@@ -71,7 +72,7 @@ export function parseSearchParams(url: URL): SearchParams {
 }
 
 export function buildSearchQuery(params: SearchParams): { where: string; bindings: unknown[] } {
-  const conditions: string[] = ["status = 'active'"];
+  const conditions: string[] = [params.tester ? "status IN ('active', 'test')" : "status = 'active'"];
   const bindings: unknown[] = [];
   // Un AO dont la date limite est passée est masqué par défaut (décision de Kevin, 30/09/2026) ; sans date limite connue,
   // il reste visible pendant 90 jours après sa publication, puis est masqué lui aussi (règle du 30/09/2026). La date limite du jour compte encore comme ouverte. Calculé à la lecture : aucun statut à mettre à jour.
@@ -152,6 +153,7 @@ export function buildSearchQuery(params: SearchParams): { where: string; binding
 export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = null): Promise<Response> {
   const params = parseSearchParams(url);
   params.userId = auth?.userId;
+  params.tester = !!auth && (await isTester(env.DB, auth.userId));
   if (!auth) {
     params.newOnly = false;
     params.newFirst = false;

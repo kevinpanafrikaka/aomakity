@@ -26,7 +26,7 @@ function officialFacts(t: IssuerTenderRow, orgName: string): string {
 
 // Inscrit l'AO publié dans le fil (db-tenders), comme un avis collecté : même chaîne de résumé, de classement et d'alertes
 // (enrichment-queue). La région, le secteur et le type choisis par l'émetteur priment sur ceux de l'IA (enrichment/enrich.ts).
-export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: string, buyerId: string | null, logoKey: string | null): Promise<void> {
+export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: string, buyerId: string | null, logoKey: string | null, test = false): Promise<void> {
   const tenderId = t.tender_id!;
   let pdfKey: string | null = null;
   let pdfHash: string | null = null;
@@ -53,7 +53,7 @@ export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: strin
     `INSERT OR IGNORE INTO tenders
       (id, reference, title, description, buyer, buyer_id, source, source_url, region, sector, procurement_type, market_type,
        published_at, deadline_at, pdf_url, pdf_hash, status, notice_type, official_facts, issuer_card)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appel_offres', date('now'), ?, ?, ?, 'active', 'opportunity', ?, ?)`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'appel_offres', date('now'), ?, ?, ?, ?, 'opportunity', ?, ?)`
   )
     .bind(
       tenderId,
@@ -70,6 +70,7 @@ export async function publishToFeed(env: Env, t: IssuerTenderRow, orgName: strin
       t.deadline_at ? t.deadline_at.slice(0, 10) : null,
       pdfKey,
       pdfHash,
+      test ? "test" : "active",
       officialFacts(t, orgName),
       card
     )
@@ -84,7 +85,7 @@ export async function updateFeedTender(env: Env, t: IssuerTenderRow, orgName: st
   if (!t.tender_id) return;
   const status = t.status === "cancelled" ? "cancelled" : t.status === "closed" ? "closed" : "active";
   await env.TENDERS_DB.prepare(
-    `UPDATE tenders SET deadline_at = ?, official_facts = ?, status = ?, updated_at = datetime('now') WHERE id = ? AND source = ?`
+    `UPDATE tenders SET deadline_at = ?1, official_facts = ?2, status = CASE WHEN status = 'test' AND ?3 = 'active' THEN 'test' ELSE ?3 END, updated_at = datetime('now') WHERE id = ?4 AND source = ?5`
   )
     .bind(t.deadline_at ? t.deadline_at.slice(0, 10) : null, officialFacts(t, orgName), status, t.tender_id, SOURCE)
     .run();
