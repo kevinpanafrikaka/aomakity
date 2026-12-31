@@ -55,9 +55,21 @@ function pickEntry(): Plugin {
   };
 }
 
+// Seule l'app s'installe (31/12/2026) : installé depuis aomakity.com, le site renverrait vers app.aomakity.com et
+// garderait une barre de navigateur. Le site public ne déclare donc pas de manifest.
+function siteNotInstallable(): Plugin {
+  return {
+    name: "site-not-installable",
+    transformIndexHtml: {
+      order: "pre",
+      handler: (html) => (target === "site" ? html.replace(/^\s*<link rel="manifest"[^>]*>\n/m, "") : html),
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss(), writeVersionFile(), pickEntry()],
+  plugins: [react(), tailwindcss(), writeVersionFile(), pickEntry(), siteNotInstallable()],
   define: {
     __BUILD_ID__: JSON.stringify(BUILD_ID),
     __AOM_TARGET__: JSON.stringify(target),
