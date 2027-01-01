@@ -247,7 +247,8 @@ export default function AppPage() {
         }
 
         // Profil : ne filtre plus, il classe en premier ce qui correspond (les autres suivent) ; seuls les filtres manuels restreignent.
-        const fromProfile = tab === "pour-toi" && !query;
+        // Compte gratuit (01/01/2027, décision de Kevin) : pas de classement selon le profil, les plus récents d'abord.
+        const fromProfile = tab === "pour-toi" && !query && me.plan !== "free";
         const criteria = {
           sectors: filters.sector ? [filters.sector] : [],
           regions: filters.region ? [filters.region] : [],
@@ -374,7 +375,7 @@ export default function AppPage() {
     (me.sectors.length === 0 || (!!t.sector && me.sectors.includes(t.sector))) &&
     (me.regions.length === 0 || (!!t.region && (t.region === "National" || me.regions.includes(t.region)))) &&
     (me.marketTypes.length === 0 || (!!t.procurement_type && me.marketTypes.includes(t.procurement_type)));
-  const separate = tab === "pour-toi" && !query && hasProfile && filters.sort === "auto";
+  const separate = tab === "pour-toi" && !query && me.plan !== "free" && hasProfile && filters.sort === "auto";
   const firstOutside = separate ? tenders.findIndex((t) => !inProfile(t)) : -1;
   // « Mes sources » : les AO nouveaux d'abord, puis le séparateur « Déjà vus » au premier AO déjà consulté.
   const firstSeen = tab === "mes-sources" && !query && !onlyNew && filters.sort === "auto" ? tenders.findIndex((t) => !t.is_new) : -1;
@@ -406,7 +407,7 @@ export default function AppPage() {
   const subtitle = query
     ? "Recherche dans tous les appels d'offres actifs."
     : tab === "pour-toi"
-      ? "Tous les appels d'offres actifs, ceux de ton profil en premier."
+      ? me.plan === "free" ? "Tous les appels d'offres actifs, les plus récents d'abord." : "Tous les appels d'offres actifs, ceux de ton profil en premier."
       : tab === "mes-sources"
         ? "Les appels d'offres des sources que tu suis."
         : "Les appels d'offres que tu as enregistrés.";
@@ -497,7 +498,7 @@ export default function AppPage() {
             <Sparkles className="h-5 w-5 text-lime" aria-hidden="true" />
             Tes alertes sont désactivées
           </p>
-          <p className="relative mt-1 text-sm text-white/75">Passe à Nakry ou Nimba pour être prévenu chaque jour des appels d'offres qui te correspondent.</p>
+          <p className="relative mt-1 text-sm text-white/75">Passe à Nakry ou Nimba pour voir en premier les appels d'offres qui te correspondent, et en être prévenu chaque jour.</p>
           <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
             Voir les forfaits
           </a>
@@ -515,7 +516,7 @@ export default function AppPage() {
 
       {tab !== "enregistres" && !(tab === "pour-toi" && !query) && !(tab === "mes-sources" && !query) && (
         <div className="mt-3">
-          <FilterBar filters={filters} onChange={setFilters} />
+          <FilterBar filters={filters} onChange={setFilters} noRelevance={me.plan === "free"} />
         </div>
       )}
 
@@ -582,7 +583,7 @@ export default function AppPage() {
           <div className="px-4 pb-4 sm:px-5">
             <HeroTiles
               tiles={[
-                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
+                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: me.plan !== "free" && JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => me.plan === "free" ? navigate("/abonnement?plan=pro") : selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
                 {
                   key: "soon",
                   icon: CalendarClock,
@@ -607,7 +608,7 @@ export default function AppPage() {
             />
 
             <div ref={feedRef} className="mt-2 scroll-mt-16 border-t border-line pt-3">
-              <FilterBar filters={filters} onChange={setFilters} />
+              <FilterBar filters={filters} onChange={setFilters} noRelevance={me.plan === "free"} />
             </div>
             <ActiveFilters
               chips={feedFilterChips(filters, setFilters)}

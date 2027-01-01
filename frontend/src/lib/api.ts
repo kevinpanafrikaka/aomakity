@@ -421,6 +421,7 @@ export async function fetchTenders(
   const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
   if (extra?.q) params.set("q", extra.q);
   if (extra?.sort && extra.sort !== "recent") params.set("sort", extra.sort);
+  if (extra?.sort === "relevance") params.set("paid", "1"); // demandé seulement par un compte payant (voir tenders/list.ts)
   if (extra?.deadlineWithin) params.set("deadlineWithin", String(extra.deadlineWithin));
   if (extra?.includeClosed) params.set("includeClosed", "1");
   if (extra?.publishedWithin !== undefined) params.set("publishedWithin", String(extra.publishedWithin));
