@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Bell, Building2, Check, Compass, FilePlus2, Search, ShieldCheck, LoaderCircle, Sparkles, Target, type LucideIcon } from "lucide-react";
-import { CardIcon, typeIcon } from "../components/icons/CardIcon";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { CardIcon, typeIcon, type CardIconName } from "../components/icons/CardIcon";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
@@ -31,6 +31,8 @@ import {
   type Option,
 } from "../lib/profileOptions";
 import { basicsProblem } from "../lib/organisation";
+import { PLAN_AOM } from "../lib/planNames";
+import { GNF_PER_AOM, gnf } from "../lib/aom";
 import { siteHref } from "../lib/urls";
 import ProfilePrefsFields from "../components/ProfilePrefsFields";
 import { forgetSpace, readSpace, rememberSpace, type Space } from "../lib/space";
@@ -61,7 +63,7 @@ const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
 };
 
 // Pictogramme à côté du titre du formulaire, par étape.
-const STEP_ICONS: Record<0 | 1 | 2 | 6, LucideIcon> = { 0: Compass, 1: Building2, 2: Target, 6: ShieldCheck };
+const STEP_ICONS: Record<0 | 1 | 2 | 6, CardIconName> = { 0: "boussole", 1: "emetteur", 2: "cible", 6: "verification" };
 
 // Texte posé sur la photo (ordinateur), réécrit le 27/12/2026 à la demande de Kevin : une idée par écran, qui ne répète
 // pas le formulaire d'à côté. Plus de pictogramme en double ni de rangée de chiffres identique partout : le nombre
@@ -73,10 +75,10 @@ function panelText(step: Step, issuer: boolean, openTenders: number | null): { t
   if (step === 2)
     return {
       title: openTenders && openTenders > 1 ? `${openTenders} appels d'offres en cours. Trouvons les tiens.` : "Trouvons les appels d'offres faits pour toi.",
-      text: "Tes choix décident de ce qui s'affiche en premier dans ton fil.",
+      text: "Tes choix nous servent à repérer les appels d'offres qui te concernent.",
     };
   if (step === 6) return { title: "Une organisation vérifiée inspire confiance.", text: "Les entreprises savent à qui elles répondent." };
-  return { title: "Ton prochain marché est peut-être déjà là.", text: "Ton fil commence maintenant par les appels d'offres qui te correspondent." };
+  return { title: "Ton prochain marché est peut-être déjà là.", text: "Les appels d'offres de Guinée, réunis au même endroit." };
 }
 
 const EMPTY: ProfileForm = {
@@ -154,12 +156,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
 function StepBadge({ n }: { n: 0 | 1 | 2 | 6 }) {
-  const Icon = STEP_ICONS[n];
-  return (
-    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
-      <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
-    </span>
-  );
+  return <CardIcon name={STEP_ICONS[n]} className="h-12 w-12" />;
 }
 
 export default function ProfilPage() {
@@ -198,7 +195,7 @@ export default function ProfilPage() {
     } catch {
       setMatchCount(null);
     }
-    // Aperçu : les 3 premiers AO qui correspondent (vrais résultats, jamais inventés). Échec silencieux.
+    // Aperçu : les premiers AO qui correspondent (vrais résultats, jamais inventés). Échec silencieux.
     try {
       const result = await fetchTenders(1, 3, { sectors, regions, marketTypes: types });
       setPreview(result.tenders);
@@ -583,8 +580,12 @@ export default function ProfilPage() {
 
 // Annonce de fin de formulaire — textes de docs/annonces-onboarding.md §1. Vert forêt (#16211A) et vert lime
 // (#7CB342), les deux couleurs de AOMakity. Les blocs apparaissent l'un après l'autre.
-const FREE_FEATURES = ["Recherche dans tous les appels d'offres", "Résumés IA illimités", "Pas d'alertes"];
-const PRO_FEATURES = ["Appels d'offres situés à Conakry, tous secteurs", "Alertes instantanées et rapport quotidien", "Export CSV"];
+// Les deux forfaits payants ne diffèrent que par la zone des alertes : la carte ne dit que ça, le reste est commun (COMMON).
+const OFFERS = [
+  { plan: "entreprise", name: "Nimba", icon: "nimba", zone: "Toute la Guinée", text: "Tu es prévenu pour chaque région du pays." },
+  { plan: "pro", name: "Nakry", icon: "conakry", zone: "Conakry", text: "Tu es prévenu pour les appels d'offres de la capitale." },
+] as const;
+const COMMON = ["Alertes instantanées et rapport quotidien", "Les appels d'offres de ton profil en premier", "Candidature en ligne aux appels d'offres d'AOMakity", "Export CSV"];
 
 function Reveal({ delay, className = "", children }: { delay: number; className?: string; children: ReactNode }) {
   return (
@@ -592,6 +593,15 @@ function Reveal({ delay, className = "", children }: { delay: number; className?
       {children}
     </div>
   );
+}
+
+// Adresse d'un forfait : celle mémorisée avant l'inscription (elle peut porter un code promo) si elle vise ce forfait ou n'en vise aucun.
+function offerHref(plan: "pro" | "entreprise", saved: string | null): string {
+  if (saved?.startsWith("/abonnement")) {
+    const wanted = new URLSearchParams(saved.split("?")[1] ?? "").get("plan");
+    if (!wanted || wanted === plan) return saved;
+  }
+  return `/abonnement?plan=${plan}`;
 }
 
 function Pill({ children }: { children: string }) {
@@ -656,11 +666,11 @@ function ProfileDone({
   } else if (plan === "entreprise") {
     lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
   } else if (matchCount === null) {
-    lead = "Avec le forfait Gratuit, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec Nakry, on te prévient chaque jour par email, sans que tu aies à chercher.";
+    lead = "Avec le forfait Gratuit, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec un forfait, on te prévient par email, sans que tu aies à chercher.";
   } else if (matchCount === 0) {
-    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec Nakry, on te prévient dès qu'il en arrive un.";
+    lead = "Aucun appel d'offres actif ne correspond encore à ton profil, mais nous en collectons chaque jour. Avec un forfait, on te prévient dès qu'il en arrive un.";
   } else {
-    lead = `${matchCount === 1 ? "appel d'offres actif correspond" : "appels d'offres actifs correspondent"} à ce que tu cherches. Avec le forfait Gratuit, tu ${matchCount === 1 ? "le retrouves" : "les retrouves"} en cherchant dans AOMakity. Avec Nakry, on te prévient ${matchCount === 1 ? "dès qu'un nouveau arrive" : "chaque jour par email, sans que tu aies à chercher"}.`;
+    lead = "Avec un forfait, ils passent en premier dans ton fil et on te prévient dès qu'un nouveau arrive.";
   }
 
   return (
@@ -688,11 +698,11 @@ function ProfileDone({
                   <span className="font-normal text-white/70">{matchCount === 1 ? "correspond" : "correspondent"} à ton profil</span>
                 </span>
               </p>
-              <p className="relative mt-4 text-[15px] leading-relaxed text-white/75">{lead.replace(/^appels? d'offres actifs? correspond(?:ent)? à ce que tu cherches\.\s*/, "")}</p>
+              <p className="relative mt-4 text-[15px] leading-relaxed text-white/75">{lead}</p>
             </>
           ) : (
             <p className="relative flex items-start gap-3 text-[16px] leading-relaxed text-white/90">
-              <Sparkles className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              <CardIcon name="annonce" className="h-9 w-9" />
               {lead}
             </p>
           )}
@@ -712,61 +722,69 @@ function ProfileDone({
         <Reveal delay={300} className="mt-8">
           <h2 className="font-head text-lg font-bold text-ink">Un aperçu de ce qui t'attend</h2>
           <ul className="mt-3 space-y-2.5">
-            {preview.map((tender) => (
+            {preview.slice(0, 2).map((tender) => (
               <PreviewItem key={tender.id} tender={tender} />
             ))}
           </ul>
         </Reveal>
       )}
 
-      {/* Free : comparaison Free / Pro ; Pro et Entreprise : simple accès à l'espace */}
+      {/* Gratuit : les deux forfaits payants, Nimba recommandé (01/01/2027, décision de Kevin) ; payant : accès à l'espace */}
       {plan === "free" ? (
-        <Reveal delay={450} className="mt-8">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-2xl border border-line bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-ink-soft">Ton forfait actuel</p>
-              <p className="mt-1 font-head text-xl font-bold text-ink">Gratuit</p>
-              <ul className="mt-4 space-y-2.5 text-[14px] text-ink-soft">
-                {FREE_FEATURES.map((f, i) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className={`mt-0.5 h-4 w-4 shrink-0 ${i === 2 ? "text-line" : "text-lime"}`} strokeWidth={3} aria-hidden="true" />
-                    <span className={i === 2 ? "text-ink-soft/70" : ""}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="relative rounded-2xl bg-darker p-5 text-white ring-2 ring-lime shadow-[0_14px_36px_rgba(124,179,66,0.22)]">
-              <span className="absolute -top-3 right-4 rounded-full bg-lime px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">Recommandé</span>
-              <p className="text-xs font-semibold uppercase tracking-wide text-lime">Pour ne rien rater</p>
-              <p className="mt-1 font-head text-xl font-bold">Nakry</p>
-              <ul className="mt-4 space-y-2.5 text-[14px] text-white/85">
-                {PRO_FEATURES.map((f) => (
-                  <li key={f} className="flex items-start gap-2">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 font-head text-lg font-bold">
-                <Amount value={5.5} coin={26} /><span className="text-sm font-normal text-white/60"> / mois</span>
-              </p>
-            </div>
+        <Reveal delay={450} className="mt-9">
+          <h2 className="font-head text-[22px] font-bold leading-tight text-ink">Où veux-tu être alerté ?</h2>
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            {OFFERS.map((offer) => {
+              const best = offer.plan === "entreprise";
+              return (
+                <div
+                  key={offer.plan}
+                  className={`relative flex flex-col rounded-2xl p-5 ${best ? "bg-darker text-white ring-2 ring-lime shadow-[0_14px_36px_rgba(124,179,66,0.22)]" : "border border-line bg-white text-ink"}`}
+                >
+                  {best && <span className="absolute -top-3 right-4 rounded-full bg-lime px-3 py-1 text-[11px] font-bold uppercase tracking-wide text-ink">Recommandé</span>}
+                  <div className="flex items-baseline justify-between gap-3">
+                    <p className={`text-[15px] font-semibold ${best ? "text-lime" : "text-[#4F7A22]"}`}>{offer.name}</p>
+                    <p className="flex items-center font-head text-lg font-bold">
+                      <Amount value={PLAN_AOM[offer.plan].monthly} coin={24} />
+                      <span className={`ml-1.5 text-sm font-normal ${best ? "text-white/70" : "text-ink-soft"}`}>/ mois</span>
+                    </p>
+                  </div>
+                  <p className={`text-right text-sm ${best ? "text-white/70" : "text-ink-soft"}`}>= {gnf(PLAN_AOM[offer.plan].monthly * GNF_PER_AOM)} GNF</p>
+                  <div className="mt-2 flex items-center gap-3">
+                    <CardIcon name={offer.icon} className="h-14 w-14" />
+                    <p className="font-head text-2xl font-bold leading-tight">{offer.zone}</p>
+                  </div>
+                  <p className={`mt-1.5 flex-1 text-[15px] leading-relaxed ${best ? "text-white/75" : "text-ink-soft"}`}>{offer.text}</p>
+                  <a
+                    href={offerHref(offer.plan, continueHref)}
+                    className={`mt-5 inline-flex min-h-12 items-center justify-center rounded-md px-4 text-[15px] font-semibold transition-transform duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/40 ${
+                      best ? "bg-lime text-ink hover:bg-[#9ccc65]" : "border border-line bg-white text-ink hover:border-lime"
+                    }`}
+                  >
+                    Choisir {offer.name}
+                  </a>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="mt-6 flex flex-col items-center gap-3">
-            <Button href={continueHref ?? "/abonnement?plan=pro"} className="w-full gap-2 sm:w-auto sm:min-w-72">
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              Activer mes alertes
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-            <a
-              href="/app"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-4 text-[15px] font-semibold text-ink-soft underline-offset-4 hover:text-ink hover:underline"
-            >
-              <Compass className="h-4 w-4" aria-hidden="true" />
+          <div className="mt-4 rounded-2xl border border-line bg-white p-5">
+            <p className="text-[15px] font-semibold text-ink">Dans les deux forfaits</p>
+            <ul className="mt-3 grid gap-2.5 text-[15px] text-ink-soft">
+              {COMMON.map((f) => (
+                <li key={f} className="flex items-start gap-2.5">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-lime" strokeWidth={3} aria-hidden="true" />
+                  {f}
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mt-6 text-center">
+            <a href={continueHref && !continueHref.startsWith("/abonnement") ? continueHref : "/app"} className="inline-flex min-h-11 items-center rounded-md px-4 text-[15px] font-semibold text-ink underline underline-offset-4 hover:text-[#4F7A22]">
               Continuer avec le forfait Gratuit
             </a>
-            <p className="text-center text-xs text-ink-soft">Tes choix sont enregistrés. Ils s'activent dès que tu passes à Nakry ou Nimba.</p>
+            <p className="mt-1 text-sm text-ink-soft">Recherche et résumés IA, sans alertes.</p>
           </div>
         </Reveal>
       ) : (
@@ -814,10 +832,10 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
 // a déjà indiqué l'espace (?espace=…).
 function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (space: Space) => void }) {
   const [picked, setPicked] = useState<Space | null>(initial);
-  const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[] }[] = [
+  const cards: { space: Space; icon: CardIconName; tag: string; title: string; text: string; points: string[] }[] = [
     {
       space: "soumissionnaire",
-      icon: Search,
+      icon: "recherche",
       tag: "Soumissionnaire",
       title: "Trouver et répondre aux appels d'offres",
       text: "Pour les entreprises, indépendants et ONG qui cherchent des marchés.",
@@ -825,7 +843,7 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
     },
     {
       space: "emetteur",
-      icon: FilePlus2,
+      icon: "annonce",
       tag: "Émetteur",
       title: "Publier mes appels d'offres",
       text: "Pour les organisations qui achètent\u00a0: entreprises, ONG, projets, institutions.",
@@ -839,9 +857,8 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
         <h1 className="font-head text-[26px] font-bold leading-tight text-ink sm:text-[28px]">Que veux-tu faire sur AOMakity ?</h1>
       </div>
       <p className="mt-2 text-sm text-ink-soft">Choisis ce qui te correspond. Tu pourras ajouter l'autre usage plus tard.</p>
-      <div role="radiogroup" aria-label="Que veux-tu faire sur AOMakity ?" className="mt-6 grid gap-4 sm:grid-cols-2">
+      <div role="radiogroup" aria-label="Que veux-tu faire sur AOMakity ?" className="mt-6 grid gap-4">
         {cards.map((card) => {
-          const dark = card.space === "emetteur";
           const on = picked === card.space;
           return (
             <button
@@ -850,35 +867,29 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
               role="radio"
               aria-checked={on}
               onClick={() => setPicked(card.space)}
-              className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl text-left transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/40 active:translate-y-0 ${
+              className={`group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-line bg-white text-left text-ink shadow-[0_2px_24px_rgba(22,33,26,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-lime hover:shadow-[0_10px_30px_rgba(22,33,26,0.10)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-lime/40 active:translate-y-0 ${
                 on ? "ring-[3px] ring-lime ring-offset-2" : ""
-              } ${
-                dark
-                  ? "bg-[#16211A] text-white shadow-[0_10px_30px_rgba(22,33,26,0.25)] hover:shadow-[0_14px_36px_rgba(22,33,26,0.35)]"
-                  : "border border-line bg-white text-ink shadow-[0_2px_24px_rgba(22,33,26,0.06)] hover:border-lime hover:shadow-[0_10px_30px_rgba(22,33,26,0.10)]"
               }`}
             >
               <span className="flex flex-1 flex-col p-5 sm:p-6">
                 <span className="flex items-center gap-3">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${dark ? "bg-lime text-[#16211A]" : "bg-lime/15 text-[#4F7A22] ring-1 ring-lime/30"}`}>
-                    <card.icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className={`flex-1 text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
+                  <CardIcon name={card.icon} className="h-14 w-14" />
+                  <span className="min-w-0 flex-1 font-head text-[clamp(16px,calc(10vw-16px),24px)] font-bold leading-tight text-[#4F7A22]">{card.tag}</span>
                   <span
                     aria-hidden="true"
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                      on ? "border-lime bg-lime text-[#16211A]" : dark ? "border-white/40" : "border-line"
+                      on ? "border-lime bg-lime text-[#16211A]" : "border-line"
                     }`}
                   >
                     {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
                   </span>
                 </span>
-                <span className="mt-4 font-head text-xl font-bold leading-snug">{card.title}</span>
-                <span className={`mt-1.5 text-sm ${dark ? "text-white/70" : "text-ink-soft"}`}>{card.text}</span>
+                <span className="mt-4 text-[17px] font-semibold leading-snug">{card.title}</span>
+                <span className="mt-1.5 text-sm text-ink-soft">{card.text}</span>
                 <span className="mt-4 grid gap-2">
                   {card.points.map((point) => (
-                    <span key={point} className={`flex items-start gap-2 text-[13px] ${dark ? "text-white/90" : "text-ink"}`}>
-                      <Check className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${dark ? "text-lime" : "text-[#4F7A22]"}`} aria-hidden="true" />
+                    <span key={point} className="flex items-start gap-2 text-[13px] text-ink">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4F7A22]" aria-hidden="true" />
                       {point}
                     </span>
                   ))}

@@ -16,6 +16,18 @@ const FILES = {
   // Cadres « Image » et « Dossier PDF » du formulaire d'AO (160 px, affichées à 56 px).
   image: "formulaire/image",
   dossier: "formulaire/dossier",
+  // Inscription : planche fournie par Kevin (01/01/2027), découpée, 160 px ; les deux dernières lignes existaient déjà.
+  boussole: "inscription/boussole",
+  recherche: "inscription/recherche",
+  independant: "inscription/independant",
+  ong: "inscription/ong",
+  public: "inscription/public",
+  groupement: "inscription/groupement",
+  cible: "inscription/cible",
+  conakry: "inscription/conakry",
+  nimba: "inscription/nimba",
+  annonce: "notifications/annonce",
+  verification: "organisation/verification",
 };
 
 export type CardIconName = keyof typeof FILES;

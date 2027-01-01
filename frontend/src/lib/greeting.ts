@@ -182,6 +182,7 @@ export interface GreetingInput {
   firstName: string | null;
   hour: number; // heure locale, 0–23
   forYou: number; // AO correspondant au profil
+  allTenders?: boolean; // forfait gratuit : les chiffres portent sur tous les AO, on ne parle donc pas du profil
   soon: number; // dont ceux qui se terminent dans les 7 jours
   nearestDays: number | null; // jours avant l'échéance la plus proche (0 = aujourd'hui)
   date?: Date;
@@ -252,7 +253,7 @@ export function buildGreeting(input: GreetingInput): { title: string; sentence: 
 
   const { forYou, soon, nearestDays } = input;
 
-  if (forYou === 0) {
+  if (forYou === 0 && !input.allTenders) {
     return { title, sentence: "Aucun appel d'offres ne correspond encore à ton profil. Élargis tes secteurs ou tes régions pour en voir davantage." };
   }
 
@@ -261,7 +262,8 @@ export function buildGreeting(input: GreetingInput): { title: string; sentence: 
   if (soon > 0 && nearestDays !== null && nearestDays <= 3) {
     const variants = urgentSentences(soon, nearestDays);
     const slotIndex = ["tot-matin", "matinee", "midi", "fin-apres-midi", "soiree"].indexOf(daySlot(input.hour));
-    return { title, sentence: variants[(seed + slotIndex * 3) % variants.length] as string };
+    const sentence = variants[(seed + slotIndex * 3) % variants.length] as string;
+    return { title, sentence: input.allTenders ? sentence.replace(" de ton profil", "") : sentence };
   }
 
   return { title, sentence: ambiance };
