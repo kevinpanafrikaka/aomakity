@@ -1,7 +1,7 @@
-import { Building2, HeartHandshake, Landmark, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import type { OrganisationBasics } from "../lib/api";
 import { CITIES, ENTREPRISE_FORMS, NATURES, REGIONS } from "../lib/profileOptions";
 import Dropdown from "./app/Dropdown";
+import { CardIcon, type CardIconName } from "./icons/CardIcon";
 
 // « Ton organisation » de l'inscription (26/12/2026, décision de Kevin : « un compte = une entreprise ») :
 // nature, forme OHADA (entreprise seulement), nom et siège. Le reste (RCCM, NIF, effectif…) se remplit plus tard
@@ -9,12 +9,12 @@ import Dropdown from "./app/Dropdown";
 // Disposition (retour de Kevin, 26/12) : pastilles compactes avec icône, l'aide ne s'affiche que pour le choix fait ;
 // les champs suivants n'apparaissent qu'une fois la nature choisie.
 
-const ICONS: Record<string, LucideIcon> = {
-  entreprise: Building2,
-  independant: UserRound,
-  ong: HeartHandshake,
-  public: Landmark,
-  groupement: UsersRound,
+const ICONS: Record<string, CardIconName> = {
+  entreprise: "emetteur",
+  independant: "independant",
+  ong: "ong",
+  public: "public",
+  groupement: "groupement",
 };
 
 const INPUT =
@@ -52,7 +52,6 @@ export default function OrganisationBasicsFields({
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
           {NATURES.map((o) => {
             const on = value.nature === o.value;
-            const Icon = ICONS[o.value] ?? Building2;
             return (
               <button
                 key={o.value}
@@ -63,7 +62,7 @@ export default function OrganisationBasicsFields({
                   on ? "border-lime bg-lime/10 text-ink shadow-[0_0_0_1px_var(--color-lime)]" : "border-line bg-white text-ink-soft hover:border-lime/60 hover:text-ink"
                 }`}
               >
-                <Icon className={`h-4 w-4 shrink-0 ${on ? "text-[#4F7A22]" : "text-ink-soft"}`} aria-hidden="true" />
+                <CardIcon name={ICONS[o.value] ?? "emetteur"} className="h-8 w-8" />
                 <span className="leading-tight">{o.label}</span>
               </button>
             );

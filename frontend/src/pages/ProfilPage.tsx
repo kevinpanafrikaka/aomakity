@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Building2, Check, Compass, FilePlus2, Search, ShieldCheck, LoaderCircle, Sparkles, Target, type LucideIcon } from "lucide-react";
-import { CardIcon, typeIcon } from "../components/icons/CardIcon";
+import { ArrowLeft, ArrowRight, Check, LoaderCircle } from "lucide-react";
+import { CardIcon, typeIcon, type CardIconName } from "../components/icons/CardIcon";
 import step2Image from "../assets/profil/step2.webp";
 import step3Image from "../assets/profil/step3.webp";
 import dirigeantImage from "../assets/entreprise/dirigeant.webp";
@@ -63,7 +63,7 @@ const STEP_IMAGES: Record<Step, { src: string; focus: string }> = {
 };
 
 // Pictogramme à côté du titre du formulaire, par étape.
-const STEP_ICONS: Record<0 | 1 | 2 | 6, LucideIcon> = { 0: Compass, 1: Building2, 2: Target, 6: ShieldCheck };
+const STEP_ICONS: Record<0 | 1 | 2 | 6, CardIconName> = { 0: "boussole", 1: "emetteur", 2: "cible", 6: "verification" };
 
 // Texte posé sur la photo (ordinateur), réécrit le 27/12/2026 à la demande de Kevin : une idée par écran, qui ne répète
 // pas le formulaire d'à côté. Plus de pictogramme en double ni de rangée de chiffres identique partout : le nombre
@@ -156,12 +156,7 @@ function ErrorMessage({ message }: { message: string | null }) {
 
 // Pastille d'étape affichée au-dessus du titre (visible surtout sur mobile, où le volet gauche disparaît).
 function StepBadge({ n }: { n: 0 | 1 | 2 | 6 }) {
-  const Icon = STEP_ICONS[n];
-  return (
-    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-lime/15 ring-1 ring-lime/30">
-      <Icon className="h-5 w-5 text-lime" aria-hidden="true" />
-    </span>
-  );
+  return <CardIcon name={STEP_ICONS[n]} className="h-12 w-12" />;
 }
 
 export default function ProfilPage() {
@@ -587,8 +582,8 @@ export default function ProfilPage() {
 // (#7CB342), les deux couleurs de AOMakity. Les blocs apparaissent l'un après l'autre.
 // Les deux forfaits payants ne diffèrent que par la zone des alertes : la carte ne dit que ça, le reste est commun (COMMON).
 const OFFERS = [
-  { plan: "entreprise", name: "Nimba", zone: "Toute la Guinée", text: "Tu es prévenu pour chaque région du pays." },
-  { plan: "pro", name: "Nakry", zone: "Conakry", text: "Tu es prévenu pour les appels d'offres de la capitale." },
+  { plan: "entreprise", name: "Nimba", icon: "nimba", zone: "Toute la Guinée", text: "Tu es prévenu pour chaque région du pays." },
+  { plan: "pro", name: "Nakry", icon: "conakry", zone: "Conakry", text: "Tu es prévenu pour les appels d'offres de la capitale." },
 ] as const;
 const COMMON = ["Alertes instantanées et rapport quotidien", "Les appels d'offres de ton profil en premier", "Candidature en ligne aux appels d'offres d'AOMakity", "Export CSV"];
 
@@ -707,7 +702,7 @@ function ProfileDone({
             </>
           ) : (
             <p className="relative flex items-start gap-3 text-[16px] leading-relaxed text-white/90">
-              <Sparkles className="mt-1 h-5 w-5 shrink-0 text-lime" aria-hidden="true" />
+              <CardIcon name="annonce" className="h-9 w-9" />
               {lead}
             </p>
           )}
@@ -755,7 +750,10 @@ function ProfileDone({
                     </p>
                   </div>
                   <p className={`text-right text-sm ${best ? "text-white/70" : "text-ink-soft"}`}>= {gnf(PLAN_AOM[offer.plan].monthly * GNF_PER_AOM)} GNF</p>
-                  <p className="mt-2 font-head text-2xl font-bold leading-tight">{offer.zone}</p>
+                  <div className="mt-2 flex items-center gap-3">
+                    <CardIcon name={offer.icon} className="h-14 w-14" />
+                    <p className="font-head text-2xl font-bold leading-tight">{offer.zone}</p>
+                  </div>
                   <p className={`mt-1.5 flex-1 text-[15px] leading-relaxed ${best ? "text-white/75" : "text-ink-soft"}`}>{offer.text}</p>
                   <a
                     href={offerHref(offer.plan, continueHref)}
@@ -834,10 +832,10 @@ function CertifyBox({ checked, independant, onChange }: { checked: boolean; inde
 // a déjà indiqué l'espace (?espace=…).
 function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (space: Space) => void }) {
   const [picked, setPicked] = useState<Space | null>(initial);
-  const cards: { space: Space; icon: LucideIcon; tag: string; title: string; text: string; points: string[] }[] = [
+  const cards: { space: Space; icon: CardIconName; tag: string; title: string; text: string; points: string[] }[] = [
     {
       space: "soumissionnaire",
-      icon: Search,
+      icon: "recherche",
       tag: "Soumissionnaire",
       title: "Trouver et répondre aux appels d'offres",
       text: "Pour les entreprises, indépendants et ONG qui cherchent des marchés.",
@@ -845,7 +843,7 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
     },
     {
       space: "emetteur",
-      icon: FilePlus2,
+      icon: "annonce",
       tag: "Émetteur",
       title: "Publier mes appels d'offres",
       text: "Pour les organisations qui achètent\u00a0: entreprises, ONG, projets, institutions.",
@@ -880,9 +878,7 @@ function SpaceChoice({ initial, onChoose }: { initial: Space | null; onChoose: (
             >
               <span className="flex flex-1 flex-col p-5 sm:p-6">
                 <span className="flex items-center gap-3">
-                  <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${dark ? "bg-lime text-[#16211A]" : "bg-lime/15 text-[#4F7A22] ring-1 ring-lime/30"}`}>
-                    <card.icon className="h-5 w-5" aria-hidden="true" />
-                  </span>
+                  <CardIcon name={card.icon} className="h-14 w-14" />
                   <span className={`flex-1 text-xs font-semibold ${dark ? "text-lime" : "text-[#4F7A22]"}`}>{card.tag}</span>
                   <span
                     aria-hidden="true"
