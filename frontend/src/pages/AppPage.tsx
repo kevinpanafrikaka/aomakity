@@ -185,10 +185,10 @@ export default function AppPage() {
     fetchInbox().then((data) => setUnread(data.unread)).catch(() => undefined);
   }, [me]);
 
-  // Chiffres de la carte du haut : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
+  // Chiffres de la carte du haut. Forfait gratuit : tous les AO, car son fil ne suit pas le profil (01/01/2027). Sinon : AO du profil, dont ceux qui se terminent dans la semaine et ceux publiés aujourd'hui.
   useEffect(() => {
     if (!me) return;
-    const profile = { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
+    const profile = me.plan === "free" ? undefined : { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes };
     Promise.all([
       fetchTenders(1, 1, profile),
       fetchTenders(1, 1, profile, undefined, { deadlineWithin: 7 }),
@@ -352,6 +352,7 @@ export default function AppPage() {
     forYou: counts?.forYou ?? 0,
     soon: counts?.soon ?? 0,
     nearestDays: counts?.nearestDays ?? null,
+    allTenders: me?.plan === "free",
   });
 
   const sourceById = useMemo(() => new Map(sources.map((s) => [s.id, s])), [sources]);
@@ -499,7 +500,7 @@ export default function AppPage() {
             Tes alertes sont désactivées
           </p>
           <p className="relative mt-1 text-sm text-white/75">Passe à Nakry ou Nimba pour voir en premier les appels d'offres qui te correspondent, et en être prévenu chaque jour.</p>
-          <a href="/abonnement?plan=pro" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
+          <a href="/abonnement?plan=entreprise" className="relative mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
             Voir les forfaits
           </a>
           <button
@@ -583,7 +584,16 @@ export default function AppPage() {
           <div className="px-4 pb-4 sm:px-5">
             <HeroTiles
               tiles={[
-                { key: "you", icon: Target, value: counts?.forYou, label: "pour toi", short: "pour toi", active: me.plan !== "free" && JSON.stringify(filters) === JSON.stringify(NO_FILTERS), urgent: false, onClick: () => me.plan === "free" ? navigate("/abonnement?plan=pro") : selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS) },
+                {
+                  key: "you",
+                  icon: Target,
+                  value: counts?.forYou,
+                  label: me.plan === "free" ? "appels d'offres en cours" : "pour toi",
+                  short: me.plan === "free" ? "en cours" : "pour toi",
+                  active: JSON.stringify(filters) === JSON.stringify(NO_FILTERS),
+                  urgent: false,
+                  onClick: () => selectTile("you", JSON.stringify(filters) === JSON.stringify(NO_FILTERS), NO_FILTERS),
+                },
                 {
                   key: "soon",
                   icon: CalendarClock,
