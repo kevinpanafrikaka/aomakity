@@ -154,6 +154,15 @@ export async function listTenders(env: Env, url: URL, auth: AuthedUser | null = 
   const params = parseSearchParams(url);
   params.userId = auth?.userId;
   params.tester = !!auth && (await isTester(env.DB, auth.userId));
+  // Classement selon le profil : Nakry et Nimba seulement (01/01/2027, décision de Kevin). Gratuit = les plus récents d'abord.
+  // Forfait tout juste pris : le cookie d'accès dit encore « free » (15 min au plus). Le site, qui connaît le vrai forfait, envoie
+  // paid=1 : on répond plan_forbidden, il renouvelle le cookie et rejoue (lib/session.ts). Sans paid=1, tri par date, sans erreur.
+  if (params.sort === "relevance" && (!auth || auth.plan === "free")) {
+    if (auth && url.searchParams.get("paid") === "1") {
+      return Response.json({ ok: false, error: { code: "plan_forbidden", message: "Le classement selon ton profil fait partie des forfaits Nakry et Nimba." } }, { status: 403 });
+    }
+    params.sort = "recent";
+  }
   if (!auth) {
     params.newOnly = false;
     params.newFirst = false;
