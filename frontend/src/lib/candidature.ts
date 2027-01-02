@@ -79,6 +79,17 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const base = (tenderId: string) => `/api/issuer/apply/${encodeURIComponent(tenderId)}`;
 
+// Mes dossiers dont l'AO accepte encore les dépôts.
+export interface MyApplicationSummary {
+  tenderId: string;
+  title: string;
+  deadlineAt: string;
+  status: "draft" | "submitted";
+  provided: number; // pièces obligatoires déjà jointes
+  required: number;
+}
+export const fetchMyApplications = () => call<{ applications: MyApplicationSummary[] }>("/api/issuer/apply").then((r) => r.applications);
+
 export const fetchMyApplication = (tenderId: string) => call<MyApplicationState>(base(tenderId));
 
 export const uploadPiece = (tenderId: string, index: number, file: File) =>

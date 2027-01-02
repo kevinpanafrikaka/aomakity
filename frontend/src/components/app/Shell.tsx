@@ -35,6 +35,8 @@ export default function Shell({
   onLogout,
   onContainerClick,
   right,
+  sidebar,
+  sidebarCollapsed = false,
   children,
 }: {
   me: MyProfile;
@@ -51,6 +53,10 @@ export default function Shell({
   onLogout: () => void;
   onContainerClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
   right?: ReactNode;
+  // Menu de gauche fixe sur ordinateur, comme l'espace émetteur (02/01/2027, demande de Kevin) : remplace la barre du haut
+  // et la colonne de raccourcis, et `right` devient un panneau sur toute la hauteur. L'admin ne le passe pas.
+  sidebar?: (theme: ThemeMode, toggleTheme: () => void) => ReactNode;
+  sidebarCollapsed?: boolean;
   children: ReactNode;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -104,8 +110,9 @@ export default function Shell({
     );
 
   return (
-    <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""}`} onClick={onContainerClick}>
-      <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
+    <div className={`min-h-screen bg-surface ${theme === "dark" ? "dark" : ""} ${sidebar ? `lg:bg-white ${sidebarCollapsed ? "lg:pl-16" : "lg:pl-64"}` : ""}`} onClick={onContainerClick}>
+      {sidebar?.(theme, toggleTheme)}
+      <header className={`sticky top-0 z-40 border-b border-line bg-white transition-transform duration-200 ${sidebar ? "lg:hidden" : ""} ${barHidden && !searchOpen && !menuOpen ? "-translate-y-full lg:translate-y-0" : ""}`}>
         <div className="grid h-14 grid-cols-[1fr_auto] items-center gap-3 px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-4 sm:px-4">
           <img src={theme === "dark" ? "/brand/logo-blanc.png" : "/brand/logo-sombre.png"} alt="AOMakity" width={150} height={30} className="h-6 w-auto select-none sm:h-7" />
 
@@ -260,11 +267,11 @@ export default function Shell({
       </header>
 
       <div
-        className={`mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:pb-10 ${
-          singleColumn ? "" : "xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6"
+        className={`mx-auto grid gap-5 px-3 pb-28 pt-4 sm:px-4 lg:pb-10 ${sidebar ? "xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-0 xl:p-0" : "lg:grid-cols-[240px_minmax(0,1fr)]"} ${
+          sidebar || singleColumn ? "" : "xl:max-w-none xl:grid-cols-[minmax(240px,1fr)_minmax(0,680px)_minmax(280px,1fr)] xl:gap-6"
         }`}
       >
-        <nav aria-label="Raccourcis" className="hidden lg:block">
+        {!sidebar && <nav aria-label="Raccourcis" className="hidden lg:block">
           {/* top/hauteur alignés sur la marge propre à la carte d'accueil de la 2e colonne (mt-4 de HERO_SECTION,
               voir HeroParts.tsx) : sans ce +16px, le 1er lien démarrait plus haut que la carte (05/10/2026,
               demande de Kevin). Même ajustement sur la colonne de droite, plus bas. */}
@@ -308,11 +315,22 @@ export default function Shell({
               </span>
             </a>
           </div>
-        </nav>
+        </nav>}
 
-        <main className="min-w-0">{children}</main>
+        {sidebar ? (
+          <main className="min-w-0 xl:px-6 xl:pb-10 xl:pt-4">
+            <div className="mx-auto max-w-[720px]">{children}</div>
+          </main>
+        ) : (
+          <main className="min-w-0">{children}</main>
+        )}
 
-        {!singleColumn && (
+        {sidebar && right && (
+          <aside className="hidden border-l border-line bg-surface xl:block" aria-label="À faire et populaires">
+            <div className="sticky top-0 h-screen space-y-7 overflow-y-auto px-5 py-8">{right}</div>
+          </aside>
+        )}
+        {!sidebar && !singleColumn && (
           <aside className="hidden xl:block" aria-label="Suggestions">
             {/* Contenu limité (05/10/2026, demande de Kevin) : pas de défilement propre à la colonne, le
                 défilement de la page reste piloté par le fil central — plus agréable pour l'utilisateur. */}

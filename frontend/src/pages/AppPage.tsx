@@ -18,7 +18,7 @@ import MonProfilPage from "./MonProfilPage";
 import { Download, LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
-import RightRail from "../components/app/RightRail";
+import BidderPanel from "../components/app/BidderPanel";
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../components/app/HeroParts";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
@@ -432,7 +432,7 @@ export default function AppPage() {
       }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
-      right={<RightRail me={me} />}
+      right={<BidderPanel plan={me.plan} refreshKey={`${pathname}:${tab}`} />}
     >
       {section ? (
         <EmbeddedProvider>
@@ -660,7 +660,7 @@ export default function AppPage() {
       {tab === "pour-toi" && !query && sharedTender !== undefined && (
         <div className="mt-3">
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <p className="text-sm font-bold text-lime-deep">Appel d'offres partagé avec toi</p>
+            <p className="text-sm font-bold text-lime-deep">L'appel d'offres que tu as ouvert</p>
             <button type="button" onClick={() => setSharedTender(undefined)} className="cursor-pointer text-sm font-semibold text-ink-soft hover:text-ink">
               Masquer
             </button>

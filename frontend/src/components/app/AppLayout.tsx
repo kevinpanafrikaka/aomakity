@@ -1,9 +1,12 @@
+import { useState } from "react";
 import ProfileAlert from "./ProfileAlert";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Bookmark, Globe, House, Megaphone, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
-import { Coin } from "../aom/Aom";
+import WalletIcon from "../icons/WalletIcon";
+import BidderSidebar from "./BidderSidebar";
+import { OrganisationIcon } from "../icons/MenuImages";
 import { adminHref } from "../../lib/urls";
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/solde).
@@ -14,10 +17,16 @@ export function sectionOf(pathname: string): Section | null {
   return (SECTIONS as readonly string[]).includes(first ?? "") ? (first as Section) : null;
 }
 
-// La pièce AOM à la place d'une icône pour « Mon solde » (décision de Kevin, 27/12/2026).
-const CoinIcon = () => <Coin size={26} />;
-
 export type Tab = "pour-toi" | "notifications" | "mes-sources" | "enregistres";
+
+const COLLAPSED_KEY = "makony:bidder-menu";
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 // Cadre de l'accueil connecté, inspiré de Facebook : barre du haut (logo, recherche, compte), raccourcis à gauche
 // (ordinateur), colonne de droite (grand écran) et barre du bas (mobile). Couche fine au-dessus de la coquille
@@ -45,6 +54,15 @@ export default function AppLayout({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  function collapse(next: boolean) {
+    setCollapsed(next);
+    try {
+      localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+    } catch {
+      // Navigation privée : le choix vaut pour cette visite.
+    }
+  }
   const section = sectionOf(useLocation().pathname);
   // L'annuaire (AOM World) regroupe les anciennes pages Sources et Acheteurs : elles allument le même onglet.
   const inWorld = section === "monde" || section === "sources" || section === "acheteurs" || (tab === "mes-sources" && !section);
@@ -62,7 +80,7 @@ export default function AppLayout({
       ? `/app/monde${href}`
       : /^\/(monde|sources|acheteurs|projets|resultats|radar|alertes|solde|compte|organisation|emetteur|equipe|profil)(\/|$)/.test(href)
         ? `/app${href}`
-        : /^\/app(\/|$)/.test(href)
+        : /^\/app(\/|\?|$)/.test(href)
           ? href
           : null;
     if (!path) return;
@@ -88,8 +106,9 @@ export default function AppLayout({
       { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
+      { key: "organisation", label: "Organisation", Icon: OrganisationIcon, active: section === "organisation", onClick: () => navigate("/app/organisation") },
       { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
-      { key: "solde", label: "Mon solde", Icon: CoinIcon, active: section === "solde", onClick: () => navigate("/app/solde") },
+      { key: "solde", label: "Mon solde", Icon: WalletIcon, active: section === "solde", onClick: () => navigate("/app/solde") },
     ],
   ];
 
@@ -104,6 +123,8 @@ export default function AppLayout({
     { key: "resultats", label: "AOM Awards", short: "Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
   ];
 
+  const placeholder = section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher";
+
   return (
     <Shell
       me={me}
@@ -112,7 +133,7 @@ export default function AppLayout({
       search={{
         value: search,
         onChange: onSearch,
-        placeholder: section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher",
+        placeholder,
         mobilePlaceholder:
           section === "monde"
             ? "Rechercher une source, un émetteur ou une entreprise"
@@ -133,6 +154,22 @@ export default function AppLayout({
       mobileQuickAction={{ Icon: Bookmark, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
       modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: adminHref("/admin") } : undefined}
       onLogout={onLogout}
+      sidebarCollapsed={collapsed}
+      sidebar={(theme, toggleTheme) => (
+        <BidderSidebar
+          me={me}
+          groups={navGroups}
+          collapsed={collapsed}
+          onCollapse={collapse}
+          search={search}
+          onSearch={onSearch}
+          placeholder={placeholder}
+          notifications={{ badge: alertBadge, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
+          onLogout={onLogout}
+          theme={theme}
+          onTheme={toggleTheme}
+        />
+      )}
       onContainerClick={keepInApp}
       right={right}
     >
