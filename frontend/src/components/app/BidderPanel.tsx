@@ -126,7 +126,9 @@ function Popular() {
 
   useEffect(() => {
     fetchTenders(1, 7, undefined, undefined, { sort: "popular" })
-      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 5)))
+      // Le serveur choisit d'après les vues des 7 derniers jours ; on range les 3 retenus par le nombre affiché (total des
+      // vues), sinon « 7, 6, 7 vues » se lit comme un classement faux.
+      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 3).sort((a, b) => b.stats.views - a.stats.views)))
       .catch(() => undefined);
   }, []);
 
@@ -136,10 +138,10 @@ function Popular() {
       <ol className="divide-y divide-line rounded-xl border border-line bg-white px-3.5">
         {tenders.map((t, index) => (
           <li key={t.id}>
-            <a href={tenderHref(t.id)} className="group flex gap-3 py-3">
+            <a href={tenderHref(t.id)} title={t.title} className="group flex items-center gap-3 py-2.5">
               <span className="w-5 shrink-0 text-center font-head text-xl font-bold leading-tight text-lime-deep">{index + 1}</span>
               <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink group-hover:text-lime-deep">{t.title}</span>
+                <span className="block truncate text-sm font-semibold leading-snug text-ink group-hover:text-lime-deep">{t.title}</span>
                 <span className="text-xs text-ink-soft">
                   {t.stats.views} vues{t.deadline_at && ` · ${ending(t.deadline_at)}`}
                 </span>
@@ -169,11 +171,15 @@ function AdSlot() {
     );
   }
   return (
-    <section className="rounded-xl bg-darker p-5 text-[#ffffff]">
-      <CardIcon name="nimba" className="h-14 w-14" />
-      <h2 className="mt-3 font-head text-xl font-bold leading-snug">Ne rate plus un appel d'offres</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#ffffff]/75">Avec Nakry ou Nimba, tu es prévenu dès qu'un marché te correspond, et tu postules en ligne.</p>
-      <a href="/abonnement?plan=entreprise" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-[#16211a] hover:opacity-90">
+    <section className="rounded-xl border border-line bg-white p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-lime/20">
+          <CardIcon name="nimba" className="h-10 w-10" />
+        </span>
+        <h2 className="font-head text-lg font-bold leading-tight text-ink">Ne rate plus un appel d'offres</h2>
+      </div>
+      <p className="mt-2.5 text-sm leading-snug text-ink-soft">Sois prévenu dès qu'un marché te correspond, et postule en ligne.</p>
+      <a href="/abonnement?plan=entreprise" className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-lime px-4 text-sm font-bold text-[#16211a] hover:opacity-90">
         Voir les forfaits
       </a>
     </section>
