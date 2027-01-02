@@ -1,7 +1,6 @@
 import TodayLine from "./TodayLine";
 import { CardIcon } from "../icons/CardIcon";
 import { useState } from "react";
-import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
 import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
@@ -14,6 +13,7 @@ import { daysUntil } from "../../lib/dates";
 
 const AllIcon = iconOf("favoris");
 const SoonIcon = iconOf("limite");
+const ClosedIcon = iconOf("cloture");
 const DraftIcon = iconOf("dossier");
 const SentIcon = iconOf("candidature");
 const OpenedIcon = iconOf("recherche");
@@ -125,9 +125,9 @@ export function MyTendersHero({
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "all", icon: AllIcon, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
+              { key: "all", icon: AllIcon, value: total, label: total > 1 ? "enregistrés" : "enregistré", short: total > 1 ? "enregistrés" : "enregistré", active: tile === null, urgent: false, onClick: () => onTile(null) },
               { key: "soon", icon: SoonIcon, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
-              { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
+              { key: "closed", icon: ClosedIcon, value: closed, label: closed > 1 ? "clôturés" : "clôturé", short: closed > 1 ? "clôturés" : "clôturé", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
           />
 
@@ -170,42 +170,6 @@ export function MyTendersHero({
           <ActiveFilters chips={chips} onClear={onClear} summary={`${shown} ${shown > 1 ? "favoris affichés" : "favori affiché"}`} />
         </div>
       )}
-    </section>
-  );
-}
-
-// Aucun favori : on explique le geste et on propose où aller.
-export function FavoritesEmpty({ onBrowse, onSources }: { onBrowse: () => void; onSources: () => void }) {
-  const steps = [
-    { icon: Search, title: "Repère un appel d'offres", text: "Dans le fil ou en cherchant par mot-clé." },
-    { icon: Bookmark, title: "Touche « Enregistrer »", text: "Le marque-page sous la carte l'ajoute ici." },
-    { icon: CalendarClock, title: "Retrouve-le avant l'échéance", text: "Avec son compte à rebours, trié du plus urgent au moins urgent." },
-  ];
-  return (
-    <section className="mt-3 rounded-xl border border-line bg-white p-4 sm:p-5">
-      <h2 className="font-head text-lg font-bold text-ink">Garde de côté ce qui t'intéresse</h2>
-      <ol className="mt-3 space-y-3">
-        {steps.map((step, index) => {
-          const Icon = step.icon;
-          return (
-            <li key={step.title} className="flex items-start gap-3">
-              <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-lime"><Icon className="h-5 w-5" aria-hidden="true" /></span>
-              <span>
-                <span className="block text-[15px] font-bold text-ink">{index + 1}. {step.title}</span>
-                <span className="block text-sm text-ink-soft">{step.text}</span>
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={onBrowse} className="inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90">
-          Parcourir les appels d'offres
-        </button>
-        <button type="button" onClick={onSources} className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-lime">
-          <Rss className="h-4 w-4 text-lime" aria-hidden="true" /> Mes sources
-        </button>
-      </div>
     </section>
   );
 }

@@ -22,10 +22,11 @@ import BidderPanel from "../components/app/BidderPanel";
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../components/app/HeroParts";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
-import { FavoritesEmpty, MyTendersHero } from "../components/app/MyFavoritesHero";
+import { MyTendersHero } from "../components/app/MyFavoritesHero";
 import { ApplicationCards, ApplicationsEmpty, viewApplications, type AppTile, type MyView } from "../components/app/MyApplications";
 import { fetchMyApplications, type MyApplicationSummary } from "../lib/candidature";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
+import SaveSuggestions from "../components/app/SaveSuggestions";
 import TodayLine from "../components/app/TodayLine";
 import TenderItem from "../components/TenderItem";
 import { buildGreeting } from "../lib/greeting";
@@ -769,11 +770,17 @@ export default function AppPage() {
         ))}
       </div>
 
-      {!loading && !error && inSaved && favSaved.length === 0 && (
-        <FavoritesEmpty onBrowse={() => { setTab("pour-toi"); setSourceFilter(null); }} onSources={() => { setTab("mes-sources"); setSourceFilter(null); }} />
-      )}
       {!loading && !error && inSaved && favSaved.length > 0 && favView.list.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Aucun favori ne correspond à ces critères.</p>
+      )}
+      {/* Moins de 3 favoris : des appels d'offres à enregistrer d'un clic ; un enregistrement rejoint la liste tout de suite. */}
+      {!loading && !error && inSaved && favSaved.length < 3 && !query && favTile === null && (
+        <SaveSuggestions
+          prefer={me.plan === "free" ? null : { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes }}
+          savedIds={new Set(tenders.map((t) => t.id))}
+          onSaved={(tender) => setTenders((all) => [...all, { ...tender, saved: true, saved_at: new Date().toISOString() }])}
+          onBrowse={() => { setTab("pour-toi"); setSourceFilter(null); }}
+        />
       )}
 
       {!loading && !error && tenders.length === 0 && tab === "mes-sources" && !query && followedSources.length === 0 && sources.length > 0 && (
