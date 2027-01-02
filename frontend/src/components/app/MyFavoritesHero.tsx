@@ -1,3 +1,4 @@
+import TodayLine from "./TodayLine";
 import { CardIcon } from "../icons/CardIcon";
 import { useState } from "react";
 import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
@@ -17,7 +18,7 @@ const DraftIcon = iconOf("dossier");
 const SentIcon = iconOf("candidature");
 const OpenedIcon = iconOf("recherche");
 
-// Carte d'accueil de « Mes AO » (02/01/2027, demande de Kevin), construite comme celles des autres onglets : salutation,
+// Carte d'accueil de « AO suivis » (02/01/2027, demande de Kevin), construite comme celles des autres onglets : salutation,
 // phrase de résumé, puis les deux boutons Candidatures / Enregistrés, et les tuiles et filtres de la partie choisie.
 
 export function MyTendersHero({
@@ -27,6 +28,7 @@ export function MyTendersHero({
   appTile,
   onAppTile,
   firstName,
+  region,
   stats,
   tile,
   onTile,
@@ -44,6 +46,7 @@ export function MyTendersHero({
   appTile: AppTile;
   onAppTile: (tile: AppTile) => void;
   firstName: string | null;
+  region: string | null; // siège de l'entreprise, pour la météo
   stats: { total: number; soon: number; closed: number; nearestDays: number | null };
   tile: FavTile;
   onTile: (tile: FavTile) => void;
@@ -87,9 +90,7 @@ export function MyTendersHero({
   return (
     <section className={HERO_SECTION}>
       <div className="px-4 pb-3 pt-4 sm:px-5">
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <CardIcon name="enregistre" className="h-5 w-5" /> Mes AO
-        </p>
+        <TodayLine region={region} />
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
         <div className="mt-3 flex rounded-full border border-line bg-white p-1" role="group" aria-label="Partie affichée">

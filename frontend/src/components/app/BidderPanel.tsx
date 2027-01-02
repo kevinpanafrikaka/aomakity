@@ -205,7 +205,7 @@ export default function BidderPanel({ plan, refreshKey, hideTasks = false }: { p
   }
   return (
     <>
-      {/* « Mes AO » montre déjà les candidatures et les favoris : pas deux fois. */}
+      {/* « AO suivis » montre déjà les candidatures et les favoris : pas deux fois. */}
       {!hideTasks && <Tasks refreshKey={refreshKey} />}
       <Popular />
     </>

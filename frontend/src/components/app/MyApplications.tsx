@@ -5,7 +5,7 @@ import { imageUrl } from "../ImageGallery";
 import { formatStamp, type MyApplicationSummary } from "../../lib/candidature";
 import { shortDate } from "../../lib/dates";
 
-// « Mes AO » (02/01/2027, idée de Kevin) : les candidatures déposées sur AOMakity et les AO enregistrés, dans un seul onglet.
+// « AO suivis » (02/01/2027, idée de Kevin) : les candidatures déposées sur AOMakity et les AO enregistrés, dans un seul onglet.
 export type MyView = "candidatures" | "enregistres";
 export type AppTile = "draft" | "submitted" | "opened" | null;
 

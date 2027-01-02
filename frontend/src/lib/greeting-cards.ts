@@ -468,7 +468,7 @@ export function buildAdminUsersSentence(input: AdminUsersSentenceInput): string 
   return pick(adminUsersVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
 
-// « Mes AO », partie Candidatures (02/01/2027) : ce qu'il reste à faire passe avant le reste.
+// « AO suivis », partie Candidatures (02/01/2027) : ce qu'il reste à faire passe avant le reste.
 export function buildApplicationsSentence({ drafts, submitted, opened, draftDays }: { drafts: number; submitted: number; opened: number; draftDays: number | null }): string {
   if (drafts > 0) {
     const what = drafts === 1 ? "Il te reste un dossier à terminer" : `Il te reste ${drafts} dossiers à terminer`;

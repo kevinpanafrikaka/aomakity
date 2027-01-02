@@ -152,7 +152,7 @@ async function bidderView(env: Env, viewer: Viewer, ctx: BidderContext) {
   };
 }
 
-// GET /issuer/apply : mes dossiers (onglet « Mes AO » et panneau « À faire », 02/01/2027). Un dossier déposé reste visible
+// GET /issuer/apply : mes dossiers (onglet « AO suivis » et panneau « À faire », 02/01/2027). Un dossier déposé reste visible
 // après la date limite ; un brouillon jamais déposé disparaît quand le dépôt ferme.
 export async function listMyApplications(env: Env, viewer: Viewer): Promise<Response> {
   if (!viewer.companyId) return ok({ applications: [] });

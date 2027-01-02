@@ -60,7 +60,7 @@ const PAGE_SIZE = 10;
 const TABS: Array<[Tab, string]> = [
   ["pour-toi", "Appels d'offres"],
   ["mes-sources", "Mes sources"],
-  ["enregistres", "Mes AO"],
+  ["enregistres", "AO suivis"],
 ];
 
 function ToIssuer({ page }: { page: string }) {
@@ -82,7 +82,7 @@ export default function AppPage() {
   const [favFilters, setFavFilters] = useState<FavFilters>(NO_FAV_FILTERS);
   const [favTile, setFavTile] = useState<FavTile>(null);
   const [favRemoved, setFavRemoved] = useState<Set<string>>(new Set());
-  // « Mes AO » : candidatures (null = en chargement) et partie choisie ; sans choix, Candidatures s'il y en a, sinon Enregistrés.
+  // « AO suivis » : candidatures (null = en chargement) et partie choisie ; sans choix, Candidatures s'il y en a, sinon Enregistrés.
   const [applications, setApplications] = useState<MyApplicationSummary[] | null>(null);
   const [applicationsError, setApplicationsError] = useState(false);
   const [myView, setMyView] = useState<MyView | null>(null);
@@ -560,6 +560,7 @@ export default function AppPage() {
           appTile={appTile}
           onAppTile={setAppTile}
           firstName={me?.firstName ?? null}
+          region={me?.companyRegion ?? null}
           stats={favStats}
           tile={favTile}
           onTile={setFavTile}
