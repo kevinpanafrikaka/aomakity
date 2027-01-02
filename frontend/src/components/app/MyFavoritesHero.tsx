@@ -92,14 +92,14 @@ export function MyTendersHero({
         </p>
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
-        <div className="mt-3 flex rounded-full border border-line bg-white p-1 sm:w-fit" role="group" aria-label="Partie affichée">
+        <div className="mt-3 flex rounded-full border border-line bg-white p-1" role="group" aria-label="Partie affichée">
           {views.map(([key, label, n]) => (
             <button
               key={key}
               type="button"
               aria-pressed={view === key}
               onClick={() => onView(key)}
-              className={`inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition sm:px-5 ${view === key ? "bg-lime text-[#16211a]" : "text-ink-soft hover:text-ink"}`}
+              className={`inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${view === key ? "bg-lime text-[#16211a]" : "text-ink-soft hover:text-ink"}`}
             >
               {label}
               {n !== null && <span className="tabular-nums opacity-75">{n}</span>}
