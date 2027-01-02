@@ -69,7 +69,7 @@ export default function TodayLine({ region }: { region: string | null }) {
                 </span>
                 <SkyIcon sky={day.sky} className="h-12 w-12" />
                 <span className="text-sm font-bold text-ink">
-                  {day.max}° <span className="font-semibold text-ink-soft">{day.min}°</span>
+                  {day.max}°
                 </span>
                 <span className="text-xs text-ink-soft">{SKIES[day.sky]}</span>
               </li>
