@@ -7,7 +7,7 @@ import { daysUntil, deadlineLabel } from "../../lib/dates";
 const SHOWN = 3;
 const MIN_DAYS = 3; // trop tard pour préparer un dossier en dessous
 
-// « AO suivis », partie Enregistrés presque vide (02/01/2027, demande de Kevin) : de vrais appels d'offres à enregistrer d'un clic,
+// « AO suivis », partie Enregistrés vide (02/01/2027, demande de Kevin) : de vrais appels d'offres à enregistrer d'un clic,
 // à la place d'un mode d'emploi. Forfait payant : selon le profil ; gratuit : par échéance (le classement est payant).
 export default function SaveSuggestions({
   prefer,
@@ -41,7 +41,7 @@ export default function SaveSuggestions({
 
   return (
     <section className="mt-4 rounded-xl border border-line bg-white p-4 sm:p-5">
-      <h2 className="font-head text-lg font-bold text-ink">{list.length === 0 ? "Garde ici ce qui t'intéresse" : prefer ? (savedIds.size > 0 ? "À enregistrer aussi" : "À enregistrer pour commencer") : "Ils se terminent bientôt"}</h2>
+      <h2 className="font-head text-lg font-bold text-ink">{list.length === 0 ? "Garde ici ce qui t'intéresse" : prefer ? "À enregistrer pour commencer" : "Ils se terminent bientôt"}</h2>
       <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
         Touche « Enregistrer » : l'appel d'offres reste ici avec son compte à rebours{prefer ? ", et tu reçois un rappel avant la date limite" : ""}.
       </p>

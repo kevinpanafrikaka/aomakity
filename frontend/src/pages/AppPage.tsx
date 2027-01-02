@@ -773,8 +773,8 @@ export default function AppPage() {
       {!loading && !error && inSaved && favSaved.length > 0 && favView.list.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Aucun favori ne correspond à ces critères.</p>
       )}
-      {/* Moins de 3 favoris : des appels d'offres à enregistrer d'un clic ; un enregistrement rejoint la liste tout de suite. */}
-      {!loading && !error && inSaved && favSaved.length < 3 && !query && favTile === null && (
+      {/* Aucun favori : des appels d'offres à enregistrer d'un clic ; un enregistrement rejoint la liste tout de suite. */}
+      {!loading && !error && inSaved && favSaved.length === 0 && (
         <SaveSuggestions
           prefer={me.plan === "free" ? null : { sectors: me.sectors, regions: me.regions, marketTypes: me.marketTypes }}
           savedIds={new Set(tenders.map((t) => t.id))}
