@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NoticeIcon, type NoticeIconName } from "../icons/MenuImages";
 import { CardIcon } from "../icons/CardIcon";
-import { MIN_COUNT_DISPLAY, fetchFavorites, fetchTenders, type Plan, type TenderCard } from "../../lib/api";
+import { MIN_COUNT_DISPLAY, fetchFavorites, fetchTenders, parseIssuerCard, type Plan, type TenderCard } from "../../lib/api";
 import { adOfTheDay } from "../../lib/ads";
 import { fetchMyApplications, type MyApplicationSummary } from "../../lib/candidature";
 import { daysUntil, deadlineLabel } from "../../lib/dates";
@@ -123,12 +123,13 @@ function Tasks({ refreshKey }: { refreshKey: string }) {
 
 function Popular() {
   const [tenders, setTenders] = useState<TenderCard[]>([]);
+  const [open, setOpen] = useState(false); // « Voir plus » : le classement des 10 premiers, sur place
 
   useEffect(() => {
-    fetchTenders(1, 7, undefined, undefined, { sort: "popular" })
-      // Le serveur choisit d'après les vues des 7 derniers jours ; on range les 3 retenus par le nombre affiché (total des
+    fetchTenders(1, 10, undefined, undefined, { sort: "popular" })
+      // Le serveur choisit d'après les vues des 7 derniers jours ; on range les 10 retenus par le nombre affiché (total des
       // vues), sinon « 7, 6, 7 vues » se lit comme un classement faux.
-      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 3).sort((a, b) => b.stats.views - a.stats.views)))
+      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).sort((a, b) => b.stats.views - a.stats.views)))
       .catch(() => undefined);
   }, []);
 
@@ -136,19 +137,26 @@ function Popular() {
   return (
     <Block title="Les plus consultés">
       <ol className="divide-y divide-line rounded-xl border border-line bg-white px-3.5">
-        {tenders.map((t, index) => (
+        {(open ? tenders : tenders.slice(0, 3)).map((t, index) => (
           <li key={t.id}>
             <a href={tenderHref(t.id)} title={t.title} className="group flex items-center gap-3 py-2.5">
               <span className="w-5 shrink-0 text-center font-head text-xl font-bold leading-tight text-lime-deep">{index + 1}</span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-semibold leading-snug text-ink group-hover:text-lime-deep">{t.title}</span>
                 <span className="text-xs text-ink-soft">
-                  {t.stats.views} vues{t.deadline_at && ` · ${ending(t.deadline_at)}`}
+                  {t.stats.views} vues{parseIssuerCard(t.issuer_card)?.demo ? " · Démonstration" : t.deadline_at && ` · ${ending(t.deadline_at)}`}
                 </span>
               </span>
             </a>
           </li>
         ))}
+        {tenders.length > 3 && (
+          <li>
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-h-11 w-full cursor-pointer text-left text-sm font-bold text-lime-deep hover:underline">
+              {open ? "Voir moins" : "Voir plus"}
+            </button>
+          </li>
+        )}
       </ol>
     </Block>
   );

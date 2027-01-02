@@ -51,10 +51,11 @@ export async function exportTenders(env: Env, auth: AuthedUser, url: URL): Promi
       ? "published_at DESC"
       : "CASE WHEN deadline_at IS NULL THEN 1 WHEN date(deadline_at) < date('now') THEN 2 ELSE 0 END, deadline_at ASC, published_at DESC";
 
+  // status = 'active' : un AO de test ou de démonstration n'entre pas dans le fichier, où rien ne le signalerait.
   const { results } = await env.DB.prepare(
     `SELECT id, reference, title, display_title, summary, buyer, source, region, sector, procurement_type, published_at, deadline_at, source_url,
        EXISTS (SELECT 1 FROM favorites f WHERE f.tender_id = tenders.id AND f.user_id = ?) AS saved
-     FROM tenders WHERE ${where} ORDER BY ${order} LIMIT ?`
+     FROM tenders WHERE ${where} AND status = 'active' ORDER BY ${order} LIMIT ?`
   )
     .bind(auth.userId, ...bindings, MAX_EXPORT_ROWS)
     .all<Row>();

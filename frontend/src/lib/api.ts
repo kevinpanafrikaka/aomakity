@@ -392,6 +392,7 @@ export interface IssuerCard {
   org: string;
   logoUrl: string | null;
   hasImage: boolean;
+  demo: boolean; // « Démonstration » : marché qui n'est pas réel
   docs: { label: string; required: boolean }[];
   criteria: Criteria;
 }
@@ -399,12 +400,13 @@ export interface IssuerCard {
 export function parseIssuerCard(value: string | null | undefined): IssuerCard | null {
   if (!value) return null;
   try {
-    const card = JSON.parse(value) as { org?: string; logoKey?: string | null; imageKey?: string | null; requiredDocs?: IssuerCard["docs"]; criteria?: Partial<Criteria> };
+    const card = JSON.parse(value) as { org?: string; logoKey?: string | null; imageKey?: string | null; requiredDocs?: IssuerCard["docs"]; criteria?: Partial<Criteria>; demo?: boolean };
     if (!card.org) return null;
     return {
       org: card.org,
       logoUrl: mediaUrl(card.logoKey),
       hasImage: Boolean(card.imageKey),
+      demo: card.demo === true,
       docs: Array.isArray(card.requiredDocs) ? card.requiredDocs : [],
       criteria: { priority: card.criteria?.priority ?? null, items: Array.isArray(card.criteria?.items) ? card.criteria.items : [] },
     };

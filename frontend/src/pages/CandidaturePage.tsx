@@ -22,6 +22,7 @@ import {
 // cette page ne fait que guider.
 
 const REASONS = {
+  demo: { text: "C'est une démonstration : ce marché n'est pas réel, tu n'as aucun dossier à déposer.", action: { to: "/app", label: "Voir les vrais appels d'offres" } },
   own: { text: "C'est un appel d'offres de ton organisation.", action: null },
   plan: { text: "Il faut un forfait en cours pour déposer un dossier.", action: { to: "/abonnement", label: "Choisir un forfait" } },
   company: { text: "Vérifie ton entreprise pour déposer un dossier.", action: { to: "/app/organisation", label: "Vérifier mon entreprise" } },

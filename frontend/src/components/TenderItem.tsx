@@ -514,11 +514,17 @@ export default function TenderItem({
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>
+        {issuer?.demo && (
+          <p className="mt-3 rounded-lg bg-[#fff4d6] px-3.5 py-2.5 text-[15px] leading-snug text-[#5c4300] dark:bg-[#3a2f10] dark:text-[#ffe3a0]">
+            <strong className="font-bold">Démonstration.</strong> Ce marché n'est pas réel : il montre à quoi ressemble un appel d'offres publié sur AOMakity.
+          </p>
+        )}
         {issuer?.hasImage && <img src={imageUrl(tender.id, 1)} alt="" loading="lazy" className="mt-3 aspect-[16/9] w-full rounded-lg bg-surface object-cover" />}
         {/* AO publié sur AOMakity (28/12/2026) : le dossier se dépose ici, pas sur un site externe. */}
-        {tender.source === "src_aomakity" && (tender.status ?? "active") === "active" && (daysUntil(tender.deadline_at) ?? 0) >= 0 && (
+        {tender.source === "src_aomakity" && ["active", "test"].includes(tender.status ?? "active") && (daysUntil(tender.deadline_at) ?? 0) >= 0 && (
           <a
             href={appHref(`/app/candidature/${tender.id}`)}
+            onClick={() => recordEvent(tender.id, "open")}
             className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-lime px-4 text-[15px] font-bold text-[#16211a] transition hover:bg-lime-2"
           >
             Postuler
