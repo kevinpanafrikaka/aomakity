@@ -514,12 +514,17 @@ export default function TenderItem({
           </p>
           <Countdown deadline={tender.deadline_at} />
         </div>
-        {issuer?.demo && (
-          <p className="mt-3 rounded-lg bg-[#fff4d6] px-3.5 py-2.5 text-[15px] leading-snug text-[#5c4300] dark:bg-[#3a2f10] dark:text-[#ffe3a0]">
-            <strong className="font-bold">Démonstration.</strong> Ce marché n'est pas réel : il montre à quoi ressemble un appel d'offres publié sur AOMakity.
-          </p>
+        {(issuer?.hasImage || issuer?.demo) && (
+          <div className="relative mt-3">
+            {issuer.hasImage && <img src={imageUrl(tender.id, 1)} alt="" loading="lazy" className="aspect-[16/9] w-full rounded-lg bg-surface object-cover" />}
+            {/* AO de démonstration : étiquette sur l'image (bloc jaune refusé par Kevin, 02/01/2027). */}
+            {issuer.demo && (
+              <span className={`inline-flex rounded-full bg-[#16211a] px-3 py-1.5 text-[13px] font-bold text-white ${issuer.hasImage ? "absolute left-3 top-3 shadow-md" : ""}`}>
+                Démonstration<span className="font-normal">&nbsp;· marché fictif</span>
+              </span>
+            )}
+          </div>
         )}
-        {issuer?.hasImage && <img src={imageUrl(tender.id, 1)} alt="" loading="lazy" className="mt-3 aspect-[16/9] w-full rounded-lg bg-surface object-cover" />}
         {/* AO publié sur AOMakity (28/12/2026) : le dossier se dépose ici, pas sur un site externe. */}
         {tender.source === "src_aomakity" && ["active", "test"].includes(tender.status ?? "active") && (daysUntil(tender.deadline_at) ?? 0) >= 0 && (
           <a
