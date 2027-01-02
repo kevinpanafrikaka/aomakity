@@ -190,7 +190,6 @@ export default function Shell({
                   {me.space === "emetteur" && (
                     <a href="/app/emetteur" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Espace émetteur</a>
                   )}
-                  <a href="/app/alertes" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mes messages</a>
                   <a href="/app/solde" className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">Mon solde</a>
                   {modeSwitch && (
                     <a href={modeSwitch.href} className="flex min-h-11 items-center rounded-md px-3 text-sm font-semibold text-ink hover:bg-surface">{modeSwitch.label}</a>

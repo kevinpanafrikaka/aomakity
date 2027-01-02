@@ -15,7 +15,7 @@ import { organisationCompletion, organisationProblem } from "../lib/organisation
 // après coup — jusqu'ici ce formulaire n'existait que dans le tunnel d'abonnement (/abonnement), caché une fois
 // le profil marqué complet (profile_completed_at posé). Un compte passé à Entreprise sans vraiment remplir ce
 // formulaire (ex. upgrade de test) garde alors un nom provisoire (nom Google ou préfixe d'email) affiché partout
-// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mes messages, Mon
+// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mon
 // abonnement…) : s'ouvre dans la 2e colonne de l'accueil sans changer d'interface (Frame, voir lib/embedded.tsx).
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
@@ -87,6 +87,15 @@ export default function EntreprisePage() {
     if (!ready || hash !== "#verification") return;
     const timer = setTimeout(() => document.getElementById("verification")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     return () => clearTimeout(timer);
+  }, [ready, hash, key]);
+
+  // « Modifier » des Réglages des alertes (#recherche) : ouvre directement « Ce que tu cherches ».
+  useEffect(() => {
+    if (!ready || hash !== "#recherche") return;
+    startEdit("prefs");
+    const timer = setTimeout(() => document.getElementById("org-card-prefs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, hash, key]);
 
   // Le crayon d'une carte ouvre ses seuls champs, sur place (30/12/2026). Une carte à la fois.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { BellRing, Smartphone, X } from "lucide-react";
 import { disablePush, enablePush, getPushState, type PushState } from "../../lib/push";
 
-// Notifications sur l'appareil : le hook partage l'état entre le bandeau de la page Notifications et l'interrupteur de Mes alertes.
+// Notifications sur l'appareil : le hook partage l'état entre le bandeau de la page Notifications et l'interrupteur des Réglages des alertes.
 function usePush() {
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,11 +89,11 @@ export function PushPrompt() {
   );
 }
 
-// Carte de Mes alertes : interrupteur « Notifications sur cet appareil » (chaque appareil se règle séparément).
+// Carte des Réglages des alertes : interrupteur « Notifications sur cet appareil » (chaque appareil se règle séparément).
 export function DevicePushCard() {
   const { state, busy, error, enable, disable } = usePush();
   const hints: Record<PushState, string> = {
-    on: "Activées sur cet appareil. Elles suivent les réglages ci-dessous.",
+    on: "Activées sur cet appareil. Elles suivent les réglages de cette page.",
     off: "Reçois les notifications directement sur cet appareil, même quand le site est fermé.",
     denied: "Bloquées dans les réglages de ton navigateur : autorise les notifications pour ce site, puis reviens ici.",
     "needs-install": "Sur iPhone et iPad, ajoute d'abord AOMakity à ton écran d'accueil (Partager, puis Sur l'écran d'accueil).",

@@ -474,7 +474,7 @@ export default function AppPage() {
               path="radar"
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
-            <Route path="alertes" element={<AlertesPage />} />
+            <Route path="alertes" element={<AlertesPage onBack={() => { setTab("notifications"); navigate("/app"); }} />} />
             {/* Un émetteur retrouve son solde et son organisation dans son propre espace (28/12/2026). */}
             <Route path="solde" element={me.space === "emetteur" ? <ToIssuer page="solde" /> : <SoldePage onPlanChange={reloadMe} />} />
             <Route path="compte" element={<Navigate to="/app/solde" replace />} />

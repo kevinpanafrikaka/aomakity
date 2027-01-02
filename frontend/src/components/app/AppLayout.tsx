@@ -17,7 +17,6 @@ const MegaphoneIcon = iconOf("annonce");
 const RadarIcon = iconOf("radar");
 const RocketIcon = iconOf("projets");
 const TrophyIcon = iconOf("awards");
-const MessageSquareIcon = iconOf("messages");
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/solde).
 export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "solde", "compte", "organisation", "emetteur", "equipe", "profil", "candidature"] as const;
@@ -117,7 +116,6 @@ export default function AppLayout({
     ],
     [
       { key: "organisation", label: "Organisation", Icon: OrganisationIcon, active: section === "organisation", onClick: () => navigate("/app/organisation") },
-      { key: "alertes", label: "Mes messages", Icon: MessageSquareIcon, active: section === "alertes", onClick: () => navigate("/app/alertes") },
       { key: "solde", label: "Mon solde", Icon: WalletIcon, active: section === "solde", onClick: () => navigate("/app/solde") },
     ],
   ];
@@ -157,7 +155,7 @@ export default function AppLayout({
                     ? "Rechercher une notification"
                     : "Rechercher un appel d'offres",
       }}
-      notifications={{ badge: alertBadge, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
+      notifications={{ badge: alertBadge, active: section === "alertes" || (tab === "notifications" && !section), onClick: () => onTab("notifications") }}
       // Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la barre
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
@@ -174,7 +172,7 @@ export default function AppLayout({
           search={search}
           onSearch={onSearch}
           placeholder={placeholder}
-          notifications={{ badge: alertBadge, active: tab === "notifications" && !section, onClick: () => onTab("notifications") }}
+          notifications={{ badge: alertBadge, active: section === "alertes" || (tab === "notifications" && !section), onClick: () => onTab("notifications") }}
           onLogout={onLogout}
           theme={theme}
           onTheme={toggleTheme}
