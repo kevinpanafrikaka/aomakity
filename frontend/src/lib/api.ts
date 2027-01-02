@@ -460,20 +460,24 @@ export async function fetchTenders(
   return { tenders: data.tenders, total: data.pagination.total };
 }
 
-// Export CSV (Nakry et Nimba, décision de Kevin du 26/12/2026) : mêmes filtres simples que le fil, 5 000 lignes au plus.
-// On passe par fetch (et non un simple lien) pour profiter du renouvellement de session sur 401 (lib/session.ts).
-export async function downloadTendersCsv(filters: { q?: string; sector?: string; region?: string; type?: string }): Promise<void> {
+// Fichier Excel (Nakry et Nimba) : mêmes filtres et même recherche que le fil, 5 000 lignes au plus.
+// On passe par fetch (et non un simple lien) pour profiter du renouvellement de session (lib/session.ts).
+export async function downloadTendersExcel(filters: { q?: string; sector?: string; region?: string; type?: string; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; recentFirst?: boolean }): Promise<void> {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.sector) params.set("sector", filters.sector);
   if (filters.region) params.set("region", filters.region);
   if (filters.type) params.set("procurementType", filters.type);
+  if (filters.deadlineWithin) params.set("deadlineWithin", String(filters.deadlineWithin));
+  if (filters.publishedWithin !== undefined) params.set("publishedWithin", String(filters.publishedWithin));
+  if (filters.includeClosed) params.set("includeClosed", "1");
+  if (filters.recentFirst) params.set("sort", "recent");
   const response = await fetch(`${API_URL}/api/tenders/export?${params}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `aomakity-appels-d-offres-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `aomakity-appels-d-offres-${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();

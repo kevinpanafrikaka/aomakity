@@ -1,5 +1,5 @@
 import { CardIcon } from "../icons/CardIcon";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { REGIONS, SECTORS } from "../../lib/profileOptions";
 import Dropdown from "./Dropdown";
 
@@ -18,7 +18,7 @@ const TYPES = ["Fournitures", "Travaux", "Services", "Consultance"];
 
 // Filtres (« Affiner ») et tri (« Trier ») séparés, sur deux styles différents. Sur mobile, les filtres se replient
 // derrière un bouton qui indique combien sont actifs.
-export default function FilterBar({ filters, onChange, noRelevance = false }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void; noRelevance?: boolean }) {
+export default function FilterBar({ filters, onChange, noRelevance = false, action }: { filters: FeedFilters; onChange: (filters: FeedFilters) => void; noRelevance?: boolean; action?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const set = <K extends keyof FeedFilters>(key: K, value: FeedFilters[K]) => onChange({ ...filters, [key]: value });
   const activeCount = [filters.sector, filters.region, filters.type, filters.deadline, filters.published].filter(Boolean).length;
@@ -26,7 +26,7 @@ export default function FilterBar({ filters, onChange, noRelevance = false }: { 
   // Mobile : le bouton « Filtres » et « Trier » sont sur la même ligne, la grille des filtres s'ouvre en dessous ; à partir de
   // sm, les filtres sont en ligne et « Trier » reste à droite (l'ordre visuel change avec `order`, pas l'ordre de lecture).
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:justify-between" role="group" aria-label="Filtres et tri">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:justify-between" role="group" aria-label="Filtres et tri">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -57,8 +57,11 @@ export default function FilterBar({ filters, onChange, noRelevance = false }: { 
         </div>
       </div>
 
-      <div className="order-2 ml-auto flex items-center gap-1 sm:order-2 sm:ml-0">
-        <span className="text-sm font-semibold text-ink-soft">Trier</span>
+      {action && <div className="order-1 shrink-0 sm:order-2">{action}</div>}
+
+      <div className="order-2 ml-auto flex items-center gap-1 sm:order-3 sm:ml-0">
+        {/* Avec un bouton de plus sur la ligne, le mot « Trier » n'a plus la place ; le menu garde son nom accessible. */}
+        {!action && <span className="text-sm font-semibold text-ink-soft">Trier</span>}
         <Dropdown
           label="Trier par"
           placeholder={noRelevance ? "Plus récents" : "Pertinence"}

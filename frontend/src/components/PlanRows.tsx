@@ -17,7 +17,7 @@ interface PlanContent {
   apply: Row[];
 }
 
-const PAID_READ: Row[] = [{ text: "Tous les appels d'offres" }, { text: "Résumés IA et recherche" }, { text: "Export CSV" }];
+const PAID_READ: Row[] = [{ text: "Tous les appels d'offres" }, { text: "Résumés IA et recherche" }, { text: "Fichier Excel" }];
 const PAID_APPLY: Row[] = [{ text: "Postuler en ligne aux AO d'AOMakity", strong: true }];
 
 const CONTENT: Record<"free" | "pro" | "entreprise", PlanContent> = {

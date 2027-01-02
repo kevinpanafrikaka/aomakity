@@ -37,7 +37,7 @@ import {
   fetchMyProfile,
   fetchSources,
   fetchTenders,
-  downloadTendersCsv,
+  downloadTendersExcel,
   logoutUser,
   type MyProfile,
   type SourceProfile,
@@ -631,33 +631,47 @@ export default function AppPage() {
             />
 
             <div ref={feedRef} className="mt-2 scroll-mt-16 border-t border-line pt-3">
-              <FilterBar filters={filters} onChange={setFilters} noRelevance={me.plan === "free"} />
+              <FilterBar
+                filters={filters}
+                onChange={setFilters}
+                noRelevance={me.plan === "free"}
+                action={
+                  // Fichier Excel : Nakry et Nimba seulement, avec les filtres et la recherche en cours.
+                  me.plan !== "free" && (
+                    <button
+                      type="button"
+                      disabled={exporting === "busy"}
+                      title="Télécharger cette liste dans un fichier Excel"
+                      onClick={() => {
+                        setExporting("busy");
+                        downloadTendersExcel({
+                          q: query,
+                          sector: filters.sector,
+                          region: filters.region,
+                          type: filters.type,
+                          deadlineWithin: filters.deadline === "7" || filters.deadline === "30" ? Number(filters.deadline) : undefined,
+                          publishedWithin: filters.published === "today" ? 0 : undefined,
+                          includeClosed: filters.deadline === "closed",
+                          recentFirst: filters.sort === "recent",
+                        })
+                          .then(() => setExporting("idle"))
+                          .catch(() => setExporting("error"));
+                      }}
+                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60 sm:h-9 sm:px-2"
+                    >
+                      {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CardIcon name="tableau" className="h-5 w-5" />}
+                      Excel
+                    </button>
+                  )
+                }
+              />
             </div>
             <ActiveFilters
               chips={feedFilterChips(filters, setFilters)}
               onClear={() => setFilters(NO_FILTERS)}
               summary={loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
             />
-            {/* Export CSV : Nakry et Nimba (26/12/2026), avec les filtres secteur / région / type et la recherche. */}
-            {me && me.plan !== "free" && (
-              <div className="mt-2 flex items-center justify-end gap-2">
-                {exporting === "error" && <span className="text-xs text-red-700">L'export n'a pas marché. Réessaie.</span>}
-                <button
-                  type="button"
-                  disabled={exporting === "busy"}
-                  onClick={() => {
-                    setExporting("busy");
-                    downloadTendersCsv({ q: query, sector: filters.sector, region: filters.region, type: filters.type })
-                      .then(() => setExporting("idle"))
-                      .catch(() => setExporting("error"));
-                  }}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60"
-                >
-                  {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CardIcon name="tableau" className="h-5 w-5" />}
-                  Exporter en CSV
-                </button>
-              </div>
-            )}
+            {exporting === "error" && <p role="alert" className="mt-2 text-right text-xs text-red-700">Le fichier Excel n'a pas pu être créé. Réessaie.</p>}
           </div>
         </section>
       ) : (

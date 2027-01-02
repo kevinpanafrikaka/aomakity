@@ -66,7 +66,7 @@ const PLANS: Plan[] = [
       <>
         <strong className="text-lime-2">Nakry, c'est Conakry.</strong> Vous recevez une alerte dès qu'un appel d'offres{" "}
         <strong>situé à Conakry</strong> correspond à vos secteurs, plus un rapport chaque jour à l'heure choisie. Vous pouvez
-        postuler en ligne et exporter vos listes en CSV.
+        postuler en ligne et télécharger vos listes dans Excel.
         <span className="mt-2 block italic text-white/70">Pour les entreprises et consultants qui travaillent dans la capitale.</span>
       </>
     ),
@@ -83,7 +83,7 @@ const PLANS: Plan[] = [
       <>
         <strong className="text-lime-2">Nimba, comme le mont Nimba, le point le plus haut de Guinée.</strong> Vous recevez une
         alerte dès qu'un appel d'offres correspond à vos secteurs, <strong>partout en Guinée</strong> : Conakry, les régions, les
-        marchés nationaux et les avis sans lieu précis. Plus un rapport chaque jour, la candidature en ligne et l'export CSV.
+        marchés nationaux et les avis sans lieu précis. Plus un rapport chaque jour, la candidature en ligne et le fichier Excel.
         <span className="mt-2 block italic text-white/70">Pour les entreprises qui répondent dans tout le pays.</span>
       </>
     ),
