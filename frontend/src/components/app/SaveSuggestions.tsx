@@ -62,7 +62,7 @@ export default function SaveSuggestions({
           })}
         </ul>
       )}
-      <button type="button" onClick={onBrowse} className="mt-4 inline-flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-[#16211a] hover:opacity-90">
+      <button type="button" onClick={onBrowse} className="mx-auto mt-4 flex min-h-11 cursor-pointer items-center rounded-lg bg-lime px-5 text-sm font-bold text-[#16211a] hover:opacity-90">
         Voir tous les appels d'offres
       </button>
     </section>
