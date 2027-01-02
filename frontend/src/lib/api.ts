@@ -168,7 +168,7 @@ export interface MyProfile {
   companyCoverUrl: string | null; // image de couverture de « Mon entreprise »
   companyName: string | null; // nom de l'organisation (profil Organisation)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
-  // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
+  // la page Organisation (responsable du compte, ce que tu cherches) sans un second appel réseau.
   jobRole: string;
   usageMode: string;
   freeDescription: string;
@@ -286,19 +286,33 @@ export async function saveOrganisationBasics(basics: OrganisationBasics): Promis
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
 }
 
-// Avec `basics` (inscription) : la personne, ce qu'elle cherche et son organisation ; usage, description et WhatsApp
-// ne sont pas envoyés (le serveur garde alors leur valeur). Sans (« Mon profil ») : tous les champs de la personne.
-export async function submitProfile(form: ProfileForm, basics?: OrganisationBasics, space?: "soumissionnaire" | "emetteur"): Promise<void> {
-  const { usageMode, freeDescription, whatsappNumber, ...rest } = form;
-  const body = basics
-    ? { ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics), ...(space ? { space } : {}) }
-    : {
-        ...rest,
-        freeDescription: freeDescription.trim() || null,
-        whatsappNumber: whatsappNumber.trim() || null,
-        usageMode: usageMode || null,
-        referralSource: form.referralSource || null,
-      };
+// Inscription : la personne, ce qu'elle cherche et son organisation. Usage, description et WhatsApp ne sont pas envoyés (le
+// serveur garde alors leur valeur).
+export async function submitProfile(form: ProfileForm, basics: OrganisationBasics, space?: "soumissionnaire" | "emetteur"): Promise<void> {
+  const { usageMode: _usage, freeDescription: _description, whatsappNumber: _phone, ...rest } = form;
+  await putProfile({ ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics), ...(space ? { space } : {}) });
+}
+
+interface AccountPerson {
+  firstName: string;
+  lastName: string;
+  jobRole: string;
+}
+
+// Page Organisation, carte « Le responsable du compte » : sans secteurs, régions ni types, le serveur n'y touche pas.
+export async function savePerson(person: AccountPerson & { whatsappNumber: string }): Promise<void> {
+  await putProfile({ firstName: person.firstName, lastName: person.lastName, jobRole: person.jobRole, whatsappNumber: person.whatsappNumber.trim() || null });
+  companySaved();
+}
+
+// Page Organisation, carte « Ce que tu cherches » : les alertes reprennent ces choix (serveur).
+export async function saveSearchPrefs(person: AccountPerson, prefs: { sectors: string[]; regions: string[]; allRegions: boolean; marketTypes: string[] }): Promise<void> {
+  const { sectors, regions, allRegions, marketTypes } = prefs;
+  await putProfile({ firstName: person.firstName, lastName: person.lastName, jobRole: person.jobRole, sectors, regions, allRegions, marketTypes });
+  companySaved();
+}
+
+async function putProfile(body: Record<string, unknown>): Promise<void> {
   const response = await fetch(`${API_URL}/api/users/me/profile`, {
     method: "PUT",
     credentials: "include",

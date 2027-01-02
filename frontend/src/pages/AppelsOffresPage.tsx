@@ -1,6 +1,7 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import RotatingWord from "../components/landing/RotatingWord";
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { ArrowRight, Bell, FileUp, LoaderCircle, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowRight, Bell, FileUp, LoaderCircle, Search, X } from "lucide-react";
 import PublicNav from "../components/landing/PublicNav";
 import PublicTenderRow from "../components/landing/PublicTenderRow";
 import Footer from "../components/Footer";
@@ -181,7 +182,7 @@ export default function AppelsOffresPage() {
                 Rechercher un appel d'offres
               </label>
               <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
-                <Search className="h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+                <CardIcon name="loupe" className="h-5 w-5" />
                 <input
                   id="ao-search"
                   type="search"
@@ -301,7 +302,7 @@ export default function AppelsOffresPage() {
                   onClick={() => setFiltersOpen((v) => !v)}
                   className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink hover:border-ink-soft"
                 >
-                  <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+                  <CardIcon name="filtres" className="h-5 w-5" />
                   Filtres
                   {(region || type) && (
                     <span className="rounded-full bg-ink px-1.5 text-xs text-white">{(region ? 1 : 0) + (type ? 1 : 0)}</span>

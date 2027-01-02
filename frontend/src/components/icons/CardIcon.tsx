@@ -36,6 +36,16 @@ const FILES = {
   radar: "menu/radar",
   messages: "menu/messages",
   candidature: "menu/candidature",
+  // Boutons d'action des cartes, filtres, export, recherche : planche fournie par Kevin (02/01/2027), découpée, 128 px.
+  vues: "actions/vues",
+  enregistrer: "actions/enregistrer",
+  enregistre: "actions/enregistre",
+  telecharger: "actions/telecharger",
+  partager: "actions/partager",
+  ouvrir: "actions/ouvrir",
+  filtres: "actions/filtres",
+  tableau: "actions/tableau",
+  loupe: "actions/loupe",
   annonce: "notifications/annonce",
   verification: "organisation/verification",
 };

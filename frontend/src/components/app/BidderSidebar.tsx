@@ -1,5 +1,7 @@
+import { CardIcon } from "../icons/CardIcon";
 import { useEffect, useRef, useState } from "react";
-import { LogOut, Moon, PanelLeft, Search, Sun, X } from "lucide-react";
+import { LogOut, Moon, PanelLeft, Sun, X } from "lucide-react";
+import CompanyMark from "../CompanyMark";
 import CompanyBadge from "../CompanyBadge";
 import { Amount } from "../aom/Aom";
 import { BellIcon } from "../icons/MenuImages";
@@ -84,12 +86,6 @@ export default function BidderSidebar({
   }, [collapsed]);
 
   const name = me.companyName ?? me.firstName ?? "Mon compte";
-  const initials = name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .toUpperCase();
   const toggleLabel = collapsed ? "Ouvrir le menu" : "Replier le menu";
 
   return (
@@ -122,13 +118,13 @@ export default function BidderSidebar({
           }}
           className={`${ROW} relative shrink-0 ${rowTone(false)}`}
         >
-          <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <CardIcon name="loupe" className="h-5 w-5" />
           {search && <span className="absolute right-1.5 top-1.5 h-2.5 w-2.5 rounded-full bg-lime" aria-hidden="true" />}
         </button>
       ) : (
         <label className="relative block shrink-0">
           <span className="sr-only">{placeholder}</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+          <CardIcon name="loupe" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
           <input
             ref={inputRef}
             type="search"
@@ -183,11 +179,7 @@ export default function BidderSidebar({
 
       <div data-bidder-account className="relative mt-2 shrink-0">
         <button type="button" aria-label={`Mon compte, ${name}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} ${rowTone(menuOpen)} ${collapsed ? "justify-center" : ""}`}>
-          {me.companyLogoUrl ? (
-            <img src={me.companyLogoUrl} alt="" className="h-7 w-7 shrink-0 rounded-full border border-line bg-[#ffffff] object-cover" />
-          ) : (
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#16211a] text-[10px] font-bold text-[#ffffff]">{initials}</span>
-          )}
+          <CompanyMark me={me} small />
           {!collapsed && (
             <span className="flex min-w-0 flex-1 items-center gap-1.5">
               <span className="truncate font-semibold text-ink">{name}</span>
@@ -198,9 +190,6 @@ export default function BidderSidebar({
         {menuOpen && (
           <div className="absolute bottom-full left-0 mb-2 w-60 rounded-xl border border-line bg-white p-2 shadow-lg">
             <p className="truncate px-3 py-2 text-sm font-bold text-ink">{name}</p>
-            <a href="/app/profil" onClick={() => setMenuOpen(false)} className={MENU_ITEM}>
-              Mon profil
-            </a>
             {me.isAdmin && (
               <a href={adminHref("/admin")} className={MENU_ITEM}>
                 Passer en mode admin

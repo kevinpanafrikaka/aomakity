@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useNavigate } from "react-router-dom";
 import { Frame } from "../lib/embedded";
 import ComingSoon from "../components/app/ComingSoon";
-import { CalendarClock, ExternalLink, Hourglass, Layers, Lock, LoaderCircle, Radar, Search, SlidersHorizontal, Target, Trophy } from "lucide-react";
+import { CalendarClock, Hourglass, Layers, Lock, LoaderCircle, Radar, Target, Trophy } from "lucide-react";
 import {
   AccessError,
   fetchAwards,
@@ -204,7 +204,7 @@ function Filters({
     <div className="mt-6 flex flex-col gap-3 sm:flex-row">
       {!hideSearch && <label className="relative flex-1">
         <span className="sr-only">Rechercher</span>
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+        <CardIcon name="loupe" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
         <input
           type="search"
           value={q}
@@ -618,7 +618,7 @@ function PlannedSaveButton({ id, saved, onChange, count }: { id: number; saved: 
 
   return (
     <button type="button" onClick={handleClick} aria-pressed={saved} className={`${PLANNED_BAR_BUTTON} ${saved ? "text-lime" : "text-ink-soft"}`}>
-      <SavesIcon className="h-5 w-5 shrink-0" />
+      <SavesIcon saved={saved} className="h-5 w-5" />
       <PlannedCountLabel count={count} plural="Favoris" />
     </button>
   );
@@ -642,7 +642,7 @@ function PlannedShareButton({ id, url, title, count }: { id: number; url: string
 function PlannedOpenButton({ id, url, count }: { id: number; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordPlannedEvent(id, "open")} className={PLANNED_BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <CardIcon name="ouvrir" className="h-5 w-5" />
       <PlannedCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -916,7 +916,7 @@ function AVenirList({
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <CardIcon name="filtres" className="h-5 w-5" />
               Filtres{[s.sector, type].filter(Boolean).length > 0 && ` (${[s.sector, type].filter(Boolean).length})`}
             </button>
 

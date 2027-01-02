@@ -1,17 +1,19 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Building2, Camera, Check, ImagePlus, LoaderCircle, MapPin, Pencil, Plus, Trash2 } from "lucide-react";
 import { OrganisationIcon, OrgIcon } from "./icons/MenuImages";
+import { CardIcon } from "./icons/CardIcon";
+import type { AccountForm } from "./AccountFields";
 import CompanyBadge from "./CompanyBadge";
 import { IMAGE_ACCEPT, prepareCoverImage, prepareSquareImage } from "../lib/image";
 import { deleteProfileImage, uploadProfileImage, type CompanyVerification, type OrganisationForm } from "../lib/api";
-import { COMPANY_SIZES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
+import { COMPANY_SIZES, JOB_ROLES, LEGACY_COMPANY_SIZES, NATURES, ORG_TYPES, SOCIAL_NETWORKS } from "../lib/profileOptions";
 
 // « Mon entreprise » en vraie page de profil (26/12/2026, demande de Kevin : « il ressemble plus à un formulaire
 // qu'un écran de profil »). Lecture d'abord : en-tête (logo, nom, nature, siège, vérification, progression), puis
 // trois cartes. Chaque carte a son bouton « Modifier » ; un champ vide se présente comme « Ajouter … ». Le
 // formulaire complet ne s'ouvre qu'à la demande (EntreprisePage, mode édition).
 
-export type ProfileSection = "about" | "ids" | "contact";
+export type ProfileSection = "about" | "ids" | "contact" | "person" | "prefs";
 
 const CARD = "rounded-2xl border border-line bg-white shadow-[0_2px_24px_rgba(22,33,26,0.05)]";
 
@@ -281,6 +283,8 @@ function VerificationChip({ verification }: { verification: CompanyVerification 
 
 export default function OrganisationProfileView({
   org,
+  account,
+  searching,
   logo,
   onLogoChange,
   cover,
@@ -294,6 +298,8 @@ export default function OrganisationProfileView({
   children,
 }: {
   org: OrganisationForm;
+  account: AccountForm; // le responsable du compte et ce que l'entreprise cherche
+  searching: boolean; // soumissionnaire : montrer « Ce que tu cherches »
   logo: string | null;
   onLogoChange: (url: string | null) => void;
   cover: string | null;
@@ -311,6 +317,8 @@ export default function OrganisationProfileView({
   const about = () => onEdit("about");
   const ids = () => onEdit("ids");
   const contact = () => onEdit("contact");
+  const person = () => onEdit("person");
+  const prefs = () => onEdit("prefs");
   const card = (s: ProfileSection) => ({ id: `org-card-${s}`, form: editing === s ? form : null, locked: editing !== null, saved: savedSection === s });
   // « Compléter » ouvre la première carte où il manque quelque chose.
   const aboutDone = natureLine(org) && org.sectors.length > 0 && org.city && org.foundedYear && (org.companySize || org.nature === "independant");
@@ -457,6 +465,33 @@ export default function OrganisationProfileView({
           )}
         </Row>
       </Card>
+
+      {/* Le responsable du compte et ce que l'entreprise cherche : ancienne page « Mon profil » (02/01/2027). */}
+      <Card {...card("person")} title="Le responsable du compte" icon={<CardIcon name="independant" className="h-6 w-6" />} note="Visible par toi seul." onEdit={person}>
+        <Row icon={<CardIcon name="independant" className="h-6 w-6" />} label="Nom">
+          {`${account.firstName} ${account.lastName}`.trim() || <AddLink onClick={person}>Ajouter le nom</AddLink>}
+        </Row>
+        <Row icon={<OrgIcon name="effectif" />} label="Fonction">
+          {labelOf(JOB_ROLES, account.jobRole) || <AddLink onClick={person}>Ajouter la fonction</AddLink>}
+        </Row>
+        <Row icon={<CardIcon name="messages" className="h-6 w-6" />} label="WhatsApp">
+          {account.whatsappNumber || <AddLink onClick={person}>Ajouter un numéro</AddLink>}
+        </Row>
+      </Card>
+
+      {searching && (
+        <Card {...card("prefs")} title="Ce que tu cherches" icon={<CardIcon name="cible" className="h-6 w-6" />} note="Sert au classement et aux alertes des forfaits payants." onEdit={prefs}>
+          <Row icon={<CardIcon name="secteur" className="h-6 w-6" />} label="Secteurs recherchés">
+            {account.sectors.join(", ") || <AddLink onClick={prefs}>Choisir des secteurs</AddLink>}
+          </Row>
+          <Row icon={<OrgIcon name="siege" />} label="Régions">
+            {account.allRegions ? "Toute la Guinée" : account.regions.join(", ") || <AddLink onClick={prefs}>Choisir des régions</AddLink>}
+          </Row>
+          <Row icon={<CardIcon name="fournitures" className="h-6 w-6" />} label="Types de marché">
+            {account.marketTypes.join(", ") || <AddLink onClick={prefs}>Choisir des types</AddLink>}
+          </Row>
+        </Card>
+      )}
     </div>
   );
 }

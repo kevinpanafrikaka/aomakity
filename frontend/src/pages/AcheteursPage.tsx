@@ -1,7 +1,8 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useNavigate, useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Mail, MapPin, Phone, Share2, Tag } from "lucide-react";
+import { Briefcase, Flag, LoaderCircle, Mail, MapPin, Phone, Tag } from "lucide-react";
 import TenderItem, { formatDate } from "../components/TenderItem";
 import ShareSheet from "../components/ShareSheet";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
@@ -392,11 +393,11 @@ export function BuyerDetailPage() {
           aria-label="Visiter le site"
           className={`inline-flex items-center justify-center gap-1.5 rounded-full border border-line text-[15px] font-semibold text-ink hover:border-lime ${compact ? "h-10 w-10" : "min-h-11 px-4"}`}
         >
-          {!compact && "Visiter le site"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          {!compact && "Visiter le site"} <CardIcon name="ouvrir" className="h-5 w-5" />
         </a>
       )}
       <button type="button" onClick={() => setShareOpen(true)} aria-label="Partager cet émetteur" className={`inline-flex cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime ${compact ? "h-10 w-10" : "h-11 w-11"}`}>
-        <Share2 className="h-4 w-4" aria-hidden="true" />
+        <CardIcon name="partager" className="h-5 w-5" />
       </button>
     </>
   );

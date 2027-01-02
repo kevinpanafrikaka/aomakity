@@ -1,3 +1,4 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { syncPush } from "../lib/push";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -14,8 +15,7 @@ import AlertesPage from "./AlertesPage";
 import SoldePage from "./SoldePage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
-import MonProfilPage from "./MonProfilPage";
-import { Download, LoaderCircle, Sparkles, X } from "lucide-react";
+import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
 import BidderPanel from "../components/app/BidderPanel";
@@ -33,6 +33,7 @@ import {
   fetchFollowedSlugs,
   fetchInbox,
   markSourcesSeen,
+  COMPANY_SAVED,
   fetchMyProfile,
   fetchSources,
   fetchTenders,
@@ -149,6 +150,12 @@ export default function AppPage() {
       })
       .catch(() => undefined);
   }, []);
+
+  // Page Organisation enregistrée (logo, secteurs recherchés…) : le menu, le fil et la carte d'accueil suivent.
+  useEffect(() => {
+    window.addEventListener(COMPANY_SAVED, reloadMe);
+    return () => window.removeEventListener(COMPANY_SAVED, reloadMe);
+  }, [reloadMe]);
 
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
@@ -475,7 +482,8 @@ export default function AppPage() {
             <Route path="organisation/verifier" element={<VerifierPage />} />
             {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
             <Route path="equipe" element={<Navigate to="/app/solde" replace />} />
-            <Route path="profil" element={<MonProfilPage />} />
+            {/* « Mon profil » est réuni avec Organisation (02/01/2027). */}
+            <Route path="profil" element={<Navigate to="/app/organisation" replace />} />
             {/* Dépôt d'une candidature à un AO publié sur AOMakity (28/12/2026). */}
             <Route path="candidature/:id" element={<CandidaturePage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
@@ -645,7 +653,7 @@ export default function AppPage() {
                   }}
                   className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60"
                 >
-                  {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
+                  {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CardIcon name="tableau" className="h-5 w-5" />}
                   Exporter en CSV
                 </button>
               </div>

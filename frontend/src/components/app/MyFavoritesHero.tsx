@@ -1,5 +1,6 @@
+import { CardIcon } from "../icons/CardIcon";
 import { useState } from "react";
-import { Bookmark, CalendarClock, Archive, Rss, Search, SlidersHorizontal } from "lucide-react";
+import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
 import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
@@ -60,7 +61,7 @@ export function MyFavoritesHero({
     <section className={HERO_SECTION}>
       <div className="px-4 pb-3 pt-4 sm:px-5">
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <Bookmark className="h-4 w-4 text-lime" aria-hidden="true" /> Favoris
+          <CardIcon name="enregistre" className="h-5 w-5" /> Favoris
         </p>
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
@@ -84,7 +85,7 @@ export function MyFavoritesHero({
               aria-expanded={open}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <CardIcon name="filtres" className="h-5 w-5" />
               Filtres{[filters.sector, filters.region, filters.type].filter(Boolean).length > 0 && ` (${[filters.sector, filters.region, filters.type].filter(Boolean).length})`}
             </button>
             <div className={`${open ? "" : "hidden sm:block"} order-3 min-w-0 basis-full sm:order-1 sm:flex-1 sm:basis-auto`}>
