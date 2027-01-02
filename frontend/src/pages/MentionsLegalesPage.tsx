@@ -29,6 +29,7 @@ const SECTIONS: LegalSection[] = [
     title: "Origine des informations",
     paragraphs: [
       "Les appels d'offres affichés proviennent de sources publiques (sites officiels, plateformes d'avis, bailleurs de fonds, presse). Ils restent la propriété de leurs éditeurs. AOMakity ajoute des résumés, des régions et des secteurs générés automatiquement, qui sont indicatifs et peuvent contenir des erreurs : consulte toujours le document officiel avant de soumissionner.",
+      "La météo vient de l'institut météorologique norvégien MET Norway (met.no), sous licence Creative Commons Attribution 4.0 (creativecommons.org/licenses/by/4.0). AOMakity simplifie ces prévisions, qui restent indicatives.",
     ],
   },
   {
@@ -54,7 +55,7 @@ export default function MentionsLegalesPage() {
     <LegalLayout
       path="/mentions-legales"
       title="Mentions légales"
-      updated="26 décembre 2026"
+      updated="2 janvier 2027"
       intro="Qui édite AOMakity, où le site est hébergé et d'où viennent les informations affichées."
       sections={SECTIONS}
     />

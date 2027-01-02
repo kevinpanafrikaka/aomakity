@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { fetchWeather, type Sky, type Weather } from "../../lib/api";
+import { siteHref } from "../../lib/urls";
 
 const SKIES: Record<Sky, string> = {
   soleil: "Ensoleillé",
@@ -75,16 +76,11 @@ export default function TodayLine({ region }: { region: string | null }) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-center text-[11px] text-ink-soft">
-            Prévisions :{" "}
-            <a href="https://www.met.no/en" target="_blank" rel="noreferrer" className="underline">
-              MET Norway
+          {/* La licence CC BY 4.0 de MET Norway oblige à citer la source : ne pas retirer. Le détail est dans les mentions légales. */}
+          <p className="mt-1 text-right text-[11px] text-ink-soft">
+            <a href={siteHref("/mentions-legales")} target="_blank" rel="noreferrer" className="hover:underline">
+              © MET Norway
             </a>
-            {" "}(
-            <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noreferrer" className="underline">
-              CC BY 4.0
-            </a>
-            )
           </p>
         </div>
       )}
