@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ArrowRight, ArrowUpRight, CircleAlert, Gift, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, LoaderCircle, RotateCcw, X, type LucideIcon } from "lucide-react";
 import AomGiftBanner from "../components/app/AomGiftBanner";
 import { Amount, PackGrid, Switch } from "../components/aom/Aom";
 import PhoneField from "../components/PhoneField";
@@ -36,7 +36,7 @@ const dateFr = (value: string, year = true) =>
 // `image` : icônes fournies par Kevin (30/12/2026), transparentes, réduites à 128 px.
 const REASONS: Record<AomReason, { label: string; Icon: LucideIcon } | { label: string; image: string }> = {
   purchase: { label: "Recharge", image: "/aom/recharge.webp" },
-  gift: { label: "Cadeau de lancement", Icon: Gift },
+  gift: { label: "Cadeau de lancement", image: "/brand/menu/cadeau.webp" },
   subscription: { label: "Forfait", Icon: ArrowUpRight },
   renewal: { label: "Réabonnement", Icon: ArrowUpRight },
   publish: { label: "Publication d'un appel d'offres", image: "/aom/publication.webp" },

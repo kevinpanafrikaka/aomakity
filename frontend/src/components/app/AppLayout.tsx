@@ -1,13 +1,23 @@
 import { useState } from "react";
 import ProfileAlert from "./ProfileAlert";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Bookmark, Globe, House, Megaphone, Radar, Rocket, Trophy, MessageSquare } from "lucide-react";
+import { iconOf } from "../icons/CardIcon";
 import type { MyProfile } from "../../lib/api";
 import Shell, { type BottomNavItem, type NavItem } from "./Shell";
 import WalletIcon from "../icons/WalletIcon";
 import BidderSidebar from "./BidderSidebar";
 import { OrganisationIcon } from "../icons/MenuImages";
 import { adminHref } from "../../lib/urls";
+
+// Icônes du menu : images de Kevin, les mêmes sur ordinateur et sur téléphone.
+const BookmarkIcon = iconOf("favoris");
+const GlobeIcon = iconOf("world");
+const HouseIcon = iconOf("accueil");
+const MegaphoneIcon = iconOf("annonce");
+const RadarIcon = iconOf("radar");
+const RocketIcon = iconOf("projets");
+const TrophyIcon = iconOf("awards");
+const MessageSquareIcon = iconOf("messages");
 
 // Pages qui s'affichent dans la colonne centrale (adresses /app/sources, /app/acheteurs, /app/resultats, /app/radar, /app/alertes, /app/solde).
 export const SECTIONS = ["monde", "sources", "acheteurs", "projets", "resultats", "radar", "alertes", "solde", "compte", "organisation", "emetteur", "equipe", "profil", "candidature"] as const;
@@ -91,36 +101,36 @@ export default function AppLayout({
 
   // Compte émetteur (27/12/2026) : son espace vient en premier dans les deux menus.
   const issuer = me.space === "emetteur";
-  const issuerItem = { key: "emetteur", label: "Espace émetteur", Icon: Megaphone, active: section === "emetteur", onClick: () => navigate("/app/emetteur") };
+  const issuerItem = { key: "emetteur", label: "Espace émetteur", Icon: MegaphoneIcon, active: section === "emetteur", onClick: () => navigate("/app/emetteur") };
 
   const navGroups: NavItem[][] = [
     ...(issuer ? [[issuerItem]] : []),
     [
-      { key: "pour-toi", label: "Appels d'offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-      { key: "enregistres", label: "Favoris", Icon: Bookmark, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "pour-toi", label: "Appels d'offres", Icon: HouseIcon, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
+      { key: "enregistres", label: "Favoris", Icon: BookmarkIcon, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
     ],
     [
-      { key: "projets", label: "AOM Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-      { key: "monde", label: "AOM World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-      { key: "resultats", label: "AOM Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
-      { key: "radar", label: "AOM Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") },
+      { key: "projets", label: "AOM Projets", Icon: RocketIcon, active: section === "projets", onClick: () => navigate("/app/projets") },
+      { key: "monde", label: "AOM World", Icon: GlobeIcon, active: inWorld, onClick: () => navigate("/app/monde") },
+      { key: "resultats", label: "AOM Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+      { key: "radar", label: "AOM Radar", Icon: RadarIcon, active: section === "radar", onClick: () => navigate("/app/radar") },
     ],
     [
       { key: "organisation", label: "Organisation", Icon: OrganisationIcon, active: section === "organisation", onClick: () => navigate("/app/organisation") },
-      { key: "alertes", label: "Mes messages", Icon: MessageSquare, active: section === "alertes", onClick: () => navigate("/app/alertes") },
+      { key: "alertes", label: "Mes messages", Icon: MessageSquareIcon, active: section === "alertes", onClick: () => navigate("/app/alertes") },
       { key: "solde", label: "Mon solde", Icon: WalletIcon, active: section === "solde", onClick: () => navigate("/app/solde") },
     ],
   ];
 
   const bottomNav: BottomNavItem[] = [
     ...(issuer ? [{ ...issuerItem, short: "Publier" }] : []),
-    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: House, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
+    { key: "pour-toi", label: "Appels d'offres", short: "Offres", Icon: HouseIcon, active: tab === "pour-toi" && !section, onClick: () => { onTab("pour-toi"); window.scrollTo({ top: 0, behavior: "smooth" }); } },
     // Favoris déplacé dans la barre du haut (08/10/2026, demande de Kevin) : cette place accueille AOM Radar.
     // Cinq entrées au plus : chez un émetteur, « Publier » prend cette place.
-    ...(issuer ? [] : [{ key: "radar", label: "AOM Radar", short: "Radar", Icon: Radar, active: section === "radar", onClick: () => navigate("/app/radar") }]),
-    { key: "projets", label: "AOM Projets", short: "Projets", Icon: Rocket, active: section === "projets", onClick: () => navigate("/app/projets") },
-    { key: "monde", label: "AOM World", short: "World", Icon: Globe, active: inWorld, onClick: () => navigate("/app/monde") },
-    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: Trophy, active: section === "resultats", onClick: () => navigate("/app/resultats") },
+    ...(issuer ? [] : [{ key: "radar", label: "AOM Radar", short: "Radar", Icon: RadarIcon, active: section === "radar", onClick: () => navigate("/app/radar") }]),
+    { key: "projets", label: "AOM Projets", short: "Projets", Icon: RocketIcon, active: section === "projets", onClick: () => navigate("/app/projets") },
+    { key: "monde", label: "AOM World", short: "World", Icon: GlobeIcon, active: inWorld, onClick: () => navigate("/app/monde") },
+    { key: "resultats", label: "AOM Awards", short: "Awards", Icon: TrophyIcon, active: section === "resultats", onClick: () => navigate("/app/resultats") },
   ];
 
   const placeholder = section === "monde" ? "Source, émetteur…" : section === "projets" ? "Projet, organisme…" : section === "radar" ? "Marché, organisme…" : "Rechercher";
@@ -151,7 +161,7 @@ export default function AppLayout({
       // Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la barre
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
-      mobileQuickAction={{ Icon: Bookmark, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
+      mobileQuickAction={{ Icon: BookmarkIcon, label: "Favoris", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
       modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: adminHref("/admin") } : undefined}
       onLogout={onLogout}
       sidebarCollapsed={collapsed}

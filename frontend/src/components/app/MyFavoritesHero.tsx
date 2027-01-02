@@ -5,6 +5,10 @@ import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
 import { NO_FAV_FILTERS } from "../../lib/favorites";
 import { buildFavoritesSentence, cardTitle } from "../../lib/greeting-cards";
+import { iconOf } from "../icons/CardIcon";
+
+const AllIcon = iconOf("favoris");
+const SoonIcon = iconOf("limite");
 
 // En-tête de « Favoris » (30/09/2026), construit comme ceux d'« Appels d'offres » et de « Mes sources » : titre, phrase de
 // résumé, tuiles cliquables, filtres. Adapté aux favoris : on y suit surtout les échéances, et les clôturés restent visibles.
@@ -66,8 +70,8 @@ export function MyFavoritesHero({
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[
-              { key: "all", icon: Bookmark, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
-              { key: "soon", icon: CalendarClock, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
+              { key: "all", icon: AllIcon, value: total, label: "enregistrés", short: "enregistrés", active: tile === null, urgent: false, onClick: () => onTile(null) },
+              { key: "soon", icon: SoonIcon, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
               { key: "closed", icon: Archive, value: closed, label: "clôturés", short: "clôturés", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
           />

@@ -1,10 +1,14 @@
 import type { RefObject } from "react";
-import { BellRing, CalendarClock, Rss, Sparkles, Users } from "lucide-react";
+import { BellRing, Rss, Users } from "lucide-react";
 import { SourceAvatar } from "../SourceBadge";
 import FilterBar, { type FeedFilters } from "./FilterBar";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "./HeroParts";
 import { toggleFollow, type SourceProfile } from "../../lib/api";
 import { buildSourcesSentence, cardTitle } from "../../lib/greeting-cards";
+import { iconOf } from "../icons/CardIcon";
+
+const SoonIcon = iconOf("limite");
+const NewIcon = iconOf("resume");
 
 // En-tête de « Mes sources » (30/09/2026), construit comme la carte de « Appels d'offres » : titre et phrase de résumé,
 // rangée des sources suivies (un clic filtre le fil), tuiles cliquables, filtres.
@@ -106,8 +110,8 @@ export function MySourcesHero({
             <HeroTiles
               tiles={[
                 { key: "news", icon: BellRing, value: counts?.news, label: "non vus depuis ta dernière visite", short: "non vus", active: activeTile === "news", urgent: false, onClick: () => onTile("news") },
-                { key: "soon", icon: CalendarClock, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
-                { key: "today", icon: Sparkles, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
+                { key: "soon", icon: SoonIcon, value: counts?.soon, label: "se terminent dans 7 jours", short: "7 jours", active: activeTile === "soon", urgent: (counts?.soon ?? 0) > 0, onClick: () => onTile("soon") },
+                { key: "today", icon: NewIcon, value: counts?.today, label: "publiés aujourd'hui", short: "aujourd'hui", active: activeTile === "today", urgent: false, onClick: () => onTile("today") },
               ]}
             />
           </div>

@@ -26,6 +26,16 @@ const FILES = {
   cible: "inscription/cible",
   conakry: "inscription/conakry",
   nimba: "inscription/nimba",
+  // Menu de l'espace soumissionnaire, cadeau du Solde, candidature déposée : planche fournie par Kevin (02/01/2027), découpée, 128 px.
+  cadeau: "menu/cadeau",
+  accueil: "menu/accueil",
+  favoris: "menu/favoris",
+  projets: "menu/projets",
+  world: "menu/world",
+  awards: "menu/awards",
+  radar: "menu/radar",
+  messages: "menu/messages",
+  candidature: "menu/candidature",
   annonce: "notifications/annonce",
   verification: "organisation/verification",
 };
@@ -40,3 +50,9 @@ const TYPES: Record<string, CardIconName> = { Fournitures: "fournitures", Travau
 
 // Icône d'un type de marché ; un type inconnu prend celle des services.
 export const typeIcon = (type: string): CardIconName => TYPES[type] ?? "services";
+
+// Même icône sous forme de composant, pour les menus et les tuiles qui attendent un composant d'icône.
+export const iconOf = (name: CardIconName) =>
+  function MenuIcon({ className = "" }: { className?: string }) {
+    return <CardIcon name={name} className={`${className} scale-115`} />;
+  };

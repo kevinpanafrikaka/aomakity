@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Gift, LoaderCircle, X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
+import { CardIcon } from "./icons/CardIcon";
 import { checkPromoCode, type PaidPlan, type PromoCheck } from "../lib/api";
 
 // Carte « As-tu un code promo ? » (13/10/2026, décision de Kevin) : s'ouvre quand on clique sur un forfait de la page
@@ -73,9 +74,7 @@ export default function PromoCodeCard({
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-lime/20 text-lime-deep">
-          <Gift className="h-5 w-5" aria-hidden="true" />
-        </span>
+        <CardIcon name="cadeau" className="h-14 w-14" />
         <h2 id="promo-card-title" className="mt-3 font-head text-2xl font-bold text-ink">As-tu un code promo ?</h2>
         <p className="mt-1.5 text-sm text-ink-soft">
           Si on t'a donné un code (par exemple pour la période de test), saisis-le. Sinon, tu continues vers le paiement du forfait {planNames[chosenPlan]}.

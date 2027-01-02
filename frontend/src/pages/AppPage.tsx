@@ -25,7 +25,7 @@ import { MySourcesHero, SuggestSources, type SourceTile } from "../components/ap
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TenderItem from "../components/TenderItem";
-import { CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
+import { Moon, Sun, Sunset } from "lucide-react";
 import { buildGreeting, daySlot } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
@@ -43,6 +43,11 @@ import {
   type TenderCard,
   alsoSourceProfiles,
 } from "../lib/api";
+import { iconOf } from "../components/icons/CardIcon";
+
+const YouIcon = iconOf("cible");
+const SoonIcon = iconOf("limite");
+const NewIcon = iconOf("resume");
 
 // Accueil connecté, inspiré de Facebook (docs/accueil-facebook.md) : rangée de sources, onglets, filtres, fil en
 // défilement continu. « Pour toi » = filtres du profil ; une recherche ou un filtre manuel prend le dessus.
@@ -586,7 +591,7 @@ export default function AppPage() {
               tiles={[
                 {
                   key: "you",
-                  icon: Target,
+                  icon: YouIcon,
                   value: counts?.forYou,
                   label: me.plan === "free" ? "appels d'offres en cours" : "pour toi",
                   short: me.plan === "free" ? "en cours" : "pour toi",
@@ -596,7 +601,7 @@ export default function AppPage() {
                 },
                 {
                   key: "soon",
-                  icon: CalendarClock,
+                  icon: SoonIcon,
                   value: counts?.soon,
                   label: "se terminent dans 7 jours",
                   short: "7 jours",
@@ -606,7 +611,7 @@ export default function AppPage() {
                 },
                 {
                   key: "today",
-                  icon: Spark,
+                  icon: NewIcon,
                   value: counts?.today,
                   label: "nouveaux aujourd'hui",
                   short: "nouveaux",

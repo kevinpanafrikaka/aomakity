@@ -105,9 +105,12 @@ function Tasks({ refreshKey }: { refreshKey: string }) {
           <ul className="divide-y divide-line rounded-xl border border-line bg-white px-3.5">
             {data.submitted.map((a) => (
               <li key={a.tenderId}>
-                <a href={`/app/candidature/${encodeURIComponent(a.tenderId)}`} className="block py-3">
-                  <span className="line-clamp-2 text-sm font-semibold text-ink hover:text-lime-deep">{a.title}</span>
-                  <span className="text-xs text-ink-soft">{ending(a.deadlineAt)}</span>
+                <a href={`/app/candidature/${encodeURIComponent(a.tenderId)}`} className="flex gap-3 py-3">
+                  <CardIcon name="candidature" className="h-8 w-8" />
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-sm font-semibold text-ink hover:text-lime-deep">{a.title}</span>
+                    <span className="text-xs text-ink-soft">{ending(a.deadlineAt)}</span>
+                  </span>
                 </a>
               </li>
             ))}

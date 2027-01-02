@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { planName } from "../../lib/planNames";
-import { Bell, LogOut, Moon, Search, Sun, X } from "lucide-react";
+import { LogOut, Moon, Search, Sun, X } from "lucide-react";
+import { BellIcon } from "../icons/MenuImages";
 import type { MyProfile } from "../../lib/api";
 import { getInitialTheme, storeTheme, type ThemeMode } from "../../lib/theme";
 
@@ -162,7 +163,7 @@ export default function Shell({
                 aria-current={notifications.active ? "page" : undefined}
                 className={`relative inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-ink hover:bg-line ${notifications.active ? "bg-white ring-2 ring-lime" : "bg-surface"}`}
               >
-                <Bell className="h-5 w-5" aria-hidden="true" />
+                <BellIcon className="h-5 w-5" />
                 {notifications.badge > 0 && (
                   <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-red-600 px-1 text-center text-[11px] font-bold leading-5 text-white">
                     {notifications.badge > 99 ? "99+" : notifications.badge}
@@ -351,7 +352,9 @@ export default function Shell({
                   aria-label={label}
                   className={`flex h-16 w-full cursor-pointer flex-col items-center justify-center gap-1 text-[10px] font-semibold ${active ? "text-ink" : "text-ink-soft"}`}
                 >
-                  <Icon className={`h-6 w-6 ${active ? "text-lime" : ""}`} aria-hidden="true" />
+                  <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? "bg-lime/20 text-lime-deep" : ""}`}>
+                    <Icon className="h-6 w-6" aria-hidden="true" />
+                  </span>
                   {short}
                 </button>
               </li>
