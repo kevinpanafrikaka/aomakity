@@ -1,8 +1,11 @@
 export interface Env {
   DB_USERS: D1Database;
   DB_TENDERS: D1Database;
-  BREVO_API_KEY: string;
-  EMAIL_FROM_ADDRESS: string;
+  EMAIL?: SendEmail; // Cloudflare Email Service
+  EMAIL_FROM?: string; // expéditeur sur aomakity.com
+  EMAIL_REPLY_TO?: string; // adresse qui reçoit les réponses
+  BREVO_API_KEY: string; // secours
+  EMAIL_FROM_ADDRESS: string; // expéditeur du secours Brevo
   EVOLUTION_API_URL: string;
   EVOLUTION_API_KEY: string;
   EVOLUTION_INSTANCE: string;
