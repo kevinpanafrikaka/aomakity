@@ -21,7 +21,7 @@ export function viewApplications(all: MyApplicationSummary[], tile: AppTile, que
     .sort((a, b) => Number(past(a)) - Number(past(b)) || (past(a) ? b.deadlineAt.localeCompare(a.deadlineAt) : a.deadlineAt.localeCompare(b.deadlineAt)));
 }
 
-const STEPS = ["Dossier", "Dépôt", "Ouverture", "Résultat"];
+const STEPS = ["À préparer", "Déposé", "Ouvert par l'émetteur", "Résultat"];
 
 // Avancement en 4 étapes ; `done` = nombre d'étapes terminées, la suivante est en cours.
 function Steps({ done }: { done: number }) {
@@ -36,7 +36,7 @@ function Steps({ done }: { done: number }) {
           >
             {index < done ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : index === done ? <span className="h-2 w-2 rounded-full bg-lime" /> : null}
           </span>
-          <span className={`text-xs ${index === done ? "font-bold text-ink" : "font-semibold text-ink-soft"}`}>{label}</span>
+          <span className={`px-1 text-center text-xs leading-tight ${index === done ? "font-bold text-ink" : "font-semibold text-ink-soft"}`}>{index === 0 && done > 0 ? "Préparé" : label}</span>
         </li>
       ))}
     </ol>
@@ -77,7 +77,7 @@ export function ApplicationCards({ applications }: { applications: MyApplication
               </div>
             </div>
             {a.state !== "cancelled" && (
-              <div className="mt-4 rounded-lg bg-surface px-2 py-3">
+              <div className="mt-4 border-t border-line pt-4">
                 <Steps done={s.done} />
               </div>
             )}
