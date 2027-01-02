@@ -1,3 +1,4 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { syncPush } from "../lib/push";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
@@ -14,35 +15,40 @@ import AlertesPage from "./AlertesPage";
 import SoldePage from "./SoldePage";
 import EntreprisePage from "./EntreprisePage";
 import VerifierPage from "./VerifierPage";
-import MonProfilPage from "./MonProfilPage";
-import { Download, LoaderCircle, Sparkles, X } from "lucide-react";
+import { LoaderCircle, Sparkles, X } from "lucide-react";
 import AppLayout, { sectionOf, type Tab } from "../components/app/AppLayout";
 import FilterBar, { NO_FILTERS, type FeedFilters } from "../components/app/FilterBar";
-import RightRail from "../components/app/RightRail";
+import BidderPanel from "../components/app/BidderPanel";
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../components/app/HeroParts";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
+import TodayLine from "../components/app/TodayLine";
 import TenderItem from "../components/TenderItem";
-import { CalendarClock, Moon, Sparkles as Spark, Sun, Sunset, Target } from "lucide-react";
-import { buildGreeting, daySlot } from "../lib/greeting";
+import { buildGreeting } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
   fetchFavorites,
   fetchFollowedSlugs,
   fetchInbox,
   markSourcesSeen,
+  COMPANY_SAVED,
   fetchMyProfile,
   fetchSources,
   fetchTenders,
-  downloadTendersCsv,
+  downloadTendersExcel,
   logoutUser,
   type MyProfile,
   type SourceProfile,
   type TenderCard,
   alsoSourceProfiles,
 } from "../lib/api";
+import { iconOf } from "../components/icons/CardIcon";
+
+const YouIcon = iconOf("cible");
+const SoonIcon = iconOf("limite");
+const NewIcon = iconOf("resume");
 
 // Accueil connecté, inspiré de Facebook (docs/accueil-facebook.md) : rangée de sources, onglets, filtres, fil en
 // défilement continu. « Pour toi » = filtres du profil ; une recherche ou un filtre manuel prend le dessus.
@@ -54,12 +60,6 @@ const TABS: Array<[Tab, string]> = [
   ["mes-sources", "Mes sources"],
   ["enregistres", "Favoris"],
 ];
-
-function DayIcon({ hour }: { hour: number }) {
-  const slot = daySlot(hour);
-  const Icon = slot === "soiree" ? Moon : slot === "fin-apres-midi" ? Sunset : Sun;
-  return <Icon className="h-4 w-4 text-lime" aria-hidden="true" />;
-}
 
 function ToIssuer({ page }: { page: string }) {
   const { search, hash } = useLocation();
@@ -144,6 +144,12 @@ export default function AppPage() {
       })
       .catch(() => undefined);
   }, []);
+
+  // Page Organisation enregistrée (logo, secteurs recherchés…) : le menu, le fil et la carte d'accueil suivent.
+  useEffect(() => {
+    window.addEventListener(COMPANY_SAVED, reloadMe);
+    return () => window.removeEventListener(COMPANY_SAVED, reloadMe);
+  }, [reloadMe]);
 
   // Lien d'un AO partagé : /app?ao=<id> ouvre le fil « Appels d'offres » avec la carte de cet AO en tête.
   useEffect(() => {
@@ -432,7 +438,7 @@ export default function AppPage() {
       }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
-      right={<RightRail me={me} />}
+      right={<BidderPanel plan={me.plan} refreshKey={`${pathname}:${tab}`} />}
     >
       {section ? (
         <EmbeddedProvider>
@@ -462,7 +468,7 @@ export default function AppPage() {
               path="radar"
               element={<AVenirPage query={search} firstName={me?.firstName ?? null} prefSectors={me?.sectors ?? []} prefProcurementTypes={me?.marketTypes ?? []} />}
             />
-            <Route path="alertes" element={<AlertesPage />} />
+            <Route path="alertes" element={<AlertesPage onBack={() => { setTab("notifications"); navigate("/app"); }} />} />
             {/* Un émetteur retrouve son solde et son organisation dans son propre espace (28/12/2026). */}
             <Route path="solde" element={me.space === "emetteur" ? <ToIssuer page="solde" /> : <SoldePage onPlanChange={reloadMe} />} />
             <Route path="compte" element={<Navigate to="/app/solde" replace />} />
@@ -470,7 +476,8 @@ export default function AppPage() {
             <Route path="organisation/verifier" element={<VerifierPage />} />
             {/* Équipes masquées le 25/12/2026 (« un abonnement = un compte ») : EquipePage reste dans le code. */}
             <Route path="equipe" element={<Navigate to="/app/solde" replace />} />
-            <Route path="profil" element={<MonProfilPage />} />
+            {/* « Mon profil » est réuni avec Organisation (02/01/2027). */}
+            <Route path="profil" element={<Navigate to="/app/organisation" replace />} />
             {/* Dépôt d'une candidature à un AO publié sur AOMakity (28/12/2026). */}
             <Route path="candidature/:id" element={<CandidaturePage />} />
             <Route path="*" element={<Navigate to="/app" replace />} />
@@ -569,12 +576,7 @@ export default function AppPage() {
       ) : tab === "pour-toi" && !query ? (
         <section className={HERO_SECTION}>
           <div className="px-4 pb-3 pt-4 sm:px-5">
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-              <DayIcon hour={new Date().getHours()} />
-              <span className="first-letter:uppercase">
-                {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
-              </span>
-            </p>
+            <TodayLine region={me.companyRegion} />
             <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
             <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
               {counts ? greeting.sentence : "Chargement de ton résumé…"}
@@ -586,7 +588,7 @@ export default function AppPage() {
               tiles={[
                 {
                   key: "you",
-                  icon: Target,
+                  icon: YouIcon,
                   value: counts?.forYou,
                   label: me.plan === "free" ? "appels d'offres en cours" : "pour toi",
                   short: me.plan === "free" ? "en cours" : "pour toi",
@@ -596,7 +598,7 @@ export default function AppPage() {
                 },
                 {
                   key: "soon",
-                  icon: CalendarClock,
+                  icon: SoonIcon,
                   value: counts?.soon,
                   label: "se terminent dans 7 jours",
                   short: "7 jours",
@@ -606,7 +608,7 @@ export default function AppPage() {
                 },
                 {
                   key: "today",
-                  icon: Spark,
+                  icon: NewIcon,
                   value: counts?.today,
                   label: "nouveaux aujourd'hui",
                   short: "nouveaux",
@@ -618,33 +620,47 @@ export default function AppPage() {
             />
 
             <div ref={feedRef} className="mt-2 scroll-mt-16 border-t border-line pt-3">
-              <FilterBar filters={filters} onChange={setFilters} noRelevance={me.plan === "free"} />
+              <FilterBar
+                filters={filters}
+                onChange={setFilters}
+                noRelevance={me.plan === "free"}
+                action={
+                  // Fichier Excel : Nakry et Nimba seulement, avec les filtres et la recherche en cours.
+                  me.plan !== "free" && (
+                    <button
+                      type="button"
+                      disabled={exporting === "busy"}
+                      title="Télécharger cette liste dans un fichier Excel"
+                      onClick={() => {
+                        setExporting("busy");
+                        downloadTendersExcel({
+                          q: query,
+                          sector: filters.sector,
+                          region: filters.region,
+                          type: filters.type,
+                          deadlineWithin: filters.deadline === "7" || filters.deadline === "30" ? Number(filters.deadline) : undefined,
+                          publishedWithin: filters.published === "today" ? 0 : undefined,
+                          includeClosed: filters.deadline === "closed",
+                          recentFirst: filters.sort === "recent",
+                        })
+                          .then(() => setExporting("idle"))
+                          .catch(() => setExporting("error"));
+                      }}
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-ink-soft hover:border-lime disabled:cursor-wait disabled:opacity-60"
+                    >
+                      {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CardIcon name="tableau" className="h-5 w-5" />}
+                      Excel
+                    </button>
+                  )
+                }
+              />
             </div>
             <ActiveFilters
               chips={feedFilterChips(filters, setFilters)}
               onClear={() => setFilters(NO_FILTERS)}
               summary={loading && tenders.length === 0 ? "Chargement…" : `${total} ${total > 1 ? "appels d'offres affichés" : "appel d'offres affiché"}`}
             />
-            {/* Export CSV : Nakry et Nimba (26/12/2026), avec les filtres secteur / région / type et la recherche. */}
-            {me && me.plan !== "free" && (
-              <div className="mt-2 flex items-center justify-end gap-2">
-                {exporting === "error" && <span className="text-xs text-red-700">L'export n'a pas marché. Réessaie.</span>}
-                <button
-                  type="button"
-                  disabled={exporting === "busy"}
-                  onClick={() => {
-                    setExporting("busy");
-                    downloadTendersCsv({ q: query, sector: filters.sector, region: filters.region, type: filters.type })
-                      .then(() => setExporting("idle"))
-                      .catch(() => setExporting("error"));
-                  }}
-                  className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-3 text-sm font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60"
-                >
-                  {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />}
-                  Exporter en CSV
-                </button>
-              </div>
-            )}
+            {exporting === "error" && <p role="alert" className="mt-2 text-right text-xs text-red-700">Le fichier Excel n'a pas pu être créé. Réessaie.</p>}
           </div>
         </section>
       ) : (
@@ -660,7 +676,7 @@ export default function AppPage() {
       {tab === "pour-toi" && !query && sharedTender !== undefined && (
         <div className="mt-3">
           <div className="mb-2 flex items-center justify-between gap-2 px-1">
-            <p className="text-sm font-bold text-lime-deep">Appel d'offres partagé avec toi</p>
+            <p className="text-sm font-bold text-lime-deep">L'appel d'offres que tu as ouvert</p>
             <button type="button" onClick={() => setSharedTender(undefined)} className="cursor-pointer text-sm font-semibold text-ink-soft hover:text-ink">
               Masquer
             </button>

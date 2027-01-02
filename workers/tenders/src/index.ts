@@ -10,6 +10,7 @@ import { toggleFavorite, listFavorites } from "./favorites";
 import { exportTenders } from "./export";
 import { listSectors, listRegions, listProcurementTypes } from "./taxonomy";
 import { countMatching } from "./count";
+import { getWeather } from "./weather";
 import { getSourceProfile, listSourceProfiles, toggleFollow, listFollowedSlugs, markSourceSeen, listMyFollows, setFollowNotify } from "./sources";
 import { getSimilar } from "./similar";
 import { recordEvent } from "./stats";
@@ -88,6 +89,11 @@ export default {
     }
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "regions") {
       return listRegions();
+    }
+    // Météo de la carte d'accueil, pour un compte connecté.
+    if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "weather") {
+      if (!(await authenticate(request, env))) return unauthorized();
+      return getWeather(url);
     }
     // Fiches des sources — avant la route de détail d'un AO (/tenders/:id), qui accepterait « sources » comme identifiant.
     if (request.method === "GET" && segments.length === 2 && segments[0] === "tenders" && segments[1] === "sources") {

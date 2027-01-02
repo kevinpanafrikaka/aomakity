@@ -143,6 +143,33 @@ async function bidderView(env: Env, viewer: Viewer, ctx: BidderContext) {
   };
 }
 
+// GET /issuer/apply : mes dossiers dont l'AO accepte encore les dépôts (panneau « À faire » du fil, 02/01/2027).
+export async function listMyApplications(env: Env, viewer: Viewer): Promise<Response> {
+  if (!viewer.companyId) return ok({ applications: [] });
+  const { results } = await env.DB.prepare(
+    `SELECT a.id AS application_id, a.status AS application_status, t.* FROM issuer_applications a JOIN issuer_tenders t ON t.id = a.tender_id
+     WHERE a.company_id = ? AND a.status IN ('draft', 'submitted') AND t.status = 'published' ORDER BY t.deadline_at LIMIT 50`,
+  )
+    .bind(viewer.companyId)
+    .all<IssuerTenderRow & { application_id: string; application_status: "draft" | "submitted" }>();
+  const open = results.filter(isAccepting).slice(0, 20);
+  const applications = await Promise.all(
+    open.map(async (row) => {
+      const present = new Set((await filesOf(env, row.application_id)).map((f) => f.doc_index));
+      const required = requiredDocs(row).flatMap((d, i) => (d.required ? [i] : []));
+      return {
+        tenderId: row.tender_id,
+        title: row.title,
+        deadlineAt: row.deadline_at,
+        status: row.application_status,
+        provided: required.filter((i) => present.has(i)).length,
+        required: required.length,
+      };
+    }),
+  );
+  return ok({ applications });
+}
+
 export async function getMyApplication(env: Env, viewer: Viewer, feedId: string): Promise<Response> {
   const loaded = await loadForBidder(env, viewer, feedId);
   if (!loaded.ok) return loaded.response;

@@ -6,15 +6,16 @@ import ImageUploader from "../components/ImageUploader";
 import OrganisationProfileView, { type ProfileSection } from "../components/OrganisationProfileView";
 import CompanyVerificationCard from "../components/CompanyVerificationCard";
 import CompanyVerifiedCard from "../components/CompanyVerifiedCard";
+import AccountFields, { EMPTY_ACCOUNT, accountOf, accountProblem, type AccountForm } from "../components/AccountFields";
 import OrganisationFields from "../components/OrganisationFields";
-import { EMPTY_ORGANISATION, claimAomGift, fetchAomGift, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
+import { EMPTY_ORGANISATION, claimAomGift, fetchAomGift, fetchMyProfile, fetchOrganisation, rememberNext, saveOrganisation, savePerson, saveSearchPrefs, type CompanyVerification, type MyProfile, type OrganisationForm } from "../lib/api";
 import { organisationCompletion, organisationProblem } from "../lib/organisation";
 
 // « Mon entreprise » (05/10/2026, demande de Kevin) : page dédiée pour voir et corriger le profil Organisation
 // après coup — jusqu'ici ce formulaire n'existait que dans le tunnel d'abonnement (/abonnement), caché une fois
 // le profil marqué complet (profile_completed_at posé). Un compte passé à Entreprise sans vraiment remplir ce
 // formulaire (ex. upgrade de test) garde alors un nom provisoire (nom Google ou préfixe d'email) affiché partout
-// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mes messages, Mon
+// dans l'espace connecté, sans aucun moyen de le corriger. Adresse /app/organisation (comme Mon
 // abonnement…) : s'ouvre dans la 2e colonne de l'accueil sans changer d'interface (Frame, voir lib/embedded.tsx).
 // 13/10/2026 : ouvert à tous les forfaits (décision de Kevin) — RCCM, NIF, email pro et site ne sont obligatoires
 // que pour le forfait Entreprise.
@@ -26,6 +27,8 @@ export default function EntreprisePage() {
   const [logo, setLogo] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [org, setOrg] = useState<OrganisationForm>(EMPTY_ORGANISATION);
+  const [account, setAccount] = useState<AccountForm>(EMPTY_ACCOUNT);
+  const [savedAccount, setSavedAccount] = useState<AccountForm>(EMPTY_ACCOUNT);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -53,6 +56,8 @@ export default function EntreprisePage() {
           return;
         }
         setMe(profile);
+        setAccount(accountOf(profile));
+        setSavedAccount(accountOf(profile));
         setLogo(profile.companyLogoUrl);
         setCover(profile.companyCoverUrl);
         const { form, complete, verification: v } = await fetchOrganisation();
@@ -84,6 +89,15 @@ export default function EntreprisePage() {
     return () => clearTimeout(timer);
   }, [ready, hash, key]);
 
+  // « Modifier » des Réglages des alertes (#recherche) : ouvre directement « Ce que tu cherches ».
+  useEffect(() => {
+    if (!ready || hash !== "#recherche") return;
+    startEdit("prefs");
+    const timer = setTimeout(() => document.getElementById("org-card-prefs")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, hash, key]);
+
   // Le crayon d'une carte ouvre ses seuls champs, sur place (30/12/2026). Une carte à la fois.
   function startEdit(next: ProfileSection) {
     setSavedSection(null);
@@ -99,6 +113,7 @@ export default function EntreprisePage() {
 
   function cancelEdit() {
     setOrg(savedOrg);
+    setAccount(savedAccount);
     setError(null);
     setSection(null);
   }
@@ -112,6 +127,26 @@ export default function EntreprisePage() {
       setGiftMessage(`${gift.aom} AOM offerts sont sur ton solde.`);
     } catch {
       // Le bandeau de l'accueil et de « Mon solde » refait la demande à la prochaine visite.
+    }
+  }
+
+  // Cartes « Le responsable du compte » et « Ce que tu cherches » : enregistrées à part, sans toucher à l'organisation.
+  async function saveAccount(e: FormEvent, target: "person" | "prefs") {
+    e.preventDefault();
+    const p = accountProblem(account, target);
+    setError(p);
+    if (p) return;
+    setSaving(true);
+    try {
+      if (target === "person") await savePerson(account);
+      else await saveSearchPrefs(savedAccount, account);
+      setSavedAccount(account);
+      setSavedSection(target);
+      setSection(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Impossible d'enregistrer. Réessaie dans un instant.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -178,7 +213,7 @@ export default function EntreprisePage() {
     >
         {(!ready || editing) && (
           <>
-            <h1 className="font-head text-3xl font-bold text-ink">Mon entreprise</h1>
+            <h1 className="font-head text-3xl font-bold text-ink">Organisation</h1>
             <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
           </>
         )}
@@ -193,6 +228,8 @@ export default function EntreprisePage() {
           <div className="space-y-5">
             <OrganisationProfileView
               org={savedOrg}
+              account={savedAccount}
+              searching={me.space !== "emetteur"}
               logo={logo}
               onLogoChange={setLogo}
               cover={cover}
@@ -204,8 +241,12 @@ export default function EntreprisePage() {
               savedSection={savedSection}
               form={
                 section && (
-                  <form onSubmit={handleSave} noValidate>
-                    <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} extended section={section} verifiedDomain={verifiedDomain} />
+                  <form onSubmit={(e) => void (section === "person" || section === "prefs" ? saveAccount(e, section) : handleSave(e))} noValidate>
+                    {section === "person" || section === "prefs" ? (
+                      <AccountFields section={section} form={account} onChange={setAccount} />
+                    ) : (
+                      <OrganisationFields org={org} onChange={setOrg} forEntreprise={false} extended section={section} verifiedDomain={verifiedDomain} />
+                    )}
                     {error && (
                       <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                         {error}
@@ -231,7 +272,7 @@ export default function EntreprisePage() {
             <ImageUploader
               target="logo"
               label="Logo de ton entreprise"
-              hint="Il apparaît à la place de ta photo dans ton espace AOMakity. Recadré au carré : choisis une image bien centrée."
+              hint="Il représente ton compte partout dans AOMakity. Recadré au carré : choisis une image bien centrée."
               initial={<Building2 className="h-10 w-10 text-white/70" aria-hidden="true" />}
               url={logo}
               onChange={setLogo}

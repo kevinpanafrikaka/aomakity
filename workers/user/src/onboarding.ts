@@ -53,14 +53,19 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
   const issuer = body.space === "emetteur";
   if (issuer && !organisation) return bad("Décris ton organisation");
 
-  const sectors = issuer ? [] : subset(body.sectors, SECTORS);
-  if (!issuer && (!sectors || sectors.length === 0)) return bad("Choisis au moins un secteur");
+  // « Le responsable du compte » (page Organisation, 02/01/2027) : seule la personne est envoyée. Ses choix de recherche et ses
+  // alertes ne sont alors pas touchés, et un profil jamais terminé ne devient pas terminé.
+  const personOnly = !organisation && body.sectors === undefined && body.regions === undefined && body.allRegions === undefined && body.marketTypes === undefined;
+  const keepPrefs = issuer || personOnly;
 
-  const regions = issuer ? [] : body.allRegions === true ? [...REGIONS] : subset(body.regions, REGIONS);
-  if (!issuer && (!regions || regions.length === 0)) return bad("Choisis au moins une région");
+  const sectors = keepPrefs ? [] : subset(body.sectors, SECTORS);
+  if (!keepPrefs && (!sectors || sectors.length === 0)) return bad("Choisis au moins un secteur");
 
-  const marketTypes = issuer ? [] : subset(body.marketTypes, MARKET_TYPES);
-  if (!issuer && (!marketTypes || marketTypes.length === 0)) return bad("Choisis au moins un type de marché");
+  const regions = keepPrefs ? [] : body.allRegions === true ? [...REGIONS] : subset(body.regions, REGIONS);
+  if (!keepPrefs && (!regions || regions.length === 0)) return bad("Choisis au moins une région");
+
+  const marketTypes = keepPrefs ? [] : subset(body.marketTypes, MARKET_TYPES);
+  if (!keepPrefs && (!marketTypes || marketTypes.length === 0)) return bad("Choisis au moins un type de marché");
 
   let freeDescription: string | null = null;
   if (body.freeDescription !== undefined && body.freeDescription !== null && body.freeDescription !== "") {
@@ -87,7 +92,7 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
          whatsapp_number = CASE WHEN ? THEN ? ELSE whatsapp_number END,
          referral_source = CASE WHEN ? THEN ? ELSE referral_source END,
          space = CASE WHEN ? THEN ? ELSE space END,
-         profile_completed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`
+         profile_completed_at = CASE WHEN ? THEN profile_completed_at ELSE datetime('now') END, updated_at = datetime('now') WHERE id = ?`
     ).bind(
       firstName, lastName, `${firstName} ${lastName}`, body.jobRole,
       body.usageMode !== undefined ? 1 : 0, usageMode,
@@ -95,11 +100,12 @@ export async function submitProfile(env: Env, auth: AuthedUser, body: ProfileFor
       body.whatsappNumber !== undefined ? 1 : 0, whatsapp,
       body.referralSource !== undefined ? 1 : 0, referralSource,
       body.space !== undefined ? 1 : 0, body.space ?? null,
+      personOnly ? 1 : 0,
       uid
     ),
     ...(live.isMember || !organisation ? [] : [basicsStatement(env, live.auth.companyId, live.auth.userId, organisation)]),
     // Émetteur : ses choix de recherche ne sont pas touchés (il n'en donne pas).
-    ...(issuer ? [] : [
+    ...(keepPrefs ? [] : [
     env.DB.prepare(`DELETE FROM profile_sectors WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM profile_regions WHERE user_id = ?`).bind(uid),
     env.DB.prepare(`DELETE FROM user_market_types WHERE user_id = ?`).bind(uid),

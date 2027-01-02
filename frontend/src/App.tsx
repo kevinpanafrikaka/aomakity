@@ -56,8 +56,8 @@ function App() {
         <Route path="/entreprises" element={<InApp to="/app/monde/entreprises"><FirmsListPage /></InApp>} />
         <Route path="/entreprises/:slug" element={<InApp to="/app/monde/entreprises"><FirmDetailPage /></InApp>} />
         <Route path="/ao/:id" element={<SharedTender />} />
-        {/* « Mes photos » est retirée (05/10/2026) : la photo de profil est dans /app/profil, le logo d'entreprise dans /app/organisation. */}
-        <Route path="/photos" element={<Navigate to="/app/profil" replace />} />
+        {/* « Mes photos » est retirée (05/10/2026) : la photo de profil est dans n'existe plus (02/01/2027), le logo est dans /app/organisation. */}
+        <Route path="/photos" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/organisation" element={<Navigate to="/app/organisation" replace />} />
         <Route path="/desabonnement" element={<DesabonnementPage />} />
         <Route path="/equipe/invitation" element={<InvitationPage />} />

@@ -167,8 +167,9 @@ export interface MyProfile {
   companyLogoUrl: string | null; // logo de l'entreprise
   companyCoverUrl: string | null; // image de couverture de « Mon entreprise »
   companyName: string | null; // nom de l'organisation (profil Organisation)
+  companyRegion: string | null; // région du siège (météo de la carte d'accueil)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
-  // la page « Mon profil » éditable (05/10/2026) sans un second appel réseau.
+  // la page Organisation (responsable du compte, ce que tu cherches) sans un second appel réseau.
   jobRole: string;
   usageMode: string;
   freeDescription: string;
@@ -212,6 +213,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     companyLogoKey?: string | null;
     companyCoverKey?: string | null;
     companyName?: string | null;
+    companyRegion?: string | null;
     isAdmin?: boolean;
     error?: { message: string };
   };
@@ -235,6 +237,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     companyLogoUrl: mediaUrl(data.companyLogoKey),
     companyCoverUrl: mediaUrl(data.companyCoverKey),
     companyName: data.companyName?.trim() || null,
+    companyRegion: data.companyRegion ?? null,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
     freeDescription: data.user.free_description ?? "",
@@ -286,19 +289,33 @@ export async function saveOrganisationBasics(basics: OrganisationBasics): Promis
   if (!data.ok) throw new Error(data.error?.message ?? `Erreur API (${response.status})`);
 }
 
-// Avec `basics` (inscription) : la personne, ce qu'elle cherche et son organisation ; usage, description et WhatsApp
-// ne sont pas envoyés (le serveur garde alors leur valeur). Sans (« Mon profil ») : tous les champs de la personne.
-export async function submitProfile(form: ProfileForm, basics?: OrganisationBasics, space?: "soumissionnaire" | "emetteur"): Promise<void> {
-  const { usageMode, freeDescription, whatsappNumber, ...rest } = form;
-  const body = basics
-    ? { ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics), ...(space ? { space } : {}) }
-    : {
-        ...rest,
-        freeDescription: freeDescription.trim() || null,
-        whatsappNumber: whatsappNumber.trim() || null,
-        usageMode: usageMode || null,
-        referralSource: form.referralSource || null,
-      };
+// Inscription : la personne, ce qu'elle cherche et son organisation. Usage, description et WhatsApp ne sont pas envoyés (le
+// serveur garde alors leur valeur).
+export async function submitProfile(form: ProfileForm, basics: OrganisationBasics, space?: "soumissionnaire" | "emetteur"): Promise<void> {
+  const { usageMode: _usage, freeDescription: _description, whatsappNumber: _phone, ...rest } = form;
+  await putProfile({ ...rest, referralSource: form.referralSource || null, organisation: basicsBody(basics), ...(space ? { space } : {}) });
+}
+
+interface AccountPerson {
+  firstName: string;
+  lastName: string;
+  jobRole: string;
+}
+
+// Page Organisation, carte « Le responsable du compte » : sans secteurs, régions ni types, le serveur n'y touche pas.
+export async function savePerson(person: AccountPerson & { whatsappNumber: string }): Promise<void> {
+  await putProfile({ firstName: person.firstName, lastName: person.lastName, jobRole: person.jobRole, whatsappNumber: person.whatsappNumber.trim() || null });
+  companySaved();
+}
+
+// Page Organisation, carte « Ce que tu cherches » : les alertes reprennent ces choix (serveur).
+export async function saveSearchPrefs(person: AccountPerson, prefs: { sectors: string[]; regions: string[]; allRegions: boolean; marketTypes: string[] }): Promise<void> {
+  const { sectors, regions, allRegions, marketTypes } = prefs;
+  await putProfile({ firstName: person.firstName, lastName: person.lastName, jobRole: person.jobRole, sectors, regions, allRegions, marketTypes });
+  companySaved();
+}
+
+async function putProfile(body: Record<string, unknown>): Promise<void> {
   const response = await fetch(`${API_URL}/api/users/me/profile`, {
     method: "PUT",
     credentials: "include",
@@ -446,20 +463,24 @@ export async function fetchTenders(
   return { tenders: data.tenders, total: data.pagination.total };
 }
 
-// Export CSV (Nakry et Nimba, décision de Kevin du 26/12/2026) : mêmes filtres simples que le fil, 5 000 lignes au plus.
-// On passe par fetch (et non un simple lien) pour profiter du renouvellement de session sur 401 (lib/session.ts).
-export async function downloadTendersCsv(filters: { q?: string; sector?: string; region?: string; type?: string }): Promise<void> {
+// Fichier Excel (Nakry et Nimba) : mêmes filtres et même recherche que le fil, 5 000 lignes au plus.
+// On passe par fetch (et non un simple lien) pour profiter du renouvellement de session (lib/session.ts).
+export async function downloadTendersExcel(filters: { q?: string; sector?: string; region?: string; type?: string; deadlineWithin?: number; publishedWithin?: number; includeClosed?: boolean; recentFirst?: boolean }): Promise<void> {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.sector) params.set("sector", filters.sector);
   if (filters.region) params.set("region", filters.region);
   if (filters.type) params.set("procurementType", filters.type);
+  if (filters.deadlineWithin) params.set("deadlineWithin", String(filters.deadlineWithin));
+  if (filters.publishedWithin !== undefined) params.set("publishedWithin", String(filters.publishedWithin));
+  if (filters.includeClosed) params.set("includeClosed", "1");
+  if (filters.recentFirst) params.set("sort", "recent");
   const response = await fetch(`${API_URL}/api/tenders/export?${params}`, { credentials: "include" });
   if (!response.ok) throw new Error(`API ${response.status}`);
   const url = URL.createObjectURL(await response.blob());
   const link = document.createElement("a");
   link.href = url;
-  link.download = `aomakity-appels-d-offres-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `aomakity-appels-d-offres-${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(link);
   link.click();
   link.remove();
@@ -1428,6 +1449,22 @@ export interface InboxItem {
   meta?: { avatar?: { name: string; logo_url: string | null; accent_color: string | null; initials: string | null } | null; deadline?: string }; // logo de la source / de l'acheteur, échéance du rappel
   createdAt: string; // UTC, « AAAA-MM-JJ hh:mm:ss »
   read: boolean;
+}
+
+export type Sky = "soleil" | "nuit" | "eclaircies" | "nuit-nuages" | "nuages" | "brume" | "pluie" | "orage";
+
+export interface Weather {
+  place: string;
+  temperature: number;
+  sky: Sky;
+  days: { date: string; min: number; max: number; sky: Sky }[];
+}
+
+// Région inconnue : le serveur répond pour Conakry. null = météo indisponible.
+export async function fetchWeather(region: string | null): Promise<Weather | null> {
+  const response = await fetch(`${API_URL}/api/tenders/weather${region ? `?region=${encodeURIComponent(region)}` : ""}`, { credentials: "include" });
+  if (!response.ok) return null;
+  return ((await response.json()) as { weather?: Weather | null }).weather ?? null;
 }
 
 export async function fetchInbox(): Promise<{ items: InboxItem[]; unread: number }> {

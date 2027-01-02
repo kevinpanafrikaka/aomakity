@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, Bell, CheckCheck, ChevronRight, LoaderCircle, Settings } from "lucide-react";
+import { ArrowLeft, Bell, CheckCheck, ChevronRight, LoaderCircle } from "lucide-react";
 import { NoticeIcon, OrgIcon } from "../icons/MenuImages";
 import { SourceAvatar } from "../SourceBadge";
 import TenderItem from "../TenderItem";
@@ -211,8 +211,8 @@ export default function NotificationsPanel({
         </div>
         <div className="flex items-center gap-1">
           {readAllButton}
-          <a href="/app/alertes" aria-label="Réglages des notifications" title="Réglages des notifications" className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink-soft hover:bg-white hover:text-ink">
-            <Settings className="h-5 w-5" aria-hidden="true" />
+          <a href="/app/alertes" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime">
+            Réglages
           </a>
         </div>
       </div>
@@ -339,12 +339,12 @@ export default function NotificationsPanel({
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {plan === "free"
               ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Nakry, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
-              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions (à régler dans Mes messages)."}
+              : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions."}
           </p>
           {plan === "free" ? (
             <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nakry</a>
           ) : (
-            <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Mes messages</a>
+            <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Réglages des alertes</a>
           )}
           </>
           )}

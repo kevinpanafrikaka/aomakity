@@ -2,23 +2,19 @@ import { useEffect, useState } from "react";
 import { Frame } from "../lib/embedded";
 import { DevicePushCard } from "../components/app/PushSettings";
 import { useNavigate } from "react-router-dom";
-import { Check, ChevronDown, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ChevronDown, LoaderCircle } from "lucide-react";
 import { estimateWeeklyVolume, fetchAlerts, fetchMyFollows, fetchMyProfile, saveAlerts, sendTestAlert, setFollowNotify, type AlertsSettings, type MyFollow, type MyProfile } from "../lib/api";
-import { REGIONS, SECTORS } from "../lib/profileOptions";
 import { getPushState, type PushState } from "../lib/push";
 
-// « Mes alertes » : secteurs et régions suivis + heure du rapport quotidien. Secteurs illimités pour tous (décision de
-// Kevin du 26/12/2026). Nakry (« pro ») n'est alerté que pour Conakry : pas de choix de régions. Nimba (« entreprise ») :
-// régions au choix (toutes si aucune), plus les AO nationaux et sans lieu, et les alertes instantanées.
-// Free peut choisir mais ne reçoit rien.
+// « Réglages des alertes » (02/01/2027, accord de Kevin ; avant : « Mes messages ») : ouverte par le bouton « Réglages »
+// de Notifications, plus dans les menus. Elle règle quand et où prévenir, et les suivis. Les secteurs et les régions se
+// modifient seulement dans Organisation (« Ce que tu cherches »), qui met aussi les alertes à jour.
+// Nakry (« pro ») n'est alerté que pour Conakry, Nimba (« entreprise ») pour toute la Guinée. Free ne reçoit rien.
 
 const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
 const QUICK_HOURS = [7, 8, 12, 18];
 
 const hh = (h: number) => `${String(h).padStart(2, "0")}h00`;
-const same = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
-const listText = (items: string[], empty: string) => (items.length === 0 ? empty : items.length <= 2 ? items.join(", ") : `${items.slice(0, 2).join(", ")} +${items.length - 2}`);
-
 function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (value: boolean) => void; label: string; hint?: string; disabled?: boolean }) {
   return (
     <label className={`flex items-start justify-between gap-4 py-3 ${disabled ? "opacity-50" : "cursor-pointer"}`}>
@@ -32,23 +28,6 @@ function Switch({ checked, onChange, label, hint, disabled }: { checked: boolean
         className="relative mt-0.5 inline-block h-6 w-11 shrink-0 rounded-full bg-line transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-lime peer-checked:after:translate-x-5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-lime"
       />
     </label>
-  );
-}
-
-function Chip({ label, selected, disabled = false, onClick }: { label: string; selected: boolean; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      disabled={disabled && !selected}
-      className={`inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-4 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
-        selected ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"
-      }`}
-    >
-      {selected && <Check className="h-4 w-4 text-lime" aria-hidden="true" />}
-      {label}
-    </button>
   );
 }
 
@@ -67,14 +46,10 @@ function Block({ title, summary, open, onToggle, children }: { title: string; su
   );
 }
 
-export default function AlertesPage() {
+export default function AlertesPage({ onBack }: { onBack: () => void }) {
   const navigate = useNavigate();
   const [me, setMe] = useState<MyProfile | null>(null);
-  // Valeurs enregistrées (secteurs, régions, heure) et brouillon : la barre « Enregistrer » n'apparaît que s'ils diffèrent.
   const [saved, setSaved] = useState<AlertsSettings>({ sectors: [], regions: [], digestHour: 8 });
-  const [sectors, setSectors] = useState<string[]>([]);
-  const [regions, setRegions] = useState<string[]>([]);
-  const [hour, setHour] = useState(8);
   const [otherHour, setOtherHour] = useState(false);
   const [digestEmail, setDigestEmail] = useState(true);
   const [instantEmail, setInstantEmail] = useState(true);
@@ -83,13 +58,12 @@ export default function AlertesPage() {
   const [remindersInApp, setRemindersInApp] = useState(true);
   const [follows, setFollows] = useState<{ sources: MyFollow[]; buyers: MyFollow[] }>({ sources: [], buyers: [] });
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [exampleSent, setExampleSent] = useState(false);
   const [confirmExample, setConfirmExample] = useState(false);
   const [devicePush, setDevicePush] = useState<PushState | null>(null);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
-  const [open, setOpen] = useState({ what: true, when: false, follows: false });
+  const [open, setOpen] = useState({ when: true, follows: false });
   const [volume, setVolume] = useState<number | null>(null);
 
   useEffect(() => {
@@ -102,9 +76,6 @@ export default function AlertesPage() {
         if (alerts) {
           setExampleSent(alerts.exampleSent === true);
           setSaved({ sectors: alerts.sectors, regions: alerts.regions, digestHour: alerts.digestHour });
-          setSectors(alerts.sectors);
-          setRegions(alerts.regions);
-          setHour(alerts.digestHour);
           setOtherHour(!QUICK_HOURS.includes(alerts.digestHour));
           setDigestEmail(alerts.digestEmail ?? true);
           setInstantEmail(alerts.instantEmail ?? true);
@@ -128,54 +99,25 @@ export default function AlertesPage() {
 
   const plan = me?.plan ?? "free";
   const nakry = plan === "pro";
-  const dirty = !same(sectors, saved.sectors) || !same(regions, saved.regions) || hour !== saved.digestHour;
+  const hour = saved.digestHour;
 
   useEffect(() => {
     void getPushState().then(setDevicePush);
   }, []);
 
-  // Volume estimé, recalculé (avec une courte attente) quand le choix change.
-  const volumeKey = `${sectors.join("|")}#${regions.join("|")}`;
+  // Volume estimé d'après les secteurs et la zone suivis.
   useEffect(() => {
     if (loading) return;
     let cancelled = false;
-    setVolume(null);
-    const timer = setTimeout(() => {
-      estimateWeeklyVolume(sectors, nakry ? ["Conakry"] : regions).then((n) => !cancelled && setVolume(n)).catch(() => undefined);
-    }, 400);
+    estimateWeeklyVolume(saved.sectors, nakry ? ["Conakry"] : saved.regions).then((n) => !cancelled && setVolume(n)).catch(() => undefined);
     return () => {
       cancelled = true;
-      clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [volumeKey, loading]);
-
-  // Avertissement si on quitte avec des changements non enregistrés (fermeture de l'onglet ou clic sur un lien de l'application).
-  useEffect(() => {
-    if (!dirty) return;
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    const onClick = (event: MouseEvent) => {
-      const link = (event.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (!link || link.target === "_blank" || link.getAttribute("href")?.startsWith("#")) return;
-      if (!window.confirm("Tu as des changements non enregistrés. Quitter quand même ?")) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, [dirty]);
+  }, [saved.sectors, saved.regions, nakry, loading]);
 
   const flags = { digestEmail, instantEmail, reportInApp, followsInApp, remindersInApp };
 
-  // Les interrupteurs s'appliquent tout de suite : on renvoie les valeurs ENREGISTRÉES de secteurs/régions/heure (pas le brouillon).
+  // Tout s'applique tout de suite. Les secteurs et régions enregistrés sont renvoyés tels quels : le serveur réécrit tout.
   async function applyFlag(patch: Partial<typeof flags>, undo: () => void) {
     setMessage(null);
     try {
@@ -187,30 +129,17 @@ export default function AlertesPage() {
     }
   }
 
-  const toggle = (list: string[], setList: (v: string[]) => void, value: string) => {
+  function changeHour(next: number) {
+    const before = saved.digestHour;
+    if (next === before) return;
+    setSaved((all) => ({ ...all, digestHour: next }));
     setMessage(null);
-    setList(list.includes(value) ? list.filter((v) => v !== value) : [...list, value]);
-  };
-
-  function copyProfile() {
-    if (!me) return;
-    setSectors(me.sectors);
-    setRegions(me.regions);
-    setMessage({ kind: "ok", text: "Ton profil est copié. Enregistre pour valider." });
-  }
-
-  async function handleSave() {
-    setSaving(true);
-    setMessage(null);
-    try {
-      const result = await saveAlerts({ sectors, regions, digestHour: hour, ...flags });
-      setSaved({ sectors: result.sectors, regions: result.regions, digestHour: result.digestHour });
-      setMessage({ kind: "ok", text: plan === "free" ? "Préférences enregistrées. Passe à Nakry ou Nimba pour recevoir les alertes." : "Alertes enregistrées." });
-    } catch (error) {
-      setMessage({ kind: "error", text: error instanceof Error ? error.message : "Impossible d'enregistrer. Réessaie." });
-    } finally {
-      setSaving(false);
-    }
+    saveAlerts({ ...saved, ...flags, digestHour: next })
+      .then(() => setMessage({ kind: "ok", text: "Enregistré." }))
+      .catch((error) => {
+        setSaved((all) => ({ ...all, digestHour: before }));
+        setMessage({ kind: "error", text: error instanceof Error ? error.message : "Impossible d'enregistrer. Réessaie." });
+      });
   }
 
   async function handleTest() {
@@ -235,16 +164,11 @@ export default function AlertesPage() {
   }
 
   const channels = [digestEmail && "par email", reportInApp && "dans la cloche"].filter(Boolean).join(" et ");
-  const summaryRows: Array<[string, string]> =
-    plan === "free"
-      ? [["Alertes", "Tes préférences sont prêtes pour le jour où tu passes à Nakry ou Nimba."]]
-      : [
-          ["Rapport", channels ? `Chaque jour à ${hh(saved.digestHour)}, ${channels}` : "Désactivé"],
-          ["Secteurs", saved.sectors.length === 0 ? "Aucun choisi" : saved.sectors.join(", ")],
-          ["Régions", nakry ? "Conakry (forfait Nakry)" : saved.regions.length === 0 ? "Toute la Guinée" : saved.regions.join(", ")],
-          ...(volume !== null && !dirty ? ([["Volume", `Environ ${volume} appel${volume > 1 ? "s" : ""} d'offres par semaine`]] as Array<[string, string]>) : []),
-        ];
-
+  const summaryRows: Array<[string, string]> = [
+    ["Secteurs", saved.sectors.length === 0 ? "Aucun choisi" : saved.sectors.join(", ")],
+    ["Régions", nakry ? "Conakry (forfait Nakry)" : saved.regions.length === 0 ? "Toute la Guinée" : saved.regions.join(", ")],
+    ...(volume !== null ? ([["Volume", `Environ ${volume} appel${volume > 1 ? "s" : ""} d'offres par semaine`]] as Array<[string, string]>) : []),
+  ];
 
   return (
     <Frame
@@ -263,10 +187,11 @@ export default function AlertesPage() {
       }
       mainClass="mx-auto max-w-2xl px-4 pb-24 pt-6"
     >
-        <h1 className="font-head text-3xl font-bold text-ink">Mes messages</h1>
-        <p className="mt-1.5 text-ink-soft">
-          Choisis les secteurs et les régions qui t'intéressent. Tu reçois un appel d'offres seulement quand le secteur <strong>et</strong> la région correspondent.
-        </p>
+        <button type="button" onClick={onBack} className="-ml-2 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm font-semibold text-ink-soft hover:text-ink">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Notifications
+        </button>
+        <h1 className="mt-1 font-head text-3xl font-bold text-ink">Réglages des alertes</h1>
 
         {loading ? (
           <div className="flex justify-center py-20">
@@ -277,15 +202,18 @@ export default function AlertesPage() {
             {plan === "free" && (
               <div className="rounded-xl bg-darker p-4 text-white">
                 <p className="font-head text-lg font-bold">Les alertes sont réservées à Nakry et Nimba</p>
-                <p className="mt-1 text-sm text-white/75">Tu peux choisir tes préférences dès maintenant : elles seront prêtes le jour où tu passes à Nakry ou Nimba.</p>
+                <p className="mt-1 text-sm text-white/75">Tes choix sont gardés : ils serviront le jour où tu passes à Nakry ou Nimba.</p>
                 <a href="/abonnement?plan=pro" className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-darker hover:opacity-90">
                   Voir les forfaits
                 </a>
               </div>
             )}
 
-            <section className="rounded-xl border border-line bg-white p-5" aria-label="Résumé de tes alertes">
-              <h2 className="font-head text-lg font-bold text-ink">En résumé</h2>
+            <section className="rounded-xl border border-line bg-white p-5" aria-label="Ce qui t'alerte">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-head text-lg font-bold text-ink">Ce qui t'alerte</h2>
+                <a href="/app/organisation#recherche" className="inline-flex min-h-11 items-center rounded-lg border border-line px-4 text-sm font-semibold text-ink hover:border-lime">Modifier</a>
+              </div>
               <dl className="mt-3 divide-y divide-line">
                 {summaryRows.map(([label, value]) => (
                   <div key={label} className="flex gap-4 py-2.5">
@@ -330,57 +258,12 @@ export default function AlertesPage() {
             </section>
 
             <Block
-              title="Quoi"
-              summary={`${listText(sectors, "Aucun secteur")} · ${listText(regions, "Aucune région")}`}
-              open={open.what}
-              onToggle={() => setOpen((o) => ({ ...o, what: !o.what }))}
-            >
-              {me && (me.sectors.length > 0 || me.regions.length > 0) && (
-                <button type="button" onClick={copyProfile} className="mb-4 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-white px-4 text-sm font-semibold text-ink hover:border-lime">
-                  Utiliser mon profil
-                </button>
-              )}
-
-              <div className="flex items-baseline justify-between">
-                <h3 className="font-head text-base font-bold text-ink">Secteurs</h3>
-                <span className="text-sm font-semibold text-ink-soft">{sectors.length}</span>
-              </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {SECTORS.map((sector) => (
-                  <Chip key={sector} label={sector} selected={sectors.includes(sector)} onClick={() => toggle(sectors, setSectors, sector)} />
-                ))}
-              </div>
-
-              <div className="mt-6 flex items-baseline justify-between">
-                <h3 className="font-head text-base font-bold text-ink">Régions</h3>
-                {!nakry && <span className="text-sm font-semibold text-ink-soft">{regions.length === 0 ? "Toutes" : regions.length}</span>}
-              </div>
-              {nakry ? (
-                <p className="mt-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-soft">
-                  Avec le forfait Nakry, tes alertes portent sur les appels d'offres situés à <strong className="text-ink">Conakry</strong>.
-                  Pour toute la Guinée, passe au forfait Nimba.{" "}
-                  <a href="/abonnement?plan=entreprise" className="font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nimba</a>
-                </p>
-              ) : (
-                <>
-                  <p className="mt-1 text-sm text-ink-soft">
-                    Aucune région choisie = toute la Guinée. Les appels d'offres nationaux et sans lieu précis te sont toujours envoyés.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {REGIONS.map((region) => (
-                      <Chip key={region} label={region} selected={regions.includes(region)} onClick={() => toggle(regions, setRegions, region)} />
-                    ))}
-                  </div>
-                </>
-              )}
-            </Block>
-
-            <Block
               title="Quand et où"
               summary={plan === "free" ? `Rapport à ${hh(hour)}` : `Rapport à ${hh(hour)} · ${channels || "aucun canal"}`}
               open={open.when}
               onToggle={() => setOpen((o) => ({ ...o, when: !o.when }))}
             >
+              <div className="-mt-4 mb-4 border-b border-line [&>div]:border-t-0"><DevicePushCard /></div>
               <h3 className="font-head text-base font-bold text-ink">Heure du rapport</h3>
               <p className="mt-1 text-sm text-ink-soft">
                 Un rapport groupé avec les nouveaux appels d'offres, à l'heure de ton choix (heure de Guinée).
@@ -392,7 +275,7 @@ export default function AlertesPage() {
                     key={h}
                     type="button"
                     aria-pressed={hour === h && !otherHour}
-                    onClick={() => { setHour(h); setOtherHour(false); setMessage(null); }}
+                    onClick={() => { setOtherHour(false); changeHour(h); }}
                     className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 text-sm font-semibold ${hour === h && !otherHour ? "border-lime bg-lime/15 text-ink" : "border-line bg-white text-ink hover:border-lime"}`}
                   >
                     {h}h
@@ -412,7 +295,7 @@ export default function AlertesPage() {
                   <span className="sr-only">Autre heure d'envoi</span>
                   <select
                     value={hour}
-                    onChange={(event) => { setHour(Number(event.target.value)); setMessage(null); }}
+                    onChange={(event) => changeHour(Number(event.target.value))}
                     className="h-11 cursor-pointer rounded-lg border border-line bg-white px-3 text-[15px] font-semibold text-ink focus:outline-2 focus:outline-lime"
                   >
                     {HOURS.map((h) => (
@@ -436,7 +319,6 @@ export default function AlertesPage() {
                   <Switch checked={remindersInApp} onChange={(v) => { setRemindersInApp(v); void applyFlag({ remindersInApp: v }, () => setRemindersInApp(!v)); }} label="Rappel d'échéance de mes favoris" hint="Dans la cloche, le matin, quand un favori se termine dans les 3 jours." />
                 </div>
               )}
-              <div className={plan === "free" ? "mt-5" : ""}><DevicePushCard /></div>
             </Block>
 
             {plan !== "free" && (
@@ -491,29 +373,6 @@ export default function AlertesPage() {
               </p>
             )}
 
-            {dirty && (
-              <div className="sticky bottom-20 z-20 flex items-center justify-between gap-3 rounded-xl bg-darker p-3 text-white shadow-lg lg:bottom-4">
-                <span className="text-sm font-semibold">Changements non enregistrés</span>
-                <span className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => { setSectors(saved.sectors); setRegions(saved.regions); setHour(saved.digestHour); setOtherHour(!QUICK_HOURS.includes(saved.digestHour)); setMessage(null); }}
-                    className="inline-flex min-h-10 cursor-pointer items-center rounded px-3 text-sm font-semibold text-white/80 hover:text-white"
-                  >
-                    Annuler
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSave}
-                    disabled={saving}
-                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-lime px-5 text-sm font-bold text-darker hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {saving && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    Enregistrer
-                  </button>
-                </span>
-              </div>
-            )}
           </div>
         )}
     </Frame>

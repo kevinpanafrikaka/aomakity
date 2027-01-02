@@ -1,6 +1,7 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarClock, ChevronDown, ExternalLink, LoaderCircle, Rocket, Search, SlidersHorizontal, Target, TrendingUp } from "lucide-react";
+import { CalendarClock, ChevronDown, LoaderCircle, Rocket, Target, TrendingUp } from "lucide-react";
 import { formatDate, Tag2 } from "../components/TenderItem";
 import {
   fetchProjects,
@@ -124,7 +125,7 @@ function ProjectSaveButton({ aid, saved, onChange, count }: { aid: string; saved
 
   return (
     <button type="button" onClick={handleClick} aria-pressed={saved} className={`${BAR_BUTTON} ${saved ? "text-lime" : "text-ink-soft"}`}>
-      <SavesIcon className="h-5 w-5 shrink-0" />
+      <SavesIcon saved={saved} className="h-5 w-5" />
       <ProjectCountLabel count={count} plural="Favoris" />
     </button>
   );
@@ -148,7 +149,7 @@ function ProjectShareButton({ aid, url, title, count }: { aid: string; url: stri
 function ProjectOpenButton({ aid, url, count }: { aid: string; url: string; count: number }) {
   return (
     <a href={url} target="_blank" rel="noopener noreferrer" onClick={() => recordProjectEvent(aid, "open")} className={BAR_BUTTON}>
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <CardIcon name="ouvrir" className="h-5 w-5" />
       <ProjectCountLabel count={count} plural="Clics" />
     </a>
   );
@@ -540,7 +541,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
               aria-expanded={filtersOpen}
               className="order-1 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink sm:hidden"
             >
-              <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+              <CardIcon name="filtres" className="h-5 w-5" />
               Filtres{[sector, publisher].filter(Boolean).length > 0 && ` (${[sector, publisher].filter(Boolean).length})`}
             </button>
 
@@ -595,7 +596,7 @@ export default function ProjetsPage({ query, firstName = null, prefSectors = [] 
       {query === undefined && (
         <label className="relative mt-6 block">
           <span className="sr-only">Rechercher un projet</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+          <CardIcon name="loupe" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
           <input
             type="search"
             value={own}

@@ -1,6 +1,8 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { useEffect, useState, type ComponentType, type MouseEvent, type ReactNode } from "react";
-import { LogOut, Moon, PanelLeft, Plus, Search, Sun, X } from "lucide-react";
+import { LogOut, Moon, PanelLeft, Plus, Sun, X } from "lucide-react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import CompanyMark from "../components/CompanyMark";
 import CompanyBadge from "../components/CompanyBadge";
 import ProfileAlert from "../components/app/ProfileAlert";
 import { BellIcon, OrganisationIcon } from "../components/icons/MenuImages";
@@ -36,18 +38,6 @@ function readCollapsed(): boolean {
   } catch {
     return false;
   }
-}
-
-function CompanyMark({ me, small = false }: { me: MyProfile; small?: boolean }) {
-  const size = small ? "h-7 w-7" : "h-10 w-10";
-  if (me.companyLogoUrl) return <img src={me.companyLogoUrl} alt="" className={`${size} shrink-0 rounded-full border border-line bg-[#ffffff] object-cover`} />;
-  const initials = (me.companyName ?? me.firstName ?? "?")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word[0] ?? "")
-    .join("")
-    .toUpperCase();
-  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-full bg-[#16211a] font-bold text-[#ffffff] ${small ? "text-[10px]" : "text-xs"}`}>{initials}</span>;
 }
 
 export default function IssuerLayout({
@@ -150,9 +140,6 @@ export default function IssuerLayout({
   const accountMenu = (
     <>
       <p className="truncate px-3 py-2 text-sm font-bold text-ink">{me.companyName ?? me.firstName}</p>
-      <a href="/app/profil" className={MENU_ITEM}>
-        Mon profil
-      </a>
       {/* « ?vue=offres » : sans paramètre, /app ramène un émetteur dans son espace. */}
       <a href="/app?vue=offres" className={MENU_ITEM}>
         Voir les appels d'offres
@@ -218,7 +205,7 @@ export default function IssuerLayout({
           {searchOpen ? (
             <label className="relative flex-1">
               <span className="sr-only">Rechercher</span>
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden="true" />
+              <CardIcon name="loupe" className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2" />
               <input
                 autoFocus
                 type="search"
@@ -233,7 +220,7 @@ export default function IssuerLayout({
             <h1 className="min-w-0 flex-1 truncate font-head text-[22px] font-bold text-ink">{title}</h1>
           )}
           <button type="button" className={ICON_BUTTON} aria-label={searchOpen ? "Fermer la recherche" : "Rechercher"} onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}>
-            {searchOpen ? <X className="h-[22px] w-[22px]" aria-hidden="true" /> : <Search className="h-[22px] w-[22px]" aria-hidden="true" />}
+            {searchOpen ? <X className="h-[22px] w-[22px]" aria-hidden="true" /> : <CardIcon name="loupe" className="h-[22px] w-[22px]" />}
           </button>
           <Link to="/app/emetteur/notifications" className={ICON_BUTTON} aria-label={unread ? `Notifications, ${unread} non lues` : "Notifications"}>
             <BellIcon className="h-[22px] w-[22px]" />

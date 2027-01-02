@@ -39,7 +39,7 @@ export function HeroTiles({ tiles }: { tiles: HeroTile[] }) {
               <span className="sm:hidden">{tile.short}</span>
               <span className="hidden sm:inline">{tile.label}</span>
             </span>
-            <Icon className={`ml-auto hidden h-4 w-4 shrink-0 sm:block ${tile.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
+            <Icon className={`ml-auto hidden h-5 w-5 shrink-0 sm:block ${tile.urgent ? "text-red-500" : "text-lime"}`} aria-hidden="true" />
           </>
         );
         if (tile.info) {

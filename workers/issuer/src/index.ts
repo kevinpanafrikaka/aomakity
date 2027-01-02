@@ -8,6 +8,7 @@
 //   /issuer/tenders/:id/quote     GET ?deadlineAt= (AOM nécessaires pour publier ou reporter)
 //   /issuer/tenders/:id/applications                    GET (émetteur : nombre seul avant la date limite, dossiers après)
 //   /issuer/tenders/:id/applications/:appId/docs/:n     GET (pièce d'un dossier, refusée avant la date limite)
+//   /issuer/apply                        GET (candidat : mes dossiers encore ouverts)
 //   /issuer/apply/:feedId                GET (candidat : l'AO, ses pièces demandées, mon dossier)
 //   /issuer/apply/:feedId/docs/:n        GET, PUT (PDF brut), DELETE
 //   /issuer/apply/:feedId/submit | /withdraw   POST
@@ -24,6 +25,7 @@ import {
   putPiece,
   submitApplication,
   withdrawApplication,
+  listMyApplications,
 } from "./applications";
 import { whoami } from "./auth";
 import { fail, ok } from "./http";
@@ -88,6 +90,7 @@ export default {
     if (method === "GET" && parts[1] === "organisation" && parts.length === 2) return getMyOrg(env, viewer);
 
     // Candidat : dépôt d'un dossier sur un AO publié (identifiant de la carte du fil, src_aomakity_<16 hex>).
+    if (method === "GET" && parts[1] === "apply" && parts.length === 2) return listMyApplications(env, viewer);
     if (parts[1] === "apply" && parts[2]) {
       const feedId = parts[2];
       if (parts.length === 3 && method === "GET") return getMyApplication(env, viewer, feedId);

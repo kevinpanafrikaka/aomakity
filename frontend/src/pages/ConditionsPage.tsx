@@ -51,7 +51,7 @@ const SECTIONS: LegalSection[] = [
     paragraphs: [
       "Avec un forfait payant, AOMakity t'envoie des alertes par email, dans l'application et sur ton appareil si tu l'as autorisé, lorsqu'un appel d'offres correspond aux secteurs que tu suis et à la zone de ton forfait.",
       "Une alerte n'est pas garantie : elle dépend de la disponibilité des sources, de la qualité de leurs données et de la classification automatique. Ne compte pas sur AOMakity comme seule source de veille.",
-      "Tu peux arrêter chaque type de message depuis Mes messages ou par le lien présent dans chaque email.",
+      "Tu peux arrêter chaque type de message depuis les réglages de tes notifications ou par le lien présent dans chaque email.",
     ],
   },
   {

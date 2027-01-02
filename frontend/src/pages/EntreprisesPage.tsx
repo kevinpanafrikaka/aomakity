@@ -1,7 +1,8 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useEmbedded } from "../lib/embedded";
 import { useParams } from "react-router-dom";
-import { Briefcase, ExternalLink, Flag, LoaderCircle, Share2, SlidersHorizontal, Tag } from "lucide-react";
+import { Briefcase, Flag, LoaderCircle, Tag } from "lucide-react";
 import ShareSheet from "../components/ShareSheet";
 import { SourceAvatar } from "../components/SourceBadge";
 import FirmBadge from "../components/FirmBadge";
@@ -296,7 +297,7 @@ export function FirmsListPage({
           aria-expanded={filtersOpen}
           className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-semibold text-ink hover:border-lime"
         >
-          <SlidersHorizontal className="h-4 w-4 text-lime" aria-hidden="true" />
+          <CardIcon name="filtres" className="h-5 w-5" />
           Filtres{activeCount > 0 && ` (${activeCount})`}
         </button>
         {filtersOpen && (
@@ -442,11 +443,11 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
               <div className="mt-2 flex shrink-0 items-center gap-2 sm:mt-0">
                 {firm.website && (
                   <a href={firm.website} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:border-lime">
-                    Visiter le site <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    Visiter le site <CardIcon name="ouvrir" className="h-5 w-5" />
                   </a>
                 )}
                 <button type="button" onClick={() => setShareOpen(true)} aria-label={firm.managed_by === "owner" ? "Partager cette Page" : "Partager cette fiche"} className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-line text-ink hover:border-lime">
-                  <Share2 className="h-4 w-4" aria-hidden="true" />
+                  <CardIcon name="partager" className="h-5 w-5" />
                 </button>
               </div>
             </div>
@@ -558,7 +559,7 @@ export function FirmDetailPage({ slug: slugProp }: { slug?: string } = {}) {
                   rel="noopener noreferrer"
                   className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-line px-4 text-sm font-semibold text-ink hover:border-lime"
                 >
-                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                  {isPdf ? "Voir l'avis d'origine (PDF)" : "Voir l'avis d'origine"} <CardIcon name="ouvrir" className="h-5 w-5" />
                 </a>
               )}
             </li>

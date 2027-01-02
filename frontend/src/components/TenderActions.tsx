@@ -1,6 +1,6 @@
+import { CardIcon } from "./icons/CardIcon";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ExternalLink } from "lucide-react";
 import { MIN_COUNT_DISPLAY, recordEvent, rememberNext, tenderImagesPdfUrl, tenderPdfUrl, toggleSave, type TenderStats } from "../lib/api";
 import ShareSheet from "./ShareSheet";
 import { DownloadsIcon, SavesIcon, SharesIcon, ViewsIcon } from "./icons/InteractionIcons";
@@ -59,7 +59,7 @@ export function SaveButton({ tenderId, saved, onChange, bar = false, count }: { 
         bar ? "min-h-[3.75rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-md px-0.5 text-[12px] hover:bg-surface sm:min-h-11 sm:flex-row sm:gap-1.5 sm:text-sm" : "rounded-md px-2 hover:text-lime"
       } ${saved ? "text-lime" : "text-ink-soft"}`}
     >
-      <SavesIcon className="h-5 w-5 shrink-0" />
+      <SavesIcon saved={saved} className="h-5 w-5" />
       {count === undefined ? (saved ? "Enregistré" : "Enregistrer") : <CountLabel count={count} plural="Favoris" />}
     </button>
   );
@@ -117,7 +117,7 @@ export function OpenButton({ tenderId, url, count }: { tenderId: string; url: st
       aria-label={`Voir l'annonce${(count ?? 0) >= MIN_COUNT_DISPLAY ? `, ${count} ouvertures` : ""}`}
       className={BAR_BUTTON}
     >
-      <ExternalLink className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <CardIcon name="ouvrir" className="h-5 w-5" />
       <CountLabel count={count ?? 0} plural="Clics" />
     </a>
   );

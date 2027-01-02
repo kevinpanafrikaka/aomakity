@@ -83,10 +83,10 @@ export interface ProfileFormRequest {
   lastName: string;
   jobRole: string;
   usageMode?: string | null; // facultatif depuis le 26/12/2026 (la nature de l'organisation le remplace)
-  sectors: string[];
-  regions: string[];
+  sectors?: string[]; // secteurs, régions et types absents tous les trois : la personne seule est modifiée
+  regions?: string[];
   allRegions?: boolean; // « Toute la Guinée » : équivaut aux 8 régions
-  marketTypes: string[];
+  marketTypes?: string[];
   freeDescription?: string | null;
   whatsappNumber?: string | null;
   referralSource?: string | null; // facultatif depuis le 26/12/2026

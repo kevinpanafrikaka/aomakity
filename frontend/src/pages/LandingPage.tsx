@@ -1,3 +1,4 @@
+import { CardIcon } from "../components/icons/CardIcon";
 import RotatingWord from "../components/landing/RotatingWord";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ArrowRight, Bell, FileUp, LoaderCircle, Search, Sparkles, X } from "lucide-react";
@@ -119,7 +120,7 @@ export default function LandingPage() {
                   Rechercher un appel d'offres
                 </label>
                 <div className="flex min-w-0 flex-1 items-center gap-2 pl-2">
-                  <Search className="h-5 w-5 shrink-0 text-ink-soft" aria-hidden="true" />
+                  <CardIcon name="loupe" className="h-5 w-5" />
                   <input
                     id="landing-search"
                     type="search"

@@ -585,7 +585,7 @@ const OFFERS = [
   { plan: "entreprise", name: "Nimba", icon: "nimba", zone: "Toute la Guinée", text: "Tu es prévenu pour chaque région du pays." },
   { plan: "pro", name: "Nakry", icon: "conakry", zone: "Conakry", text: "Tu es prévenu pour les appels d'offres de la capitale." },
 ] as const;
-const COMMON = ["Alertes instantanées et rapport quotidien", "Les appels d'offres de ton profil en premier", "Candidature en ligne aux appels d'offres d'AOMakity", "Export CSV"];
+const COMMON = ["Alertes instantanées et rapport quotidien", "Les appels d'offres de ton profil en premier", "Candidature en ligne aux appels d'offres d'AOMakity", "Liste des appels d'offres dans un fichier Excel"];
 
 function Reveal({ delay, className = "", children }: { delay: number; className?: string; children: ReactNode }) {
   return (
@@ -662,9 +662,9 @@ function ProfileDone({
 
   let lead: string;
   if (plan === "pro") {
-    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour les appels d'offres situés à Conakry, dans tous tes secteurs.";
+    lead = "Alertes instantanées, rapport quotidien et fichier Excel sont actifs pour les appels d'offres situés à Conakry, dans tous tes secteurs.";
   } else if (plan === "entreprise") {
-    lead = "Alertes instantanées, rapport quotidien et export CSV sont actifs pour tous tes secteurs et toutes tes régions.";
+    lead = "Alertes instantanées, rapport quotidien et fichier Excel sont actifs pour tous tes secteurs et toutes tes régions.";
   } else if (matchCount === null) {
     lead = "Avec le forfait Gratuit, tu peux chercher dans tous les appels d'offres collectés et lire leur résumé. Avec un forfait, on te prévient par email, sans que tu aies à chercher.";
   } else if (matchCount === 0) {
