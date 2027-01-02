@@ -152,30 +152,40 @@ async function bidderView(env: Env, viewer: Viewer, ctx: BidderContext) {
   };
 }
 
-// GET /issuer/apply : mes dossiers dont l'AO accepte encore les dépôts (panneau « À faire » du fil, 02/01/2027).
+// GET /issuer/apply : mes dossiers (onglet « Mes AO » et panneau « À faire », 02/01/2027). Un dossier déposé reste visible
+// après la date limite ; un brouillon jamais déposé disparaît quand le dépôt ferme.
 export async function listMyApplications(env: Env, viewer: Viewer): Promise<Response> {
   if (!viewer.companyId) return ok({ applications: [] });
-  const { results } = await env.DB.prepare(
-    `SELECT a.id AS application_id, a.status AS application_status, t.* FROM issuer_applications a JOIN issuer_tenders t ON t.id = a.tender_id
-     WHERE a.company_id = ? AND a.status IN ('draft', 'submitted') AND t.status = 'published' ORDER BY t.deadline_at LIMIT 50`,
-  )
-    .bind(viewer.companyId)
-    .all<IssuerTenderRow & { application_id: string; application_status: "draft" | "submitted" }>();
-  const open = results.filter(isAccepting).slice(0, 20);
-  const applications = await Promise.all(
-    open.map(async (row) => {
-      const present = new Set((await filesOf(env, row.application_id)).map((f) => f.doc_index));
+  const [{ results }, { results: files }] = await Promise.all([
+    env.DB.prepare(
+      `SELECT a.id AS application_id, a.status AS application_status, a.submitted_at, o.name AS org_name, t.*
+       FROM issuer_applications a JOIN issuer_tenders t ON t.id = a.tender_id JOIN issuer_orgs o ON o.id = t.org_id
+       WHERE a.company_id = ? AND a.status IN ('draft', 'submitted') AND t.status <> 'draft' ORDER BY t.deadline_at DESC LIMIT 50`,
+    )
+      .bind(viewer.companyId)
+      .all<IssuerTenderRow & { application_id: string; application_status: "draft" | "submitted"; submitted_at: string | null; org_name: string }>(),
+    env.DB.prepare(`SELECT f.application_id, f.doc_index FROM issuer_application_files f JOIN issuer_applications a ON a.id = f.application_id WHERE a.company_id = ?`)
+      .bind(viewer.companyId)
+      .all<{ application_id: string; doc_index: number }>(),
+  ]);
+  const applications = results
+    .filter((row) => row.application_status === "submitted" || isAccepting(row))
+    .map((row) => {
+      const present = new Set(files.filter((f) => f.application_id === row.application_id).map((f) => f.doc_index));
       const required = requiredDocs(row).flatMap((d, i) => (d.required ? [i] : []));
       return {
         tenderId: row.tender_id,
         title: row.title,
+        orgName: row.org_name,
+        hasImage: !!row.image_key,
         deadlineAt: row.deadline_at,
         status: row.application_status,
+        state: row.status === "cancelled" ? "cancelled" : isOpen(row) ? "opened" : isAccepting(row) ? "accepting" : "closed",
+        submittedAt: row.application_status === "submitted" ? row.submitted_at : null,
         provided: required.filter((i) => present.has(i)).length,
         required: required.length,
       };
-    }),
-  );
+    });
   return ok({ applications });
 }
 

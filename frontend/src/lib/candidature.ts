@@ -79,12 +79,17 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 const base = (tenderId: string) => `/api/issuer/apply/${encodeURIComponent(tenderId)}`;
 
-// Mes dossiers dont l'AO accepte encore les dépôts.
+// Mes dossiers : ceux à compléter, et ceux déposés (même après la date limite).
 export interface MyApplicationSummary {
   tenderId: string;
   title: string;
   deadlineAt: string;
+  orgName: string;
+  hasImage: boolean;
   status: "draft" | "submitted";
+  // accepting = dépôt possible ; closed = dépôt fermé avant la date limite ; opened = l'émetteur peut lire les dossiers.
+  state: "accepting" | "closed" | "opened" | "cancelled";
+  submittedAt: string | null;
   provided: number; // pièces obligatoires déjà jointes
   required: number;
 }
