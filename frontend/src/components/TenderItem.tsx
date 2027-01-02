@@ -519,7 +519,7 @@ export default function TenderItem({
             {issuer.hasImage && <img src={imageUrl(tender.id, 1)} alt="" loading="lazy" className="aspect-[16/9] w-full rounded-lg bg-surface object-cover" />}
             {/* AO de démonstration : étiquette sur l'image (bloc jaune refusé par Kevin, 02/01/2027). */}
             {issuer.demo && (
-              <span className={`inline-flex rounded-full bg-[#16211a] px-3 py-1.5 text-[13px] font-bold text-white ${issuer.hasImage ? "absolute left-3 top-3 shadow-md" : ""}`}>
+              <span className={`inline-flex rounded-full bg-[#16211a] px-3 py-1.5 text-[13px] font-bold text-[#ffffff] ${issuer.hasImage ? "absolute left-3 top-3 shadow-md" : ""}`}>
                 Démonstration<span className="font-normal">&nbsp;· marché fictif</span>
               </span>
             )}

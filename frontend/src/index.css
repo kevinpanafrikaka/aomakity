@@ -48,6 +48,11 @@
   color: #16211a;
 }
 
+/* Blocs toujours foncés ou rouges : leur texte blanc reste blanc en mode sombre (--color-white y est foncé, 02/01/2027). */
+.dark :is(.bg-darker, .bg-red-600) {
+  --color-white: #ffffff;
+}
+
 body {
   background-color: #ffffff;
   color: var(--color-ink);
