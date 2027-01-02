@@ -12,6 +12,7 @@ import { toMs } from "./aom";
 import { fail, ok, text } from "./http";
 import { orgOf } from "./orgs";
 import { loadOwned } from "./tenders";
+import { isTester } from "./testers";
 import type { ApplicationFileRow, ApplicationRow, CompanyCard, Env, IssuerTenderRow, RequiredDoc, Viewer } from "./types";
 
 export const MAX_PIECE_BYTES = 10 * 1024 * 1024; // 10 Mo par pièce
@@ -67,7 +68,7 @@ interface BidderContext {
   tender: IssuerTenderRow;
   orgName: string;
   docs: RequiredDoc[];
-  reasons: string[]; // vide = le compte peut déposer : plan, company, own
+  reasons: string[]; // vide = le compte peut déposer : plan, company, own, demo
 }
 
 async function loadForBidder(env: Env, viewer: Viewer, feedId: string): Promise<{ ok: true; ctx: BidderContext } | { ok: false; response: Response }> {
@@ -77,6 +78,13 @@ async function loadForBidder(env: Env, viewer: Viewer, feedId: string): Promise<
     .bind(m[1])
     .first<IssuerTenderRow & { org_name: string }>();
   if (!tender) return { ok: false, response: fail(404, "not_found", "Appel d'offres introuvable.") };
+
+  // AO d'essai ou de démonstration : seuls les comptes de test déposent. « demo » est alors la seule raison donnée, pour ne
+  // jamais pousser quelqu'un à payer un forfait ou à vérifier son entreprise pour un marché qui n'est pas réel.
+  const feed = await env.TENDERS_DB.prepare(`SELECT status FROM tenders WHERE id = ?`).bind(feedId).first<{ status: string }>();
+  if (feed?.status === "test" && !(await isTester(env.TENDERS_DB, viewer.userId))) {
+    return { ok: true, ctx: { tender, orgName: tender.org_name, docs: requiredDocs(tender), reasons: ["demo"] } };
+  }
 
   const reasons: string[] = [];
   if (viewer.plan === "free") reasons.push("plan");
@@ -88,6 +96,7 @@ async function loadForBidder(env: Env, viewer: Viewer, feedId: string): Promise<
 
 // Refus commun au dépôt et au remplacement.
 function refuseWrite(ctx: BidderContext): Response | null {
+  if (ctx.reasons.includes("demo")) return fail(403, "demo_tender", "C'est une démonstration : ce marché n'est pas réel, aucun dossier n'est à déposer.");
   if (ctx.reasons.includes("own")) return fail(403, "own_tender", "Tu ne peux pas répondre à un appel d'offres de ta propre organisation.");
   if (ctx.reasons.includes("plan")) return fail(403, "plan_required", "Il faut un forfait en cours pour déposer un dossier.");
   if (ctx.reasons.includes("company")) return fail(403, "company_not_verified", "Vérifie d'abord ton entreprise dans « Mon entreprise ».");

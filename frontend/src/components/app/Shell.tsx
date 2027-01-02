@@ -313,7 +313,7 @@ export default function Shell({
 
         {sidebar && right && (
           <aside className="hidden border-l border-line bg-surface xl:block" aria-label="À faire et populaires">
-            <div className="sticky top-0 h-screen space-y-7 overflow-y-auto px-5 py-8">{right}</div>
+            <div className="sticky top-0 h-screen space-y-5 overflow-y-auto px-5 pb-8 pt-4">{right}</div>
           </aside>
         )}
         {!sidebar && !singleColumn && (

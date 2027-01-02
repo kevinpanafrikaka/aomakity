@@ -8,7 +8,7 @@ import HeroVisual from "../components/landing/HeroVisual";
 import Footer from "../components/Footer";
 import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
-import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
+import { fetchSectors, fetchSources, fetchTenders, parseIssuerCard, type SourceProfile, type TenderCard } from "../lib/api";
 import { appHref, siteHref } from "../lib/urls";
 
 // Accueil public refait le 25/12/2026 (décision de Kevin : plus de pile de sections sous le hero).
@@ -56,8 +56,10 @@ export default function LandingPage() {
         if (!query && !sector)
           setHeroTenders((current) => {
             if (current.length > 0) return current;
-            const withSummary = page.tenders.filter((t) => t.summary || t.summary_details);
-            return (withSummary.length > 0 ? withSummary : page.tenders).slice(0, 3);
+            // Petites cartes sans place pour la mention « Démonstration » : seulement de vrais appels d'offres.
+            const real = page.tenders.filter((t) => !parseIssuerCard(t.issuer_card)?.demo);
+            const withSummary = real.filter((t) => t.summary || t.summary_details);
+            return (withSummary.length > 0 ? withSummary : real).slice(0, 3);
           });
         setTotal(page.total);
       })

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { NoticeIcon, type NoticeIconName } from "../icons/MenuImages";
 import { CardIcon } from "../icons/CardIcon";
-import { MIN_COUNT_DISPLAY, fetchFavorites, fetchTenders, type Plan, type TenderCard } from "../../lib/api";
+import { MIN_COUNT_DISPLAY, fetchFavorites, fetchTenders, parseIssuerCard, type Plan, type TenderCard } from "../../lib/api";
 import { adOfTheDay } from "../../lib/ads";
 import { fetchMyApplications, type MyApplicationSummary } from "../../lib/candidature";
 import { daysUntil, deadlineLabel } from "../../lib/dates";
@@ -123,10 +123,13 @@ function Tasks({ refreshKey }: { refreshKey: string }) {
 
 function Popular() {
   const [tenders, setTenders] = useState<TenderCard[]>([]);
+  const [open, setOpen] = useState(false); // « Voir plus » : le classement des 10 premiers, sur place
 
   useEffect(() => {
-    fetchTenders(1, 7, undefined, undefined, { sort: "popular" })
-      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).slice(0, 5)))
+    fetchTenders(1, 10, undefined, undefined, { sort: "popular" })
+      // Le serveur choisit d'après les vues des 7 derniers jours ; on range les 10 retenus par le nombre affiché (total des
+      // vues), sinon « 7, 6, 7 vues » se lit comme un classement faux.
+      .then((r) => setTenders(r.tenders.filter((t) => t.stats.views >= MIN_COUNT_DISPLAY).sort((a, b) => b.stats.views - a.stats.views)))
       .catch(() => undefined);
   }, []);
 
@@ -134,19 +137,26 @@ function Popular() {
   return (
     <Block title="Les plus consultés">
       <ol className="divide-y divide-line rounded-xl border border-line bg-white px-3.5">
-        {tenders.map((t, index) => (
+        {(open ? tenders : tenders.slice(0, 3)).map((t, index) => (
           <li key={t.id}>
-            <a href={tenderHref(t.id)} className="group flex gap-3 py-3">
+            <a href={tenderHref(t.id)} title={t.title} className="group flex items-center gap-3 py-2.5">
               <span className="w-5 shrink-0 text-center font-head text-xl font-bold leading-tight text-lime-deep">{index + 1}</span>
               <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink group-hover:text-lime-deep">{t.title}</span>
+                <span className="block truncate text-sm font-semibold leading-snug text-ink group-hover:text-lime-deep">{t.title}</span>
                 <span className="text-xs text-ink-soft">
-                  {t.stats.views} vues{t.deadline_at && ` · ${ending(t.deadline_at)}`}
+                  {t.stats.views} vues{parseIssuerCard(t.issuer_card)?.demo ? " · Démonstration" : t.deadline_at && ` · ${ending(t.deadline_at)}`}
                 </span>
               </span>
             </a>
           </li>
         ))}
+        {tenders.length > 3 && (
+          <li>
+            <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="min-h-11 w-full cursor-pointer text-left text-sm font-bold text-lime-deep hover:underline">
+              {open ? "Voir moins" : "Voir plus"}
+            </button>
+          </li>
+        )}
       </ol>
     </Block>
   );
@@ -169,11 +179,15 @@ function AdSlot() {
     );
   }
   return (
-    <section className="rounded-xl bg-darker p-5 text-[#ffffff]">
-      <CardIcon name="nimba" className="h-14 w-14" />
-      <h2 className="mt-3 font-head text-xl font-bold leading-snug">Ne rate plus un appel d'offres</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-[#ffffff]/75">Avec Nakry ou Nimba, tu es prévenu dès qu'un marché te correspond, et tu postules en ligne.</p>
-      <a href="/abonnement?plan=entreprise" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-lime px-4 text-sm font-bold text-[#16211a] hover:opacity-90">
+    <section className="rounded-xl border border-line bg-white p-4">
+      <div className="flex items-center gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-lime/20">
+          <CardIcon name="nimba" className="h-10 w-10" />
+        </span>
+        <h2 className="font-head text-lg font-bold leading-tight text-ink">Ne rate plus un appel d'offres</h2>
+      </div>
+      <p className="mt-2.5 text-sm leading-snug text-ink-soft">Sois prévenu dès qu'un marché te correspond, et postule en ligne.</p>
+      <a href="/abonnement?plan=entreprise" className="mt-3 flex min-h-11 items-center justify-center rounded-lg bg-lime px-4 text-sm font-bold text-[#16211a] hover:opacity-90">
         Voir les forfaits
       </a>
     </section>

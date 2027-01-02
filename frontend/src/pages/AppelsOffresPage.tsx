@@ -8,7 +8,7 @@ import Footer from "../components/Footer";
 import ClosingSoon from "../components/landing/ClosingSoon";
 import { SourceAvatar } from "../components/SourceBadge";
 import { useSignedIn } from "../hooks/useSignedIn";
-import { fetchSectors, fetchSources, fetchTenders, type SourceProfile, type TenderCard } from "../lib/api";
+import { fetchSectors, fetchSources, fetchTenders, parseIssuerCard, type SourceProfile, type TenderCard } from "../lib/api";
 import { MARKET_TYPES, REGIONS } from "../lib/profileOptions";
 import { appHref, siteHref } from "../lib/urls";
 
@@ -74,7 +74,7 @@ export default function AppelsOffresPage() {
     fetchTenders(1, 1, undefined, undefined, { publishedWithin: 7 }).then((p) => setNewCount(p.total)).catch(() => undefined);
     // Les 3 AO dont la date limite est la plus proche (tous secteurs), pour l'encart du haut.
     fetchTenders(1, 6, undefined, undefined, { sort: "deadline" })
-      .then((p) => setClosingSoon(p.tenders.filter((t) => t.deadline_at).slice(0, 3)))
+      .then((p) => setClosingSoon(p.tenders.filter((t) => t.deadline_at && !parseIssuerCard(t.issuer_card)?.demo).slice(0, 3)))
       .catch(() => undefined);
   }, []);
 

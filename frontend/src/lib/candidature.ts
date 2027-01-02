@@ -15,8 +15,8 @@ export interface PieceFile {
   uploadedAt: string; // « AAAA-MM-JJ HH:MM:SS », heure de Conakry (UTC)
 }
 
-// Raisons d'un refus : plan (pas de forfait en cours), company (entreprise pas vérifiée), own (AO de sa propre organisation).
-export type ApplyReason = "plan" | "company" | "own";
+// Raisons d'un refus : plan (pas de forfait en cours), company (entreprise pas vérifiée), own (AO de sa propre organisation), demo (AO de démonstration).
+export type ApplyReason = "plan" | "company" | "own" | "demo";
 
 export interface MyApplicationState {
   tender: {

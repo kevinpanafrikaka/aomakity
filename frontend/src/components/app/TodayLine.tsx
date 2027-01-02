@@ -61,23 +61,23 @@ export default function TodayLine({ region }: { region: string | null }) {
       </div>
 
       {weather && open && (
-        <div className="mb-3 mt-2 rounded-lg border border-lime/40 bg-lime/20 p-3">
-          <ul className="grid grid-cols-3 gap-2 text-center">
+        <div className="mb-2 mt-1.5 rounded-lg border border-lime/40 bg-lime/20 px-3 py-1.5">
+          <ul className="grid grid-cols-3 gap-2">
             {weather.days.map((day) => (
-              <li key={day.date} className="flex flex-col items-center gap-1">
-                <span className="text-xs font-semibold text-ink-soft">
-                  <span className="inline-block first-letter:uppercase">{new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`))}</span>
+              <li key={day.date} title={SKIES[day.sky]} className="flex items-center justify-center gap-1.5">
+                <SkyIcon sky={day.sky} className="h-8 w-8" />
+                <span className="leading-tight">
+                  <span className="block text-xs font-semibold text-ink-soft">
+                    <span className="inline-block first-letter:uppercase">{new Intl.DateTimeFormat("fr-FR", { weekday: "long", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`))}</span>
+                  </span>
+                  <span className="text-sm font-bold text-ink">{day.max}°</span>
+                  <span className="sr-only">, {SKIES[day.sky]}</span>
                 </span>
-                <SkyIcon sky={day.sky} className="h-12 w-12" />
-                <span className="text-sm font-bold text-ink">
-                  {day.max}°
-                </span>
-                <span className="text-xs text-ink-soft">{SKIES[day.sky]}</span>
               </li>
             ))}
           </ul>
           {/* La licence CC BY 4.0 de MET Norway oblige à citer la source : ne pas retirer. Le détail est dans les mentions légales. */}
-          <p className="mt-1 text-right text-[11px] text-ink-soft">
+          <p className="text-right text-[10px] leading-none text-ink-soft">
             <a href={siteHref("/mentions-legales")} target="_blank" rel="noreferrer" className="hover:underline">
               © MET Norway
             </a>
