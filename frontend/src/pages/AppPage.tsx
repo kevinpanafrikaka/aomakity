@@ -24,9 +24,9 @@ import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../comp
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
 import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
+import TodayLine from "../components/app/TodayLine";
 import TenderItem from "../components/TenderItem";
-import { Moon, Sun, Sunset } from "lucide-react";
-import { buildGreeting, daySlot } from "../lib/greeting";
+import { buildGreeting } from "../lib/greeting";
 import { daysUntil } from "../lib/dates";
 import {
   fetchFavorites,
@@ -60,12 +60,6 @@ const TABS: Array<[Tab, string]> = [
   ["mes-sources", "Mes sources"],
   ["enregistres", "Favoris"],
 ];
-
-function DayIcon({ hour }: { hour: number }) {
-  const slot = daySlot(hour);
-  const Icon = slot === "soiree" ? Moon : slot === "fin-apres-midi" ? Sunset : Sun;
-  return <Icon className="h-4 w-4 text-lime" aria-hidden="true" />;
-}
 
 function ToIssuer({ page }: { page: string }) {
   const { search, hash } = useLocation();
@@ -582,12 +576,7 @@ export default function AppPage() {
       ) : tab === "pour-toi" && !query ? (
         <section className={HERO_SECTION}>
           <div className="px-4 pb-3 pt-4 sm:px-5">
-            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-              <DayIcon hour={new Date().getHours()} />
-              <span className="first-letter:uppercase">
-                {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}
-              </span>
-            </p>
+            <TodayLine region={me.companyRegion} />
             <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{greeting.title}</h1>
             <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">
               {counts ? greeting.sentence : "Chargement de ton résumé…"}
@@ -657,7 +646,7 @@ export default function AppPage() {
                           .then(() => setExporting("idle"))
                           .catch(() => setExporting("error"));
                       }}
-                      className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-ink hover:border-lime disabled:cursor-wait disabled:opacity-60 sm:h-9 sm:px-2"
+                      className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-[13px] font-semibold text-ink-soft hover:border-lime disabled:cursor-wait disabled:opacity-60"
                     >
                       {exporting === "busy" ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CardIcon name="tableau" className="h-5 w-5" />}
                       Excel

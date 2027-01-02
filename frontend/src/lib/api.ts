@@ -167,6 +167,7 @@ export interface MyProfile {
   companyLogoUrl: string | null; // logo de l'entreprise
   companyCoverUrl: string | null; // image de couverture de « Mon entreprise »
   companyName: string | null; // nom de l'organisation (profil Organisation)
+  companyRegion: string | null; // région du siège (météo de la carte d'accueil)
   // Champs du formulaire de profil (hors sectors/regions/marketTypes déjà au-dessus), pour préremplir
   // la page Organisation (responsable du compte, ce que tu cherches) sans un second appel réseau.
   jobRole: string;
@@ -212,6 +213,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     companyLogoKey?: string | null;
     companyCoverKey?: string | null;
     companyName?: string | null;
+    companyRegion?: string | null;
     isAdmin?: boolean;
     error?: { message: string };
   };
@@ -235,6 +237,7 @@ export async function fetchMyProfile(): Promise<MyProfile | null> {
     companyLogoUrl: mediaUrl(data.companyLogoKey),
     companyCoverUrl: mediaUrl(data.companyCoverKey),
     companyName: data.companyName?.trim() || null,
+    companyRegion: data.companyRegion ?? null,
     jobRole: data.user.job_role ?? "",
     usageMode: data.user.usage_mode ?? "",
     freeDescription: data.user.free_description ?? "",
@@ -1446,6 +1449,22 @@ export interface InboxItem {
   meta?: { avatar?: { name: string; logo_url: string | null; accent_color: string | null; initials: string | null } | null; deadline?: string }; // logo de la source / de l'acheteur, échéance du rappel
   createdAt: string; // UTC, « AAAA-MM-JJ hh:mm:ss »
   read: boolean;
+}
+
+export type Sky = "soleil" | "nuit" | "eclaircies" | "nuit-nuages" | "nuages" | "brume" | "pluie" | "orage";
+
+export interface Weather {
+  place: string;
+  temperature: number;
+  sky: Sky;
+  days: { date: string; min: number; max: number; sky: Sky }[];
+}
+
+// Région inconnue : le serveur répond pour Conakry. null = météo indisponible.
+export async function fetchWeather(region: string | null): Promise<Weather | null> {
+  const response = await fetch(`${API_URL}/api/tenders/weather${region ? `?region=${encodeURIComponent(region)}` : ""}`, { credentials: "include" });
+  if (!response.ok) return null;
+  return ((await response.json()) as { weather?: Weather | null }).weather ?? null;
 }
 
 export async function fetchInbox(): Promise<{ items: InboxItem[]; unread: number }> {
