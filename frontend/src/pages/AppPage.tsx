@@ -22,7 +22,9 @@ import BidderPanel from "../components/app/BidderPanel";
 import NotificationsPanel from "../components/app/NotificationsPanel";
 import { ActiveFilters, HERO_SECTION, HeroTiles, feedFilterChips } from "../components/app/HeroParts";
 import { MySourcesHero, SuggestSources, type SourceTile } from "../components/app/MySourcesHero";
-import { FavoritesEmpty, MyFavoritesHero } from "../components/app/MyFavoritesHero";
+import { FavoritesEmpty, MyTendersHero } from "../components/app/MyFavoritesHero";
+import { ApplicationCards, ApplicationsEmpty, viewApplications, type AppTile, type MyView } from "../components/app/MyApplications";
+import { fetchMyApplications, type MyApplicationSummary } from "../lib/candidature";
 import { NO_FAV_FILTERS, isClosed, isSoon, viewFavorites, type FavFilters, type FavTile } from "../lib/favorites";
 import TodayLine from "../components/app/TodayLine";
 import TenderItem from "../components/TenderItem";
@@ -58,7 +60,7 @@ const PAGE_SIZE = 10;
 const TABS: Array<[Tab, string]> = [
   ["pour-toi", "Appels d'offres"],
   ["mes-sources", "Mes sources"],
-  ["enregistres", "Favoris"],
+  ["enregistres", "AO suivis"],
 ];
 
 function ToIssuer({ page }: { page: string }) {
@@ -80,6 +82,11 @@ export default function AppPage() {
   const [favFilters, setFavFilters] = useState<FavFilters>(NO_FAV_FILTERS);
   const [favTile, setFavTile] = useState<FavTile>(null);
   const [favRemoved, setFavRemoved] = useState<Set<string>>(new Set());
+  // « AO suivis » : candidatures (null = en chargement) et partie choisie ; sans choix, Candidatures s'il y en a, sinon Enregistrés.
+  const [applications, setApplications] = useState<MyApplicationSummary[] | null>(null);
+  const [applicationsError, setApplicationsError] = useState(false);
+  const [myView, setMyView] = useState<MyView | null>(null);
+  const [appTile, setAppTile] = useState<AppTile>(null);
   const [onlyNew, setOnlyNew] = useState(false); // « Mes sources » : seulement les AO nouveaux depuis la dernière visite
   const [srcCounts, setSrcCounts] = useState<{ news: number; soon: number; today: number } | null>(null);
   const [tab, setTab] = useState<Tab>("pour-toi");
@@ -231,6 +238,16 @@ export default function AppPage() {
       .then(([news, soon, today]) => setSrcCounts({ news: news.total, soon: soon.total, today: today.total }))
       .catch(() => undefined);
   }, [me, tab, section, followedKey]);
+
+  const loadApplications = useCallback(() => {
+    setApplicationsError(false);
+    fetchMyApplications()
+      .then(setApplications)
+      .catch(() => setApplicationsError(true));
+  }, []);
+  useEffect(() => {
+    if (me && tab === "enregistres" && !section) loadApplications();
+  }, [me, tab, section, loadApplications]);
 
   const loadSeq = useRef(0);
 
@@ -404,7 +421,12 @@ export default function AppPage() {
     regions: [...new Set(favSaved.map((t) => t.region).filter((v): v is string => !!v))].sort(),
     types: [...new Set(favSaved.map((t) => t.procurement_type).filter((v): v is string => !!v))].sort(),
   };
-  const shownTenders = tab === "enregistres" ? favView.list : tenders;
+  // Tant que les candidatures chargent, on attend avant de choisir la partie, pour ne pas changer d'écran sous les yeux.
+  const currentView: MyView = myView ?? (applicationsError || applications?.length === 0 ? "enregistres" : "candidatures");
+  const inApplications = tab === "enregistres" && currentView === "candidatures";
+  const inSaved = tab === "enregistres" && !inApplications;
+  const shownApplications = viewApplications(applications ?? [], appTile, query);
+  const shownTenders = inApplications ? [] : tab === "enregistres" ? favView.list : tenders;
 
   const heading = query
     ? `Résultats pour « ${query} »`
@@ -430,6 +452,8 @@ export default function AppPage() {
         setSourceFilter(null);
         setOnlyNew(false);
         setFavTile(null);
+        setAppTile(null);
+        setMyView(null);
       }}
       search={search}
       onSearch={(value) => {
@@ -438,7 +462,7 @@ export default function AppPage() {
       }}
       onLogout={handleLogout}
       alertBadge={unread + sourceNews}
-      right={<BidderPanel plan={me.plan} refreshKey={`${pathname}:${tab}`} />}
+      right={<BidderPanel plan={me.plan} hideTasks={tab === "enregistres" && !section} refreshKey={`${pathname}:${tab}`} />}
     >
       {section ? (
         <EmbeddedProvider>
@@ -529,8 +553,14 @@ export default function AppPage() {
       )}
 
       {tab === "enregistres" ? (
-        <MyFavoritesHero
+        <MyTendersHero
+          view={currentView}
+          onView={(value) => { setMyView(value); setAppTile(null); setFavTile(null); }}
+          applications={applications}
+          appTile={appTile}
+          onAppTile={setAppTile}
           firstName={me?.firstName ?? null}
+          region={me?.companyRegion ?? null}
           stats={favStats}
           tile={favTile}
           onTile={setFavTile}
@@ -689,10 +719,24 @@ export default function AppPage() {
         </div>
       )}
 
+      {inApplications && applications && applications.length === 0 && <ApplicationsEmpty free={me.plan === "free"} onBrowse={() => { setTab("pour-toi"); setSourceFilter(null); }} />}
+      {inApplications && shownApplications.length > 0 && <ApplicationCards applications={shownApplications} />}
+      {inApplications && applications && applications.length > 0 && shownApplications.length === 0 && (
+        <p className="mt-3 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Aucune candidature ne correspond à ces critères.</p>
+      )}
+      {inApplications && !applications && (applicationsError ? (
+        <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">
+          Impossible de charger tes candidatures.{" "}
+          <button type="button" onClick={loadApplications} className="cursor-pointer font-semibold underline">Réessayer</button>
+        </p>
+      ) : (
+        <div className="flex justify-center py-10"><LoaderCircle className="h-6 w-6 animate-spin text-lime" aria-label="Chargement" /></div>
+      ))}
+
       <div className="mt-3 space-y-4">
         {shownTenders.map((tender, index) => (
           <Fragment key={tender.id}>
-            {index === favView.firstClosed && tab === "enregistres" && (
+            {index === favView.firstClosed && inSaved && (
               <div className="rounded-xl border border-dashed border-line bg-white px-4 py-3 text-center" role="separator">
                 <p className="text-sm font-bold text-ink">Clôturés</p>
                 <p className="mt-0.5 text-[13px] text-ink-soft">Les favoris dont la date limite est passée, ou dont l'avis est clos.</p>
@@ -725,10 +769,10 @@ export default function AppPage() {
         ))}
       </div>
 
-      {!loading && !error && tab === "enregistres" && favSaved.length === 0 && (
+      {!loading && !error && inSaved && favSaved.length === 0 && (
         <FavoritesEmpty onBrowse={() => { setTab("pour-toi"); setSourceFilter(null); }} onSources={() => { setTab("mes-sources"); setSourceFilter(null); }} />
       )}
-      {!loading && !error && tab === "enregistres" && favSaved.length > 0 && favView.list.length === 0 && (
+      {!loading && !error && inSaved && favSaved.length > 0 && favView.list.length === 0 && (
         <p className="mt-3 rounded-xl border border-dashed border-line bg-white p-6 text-center text-sm text-ink-soft">Aucun favori ne correspond à ces critères.</p>
       )}
 

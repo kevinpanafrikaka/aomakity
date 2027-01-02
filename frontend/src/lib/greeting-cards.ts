@@ -467,3 +467,14 @@ export function adminUsersVariants(input: Pick<AdminUsersSentenceInput, "total" 
 export function buildAdminUsersSentence(input: AdminUsersSentenceInput): string {
   return pick(adminUsersVariants(input), input.firstName, input.hour, input.date ?? new Date());
 }
+
+// « AO suivis », partie Candidatures (02/01/2027) : ce qu'il reste à faire passe avant le reste.
+export function buildApplicationsSentence({ drafts, submitted, opened, draftDays }: { drafts: number; submitted: number; opened: number; draftDays: number | null }): string {
+  if (drafts > 0) {
+    const what = drafts === 1 ? "Il te reste un dossier à terminer" : `Il te reste ${drafts} dossiers à terminer`;
+    return draftDays === null ? `${what}.` : `${what} : ${drafts === 1 ? "la date limite tombe" : "la première date limite tombe"} ${whenLabel(draftDays)}.`;
+  }
+  if (submitted > 0) return `Rien à compléter : ${submitted === 1 ? "ta candidature est déposée" : `tes ${submitted} candidatures sont déposées`}.`;
+  if (opened > 0) return opened === 1 ? "L'émetteur peut lire ton dossier. Rien à faire de ton côté." : "Les émetteurs peuvent lire tes dossiers. Rien à faire de ton côté.";
+  return "Tes candidatures sur AOMakity s'afficheront ici, étape par étape.";
+}

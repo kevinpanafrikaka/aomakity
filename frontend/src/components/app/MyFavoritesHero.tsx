@@ -1,3 +1,4 @@
+import TodayLine from "./TodayLine";
 import { CardIcon } from "../icons/CardIcon";
 import { useState } from "react";
 import { Bookmark, CalendarClock, Archive, Rss, Search } from "lucide-react";
@@ -5,17 +6,29 @@ import Dropdown from "./Dropdown";
 import { ActiveFilters, HERO_SECTION, HeroTiles } from "./HeroParts";
 import type { FavFilters, FavSort, FavTile } from "../../lib/favorites";
 import { NO_FAV_FILTERS } from "../../lib/favorites";
-import { buildFavoritesSentence, cardTitle } from "../../lib/greeting-cards";
+import { buildApplicationsSentence, buildFavoritesSentence, cardTitle } from "../../lib/greeting-cards";
 import { iconOf } from "../icons/CardIcon";
+import { groupOf, type AppTile, type MyView } from "./MyApplications";
+import type { MyApplicationSummary } from "../../lib/candidature";
+import { daysUntil } from "../../lib/dates";
 
 const AllIcon = iconOf("favoris");
 const SoonIcon = iconOf("limite");
+const DraftIcon = iconOf("dossier");
+const SentIcon = iconOf("candidature");
+const OpenedIcon = iconOf("recherche");
 
-// En-tête de « Favoris » (30/09/2026), construit comme ceux d'« Appels d'offres » et de « Mes sources » : titre, phrase de
-// résumé, tuiles cliquables, filtres. Adapté aux favoris : on y suit surtout les échéances, et les clôturés restent visibles.
+// Carte d'accueil de « AO suivis » (02/01/2027, demande de Kevin), construite comme celles des autres onglets : salutation,
+// phrase de résumé, puis les deux boutons Candidatures / Enregistrés, et les tuiles et filtres de la partie choisie.
 
-export function MyFavoritesHero({
+export function MyTendersHero({
+  view,
+  onView,
+  applications,
+  appTile,
+  onAppTile,
   firstName,
+  region,
   stats,
   tile,
   onTile,
@@ -27,7 +40,13 @@ export function MyFavoritesHero({
   onClear,
   onClearQuery,
 }: {
+  view: MyView;
+  onView: (view: MyView) => void;
+  applications: MyApplicationSummary[] | null; // null : en chargement ou indisponible
+  appTile: AppTile;
+  onAppTile: (tile: AppTile) => void;
   firstName: string | null;
+  region: string | null; // siège de l'entreprise, pour la météo
   stats: { total: number; soon: number; closed: number; nearestDays: number | null };
   tile: FavTile;
   onTile: (tile: FavTile) => void;
@@ -44,7 +63,18 @@ export function MyFavoritesHero({
   // Salutation et phrase écrites d'avance (lib/greeting-cards.ts) : les échéances passent avant l'ambiance.
   const hour = new Date().getHours();
   const title = cardTitle(firstName, hour);
-  const sentence = buildFavoritesSentence({ firstName, hour, total, soon, closed, nearestDays });
+  const apps = applications ?? [];
+  const count = (group: AppTile) => apps.filter((a) => groupOf(a) === group).length;
+  const drafts = count("draft");
+  const lefts = apps.filter((a) => a.status === "draft").map((a) => daysUntil(a.deadlineAt)).filter((d): d is number => d !== null);
+  const draftDays = lefts.length > 0 ? Math.min(...lefts) : null;
+  const sentence =
+    view === "enregistres"
+      ? buildFavoritesSentence({ firstName, hour, total, soon, closed, nearestDays })
+      : applications === null
+        ? "Tes candidatures sur AOMakity, étape par étape."
+        : buildApplicationsSentence({ drafts, submitted: count("submitted"), opened: count("opened"), draftDays });
+  const views: Array<[MyView, string, number | null]> = [["candidatures", "Candidatures", applications ? apps.length : null], ["enregistres", "Enregistrés", total]];
   const set = <K extends keyof FavFilters>(key: K, value: FavFilters[K]) => onFilters({ ...filters, [key]: value });
 
   const SORT_LABELS: Record<FavSort, string> = { deadline: "Clôture proche", saved: "Enregistrés récemment", recent: "Plus récents" };
@@ -60,14 +90,38 @@ export function MyFavoritesHero({
   return (
     <section className={HERO_SECTION}>
       <div className="px-4 pb-3 pt-4 sm:px-5">
-        <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
-          <CardIcon name="enregistre" className="h-5 w-5" /> Favoris
-        </p>
+        <TodayLine region={region} />
         <h1 className="mt-1 font-head text-[28px] font-bold leading-tight text-ink">{title}</h1>
         <p className="mt-1 max-w-xl text-[15px] leading-relaxed text-ink-soft" aria-live="polite">{sentence}</p>
+        <div className="mt-3 flex rounded-full border border-line bg-white p-1" role="group" aria-label="Partie affichée">
+          {views.map(([key, label, n]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={view === key}
+              onClick={() => onView(key)}
+              className={`inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${view === key ? "bg-lime text-[#16211a]" : "text-ink-soft hover:text-ink"}`}
+            >
+              {label}
+              {n !== null && <span className="tabular-nums opacity-75">{n}</span>}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {total > 0 && (
+      {view === "candidatures" && apps.length > 0 && (
+        <div className="px-4 pb-4 sm:px-5">
+          <HeroTiles
+            tiles={[
+              { key: "draft", icon: DraftIcon, value: drafts, label: "à compléter", short: "à compléter", active: appTile === "draft", urgent: draftDays !== null && draftDays <= 3, onClick: () => onAppTile(appTile === "draft" ? null : "draft") },
+              { key: "submitted", icon: SentIcon, value: count("submitted"), label: count("submitted") > 1 ? "déposées" : "déposée", short: count("submitted") > 1 ? "déposées" : "déposée", active: appTile === "submitted", urgent: false, onClick: () => onAppTile(appTile === "submitted" ? null : "submitted") },
+              { key: "opened", icon: OpenedIcon, value: count("opened"), label: count("opened") > 1 ? "dossiers ouverts" : "dossier ouvert", short: count("opened") > 1 ? "ouverts" : "ouvert", active: appTile === "opened", urgent: false, onClick: () => onAppTile(appTile === "opened" ? null : "opened") },
+            ]}
+          />
+        </div>
+      )}
+
+      {view === "enregistres" && total > 0 && (
         <div className="px-4 pb-4 sm:px-5">
           <HeroTiles
             tiles={[

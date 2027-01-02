@@ -65,7 +65,7 @@ function Tasks({ refreshKey }: { refreshKey: string }) {
     let cancelled = false;
     // Une des deux listes indisponible : on montre l'autre.
     Promise.all([fetchMyApplications().catch(() => []), fetchFavorites().catch(() => null)]).then(([applications, favorites]) => {
-      if (!cancelled) setData({ tasks: buildTasks(applications, favorites ?? []), submitted: applications.filter((a) => a.status === "submitted") });
+      if (!cancelled) setData({ tasks: buildTasks(applications, favorites ?? []), submitted: applications.filter((a) => a.status === "submitted" && a.state !== "opened" && a.state !== "cancelled") });
     });
     return () => {
       cancelled = true;
@@ -194,7 +194,7 @@ function AdSlot() {
   );
 }
 
-export default function BidderPanel({ plan, refreshKey }: { plan: Plan; refreshKey: string }) {
+export default function BidderPanel({ plan, refreshKey, hideTasks = false }: { plan: Plan; refreshKey: string; hideTasks?: boolean }) {
   if (plan === "free") {
     return (
       <>
@@ -205,7 +205,8 @@ export default function BidderPanel({ plan, refreshKey }: { plan: Plan; refreshK
   }
   return (
     <>
-      <Tasks refreshKey={refreshKey} />
+      {/* « AO suivis » montre déjà les candidatures et les favoris : pas deux fois. */}
+      {!hideTasks && <Tasks refreshKey={refreshKey} />}
       <Popular />
     </>
   );
