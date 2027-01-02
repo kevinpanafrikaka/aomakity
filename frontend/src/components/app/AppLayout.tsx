@@ -1,3 +1,4 @@
+import TendersIcon from "../icons/TendersIcon";
 import { useState } from "react";
 import ProfileAlert from "./ProfileAlert";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -10,7 +11,6 @@ import { OrganisationIcon } from "../icons/MenuImages";
 import { adminHref } from "../../lib/urls";
 
 // Icônes du menu : images de Kevin, les mêmes sur ordinateur et sur téléphone.
-const BookmarkIcon = iconOf("favoris");
 const GlobeIcon = iconOf("world");
 const HouseIcon = iconOf("accueil");
 const MegaphoneIcon = iconOf("annonce");
@@ -106,7 +106,7 @@ export default function AppLayout({
     ...(issuer ? [[issuerItem]] : []),
     [
       { key: "pour-toi", label: "Appels d'offres", Icon: HouseIcon, active: tab === "pour-toi" && !section, onClick: () => onTab("pour-toi") },
-      { key: "enregistres", label: "AO suivis", Icon: BookmarkIcon, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
+      { key: "enregistres", label: "AO suivis", Icon: TendersIcon, active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") },
     ],
     [
       { key: "projets", label: "AOM Projets", Icon: RocketIcon, active: section === "projets", onClick: () => navigate("/app/projets") },
@@ -159,7 +159,7 @@ export default function AppLayout({
       // Favoris déplacé ici sur téléphone/tablette (08/10/2026, demande de Kevin) : libère une place dans la barre
       // du bas pour AOM Radar. Caché dès lg (via Shell, lg:hidden) : Favoris reste accessible par la colonne de
       // gauche et les icônes du centre sur ordinateur, pas besoin d'un 2e accès ici.
-      mobileQuickAction={{ Icon: BookmarkIcon, label: "AO suivis", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
+      mobileQuickAction={{ Icon: TendersIcon, label: "AO suivis", active: tab === "enregistres" && !section, onClick: () => onTab("enregistres") }}
       modeSwitch={me.isAdmin ? { label: "Passer en mode admin", href: adminHref("/admin") } : undefined}
       onLogout={onLogout}
       sidebarCollapsed={collapsed}

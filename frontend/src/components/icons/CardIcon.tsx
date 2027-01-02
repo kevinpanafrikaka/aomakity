@@ -47,6 +47,7 @@ const FILES = {
   tableau: "actions/tableau",
   loupe: "actions/loupe",
   annonce: "notifications/annonce",
+  cloture: "notifications/cloture",
   verification: "organisation/verification",
 };
 
