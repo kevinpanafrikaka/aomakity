@@ -178,7 +178,7 @@ export default function BidderSidebar({
       </nav>
 
       <div data-bidder-account className="relative mt-2 shrink-0">
-        <button type="button" aria-label={`Mon compte, ${name}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} ${rowTone(menuOpen)} ${collapsed ? "justify-center" : ""}`}>
+        <button type="button" aria-label={`Mon compte, ${name}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} ${rowTone(menuOpen)} ${collapsed ? "justify-center px-0!" : ""}`}>
           <CompanyMark me={me} small />
           {!collapsed && (
             <span className="flex min-w-0 flex-1 items-center gap-1.5">

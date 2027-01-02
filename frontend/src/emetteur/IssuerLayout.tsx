@@ -187,7 +187,7 @@ export default function IssuerLayout({
         </nav>
 
         <div data-account className="relative mt-auto">
-          <button type="button" aria-label={`Mon compte, ${me.companyName ?? me.firstName ?? ""}, ${verified ? "vérifiée" : "non vérifiée"}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} cursor-pointer text-left ${rowTone(menuOpen)} ${collapsed ? "justify-center" : ""}`}>
+          <button type="button" aria-label={`Mon compte, ${me.companyName ?? me.firstName ?? ""}, ${verified ? "vérifiée" : "non vérifiée"}`} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className={`${ROW} cursor-pointer text-left ${rowTone(menuOpen)} ${collapsed ? "justify-center px-0!" : ""}`}>
             <CompanyMark me={me} small />
             {!collapsed && (
               <span className="flex min-w-0 flex-1 items-center gap-1.5">
