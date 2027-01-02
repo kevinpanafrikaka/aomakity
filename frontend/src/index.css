@@ -41,6 +41,38 @@
   --color-surface: #202b23;
   --color-white: #182019; /* bg-white/text-white/border-white redeviennent sombres sans toucher chaque fichier */
   --color-black: #e9efe4;
+  /* Messages d'erreur et d'attention : fond sombre et texte clair (02/01/2027, le rouge foncé était illisible). */
+  --color-red-50: #341a1a;
+  --color-red-200: #6e3030;
+  --color-red-300: #fca5a5;
+  --color-red-500: #f87171;
+  --color-red-700: #ff9c94;
+  --color-amber-50: #33280f;
+  --color-amber-200: #6b5420;
+  --color-amber-300: #ffd230;
+  --color-amber-900: #ffe08a;
+  --icon-edge: drop-shadow(0 0 0.7px rgb(233 239 228 / 0.85));
+}
+
+/* Icônes 3D : leurs parties vert très sombre se perdent sur un fond sombre, un fin contour clair les détache (02/01/2027). */
+.dark :is(img[src^="/brand/"], img[src^="/aom/coin-face"], img[src^="/aom/recharge"], img[src^="/aom/publication"]) {
+  filter: var(--icon-edge);
+}
+
+/* Mode sombre : barre de défilement et bord de page sombres aussi. Largeur de la barre toujours réservée : sans cela le
+   contenu se décalait en passant d'un onglet long à un onglet court. */
+@media (min-width: 1024px) {
+  html {
+    scrollbar-gutter: stable;
+    background-color: var(--color-surface);
+  }
+}
+html:has(.dark) {
+  color-scheme: dark;
+  background-color: #202b23;
+}
+html:has(.dark) body {
+  background-color: #182019;
 }
 
 /* Bouton vert en mode sombre : --color-ink y devient presque blanc, illisible sur le vert (27/12/2026). */

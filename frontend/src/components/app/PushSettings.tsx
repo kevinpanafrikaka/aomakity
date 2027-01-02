@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { BellRing, Smartphone, X } from "lucide-react";
+import { Smartphone, X } from "lucide-react";
 import { disablePush, enablePush, getPushState, type PushState } from "../../lib/push";
 
 // Notifications sur l'appareil : le hook partage l'état entre le bandeau de la page Notifications et l'interrupteur des Réglages des alertes.
@@ -58,8 +58,8 @@ export function PushPrompt() {
 
   return (
     <section className="mt-3 flex items-start gap-3 rounded-xl border border-lime/40 bg-[#f6faf0] p-4 dark:bg-lime/10">
-      <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-lime">
-        {state === "off" ? <BellRing className="h-5 w-5" aria-hidden="true" /> : <Smartphone className="h-5 w-5" aria-hidden="true" />}
+      <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-lime">
+        {state === "off" ? <img src="/brand/notifications.webp" alt="" width={32} height={32} className="h-8 w-8 object-contain" /> : <Smartphone className="h-5 w-5" aria-hidden="true" />}
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold text-ink">Reçois tes notifications sur cet appareil</p>

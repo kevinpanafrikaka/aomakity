@@ -103,7 +103,7 @@ export function MyTendersHero({
               className={`inline-flex min-h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full px-4 text-sm font-bold transition ${view === key ? "bg-lime text-[#16211a]" : "text-ink-soft hover:text-ink"}`}
             >
               {label}
-              {n !== null && <span className="tabular-nums opacity-75">{n}</span>}
+              {n !== null && <span className={`tabular-nums ${view === key ? "" : "opacity-75"}`}>{n}</span>}
             </button>
           ))}
         </div>
@@ -126,7 +126,7 @@ export function MyTendersHero({
           <HeroTiles
             tiles={[
               { key: "all", icon: AllIcon, value: total, label: total > 1 ? "enregistrés" : "enregistré", short: total > 1 ? "enregistrés" : "enregistré", active: tile === null, urgent: false, onClick: () => onTile(null) },
-              { key: "soon", icon: SoonIcon, value: soon, label: "se terminent dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
+              { key: "soon", icon: SoonIcon, value: soon, label: soon > 1 ? "se terminent dans 7 jours" : "se termine dans 7 jours", short: "7 jours", active: tile === "soon", urgent: soon > 0, onClick: () => onTile(tile === "soon" ? null : "soon") },
               { key: "closed", icon: ClosedIcon, value: closed, label: closed > 1 ? "clôturés" : "clôturé", short: closed > 1 ? "clôturés" : "clôturé", active: tile === "closed", urgent: false, onClick: () => onTile(tile === "closed" ? null : "closed") },
             ]}
           />

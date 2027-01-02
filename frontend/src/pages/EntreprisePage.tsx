@@ -212,10 +212,10 @@ export default function EntreprisePage() {
       mainClass="mx-auto max-w-3xl space-y-5 px-5 pb-24 pt-8 sm:pt-12"
     >
         {(!ready || editing) && (
-          <>
+          <div className="mb-5">
             <h1 className="font-head text-3xl font-bold text-ink">Organisation</h1>
-            <p className="text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
-          </>
+            <p className="mt-1 text-ink-soft">Le nom, le statut, le siège et le logo de ton organisation, affichés dans ton espace AOMakity.</p>
+          </div>
         )}
 
         {!ready && (
@@ -266,7 +266,7 @@ export default function EntreprisePage() {
         )}
 
         {ready && me && editing && (
-          <>
+          <div className="space-y-5">
             <CompletionCard {...organisationCompletion(org, Boolean(logo))} />
 
             <ImageUploader
@@ -294,7 +294,7 @@ export default function EntreprisePage() {
               )}
               <FormButtons saving={saving} />
             </form>
-          </>
+          </div>
         )}
     </Frame>
   );
@@ -328,7 +328,7 @@ function CompletionCard({ percent, missing }: { percent: number; missing: string
     <section aria-label="Progression de la fiche" className="rounded-2xl border border-line bg-white p-5 shadow-[0_2px_24px_rgba(22,33,26,0.05)] sm:p-6">
       <div className="flex items-baseline justify-between gap-3">
         <p className="font-head text-lg font-bold text-ink">{percent === 100 ? "Ta fiche est complète" : `Fiche complète à ${percent} %`}</p>
-        <span className="text-sm font-semibold text-[#4F7A22]">{percent} %</span>
+        <span className="text-sm font-semibold text-lime-deep">{percent} %</span>
       </div>
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label="Fiche complète">
         <div className="h-full rounded-full bg-lime transition-[width] duration-300" style={{ width: `${percent}%` }} />

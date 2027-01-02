@@ -332,17 +332,17 @@ export default function NotificationsPanel({
       {error && <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950 dark:text-red-300">Impossible de charger les notifications. <button type="button" onClick={() => void refresh()} className="cursor-pointer font-semibold underline">Réessayer</button></p>}
       {items?.length === 0 && (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-white p-8 text-center">
-          <img src="/brand/notifications.webp" alt="" width={56} height={56} className="mx-auto mb-3 h-14 w-14 object-contain" />
+          <img src="/brand/notifications/annonce.webp" alt="" width={56} height={56} className="mx-auto mb-3 h-14 w-14 object-contain" />
           <p className="font-head text-lg font-bold text-ink">Rien pour le moment</p>
           {!issuer && (
           <>
           <p className="mx-auto mt-1.5 max-w-sm text-sm text-ink-soft">
             {plan === "free"
-              ? "Les nouveautés d'AOMakity apparaîtront ici. Avec le forfait Nakry, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
+              ? "Les nouveautés d'AOMakity apparaîtront ici. Avec Nakry ou Nimba, tu reçois aussi chaque jour un rapport des appels d'offres qui te correspondent."
               : "Ton rapport du jour apparaîtra ici quand de nouveaux appels d'offres correspondent à tes secteurs et régions."}
           </p>
           {plan === "free" ? (
-            <a href="/abonnement?plan=pro" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Voir Nakry</a>
+            <a href="/abonnement" className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-5 text-sm font-bold text-ink hover:border-lime">Comparer les forfaits</a>
           ) : (
             <a href="/alertes" className="mt-4 inline-flex min-h-11 items-center px-4 text-sm font-semibold text-ink underline underline-offset-4 hover:text-lime">Réglages des alertes</a>
           )}
